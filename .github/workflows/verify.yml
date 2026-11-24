@@ -37,4 +37,24 @@ jobs:
 
       - name: Controles contra el juego de pruebas
         if: ${{ github.event_name == 'pull_request' }}
-        run: python tools/verify/verify.py controls --range "origin/${{ github.base_ref }}..HEAD"
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: python tools/verify/verify.py controls --range "origin/${BASE_REF}..HEAD"
+
+      # Autor de cada commit y atribución en mensajes, título y cuerpo del PR. Los textos del PR llegan por variables
+      # de entorno y nunca se interpolan en el script del paso.
+      - name: Autoría y atribución de los commits
+        env:
+          EXPECTED_AUTHOR: GabrielTalledo
+          BASE_REF: ${{ github.base_ref }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          PUSH_SHA: ${{ github.sha }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            range="origin/${BASE_REF}..HEAD"
+          else
+            range="${PUSH_BEFORE}..${PUSH_SHA}"
+          fi
+          python tools/verify/ci_checks.py --range "$range" --author "$EXPECTED_AUTHOR" --text-env PR_TITLE --text-env PR_BODY

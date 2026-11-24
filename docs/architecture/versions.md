@@ -15,6 +15,7 @@ El diseño (06 §3) nombra estos componentes; los números que se indican son lo
 - Spring Modulith 2.1.1.
 - PostgreSQL 18.
 - React 19.
+- Node.js 22 LTS o superior (interfaz, Playwright y escenarios de aceptación `*.spec.ts`).
 - Python 3 en el nodo (versión menor pendiente de F0).
 - OpenTofu (versión pendiente de F0).
 - Pendiente de F0: el resto de dependencias del núcleo, de la interfaz, del nodo, de las funciones y de la infraestructura (Spring Boot, Vite, Tailwind, shadcn/ui, herramientas de prueba y de formato, acciones de la CI).

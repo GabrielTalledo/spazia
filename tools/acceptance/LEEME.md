@@ -7,9 +7,12 @@ implementarla. Verifican la intención del requisito, no una solución concreta.
 frente a lo esperado sin revelar el escenario.
 
 **Formato.**
-- Flujos de interfaz: `tools/acceptance/*.spec.ts` (Playwright), un archivo por flujo con el identificador del
-  flujo en su nombre (por ejemplo `FE-12_reserva-de-espacio.spec.ts`).
-- API y mensajería: con el marco que se fije al preparar las pruebas de integración; mismo criterio de nombre.
+- Todo escenario es `tools/acceptance/*.spec.ts` con el identificador del requisito o flujo en su nombre
+  (`SPEC`, `FE`, `RF`, `INV`, `PV` o `CP` seguido de `-<número>`; por ejemplo `FE-12_reserva-de-espacio.spec.ts`).
+  `tools/verify` rechaza otra extensión u otro nombre.
+- Flujos de interfaz: Playwright. API y mensajería: Playwright (`request`) o `node:test` contra la API y el
+  *broker*; si se fija otro marco, se cambian a la vez este archivo y el control de `tools/verify`.
+- Ejecución local sin Playwright: `node --experimental-strip-types --test tools/acceptance/<archivo>` (Node ≥ 22).
 - La CI los ejecuta en `main` y en las compuertas de cierre.
 
 **Control.** `tools/verify` comprueba que cada archivo lleve el identificador en su nombre.
