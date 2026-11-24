@@ -1,0 +1,6 @@
+# Rutas (glob relativo a la raíz) donde viven los textos visibles de la interfaz: el catálogo único de textos.
+# Se ajusta al crear el proyecto de la interfaz.
+frontend/src/i18n/**
+frontend/src/**/messages.*
+frontend/src/**/messages/**
+frontend/public/locales/**

@@ -1,0 +1,69 @@
+# Instala, revisa, prueba y construye la interfaz cuando cambia el módulo o los contratos que consume.
+name: frontend
+
+on:
+  pull_request:
+    paths:
+      - "frontend/**"
+      - "contracts/**"
+      - ".github/workflows/frontend.yml"
+  push:
+    branches: [main]
+    paths:
+      - "frontend/**"
+      - "contracts/**"
+      - ".github/workflows/frontend.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: frontend-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Aviso si aún no hay proyecto
+        if: ${{ hashFiles('frontend/package.json') == '' }}
+        run: echo "frontend sin proyecto todavía; no hay nada que construir"
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: ${{ hashFiles('frontend/package.json') != '' }}
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Instalar dependencias
+        if: ${{ hashFiles('frontend/package.json') != '' }}
+        run: npm ci
+
+      - name: Lint
+        if: ${{ hashFiles('frontend/package.json') != '' }}
+        run: npm run lint --if-present
+
+      - name: Pruebas
+        if: ${{ hashFiles('frontend/package.json') != '' }}
+        run: npm test --if-present
+
+      - name: Construir
+        if: ${{ hashFiles('frontend/package.json') != '' }}
+        run: npm run build --if-present
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ failure() && hashFiles('frontend/package.json') != '' }}
+        with:
+          name: frontend-informes
+          path: |
+            frontend/playwright-report/
+            frontend/test-results/
+          if-no-files-found: ignore
+          retention-days: 7

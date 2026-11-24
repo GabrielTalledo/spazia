@@ -1,0 +1,4 @@
+#!/bin/sh
+# Comprobación de humo del sistema. Esqueleto: F0 la completa con el entorno local y el entorno de nube.
+echo "smoke: sin servicios todavía; no hay nada que comprobar."
+exit 0

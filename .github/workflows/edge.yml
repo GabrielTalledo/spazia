@@ -1,0 +1,57 @@
+# Revisa y prueba el agente del nodo y el emulador cuando cambia el módulo o los contratos que consume.
+name: edge
+
+on:
+  pull_request:
+    paths:
+      - "edge/**"
+      - "contracts/**"
+      - ".github/workflows/edge.yml"
+  push:
+    branches: [main]
+    paths:
+      - "edge/**"
+      - "contracts/**"
+      - ".github/workflows/edge.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: edge-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: edge
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Aviso si aún no hay proyecto
+        if: ${{ hashFiles('edge/pyproject.toml') == '' }}
+        run: echo "edge sin proyecto todavía; no hay nada que probar"
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        if: ${{ hashFiles('edge/pyproject.toml') != '' }}
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: edge/pyproject.toml
+
+      - name: Instalar el paquete con sus herramientas de desarrollo
+        if: ${{ hashFiles('edge/pyproject.toml') != '' }}
+        run: python -m pip install -e ".[dev]"
+
+      - name: Formato y lint
+        if: ${{ hashFiles('edge/pyproject.toml') != '' }}
+        run: |
+          python -m ruff check .
+          python -m ruff format --check .
+
+      - name: Pruebas
+        if: ${{ hashFiles('edge/pyproject.toml') != '' }}
+        run: python -m pytest -q

@@ -1,0 +1,43 @@
+# Revisa el formato y valida la infraestructura como código (sin credenciales ni backend remoto).
+name: infra
+
+on:
+  pull_request:
+    paths:
+      - "infra/**"
+      - ".github/workflows/infra.yml"
+  push:
+    branches: [main]
+    paths:
+      - "infra/**"
+      - ".github/workflows/infra.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: infra-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2.0.2
+
+      - name: Formato
+        run: tofu fmt -check -recursive infra
+
+      - name: Validar cada raíz de OpenTofu que tenga código
+        run: |
+          for dir in infra/tofu/*/; do
+            if ls "${dir}"*.tf >/dev/null 2>&1; then
+              echo "validando ${dir}"
+              (cd "${dir}" && tofu init -backend=false -input=false && tofu validate)
+            else
+              echo "${dir} sin código todavía"
+            fi
+          done

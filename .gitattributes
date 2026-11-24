@@ -1,0 +1,31 @@
+# Finales de línea: LF en el repositorio y en la copia de trabajo
+* text=auto eol=lf
+
+# PowerShell y archivos por lotes de Windows conservan CRLF
+*.ps1 text eol=crlf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Guiones de shell y hooks siempre con LF (se ejecutan en Git Bash y en Linux)
+*.sh text eol=lf
+.githooks/* text eol=lf
+scripts/smoke text eol=lf
+
+# Binarios
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.pdf binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.otf binary
+*.eot binary
+*.zip binary
+*.gz binary
+*.jar binary
+*.mp4 binary
+*.sqlite binary

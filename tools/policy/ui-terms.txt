@@ -1,0 +1,20 @@
+# Términos vetados en los textos visibles de la interfaz (reglas de contenido de la guía de interfaz).
+# Formato: <categoría>|<expresión regular, sin distinguir mayúsculas>; `(?-i:...)` distingue mayúsculas.
+# Se aplica a las rutas de ui-paths.txt. Una línea se exceptúa con el marcador «permitido-termino: <motivo>»;
+# el origen de un nodo emulado solo se muestra en la consola de dispositivos del administrador como «Nodo emulado».
+rotulo|\bsimulad[oa]s?\b
+rotulo|\bsint[eé]tic[oa]s?\b
+rotulo|\bprueba(s)?\b
+rotulo|\b(mock|dummy|fake|stub)s?\b
+rotulo|\blorem ipsum\b
+rotulo|\bplaceholder\b
+tecnico|\b(undefined|null|NaN)\b
+tecnico|\[object Object\]
+tecnico|\b(stack ?trace|traceback|exception|excepci[oó]n)\b
+tecnico|\b(payload|endpoint|backend|timeout|debug|json|sql|uuid|mqtt|sse|shadow|thing)\b
+identificador|(?-i:\b[a-z][a-z0-9]*(?:_[a-z0-9]+)+\b)
+requisito|\b(INV|RF|RNF|FE|SPEC|PV|CP|EV|FIG|SD|DM|DLT|AA)-\d+\b
+requisito|\bD-\d{2}\b
+codigo|\bHTTP ?[345]\d\d\b
+codigo|(?-i:\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+\b)
+estado-interno|(?-i:\b(PENDING|ACTIVE|INACTIVE|OFFLINE|ONLINE|FAILED|OPEN|CLOSED|ERROR)\b)

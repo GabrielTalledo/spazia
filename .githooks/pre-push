@@ -1,0 +1,23 @@
+#!/bin/sh
+# pre-push: rechaza todo push sin la marca que pone scripts/safe-push.* y todo push a main.
+# Git entrega por la entrada estándar una línea por referencia: <ref local> <sha local> <ref remota> <sha remota>.
+. "$(cd "$(dirname "$0")" && pwd)/_common.sh"
+init_hook
+
+zero=0000000000000000000000000000000000000000
+run_py tools/verify/safe_push.py check-mark </dev/null || exit 1
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+  case "$remote_ref" in
+    refs/heads/main | refs/heads/master)
+      echo "pre-push: no se sube directamente a main; usa una rama y un PR." >&2
+      exit 1
+      ;;
+  esac
+  if [ "$local_sha" = "$zero" ]; then
+    echo "pre-push: borrar referencias remotas no pasa por safe-push." >&2
+    exit 1
+  fi
+  run_py tools/verify/safe_push.py check-mark --sha "$local_sha" </dev/null || exit 1
+done
+exit 0

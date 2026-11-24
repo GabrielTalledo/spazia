@@ -1,0 +1,40 @@
+# Repite en la CI lo esencial de los controles locales: estructura, rutas, secretos, interfaz y pruebas.
+name: verify
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Verificación completa de la CI (estructura, rutas, encabezados y secretos)
+        run: python tools/verify/verify.py full --ci
+
+      - name: Secretos
+        run: python tools/policy/check_terms.py --list tools/policy/secret-patterns.txt
+
+      - name: Términos de interfaz
+        run: python tools/policy/check_terms.py --ui
+
+      - name: Controles contra el juego de pruebas
+        if: ${{ github.event_name == 'pull_request' }}
+        run: python tools/verify/verify.py controls --range "origin/${{ github.base_ref }}..HEAD"

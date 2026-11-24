@@ -1,0 +1,82 @@
+# Java y Maven
+target/
+*.class
+*.log
+hs_err_pid*
+.mvn/timing.properties
+.mvn/wrapper/maven-wrapper.jar
+!.mvn/wrapper/maven-wrapper.properties
+
+# Node y frontend
+node_modules/
+dist/
+.vite/
+coverage/
+*.tsbuildinfo
+.eslintcache
+playwright-report/
+test-results/
+npm-debug.log*
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+.coverage
+htmlcov/
+
+# Go
+*.exe
+*.test
+*.out
+/tools/loadgen/bin/
+
+# OpenTofu y Terraform (el archivo de bloqueo de proveedores sí se versiona)
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+tfplan
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraformrc
+terraform.rc
+
+# IDE y sistema operativo
+.idea/
+.vscode/
+*.iml
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Secretos y credenciales: nunca se versionan
+.env
+.env.*
+!.env.example
+secrets/
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+credentials*.json
+
+# Datos y archivos temporales locales
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.db
+tmp/
+.tmp/

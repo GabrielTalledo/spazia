@@ -1,0 +1,19 @@
+# Registro de decisiones de arquitectura (ADR)
+
+Cada decisión que afecta a módulos, contratos, datos, nube o seguridad se registra en un archivo `ADR-####-<tema>.md`, con numeración correlativa, a partir de MADR 4.0. La plantilla es `template.md` y tiene siete apartados: contexto, opciones, decisión, consecuencias, mejor argumento en contra, condición de cambio y verificación.
+
+## Reglas
+
+- ADR-0001 registra el estado vigente de D-01 a D-31 y de los suplementos SD-01 a SD-18; es el punto de partida del registro.
+- Todo cambio posterior de una decisión, todo suplemento nuevo y todo delta aceptado que modifique una D-## es una ADR nueva. Una ADR aceptada no se reescribe: se sustituye con otra que la cita y cambia el estado de la anterior a «superseded».
+- Cada ADR cita las D-##, SD-##, INV-## y DLT-### que toca, y la evidencia (EV-###) si la hay.
+- `docs/architecture/` se actualiza en el mismo *commit* que la ADR y que el cambio que la motiva.
+- El proveedor del modelo de lenguaje solo puede nombrarse en las ADR del asistente, en la configuración del adaptador y en el aviso de privacidad.
+
+## Índice
+
+| ADR | Tema | Estado |
+|---|---|---|
+| [ADR-0001](ADR-0001-estado-vigente-de-las-decisiones.md) | Estado vigente de las decisiones D-01 a D-31 y de los suplementos SD-01 a SD-18 | accepted |
+
+**Estado.** Registro iniciado; las ADR de cada fase se añaden a la tabla al crearlas.

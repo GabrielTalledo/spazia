@@ -1,0 +1,53 @@
+# Compila y prueba el backend cuando cambian el módulo o los contratos que consume.
+name: backend
+
+on:
+  pull_request:
+    paths:
+      - "backend/**"
+      - "contracts/**"
+      - ".github/workflows/backend.yml"
+  push:
+    branches: [main]
+    paths:
+      - "backend/**"
+      - "contracts/**"
+      - ".github/workflows/backend.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backend-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Aviso si aún no hay proyecto
+        if: ${{ hashFiles('backend/pom.xml') == '' }}
+        run: echo "backend sin proyecto todavía; no hay nada que compilar"
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        if: ${{ hashFiles('backend/pom.xml') != '' }}
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - name: Compilar, verificar fronteras de módulos y probar
+        if: ${{ hashFiles('backend/pom.xml') != '' }}
+        working-directory: backend
+        run: mvn -B -ntp verify
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ failure() && hashFiles('backend/pom.xml') != '' }}
+        with:
+          name: backend-informes-de-prueba
+          path: backend/target/surefire-reports/
+          if-no-files-found: ignore
+          retention-days: 7
