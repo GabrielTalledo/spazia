@@ -7,12 +7,12 @@
 | **FE** | FE-61 (auditoría de solo inserción), FE-80, FE-81, FE-82 (espacio y variables), FE-94 (inventario para ARCO); el resto de FE con datos se apoya en este esquema |
 | **RF** | RF-06 (telemetría consultable 30 días), RF-12 (estados de la alerta) |
 | **RNF** | RNF-14 (retención y respaldo), RNF-20 (correlación en registros) |
-| **D** | D-04, D-07, D-09, D-10, D-11, D-16, D-18, D-22, D-23, D-24, D-25 |
+| **D** | D-04, D-05 (vocabulario de `node_event.kind`), D-07, D-09, D-10, D-11, D-16, D-18, D-22, D-23, D-24, D-25 |
 | **INV** | INV-02, INV-03, INV-08, INV-10, INV-18 |
 | **PV/CP** | CP-04 (agregados, INV-18 según DLT-013); PV-05 (restauración del volcado); prueba de esquema de F1 |
-| **SD** | SD-04, SD-07, SD-09 |
-| **Deltas activos** | DLT-007, DLT-008, DLT-013, DLT-015, DLT-016, DLT-019, DLT-020 (aceptados); propuestos: DLT-023 (AP-06 con `DO UPDATE` condicional), DLT-024 (AP-19 a AP-30), DLT-025 (`node_event` y tablas de bajo volumen sin particionar) |
-| **Fuentes leídas íntegras** | 03 §1; 03 §4 (D-04: capas, ER, AP-01 a AP-18, respaldos); 03 D-11 y D-18; 03 §8 (datos personales); SD-07 en `SUPLEMENTOS_DOC.md`; 02 RF-06, RF-12, RNF-14, RNF-20, FE-61, FE-94; DLT-007 a DLT-020; CFL-021, CFL-024 |
+| **SD** | SD-04, SD-07, SD-09; SD-11 (`allowed_email`, solo como tabla prevista de data-model §9) |
+| **Deltas activos** | DLT-007, DLT-008, DLT-013, DLT-015, DLT-016, DLT-019, DLT-020 (aceptados); propuestos: DLT-023 (AP-06 con `DO UPDATE` condicional), DLT-024 (AP-19 a AP-30), DLT-025 (`node_event` y tablas de bajo volumen sin particionar), DLT-027 (`allowed_email` de data-model §9) |
+| **Fuentes leídas íntegras** | 03 §1; 03 §4 (D-04: capas, ER, AP-01 a AP-18, respaldos); 03 D-11 y D-18; 03 §8 (datos personales); SD-07 en `SUPLEMENTOS_DOC.md`; 02 RF-06, RF-12, RNF-14, RNF-20, FE-61, FE-94; DLT-007 a DLT-020; CFL-021, CFL-024; 03 D-05 (sobre y `threshold_crossed`); 06 §3 (módulos); 02 §5.6 (FE-38); SD-11; DLT-027 |
 
 Marcas: [SUPUESTO] sin respaldo del diseño; «Pregunta abierta:» para el responsable del producto. Las cifras de volumen son ESTIMADAS; las de retención efectiva, CALCULADAS. El detalle columna por columna está en [docs/architecture/data-model.md](../architecture/data-model.md), que esta especificación cita y no repite.
 
@@ -60,11 +60,11 @@ Marcas: [SUPUESTO] sin respaldo del diseño; «Pregunta abierta:» para el respo
 - **R15.** Dada una orden `succeeded`, cuando llega un acuse `received`, entonces el estado sigue `succeeded`; una orden interactiva tiene `expires_at` = creación + 60 s y una de mantenimiento, + 300 s; dadas órdenes en `created`, `sent`, `received` y `executing` con `expires_at` vencido, cuando corre el barrido (AP-26), entonces las cuatro quedan `expired`, y un acuse `succeeded` posterior se guarda en `node_event` sin cambiar el estado.
 - **R16.** Dada una alerta notificada a un destinatario por correo, cuando se intenta encolar otra notificación de esa alerta, destinatario y canal, entonces la base la rechaza; dada una alerta sin reconocer notificada a un `operator` por la plataforma, cuando vence `escalation_minutes` y las reglas de escalamiento apuntan a `admin` por la plataforma y a `operator` por correo, entonces se crean exactamente esas dos notificaciones con `stage = 'escalation'` y ninguna repetida.
 
-**Fuera de alcance.** El SQL de las migraciones y su aplicación (F1, con la prueba de esquema); los esquemas de mensajes y la API (SPEC-002, LOTE-F0-03); la API pública de cada módulo, los eventos y la matriz de roles (SPEC-003, LOTE-F0-04); las tablas que agregan las fases (data-model §9), que especifica cada fase.
+**Fuera de alcance.** El SQL de las migraciones y su aplicación (F1, con la prueba de esquema); los esquemas de mensajes y la API (SPEC-002, LOTE-F0-03); la API pública de cada módulo, los eventos y la matriz de roles (SPEC-003, LOTE-F0-04); las tablas que agregan las fases (data-model §9), que especifica cada fase; entre ellas `survey` y `survey_response` de FE-38, en `notification` porque 06 §3 prevalece, y `allowed_email` de SD-11 en `identity` (F2), que depende de DLT-027 (propuesto).
 
 ## 2. Diseño
 
-- **Contratos.** No crea ni cambia contratos de `contracts/`. Fija los nombres y claves que usará SPEC-002: `msg_id uuid`, `node_id` deducido del tópico, `ts`, `sent_at`, `config_version`, `traceparent`, y los estados de `command` y del acuse.
+- **Contratos.** No crea ni cambia contratos de `contracts/`. Fija los nombres y claves que usará SPEC-002: `msg_id uuid`, `node_id` deducido del tópico, `ts`, `sent_at`, `config_version`, `traceparent`, y los estados de `command` y del acuse. `node_event.kind` usa el mismo vocabulario que `code` de `event.v1`: los códigos de 02 §8.3 y `threshold_crossed` (03 D-05).
 - **Módulos.** Dueño de cada tabla y orden topológico en data-model §8; una FK solo apunta a un módulo anterior; la referencia inversa es lógica. Es el insumo de LOTE-F0-04 (`modules.md`).
 - **Datos y migraciones.** Herramienta y nomenclatura en ADR-0002: una migración inicial limpia por módulo `V1_<nn>__<module>_init.sql` (SD-07), luego aditivas. Las tablas particionadas se crean en su migración con `partman.create_parent` y su retención en `partman.part_config`. Semillas solo con catálogos técnicos (`variable_catalog`) y el administrador semilla de D-09. Dos roles de base: `spazia_owner` (migraciones y `pg_partman`) y `spazia_app` (aplicación, sin DDL ni `TRUNCATE`; solo `SELECT, INSERT` en `audit_log`), detallados en data-model §1.
 - **Eventos.** `NOTIFY` con carga `{space_id, kind}` tras actualizar `space_state` o `alert` (< 8000 B); el registro de publicación de eventos del marco persiste los eventos internos.

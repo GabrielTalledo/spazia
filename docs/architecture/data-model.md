@@ -274,7 +274,7 @@ Registro de los mensajes `event` y `ack` del nodo; su unicidad hace idempotente 
 | node_id | uuid | — | FK `node` |
 | msg_id | uuid | — | `uq_node_event_node_msg UNIQUE (node_id, msg_id)` (INV-02) |
 | message_type | text | — | `ck_node_event_type`: `event`, `ack` |
-| kind | text | — | eventos: `node_started`, `sensor_fault`, `camera_fault`, `queue_high`, `storage_low`, `temperature_high`, `throttling`, `time_unsynced`, `deploy_failed`; acuses: el estado informado |
+| kind | text | — | eventos: el mismo vocabulario que `code` de `event.v1`: `node_started`, `sensor_fault`, `camera_fault`, `queue_high`, `storage_low`, `temperature_high`, `throttling`, `time_unsynced`, `deploy_failed` (02 §8.3) y `threshold_crossed` (03 D-05: cruce de umbral con variable, valor, umbral y `ts`, que abre la alerta); acuses: el estado informado |
 | command_id | uuid | sí | solo en `ack` (`ck_node_event_ack`: `message_type = 'ack'` ⇔ no nulo) |
 | payload | jsonb | — | cuerpo validado (CP-01) |
 | sent_at, received_at | timestamptz | — | |
@@ -1007,9 +1007,10 @@ Total: 47 tablas (35 del ER + 12 de SD-07). Tablas del marco, fuera del modelo d
 
 Funcionalidades del catálogo que necesitan almacenamiento fuera de las 47. Cada una entra con una migración aditiva de su módulo en la fase indicada (`plan/destinos.csv`); los nombres son [SUPUESTO] y los fija la especificación de esa fase. Nada se recorta.
 
-| Tabla prevista | Módulo | FE | Fase |
+| Tabla prevista | Módulo | FE o SD | Fase |
 |---|---|---|---|
 | `allowed_domain` | `identity` | FE-83 | F2 |
+| `allowed_email` (lista de correos permitidos), depende de DLT-027 (propuesto) | `identity` | SD-11 | F2 |
 | `user_preference` (apariencia, FE-95) | `identity` | FE-95 | F2 |
 | `channel_preference` y `consent` | `notification` | FE-30, FE-94 | F3 |
 | `indicator_goal` | `reporting` | FE-86 | F3 |
@@ -1019,7 +1020,9 @@ Funcionalidades del catálogo que necesitan almacenamiento fuera de las 47. Cada
 | `waitlist_entry` | `booking` | FE-05 | F5 |
 | `incident` | `operations` | FE-20 | F5 |
 | `work_item_comment` (historial de estado en `audit_log`) | `operations` | FE-15 | F5 |
-| `survey`, `survey_response` | `operations` | FE-38 | F5 |
+| `survey`, `survey_response` | `notification` | FE-38 | F5 |
 | `recommendation_rule` | `recommendation` | según su fase | según su fase |
+
+Las encuestas de FE-38 van a `notification` porque 06 §3 lo asigna así («destinatarios, canales, avisos, boletín, encuestas») y prevalece sobre este documento. `allowed_email` guarda la lista de correos permitidos de SD-11, administrada por `admin`; su nombre lo propone DLT-027, que sigue propuesto.
 
 FE-18 (plan de mantenimiento), FE-22 (mantenimiento que bloquea reservas), FE-57 (despliegue por etapas) y FE-59 (modos operativos) se resuelven con `scheduled_task`, `closure`, `model_deployment` y `command`, sin tablas nuevas.
