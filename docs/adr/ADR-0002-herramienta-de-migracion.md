@@ -1,5 +1,5 @@
 ---
-status: "proposed"
+status: "accepted"
 date: 2026-11-25
 decision-makers: arquitecto del proyecto; aprueba el tesista
 consulted: responsable de calidad (revisión de LOTE-F0-02)
@@ -43,6 +43,8 @@ Cálculo de A: 0,30 × 5 + 0,25 × 5 + 0,20 × 4 + 0,15 × 4 + 0,10 × 5 = 1,50 
 ## 3. Decisión
 
 Se elige **A, Flyway Community**, por el SQL nativo sin traducción y la integración directa con Spring Boot y la CI.
+
+Decisión: aceptada el 2026-11-25 al especificar LOTE-F1-01 (SPEC-006 R8), antes de escribir la migración inicial de LOTE-F1-02, como exige AUD-F0-05. Motivo: es la opción mejor puntuada (4,65 frente a 3,45 y 2,65, CALCULADO en la sección 2) y respeta SD-07 y D-02 (paso 1 del método); la versión exacta se fija en `versions.md` contra la documentación oficial de Flyway (paso 2) en LOTE-F1-02.
 
 - Ubicación: `backend/src/main/resources/db/migration/<module>/`, una carpeta por módulo, todas en `spring.flyway.locations`.
 - Migraciones iniciales: `V1_<nn>__<module>_init.sql`, con `nn` en el orden topológico de [data-model §8](../architecture/data-model.md) (01 `shared` … 15 `audit`); una sola por módulo (SD-07).

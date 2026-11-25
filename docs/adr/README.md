@@ -15,7 +15,9 @@ Cada decisión que afecta a módulos, contratos, datos, nube o seguridad se regi
 | ADR | Tema | Estado |
 |---|---|---|
 | [ADR-0001](ADR-0001-estado-vigente-de-las-decisiones.md) | Estado vigente de las decisiones D-01 a D-31 y de los suplementos SD-01 a SD-18 | accepted |
-| [ADR-0002](ADR-0002-herramienta-de-migracion.md) | Herramienta y reglas de migración del esquema (Flyway, una migración inicial por módulo) | proposed |
-| [ADR-0003](ADR-0003-cadena-de-herramientas-web.md) | Cadena de herramientas de la web con TypeScript 7 (analizador propio y tipos por `npx`) | proposed |
+| [ADR-0002](ADR-0002-herramienta-de-migracion.md) | Herramienta y reglas de migración del esquema (Flyway, una migración inicial por módulo) | accepted |
+| [ADR-0003](ADR-0003-cadena-de-herramientas-web.md) | Cadena de herramientas de la web con TypeScript 7 (analizador propio y tipos por `npx`) | accepted |
+| [ADR-0004](ADR-0004-consumidor-de-cola-y-circuito.md) | Cliente de la cola de ingesta y circuito ante fallas de dependencias | proposed |
+| [ADR-0005](ADR-0005-cliente-mqtt5-del-agente.md) | Cliente MQTT 5 del agente `spazia_node` | proposed |
 
 **Estado.** Registro iniciado; las ADR de cada fase se añaden a la tabla al crearlas.
