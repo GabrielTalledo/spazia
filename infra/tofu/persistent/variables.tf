@@ -20,8 +20,22 @@ variable "environment" {
 }
 
 variable "domain_name" {
-  description = "Dominio de la plataforma. Lo define el tesista; no tiene valor por defecto."
+  description = "Dominio de la plataforma. Lo define el tesista en AA-04 (F1); hasta entonces es null."
   type        = string
+  default     = null
+  nullable    = true
+}
+
+variable "budget_notification_emails" {
+  description = "Correos de los avisos del presupuesto (R31). Datos personales: van en prod.secret.tfvars o en TF_VAR_budget_notification_emails, nunca en el repositorio."
+  type        = list(string)
+  default     = []
+  sensitive   = true
+
+  validation {
+    condition     = alltrue([for e in var.budget_notification_emails : can(regex("^[^@[:space:]]+@[^@[:space:]]+[.][^@[:space:]]+$", e))])
+    error_message = "Cada aviso del presupuesto debe ser un correo con forma nombre@dominio."
+  }
 }
 
 variable "queue_retention_days" {
@@ -65,7 +79,13 @@ variable "probe_enabled" {
 }
 
 variable "probe_interval_minutes" {
-  description = "Intervalo de la sonda sintética."
+  description = "Intervalo de la sonda sintética en minutos (06 §10, D-19: cada minuto)."
   type        = number
-  default     = 5
+  default     = 1
+}
+
+variable "adopt_account_budget" {
+  description = "Adopta por import el presupuesto creado en AA-01 (DLT-020). Solo las pruebas con proveedor simulado lo desactivan: tofu test no admite import."
+  type        = bool
+  default     = true
 }
