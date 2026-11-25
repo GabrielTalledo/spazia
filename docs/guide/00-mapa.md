@@ -20,5 +20,13 @@ Esta página indica, para cada módulo del núcleo, dónde están su código, su
 | `integration` | `backend/src/main/java/pe/edu/pucp/tesis/spazia/integration/` | — | — | — | — | `docs/specs/SPEC-004-sistema-diseno.md` | — | `docs/guide/modules/integration.md` | FE-89 |
 | `identity` | `backend/src/main/java/pe/edu/pucp/tesis/spazia/identity/` | `backend/src/test/java/pe/edu/pucp/tesis/violationfixture/identity/internal/` | — | — | — | `docs/specs/SPEC-001-modelo-datos.md`<br>`docs/specs/SPEC-002-contratos.md`<br>`docs/specs/SPEC-003-modulos-seguridad-iac.md`<br>`docs/specs/SPEC-004-sistema-diseno.md` | — | `docs/guide/modules/identity.md` | FE-83–FE-85, FE-91–FE-95, FE-97, FE-107, FE-112 |
 | `audit` | `backend/src/main/java/pe/edu/pucp/tesis/spazia/audit/` | — | — | — | — | — | — | `docs/guide/modules/audit.md` | — |
-| `shared` | `backend/src/main/java/pe/edu/pucp/tesis/spazia/shared/` | — | — | — | — | `docs/specs/SPEC-004-sistema-diseno.md`<br>`docs/specs/SPEC-005-esqueletos.md` | `docs/adr/ADR-0003-cadena-de-herramientas-web.md` | `docs/guide/modules/shared.md` | FE-96 |
+| `shared` | `backend/src/main/java/pe/edu/pucp/tesis/spazia/shared/` | `backend/src/test/java/pe/edu/pucp/tesis/spazia/shared/` | — | — | — | `docs/specs/SPEC-004-sistema-diseno.md`<br>`docs/specs/SPEC-005-esqueletos.md` | `docs/adr/ADR-0003-cadena-de-herramientas-web.md` | `docs/guide/modules/shared.md` | FE-96 |
 <!-- mapa:fin -->
+
+## Fuera del núcleo
+
+| Pieza | Código | Pruebas | Guía | Procedimiento |
+|---|---|---|---|---|
+| Web | `frontend/` (CSP: `frontend/csp/`, `frontend/vite.config.ts`) | `frontend/src/**/*.test.*`, `frontend/e2e/` | [`web.md`](web.md) | — |
+| Nodo de borde | `edge/` | `edge/tests/` | [`edge.md`](edge.md) | — |
+| Infraestructura como código | `infra/tofu/{bootstrap,persistent,environment}/`, `.github/workflows/infra.yml` | `infra/tofu/*/tests/*.tftest.hcl` | [`infra.md`](infra.md) | [`../runbooks/remote-state.md`](../runbooks/remote-state.md) |
