@@ -36,6 +36,8 @@ controladores reales (nodo físico) o simulados (emulador, `node.kind = emulated
   más de 5 mensajes (umbral de R27 en el núcleo). La profundidad de la cola va en el latido.
 - Los manejadores de órdenes y del *Shadow* vuelven de inmediato: acuses (persistidos y prioritarios) y `reported`
   quedan pendientes y el bucle los envía antes que los datos, sin esperar nunca dentro de un manejador.
+- Cada publicación espera el PUBACK como máximo 30 s; si vence, el enlace se da por caído. Un PUBACK con código
+  distinto de 0 o 16 es un rechazo: el enlace sigue y el mensaje queda en la cola (INV-01).
 - `node_id` y `kind` van solo en el tópico (INV-06); minutos sin muestras van con nulos y `n = 0` (INV-03).
 
 ## 4. *Shadow* `config`
@@ -43,6 +45,9 @@ controladores reales (nodo físico) o simulados (emulador, `node.kind = emulated
   `update/delta` se fusiona sobre lo deseado vigente (un nulo borra la clave).
 - El documento se valida contra `node-config/2` antes de aplicarse; uno inválido **no** se aplica y se reporta
   `config_error`. El válido se persiste de forma atómica (`.tmp`, `fsync`, `os.replace`) y sobrevive al reinicio.
+- Antes de guardar se construyen reglas y horario (zona horaria conocida incluida); si falla, no se guarda ni aplica.
+  Si la configuración guardada es ilegible o inválida al arrancar, el agente usa la base y emite `deploy_failed`
+  con `stage = restore_config`.
 - `reported` lleva `config_version`, `agent_version`, `capabilities` (variables y módulos operativos según
   `available()`) y `mount`. Si el enlace está caído, el reporte queda pendiente y el ciclo lo reintenta (R34).
 
@@ -58,6 +63,9 @@ controladores reales (nodo físico) o simulados (emulador, `node.kind = emulated
   simulado; el real sin equipo responde `available() = False` y el módulo no figura como operativo.
   Un controlador que solo implementa la interfaz original (por ejemplo, `read()`) se toma como operativo y con las
   variables del catálogo (`is_available`, `variables_of`).
+- Una guarda (`hal/guard.py`) envuelve sensor, pantalla, zumbador y conteo: si el controlador no está disponible
+  o lanza, el agente sigue con «sin dato» (nulos con `n = 0`; conteo `error`) y emite `sensor_fault` o
+  `camera_fault` una sola vez por racha de fallas.
 - El latido lleva salud del proceso y del enlace, cola, versiones y métricas de conteo (inferencia, capturas
   válidas); sin cámara, las del conteo van nulas.
 - RNF-15 (≤ 10 % de CPU y ≤ 150 MB de RSS): 30 min simulados, CPU 0,002 % y RSS 56,6 MB, MEDIDO en Windows con
@@ -65,7 +73,8 @@ controladores reales (nodo físico) o simulados (emulador, `node.kind = emulated
   `MemoryHigh=150M`.
 
 ## 7. Servicio y red
-Unidad `Type=notify` con *watchdog*, usuario sin privilegios, cortafuegos que bloquea toda entrada y NTP. Instalación:
+Unidad `Type=notify` con *watchdog* por progreso: `WATCHDOG=1` solo se envía si el bucle del agente avanzó en los
+últimos `STALL_S` = 120 s; si se atasca, systemd lo reinicia. Usuario sin privilegios, cortafuegos que bloquea toda entrada y NTP. Instalación:
 [`node-install.md`](../runbooks/node-install.md); red de respaldo y 443: [`node-network.md`](../runbooks/node-network.md).
 `restart_service` termina el agente con código 75 y systemd lo vuelve a levantar.
 
