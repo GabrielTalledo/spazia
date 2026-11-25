@@ -1,0 +1,91 @@
+# EV-019 · LOTE-F1-05 paso 7, corrida 2 (2026-11-25): 5 escenarios de lectura, base nueva, --test-concurrency=1, tras la corrección de RF-08 (dev-backend-07)
+TAP version 13
+# (node:29664) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: INV-02 · X-04 · desordenados: el minuto más reciente gana; un repetido o una segunda versión del minuto no cambian el estado ni updated_at
+ok 1 - INV-02 · X-04 · desordenados: el minuto más reciente gana; un repetido o una segunda versión del minuto no cambian el estado ni updated_at
+  ---
+  duration_ms: 26499.6223
+  ...
+# Subtest: INV-02 · X-04/DLT-023 · empate en el mismo minuto: dos órdenes de llegada (marcada→correcta y correcta→marcada) dejan el mismo estado
+ok 2 - INV-02 · X-04/DLT-023 · empate en el mismo minuto: dos órdenes de llegada (marcada→correcta y correcta→marcada) dejan el mismo estado
+  ---
+  duration_ms: 6398.8942
+  ...
+# (node:56084) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: INV-03 · R19 · en horario (periodo 60 s): un valor de ~1 periodo se muestra con su edad; uno de ≥ 4 periodos dice «sin dato» y trae la edad
+ok 3 - INV-03 · R19 · en horario (periodo 60 s): un valor de ~1 periodo se muestra con su edad; uno de ≥ 4 periodos dice «sin dato» y trae la edad
+  ---
+  duration_ms: 45992.7781
+  ...
+# Subtest: INV-03 · R19/DLT-034 · fuera de horario (periodo 300 s): un valor de 4 minutos aún se muestra; uno de 12 minutos dice «sin dato»
+ok 4 - INV-03 · R19/DLT-034 · fuera de horario (periodo 300 s): un valor de 4 minutos aún se muestra; uno de 12 minutos dice «sin dato»
+  ---
+  duration_ms: 1439.1639
+  ...
+# Subtest: INV-03 · R19/X-19 · una fila marcada ts_skewed mide la edad desde su ingreso, no desde un minuto de reloj desfasado
+ok 5 - INV-03 · R19/X-19 · una fila marcada ts_skewed mide la edad desde su ingreso, no desde un minuto de reloj desfasado
+  ---
+  duration_ms: 769.7606
+  ...
+# (node:58588) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: INV-05 · R4/DLT-037 · lecturas: 200 en su espacio, 403 en uno activo ajeno, 404 en borrador o inexistente, 401 sin sesión
+ok 6 - INV-05 · R4/DLT-037 · lecturas: 200 en su espacio, 403 en uno activo ajeno, 404 en borrador o inexistente, 401 sin sesión
+  ---
+  duration_ms: 9012.1001
+  ...
+# Subtest: INV-05 · R4/D-08 · el flujo en vivo de un operator trae los cambios de su espacio y ninguno del ajeno; filtrar por el ajeno da 403
+ok 7 - INV-05 · R4/D-08 · el flujo en vivo de un operator trae los cambios de su espacio y ninguno del ajeno; filtrar por el ajeno da 403
+  ---
+  duration_ms: 4971.0864
+  ...
+# Subtest: INV-05 · R4/D-08 · /stream filtrado por un espacio en borrador o inexistente da 404; /series sin variable da 400
+ok 8 - INV-05 · R4/D-08 · /stream filtrado por un espacio en borrador o inexistente da 404; /series sin variable da 400
+  ---
+  duration_ms: 580.6582
+  ...
+# (node:33452) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: RF-08 · R20/R16 · 1 hora: 60 puntos por minuto, extremos, hueco nulo con n = 0, y la lectura ingerida después aparece
+ok 9 - RF-08 · R20/R16 · 1 hora: 60 puntos por minuto, extremos, hueco nulo con n = 0, y la lectura ingerida después aparece
+  ---
+  duration_ms: 9317.7934
+  ...
+# Subtest: RF-08 · R20 · 1 día: granularidad de hora, ≤ 500 puntos, extremos y hueco nulo
+ok 10 - RF-08 · R20 · 1 día: granularidad de hora, ≤ 500 puntos, extremos y hueco nulo
+  ---
+  duration_ms: 681.1204
+  ...
+# Subtest: RF-08 · R20 · 1 mes: granularidad de día, ≤ 500 puntos, extremos y un hueco nulo
+ok 11 - RF-08 · R20 · 1 mes: granularidad de día, ≤ 500 puntos, extremos y un hueco nulo
+  ---
+  duration_ms: 632.9532
+  ...
+# Subtest: RF-08 · R20 · 1 año: granularidad de día, ≤ 500 puntos, extremos y un hueco nulo
+ok 12 - RF-08 · R20 · 1 año: granularidad de día, ≤ 500 puntos, extremos y un hueco nulo
+  ---
+  duration_ms: 593.2979
+  ...
+# Subtest: RF-08 · R20/OC-02 · 2 años (730 días > 500): la reducción deja ≤ 500 puntos y conserva el máximo y el mínimo
+ok 13 - RF-08 · R20/OC-02 · 2 años (730 días > 500): la reducción deja ≤ 500 puntos y conserva el máximo y el mínimo
+  ---
+  duration_ms: 630.2705
+  ...
+# (node:58856) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: SPEC-006 · R15 · backfill y lecturas de más de 2 periodos se guardan sin evento en vivo; la lectura al día sí sale
+ok 14 - SPEC-006 · R15 · backfill y lecturas de más de 2 periodos se guardan sin evento en vivo; la lectura al día sí sale
+  ---
+  duration_ms: 16708.1634
+  ...
+1..14
+# tests 14
+# suites 0
+# pass 14
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 128865.8973
