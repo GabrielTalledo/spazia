@@ -17,7 +17,7 @@ Registro de la versión fijada de cada componente, con su fuente oficial y la fe
 | `btree_gist` | 1.8 (módulo `contrib` de PostgreSQL 18) | Incluida con PostgreSQL | 2026-11-25; MEDIDO |
 | Node.js | 24.22.3 (LTS hasta 2028-04-30); 22.23.5 termina el 2027-04-30 | [endoflife.date](https://endoflife.date/nodejs) | 2026-11-25; local 22.14.0 |
 | Python (herramientas y CI) | 3.12 en la CI; 3.13.18 última de su serie | [endoflife.date](https://endoflife.date/python) | 2026-11-25 |
-| Python en el nodo | 3.13 si el sistema del nodo lo trae | Sistema del nodo (Raspberry Pi OS) | [NO VERIFICADO] hasta aprovisionar el nodo (F1) |
+| Python en el nodo | 3.13 (Debian 13 «Trixie» trae `python3` 3.13.5-1; la CI prueba 3.12 y 3.13) | [Raspberry Pi OS, notas de versión](https://downloads.raspberrypi.com/raspios_arm64/release_notes.txt) y [packages.debian.org/trixie/python3](https://packages.debian.org/trixie/python3) | 2026-11-25; imagen vigente `raspios_arm64-2026-10-06`; ejecución en el equipo físico [NO VERIFICADO] hasta aprovisionar el nodo |
 | Go | 1.27.4 | [go.dev/dl](https://go.dev/dl/?mode=json) | 2026-11-25 |
 | k6 | 2.4.0 | [GitHub: grafana/k6](https://github.com/grafana/k6/releases) | 2026-11-25 |
 | OpenTofu | 1.13.10 (local 1.13.9) | [GitHub: opentofu/opentofu](https://github.com/opentofu/opentofu/releases) | 2026-11-25 |
@@ -46,7 +46,9 @@ Registro de la versión fijada de cada componente, con su fuente oficial y la fe
 | Ruff | 0.17.6 | [PyPI](https://pypi.org/project/ruff/) | 2026-11-25 |
 | pytest | 9.2.0 | [PyPI](https://pypi.org/project/pytest/) | 2026-11-25 |
 | sqlfluff | 4.5.0 | [PyPI](https://pypi.org/project/sqlfluff/) | 2026-11-25 |
-| AWS IoT Device SDK for Python v2 (`awsiotsdk`) | 1.31.0 | [PyPI](https://pypi.org/project/awsiotsdk/) | 2026-11-25 |
+| AWS IoT Device SDK for Python v2 (`awsiotsdk`) | 1.31.0 (publicada 2026-07-24; exige `awscrt==0.36.1`, `>=3.8`) | [PyPI](https://pypi.org/project/awsiotsdk/) | 2026-11-25 |
+| `awscrt` (extensión nativa del SDK, ARM64) | 0.36.1 (la última publicada es 0.38.2; la fija el SDK); ruedas `cp311-abi3` y `cp313-abi3` `manylinux2014_aarch64` publicadas 2026-07-22, sin compilar en el nodo | [PyPI](https://pypi.org/project/awscrt/0.36.1/) | 2026-11-25; carga en 3.13 x86-64 MEDIDO; en ARM64 real [NO VERIFICADO] |
+| ALPN de IoT Core para MQTT por 443 | `x-amzn-mqtt-ca` (puerto 443, autenticación con certificado X.509) | [AWS IoT Core: protocolos, puertos y ALPN](https://docs.aws.amazon.com/iot/latest/developerguide/protocols.html) | 2026-11-25 |
 | `jsonschema` (CI de contratos) | 4.26.0 | [PyPI](https://pypi.org/project/jsonschema/) | 2026-11-25 |
 | `pyyaml` (CI de contratos) | 6.0.4 | [PyPI](https://pypi.org/project/pyyaml/) | 2026-11-25 |
 | gitleaks | 8.30.1 (SHA-256 del binario de Linux en `secrets.yml`) | [GitHub: gitleaks/gitleaks](https://github.com/gitleaks/gitleaks/releases) | 2026-11-25 |
@@ -87,7 +89,7 @@ Versiones fijadas en `backend/pom.xml` y `frontend/package-lock.json`; comprobad
 | `@radix-ui/react-slot`, `class-variance-authority`, `clsx`, `lucide-react` | 1.5.0, 0.7.1, 2.1.1, 1.80.0 | [npm](https://www.npmjs.com/package/lucide-react) | 2026-11-25 |
 | `@fontsource(-variable)/*` (inter, geist, manrope, plus-jakarta-sans, dm-sans, work-sans, lexend, source-sans-3, ibm-plex-sans, atkinson-hyperlegible) | 5.3.0 (source-sans-3: 5.3.1) | [npm](https://www.npmjs.com/package/@fontsource/inter) | 2026-11-25 |
 | `typescript` 5.9.3 y `openapi-typescript` 7.13.0 (solo `npx` en `scripts/gen-api.mjs`) | 5.9.3, 7.13.0 | [npm](https://www.npmjs.com/package/openapi-typescript) | 2026-11-25 |
-| `ruff`, `pytest` (nodo, con hashes en `edge/requirements-dev.txt`) | ver el archivo | [PyPI](https://pypi.org/project/ruff/) | 2026-11-25 |
+| `ruff`, `pytest`, `awsiotsdk` (nodo, con hashes en `edge/requirements*.txt`) | ver los archivos | [PyPI](https://pypi.org/project/ruff/) | 2026-11-25 |
 
 ## Base de datos del núcleo (LOTE-F1-02)
 Versiones resueltas por Spring Boot 4.1.2 en `backend/pom.xml` (MEDIDO con `./mvnw dependency:tree`, 2026-11-25). Fuente de la API: documentación oficial consultada con context7 el 2026-11-25.
