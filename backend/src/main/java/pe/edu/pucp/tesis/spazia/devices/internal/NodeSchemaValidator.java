@@ -42,6 +42,10 @@ class NodeSchemaValidator {
             schema.initializeValidators();
             schemas.put(kind, schema);
         }
+        // Configuración deseada del Shadow (R24, D-07): validada antes de escribirlo.
+        Schema config = registry.getSchema(SchemaLocation.of("urn:spazia:schema:node-config:2"));
+        config.initializeValidators();
+        schemas.put("node-config", config);
     }
 
     /** Errores del cuerpo contra el esquema del tipo; vacío si es válido. */

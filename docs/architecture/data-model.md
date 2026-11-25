@@ -204,9 +204,10 @@ Metadatos de la galería (D-22); el archivo vive en S3 con miniatura y versión 
 | presence_at | timestamptz | sí | instante de ese evento; monótono: un evento más antiguo no lo reemplaza |
 | quarantine_state | text | sí | `ck_node_quarantine_state`: `quarantined` (más de 5 msg/s) o `cut` (100 msg/s durante 10 s, certificado desactivado); nulo = sin restricción (INV-15, DLT-028) |
 | quarantined_at | timestamptz | sí | instante (`received_at`) en que entró en cuarentena |
+| link_state | text | sí | `ck_node_link_state`: `online` u `offline`; nulo hasta el primer mensaje. El barrido de silencio (> 660 s sin `last_seen_at`) lo pasa a `offline` y el primer mensaje posterior a `online`, con una sola transición y un `NodeStatusChanged` por cambio (SPEC-006 R26 y R48); la presencia no lo cambia |
 | created_at, updated_at | timestamptz | — | |
 
-Las cuatro columnas de presencia y cuarentena las agrega la migración aditiva `V202611251200__devices_ingest_state.sql` (LOTE-F1-04).
+Las cuatro columnas de presencia y cuarentena las agrega la migración aditiva `V202611251200__devices_ingest_state.sql` (LOTE-F1-04); `link_state`, la `V202611251300__devices_link_state.sql` (LOTE-F1-06).
 
 Índice: `ix_node_last_seen (last_seen_at) WHERE status = 'active'` (AP-25).
 
@@ -253,7 +254,7 @@ Despliegues del modelo a cada nodo (CFL-024 unifica aquí el historial; FE-57).
 Índices: `uq_model_deployment_active (node_id) WHERE status = 'active'`; `ix_model_deployment_node (node_id, requested_at DESC)` (AP-30).
 
 #### `command`
-Órdenes a nodos (D-07, SD-04, DLT-016). El estado solo avanza: `created → sent → received → executing → succeeded | failed`, y `expired` desde cualquier estado no final.
+Órdenes a nodos (D-07, SD-04, DLT-016). El estado solo avanza: `created → sent → received → executing → succeeded | failed`, y `expired` desde cualquier estado no final. `received` también se admite desde `created`: el acuse prueba la entrega aunque el núcleo aún no haya persistido `sent`.
 
 | Columna | Tipo | Nulo | Regla |
 |---|---|---|---|
@@ -917,8 +918,8 @@ AP-01 a AP-18 son los de 03 D-04. AP-19 a AP-30 los crea este modelo para las co
 | AP-22 | consumir una ficha | `rate_bucket` | PK (scope, subject_key) | cada petición limitada |
 | AP-23 | notificaciones por enviar, bandeja y exportación ARCO | `notification` | `ix_notification_due` parcial; `ix_notification_recipient` | ciclo de 30 s; bandeja |
 | AP-24 | entregas de webhook reintentables | `webhook_delivery` | `ix_webhook_delivery_due` parcial | ciclo de 30 s |
-| AP-25 | nodos en silencio > 660 s y último latido | `node`, `node_heartbeat`, `node_event` | `ix_node_last_seen` parcial; PK (node_id, ts); `ix_node_event_node_ts` | ciclo de 60 s [SUPUESTO] |
-| AP-26 | barrido de órdenes vencidas (`created`, `sent`, `received`, `executing`) | `command` | `ix_command_expiry` parcial | ciclo de 30 s |
+| AP-25 | nodos en silencio > 660 s y último latido | `node`, `node_heartbeat`, `node_event` | `ix_node_last_seen` parcial; PK (node_id, ts); `ix_node_event_node_ts` | barrido de 30 s (LOTE-F1-06, decisión 4) |
+| AP-26 | barrido de órdenes vencidas (`created`, `sent`, `received`, `executing`) | `command` | `ix_command_expiry` parcial; `FOR UPDATE SKIP LOCKED` | barrido de 5 s (LOTE-F1-06, decisión 3) |
 | AP-27 | series de ocupación por hora y día | `occupancy_hour`, `occupancy_day`, `indicator_day` | PK (space_id, zone_id, hour/day) | gráficos e informes |
 | AP-28 | conversaciones y mensajes del usuario | `ai_conversation`, `ai_message` | `ix_ai_conversation_user`; `ix_ai_message_conversation` | asistente |
 | AP-29 | auditoría por actor y fecha | `audit_log` | `ix_audit_log_actor` + BRIN `ts` | consola de auditoría, ARCO |
@@ -934,7 +935,7 @@ Particiones nativas por rango gestionadas con `partman.create_parent` en la migr
 |---|---|---|---|---|---|
 | `reading_minute` | caliente | mensual | `ts` | 3 | 90 días por defecto (30–90) |
 | `occupancy_count` | caliente | mensual | `ts` | 3 | 90 días |
-| `node_heartbeat` | caliente | mensual | `ts` | 3 | 90 días |
+| `node_heartbeat` | caliente | mensual | `ts` | 3 | 30 días (R28, FE-101); la partición frontera se vacía con `purge_node_heartbeat` |
 | `app_log` | caliente | diaria | `ts` | 7 | 30 días (RNF-20; trazas también, DLT-020) |
 | `audit_log` | tibia | mensual | `ts` | 3 | 1 año |
 | `reading_hour` | tibia | anual (03 D-04 (a)) | `hour` | 1 | 2 años (efectiva 2 a 3, CALCULADO) |
@@ -946,7 +947,7 @@ Las tablas de bajo volumen no se particionan y las purga un procedimiento por ta
 
 | Tabla | Retención | Criterio |
 |---|---|---|
-| `node_event` | 90 días | `received_at`; no se particiona para conservar `UNIQUE (node_id, msg_id)` global (INV-02), que una tabla particionada solo admite si incluye la clave de partición. 03 D-04 (a) la pone en la capa caliente con «separación de la partición vencida»: diverge (delta propuesto). Purgar a los 90 días no rompe la idempotencia: un mensaje solo puede volver a llegar mientras viva en la cola (14 días, SD-07) o en el nodo (identificadores atendidos 7 días; cola local de 7 días, RNF-07) |
+| `node_event` | 30 días (R28, FE-101) | `received_at`; no se particiona para conservar `UNIQUE (node_id, msg_id)` global (INV-02), que una tabla particionada solo admite si incluye la clave de partición. 03 D-04 (a) la pone en la capa caliente con «separación de la partición vencida»: diverge (delta propuesto). Purgar a los 30 días no rompe la idempotencia: un mensaje solo puede volver a llegar mientras viva en la cola (14 días, SD-07) o en el nodo (identificadores atendidos 7 días; cola local de 7 días, RNF-07) |
 | `ai_call` | 90 días | `ts` (BRIN) |
 | `ai_conversation`, `ai_message` | 30 días ⟦por confirmar⟧ | `expires_at`; los mensajes caen en cascada |
 | `command`, `notification`, `task_run` | 90 días [SUPUESTO] | estado final y fecha |
@@ -1038,3 +1039,5 @@ Funcionalidades del catálogo que necesitan almacenamiento fuera de las 47. Cada
 Las encuestas de FE-38 van a `notification` porque 06 §3 lo asigna así («destinatarios, canales, avisos, boletín, encuestas») y prevalece sobre este documento. `allowed_email` guarda la lista de correos permitidos de SD-11, administrada por `admin`; su nombre lo propone DLT-027, que sigue propuesto.
 
 FE-18 (plan de mantenimiento), FE-22 (mantenimiento que bloquea reservas), FE-57 (despliegue por etapas) y FE-59 (modos operativos) se resuelven con `scheduled_task`, `closure`, `model_deployment` y `command`, sin tablas nuevas.
+
+**Registro de publicaciones de eventos (`event_publication`, módulo shared, LOTE-F1-06).** Tabla del marco Spring Modulith, sin `space_id`; restricción `ck_event_publication_status` sobre `status`; índices `event_publication_serialized_event_hash_idx` y `event_publication_by_completion_date_idx`. La retención de `node_heartbeat` y `node_event` es de 30 días por filas (`purge_node_heartbeat`, `purge_node_event`); `partman` mantiene particiones de 90 días.

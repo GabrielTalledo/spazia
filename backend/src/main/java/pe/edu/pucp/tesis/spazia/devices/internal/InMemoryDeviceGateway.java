@@ -1,27 +1,91 @@
 package pe.edu.pucp.tesis.spazia.devices.internal;
 
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.stereotype.Component;
 import pe.edu.pucp.tesis.spazia.devices.DeviceGateway;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ObjectNode;
 
 /**
- * Doble en memoria de {@link DeviceGateway} (decisión 12 del lote): guarda los nodos cuyo certificado se pidió desactivar. Lo
- * reemplaza el adaptador de AWS IoT en LOTE-F1-06.
+ * Doble en memoria de {@link DeviceGateway} para pruebas y para el perfil local (sin {@code SPAZIA_IOT_DATA_ENDPOINT}): registra las
+ * llamadas y mantiene el Shadow {@code config} con la mezcla de {@code desired} que haría IoT Core.
  */
 @Component
+@ConditionalOnExpression("'${spazia.iot.data-endpoint:}'.isBlank()")
 public class InMemoryDeviceGateway implements DeviceGateway {
 
+    private static final JsonMapper JSON = JsonMapper.builder().build();
+
     private final List<UUID> deactivated = new CopyOnWriteArrayList<>();
+    private final List<UUID> activated = new CopyOnWriteArrayList<>();
+    private final List<String> published = new CopyOnWriteArrayList<>();
+    private final List<UUID> shadowWrites = new CopyOnWriteArrayList<>();
+    private final Map<UUID, ObjectNode> shadows = new ConcurrentHashMap<>();
 
     @Override
     public void deactivateCertificate(UUID nodeId) {
         deactivated.add(nodeId);
     }
 
-    /** Llamadas recibidas, en orden. */
+    @Override
+    public void activateCertificate(UUID nodeId) {
+        activated.add(nodeId);
+    }
+
+    @Override
+    public Optional<String> readConfigShadow(UUID nodeId) {
+        return Optional.ofNullable(shadows.get(nodeId)).map(JsonNode::toString);
+    }
+
+    @Override
+    public void writeConfigShadow(UUID nodeId, String document) {
+        JsonNode desired = JSON.readTree(document).path("state").path("desired");
+        shadows.compute(nodeId, (id, current) -> {
+            ObjectNode doc = current == null ? JSON.createObjectNode() : current;
+            doc.withObject("/state").set("desired", desired);
+            return doc;
+        });
+        shadowWrites.add(nodeId);
+    }
+
+    @Override
+    public void publishCommand(UUID nodeId, String message) {
+        published.add(nodeId + "|" + message);
+    }
+
+    /** Simula el informe del nodo en {@code state.reported} (lo que hace el agente al aplicar la configuración). */
+    public void report(UUID nodeId, String reportedJson) {
+        shadows.compute(nodeId, (id, current) -> {
+            ObjectNode doc = current == null ? JSON.createObjectNode() : current;
+            doc.withObject("/state").set("reported", JSON.readTree(reportedJson));
+            return doc;
+        });
+    }
+
+    /** Nodos con certificado desactivado, en orden de llamada. */
     public List<UUID> deactivated() {
         return List.copyOf(deactivated);
+    }
+
+    /** Nodos con certificado reactivado, en orden de llamada. */
+    public List<UUID> activated() {
+        return List.copyOf(activated);
+    }
+
+    /** Órdenes publicadas como {@code node_id|mensaje}, en orden. */
+    public List<String> published() {
+        return List.copyOf(published);
+    }
+
+    /** Escrituras del Shadow {@code config}, en orden. */
+    public List<UUID> shadowWrites() {
+        return List.copyOf(shadowWrites);
     }
 }

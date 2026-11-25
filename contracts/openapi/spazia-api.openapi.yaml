@@ -2161,16 +2161,17 @@ paths:
             schema:
               type: object
               required:
-              - thing_name
               - hardware_model
               - has_camera
               properties:
-                thing_name:
-                  type: string
                 hardware_model:
                   type: string
                 has_camera:
                   type: boolean
+                is_emulated:
+                  type: boolean
+                  default: false
+                  description: Marca un nodo emulado. El núcleo genera node_id y thing_name = node_id.
       responses:
         '201':
           description: Hecho.
