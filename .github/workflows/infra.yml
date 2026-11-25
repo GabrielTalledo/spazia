@@ -96,9 +96,9 @@ jobs:
     name: ${{ github.event_name == 'pull_request' && 'plan' || 'deriva' }} (${{ matrix.stack }})
     # !failure(): en la deriva programada «static» se omite y no debe bloquear este trabajo.
     if: >-
-      !failure() && !cancelled() && (
+      ${{ !failure() && !cancelled() && (
       (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) ||
-      ((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'))
+      ((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main')) }}
     needs: static
     runs-on: ubuntu-24.04
     timeout-minutes: 20

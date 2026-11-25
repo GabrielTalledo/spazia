@@ -37,7 +37,7 @@ export function serialize(policy) {
 
 /** Cuerpos de los guiones en línea (sin src) de un HTML. */
 function inlineScripts(html) {
-  const re = /<script\b(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi;
+  const re = /<script\b(?![^>]*\ssrc\s*=)[^>]*>([\s\S]*?)<\/script>/gi;
   return [...html.matchAll(re)].map((m) => m[1]);
 }
 

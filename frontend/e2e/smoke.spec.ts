@@ -7,8 +7,8 @@ import { join } from "node:path";
 import { t } from "../src/i18n";
 import { ROUTES, menuFor } from "../src/app/routes";
 import { PRESETS, STORAGE_KEY } from "../src/theme/prefs";
+import { conSesion, type Rol } from "./apoyo";
 
-type Rol = "user" | "operator" | "admin";
 const ROLES: Rol[] = ["user", "operator", "admin"];
 
 /** Términos vetados de tools/policy/ui-terms.txt, convertidos a expresiones de JavaScript. */
@@ -24,19 +24,6 @@ function terminosVetados(): { categoria: string; re: RegExp }[] {
       const limpio = patron.replace(/\(\?-i:/g, "(?:");
       return { categoria, re: new RegExp(limpio, distingue ? "" : "i") };
     });
-}
-
-async function conSesion(page: Page, rol: Rol) {
-  await page.route("**/api/v1/me", (ruta) =>
-    ruta.fulfill({
-      json: {
-        user_id: "00000000-0000-4000-8000-000000000001",
-        display_name: "Ana Quispe",
-        role: rol,
-        totp_enabled: false,
-      },
-    }),
-  );
 }
 
 async function textoVisible(page: Page): Promise<string> {

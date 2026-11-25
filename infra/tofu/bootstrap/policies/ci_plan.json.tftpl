@@ -46,6 +46,16 @@
       ]
     },
     {
+      "Sid": "SinAsumirRoles",
+      "Effect": "Deny",
+      "Action": [
+        "sts:AssumeRole",
+        "sts:AssumeRoleWithWebIdentity",
+        "sts:AssumeRoleWithSAML"
+      ],
+      "Resource": "*"
+    },
+    {
       "Sid": "SinEscrituraDelEstado",
       "Effect": "Deny",
       "Action": [
