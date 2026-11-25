@@ -15,5 +15,6 @@ Cada decisión que afecta a módulos, contratos, datos, nube o seguridad se regi
 | ADR | Tema | Estado |
 |---|---|---|
 | [ADR-0001](ADR-0001-estado-vigente-de-las-decisiones.md) | Estado vigente de las decisiones D-01 a D-31 y de los suplementos SD-01 a SD-18 | accepted |
+| [ADR-0002](ADR-0002-herramienta-de-migracion.md) | Herramienta y reglas de migración del esquema (Flyway, una migración inicial por módulo) | proposed |
 
 **Estado.** Registro iniciado; las ADR de cada fase se añaden a la tabla al crearlas.

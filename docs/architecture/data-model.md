@@ -1,0 +1,1025 @@
+# Modelo de datos
+
+Esquema completo de la base relacional: las 35 entidades del diagrama ER de 03 D-04 y las 12 que añade SD-07, con sus columnas, claves, restricciones, índices, particiones, retención y dueño por módulo. La especificación que lo sostiene es [SPEC-001](../specs/SPEC-001-modelo-datos.md); la herramienta de migración está en [ADR-0002](../adr/ADR-0002-herramienta-de-migracion.md); la explicación pedagógica, en [docs/guide/database.md](../guide/database.md).
+
+**Fuentes.** 03 §1 y §4 (D-04: capas, ER, AP-01 a AP-18, respaldos), 03 D-11 y D-18; SD-07; 02 RF-06, RNF-14, FE-61, FE-94; 03 §8 (datos personales, RS-04); DLT-007, DLT-008, DLT-015, DLT-016, DLT-019 y DLT-020 (aceptados). Lo que el diseño no fija va marcado [SUPUESTO]; las cifras llevan MEDIDO, CALCULADO o ESTIMADO.
+
+## 1. Convenciones del esquema
+
+| Regla | Aplicación |
+|---|---|
+| Motor | PostgreSQL 18 en RDS, una base y un esquema `public` (D-04, D-11). Extensiones: `btree_gist` 1.8, `pg_partman` 5.4.3 (esquema `partman`) y `pg_cron` 1.6.7. Sin PostGIS. |
+| Nombres | `snake_case` en singular e inglés (D-25); FK `<tabla>_id`; prefijos `pk_`, `fk_`, `uq_`, `ck_`, `ex_`, `ix_`, `brin_` (CONVENCIONES). |
+| Claves primarias | `uuid` UUIDv7 generado por la aplicación (orden temporal, sin secuencia compartida). Excepciones: claves naturales de series (`reading_*`, `occupancy_*`, `indicator_day`, `space_state`), `variable_catalog.variable_id smallint` y `user_session.token_hash`. |
+| Pertenencia al espacio | Toda tabla operativa con alcance de espacio lleva `space_id uuid NOT NULL`. La tabla padre declara `uq_<tabla>_space_id (space_id, <tabla>_id)` y la hija referencia el par: `FOREIGN KEY (space_id, x_id) REFERENCES x (space_id, x_id)` (D-11). Así una fila no puede apuntar a un objeto de otro espacio. |
+| Estados y enumeraciones | `text NOT NULL` con `CHECK (col IN (...))`, no tipos `ENUM`: añadir un valor es una migración aditiva que reemplaza el CHECK (expandir y contraer, ADR-0002). |
+| Tiempo | `timestamptz` siempre; `ts` es el instante de medición en UTC; `ingested_at`/`received_at` el de llegada. Rangos con `tstzrange` semiabierto `[)`. |
+| Nulabilidad | `NOT NULL` por defecto (X-03). Un nulo solo se admite cuando significa «sin dato» (INV-03) o «todavía no ocurrió» (marcas de tiempo de transición), y cada caso figura en §6. |
+| Referencias entre módulos | Una FK solo apunta a un módulo anterior en el orden de migración (§8). La referencia inversa es una columna `uuid` sin FK («referencia lógica»), validada por el servicio. `space` y `app_user` son raíces que cualquier módulo posterior puede referenciar. |
+| Lógica en la base | Sin disparadores de negocio (D-11: el alta de un espacio copia la plantilla por servicio, en una transacción). Única excepción: el guardián de solo inserción de `audit_log` (§3.15, DLT-019). RLS queda activable más adelante; no hay entidad de organización. |
+| Roles de base | `spazia_owner`: dueño de todos los objetos; lo usan solo las migraciones (credencial propia de la herramienta de migración, ADR-0002) y los trabajos de `pg_cron`/`pg_partman`. `spazia_app`: rol de la aplicación, sin DDL, sin `TRUNCATE`, `REFERENCES` ni `TRIGGER`; `SELECT, INSERT, UPDATE, DELETE` en tablas operativas y solo `SELECT, INSERT` en `audit_log` y `app_log`. Al no ser dueño, no puede `ALTER`, `DETACH` ni `DROP`. Insumo de LOTE-F0-04 (seguridad de base). |
+| Conexiones | Pool de 10 conexiones por réplica (DLT-008); `statement_timeout` de 5 s [SUPUESTO de C]; `NOTIFY` con carga de solo `{space_id, kind}` (< 8000 B). |
+
+## 2. Diagrama entidad-relación
+
+Tres vistas para que el diagrama sea legible; las relaciones replican las de 03 D-04 y añaden las de SD-07. Las columnas están en §3.
+
+### 2.1 Espacio, dispositivos, telemetría y ocupación
+
+```mermaid
+erDiagram
+    space ||--o{ zone : contains
+    space ||--o{ space_variable : measures
+    variable_catalog ||--o{ space_variable : selected_in
+    space ||--o{ space_photo : shows
+    space ||--o{ node_assignment : hosts
+    node ||--o{ node_assignment : assigned_by
+    model_version ||--o{ node : deployed_on
+    model_version ||--o{ model_deployment : released_as
+    node ||--o{ model_deployment : receives
+    node ||--o{ command : receives
+    node ||--o{ node_event : emits
+    node ||--o{ node_heartbeat : reports
+    space_variable ||--o{ reading_minute : has
+    space_variable ||--o{ reading_hour : aggregates
+    space_variable ||--o{ reading_day : aggregates
+    space_variable ||--|| space_state : current
+    zone ||--o{ occupancy_count : counted_in
+    model_version ||--o{ occupancy_count : produced_by
+    zone ||--o{ occupancy_hour : aggregates
+    zone ||--o{ occupancy_day : aggregates
+    space ||--o{ indicator_day : summarizes
+```
+
+### 2.2 Reservas, alertas, avisos, planificación, operación e integración
+
+```mermaid
+erDiagram
+    space ||--|| booking_policy : governed_by
+    space ||--o{ calendar_slot : schedules
+    calendar_slot ||--o| reservation : is
+    calendar_slot ||--o| closure : is
+    calendar_slot ||--o| event : is
+    app_user ||--o{ reservation : books
+    space ||--o{ alert_rule : defines
+    alert_rule ||--o{ alert : triggers
+    space ||--o{ recipient_rule : routes
+    alert ||--o{ notification : notifies
+    recipient_rule ||--o{ notification : selects
+    app_user ||--o{ notification : receives
+    space ||--o{ notice : publishes
+    space ||--o{ report : produces
+    space ||--o{ scheduled_task : plans
+    scheduled_task ||--o{ task_run : executes
+    space ||--o{ webhook : exposes
+    webhook ||--o{ webhook_delivery : sends
+    space ||--o{ work_item : tracks
+    alert ||--o{ work_item : originates
+```
+
+### 2.3 Identidad, asistente, auditoría y transversales
+
+```mermaid
+erDiagram
+    app_user ||--o{ space_assignment : holds
+    space ||--o{ space_assignment : grants
+    app_user ||--o{ user_session : opens
+    app_user ||--o| totp_factor : enrolls
+    app_user ||--o{ api_client : owns
+    app_user ||--o{ ai_conversation : starts
+    ai_conversation ||--o{ ai_message : contains
+    app_user ||--o{ ai_call : asks
+    space ||--o{ ai_call : budgets
+    app_user ||--o{ audit_log : acts
+    rate_bucket {
+        text scope PK
+        text subject_key PK
+    }
+    app_log {
+        timestamptz ts PK "partición diaria"
+        uuid app_log_id PK
+    }
+```
+
+## 3. Tablas por módulo
+
+Formato de cada tabla: columna, tipo, nulo («—» es `NOT NULL`; «sí» admite nulo, justificado en §6) y regla. Las claves e índices van debajo; cada índice cita el patrón de acceso (AP-##) que lo justifica (§4).
+
+### 3.1 Módulo `space`
+
+#### `space`
+Capa: catálogo. Alta por servicio copiando la plantilla del tipo en una transacción (D-11, FE-80, FE-81).
+
+| Columna | Tipo | Nulo | Regla |
+|---|---|---|---|
+| space_id | uuid | — | PK |
+| name | text | — | 1–80 caracteres |
+| slug | text | — | `uq_space_slug`; ruta pública y QR (FE-41) |
+| kind | text | — | `ck_space_kind`: `court`, `slab`, `park`, `pool`, `other` [SUPUESTO: lista de plantillas de FE-81] |
+| capacity | integer | — | `ck_space_capacity` > 0 (DLT-007) |
+| timezone | text | — | IANA, por defecto `America/Lima` |
+| opening_hours | jsonb | — | horario semanal `{dow: [[hh:mm, hh:mm]]}` |
+| color | text | — | `#RRGGBB` |
+| description | text | sí | texto opcional para la ficha |
+| boundary_geojson | jsonb | sí | polígono WGS84 GeoJSON (sin PostGIS) |
+| occupancy_low | numeric(3,2) | — | 0,40 por defecto |
+| occupancy_high | numeric(3,2) | — | 0,80; `ck_space_occupancy` low < high |
+| occupancy_hysteresis | numeric(3,2) | — | 0,05 |
+| public_data_enabled | boolean | — | visible en la API pública (D-23) |
+| status | text | — | `ck_space_status`: `draft`, `active`, `archived` |
+| created_at, updated_at | timestamptz | — | |
+
+#### `zone`
+Zona de conteo versionada (FE-66, FE-104). Una nueva geometría es una fila nueva con `version + 1`; la anterior queda `active = false`.
+
+| Columna | Tipo | Nulo | Regla |
+|---|---|---|---|
+| zone_id | uuid | — | PK |
+| space_id | uuid | — | FK `space`; `uq_zone_space_id (space_id, zone_id)` |
+| name | text | — | |
+| version | integer | — | ≥ 1; `uq_zone_version (space_id, name, version)` |
+| polygon_px | jsonb | — | polígono en píxeles de la imagen del nodo |
+| active | boolean | — | |
+| created_at | timestamptz | — | |
+
+#### `variable_catalog`
+Catálogo técnico de variables enchufables (FE-82); se carga con la semilla.
+
+| Columna | Tipo | Nulo | Regla |
+|---|---|---|---|
+| variable_id | smallint | — | PK |
+| code | text | — | `uq_variable_catalog_code` (`temperature`, `uv_index`, `occupancy`…) |
+| unit | text | — | |
+| valid_min, valid_max | real | — | rango válido; `ck_variable_catalog_range` min < max |
+| precision | smallint | — | decimales a mostrar |
+| categories | jsonb | — | bandas con nombre y color |
+| source | text | — | `ck_variable_catalog_source`: `sensor`, `camera`, `derived` |
+
+#### `space_variable`
+Variables activas por espacio. Las series referencian este par, de modo que nunca hay lecturas de una variable no habilitada.
+
+| Columna | Tipo | Nulo | Regla |
+|---|---|---|---|
+| space_id | uuid | — | PK, FK `space` |
+| variable_id | smallint | — | PK, FK `variable_catalog` |
+| enabled | boolean | — | |
+| thresholds | jsonb | — | umbrales propios o `{}` (hereda del catálogo) |
+| created_at | timestamptz | — | |
+
+#### `space_photo`
+Metadatos de la galería (D-22); el archivo vive en S3 con miniatura y versión media.
+
+| Columna | Tipo | Nulo | Regla |
+|---|---|---|---|
+| space_photo_id | uuid | — | PK |
+| space_id | uuid | — | FK `space` |
+| position | smallint | — | `uq_space_photo_position (space_id, position)` |
+| object_key | text | — | clave del original |
+| thumb_key, medium_key | text | sí | se llenan al terminar el procesamiento |
+| content_type | text | — | `image/jpeg`, `image/png`, `image/webp` |
+| width, height | integer | — | |
+| size_bytes | integer | — | |
+| alt_text | text | — | texto alternativo (RNF-18) |
+| status | text | — | `ck_space_photo_status`: `processing`, `ready`, `failed` |
+| created_at | timestamptz | — | |
+
+### 3.2 Módulo `devices`
+
+#### `node`
+| Columna | Tipo | Nulo | Regla |
+|---|---|---|---|
+| node_id | uuid | — | PK |
+| thing_name | text | — | `uq_node_thing_name`; nombre en IoT Core (D-01) |
+| hardware_model | text | — | |
+| has_camera | boolean | — | |
+| is_emulated | boolean | — | rótulo «Nodo emulado» solo en la consola del administrador |
+| status | text | — | `ck_node_status`: `provisioned`, `active`, `maintenance`, `retired` |
+| model_version_id | uuid | sí | FK `model_version`; modelo vigente (ER `deployed_on`); nulo si no tiene cámara |
+| agent_version, config_version | text, integer | — | últimos informados |
+| last_seen_at | timestamptz | sí | nulo hasta el primer latido |
+| created_at, updated_at | timestamptz | — | |
+
+Índice: `ix_node_last_seen (last_seen_at) WHERE status = 'active'` (AP-25).
+
+#### `node_assignment`
+| Columna | Tipo | Nulo | Regla |
+|---|---|---|---|
+| node_assignment_id | uuid | — | PK |
+| node_id | uuid | — | FK `node` |
+| space_id | uuid | — | FK `space` |
+| valid | tstzrange | — | `[desde, hasta)`; `upper` infinito = vigente; `ck_node_assignment_valid` no vacío |
+| created_at | timestamptz | — | |
+
+Restricciones: `ex_node_assignment_node EXCLUDE USING gist (node_id WITH =, valid WITH &&)` y `ex_node_assignment_space EXCLUDE USING gist (space_id WITH =, valid WITH &&)`: un nodo en un solo espacio y un espacio con un solo nodo en cada instante (03 D-04). Índice: `ix_node_assignment_open (node_id) WHERE upper_inf(valid)` (AP-08).
+
+#### `model_version`
+Catálogo de artefactos del modelo de conteo (CFL-024).
+
+| Columna | Tipo | Nulo | Regla |
+|---|---|---|---|
+| model_version_id | uuid | — | PK |
+| name, version | text | — | `uq_model_version (name, version)` |
+| artifact_key | text | — | clave en S3 |
+| sha256 | text | — | 64 hex |
+| input_size | smallint | — | |
+| status | text | — | `ck_model_version_status`: `candidate`, `approved`, `retired` |
+| created_at | timestamptz | — | |
+
+#### `model_deployment`
+Despliegues del modelo a cada nodo (CFL-024 unifica aquí el historial; FE-57).
+
+| Columna | Tipo | Nulo | Regla |
+|---|---|---|---|
+| model_deployment_id | uuid | — | PK |
+| model_version_id | uuid | — | FK `model_version` |
+| node_id | uuid | — | FK `node` |
+| status | text | — | `ck_model_deployment_status`: `pending`, `deploying`, `active`, `failed`, `rolled_back`, `superseded` |
+| stage | smallint | — | etapa del despliegue por etapas (FE-57) |
+| requested_at | timestamptz | — | |
+| finished_at | timestamptz | sí | nulo mientras no termina |
+| detail | text | sí | causa de falla |
+
+Índices: `uq_model_deployment_active (node_id) WHERE status = 'active'`; `ix_model_deployment_node (node_id, requested_at DESC)` (AP-30).
+
+#### `command`
+Órdenes a nodos (D-07, SD-04, DLT-016). El estado solo avanza: `created → sent → received → executing → succeeded | failed`, y `expired` desde cualquier estado no final.
+
+| Columna | Tipo | Nulo | Regla |
+|---|---|---|---|
+| command_id | uuid | — | PK; mismo id en los hasta 3 reenvíos |
+| node_id | uuid | — | FK `node` |
+| space_id | uuid | sí | espacio del nodo al emitir; nulo para nodos sin asignar (solo `admin`) |
+| kind | text | — | código del catálogo de órdenes (02 §8.3) |
+| class | text | — | `ck_command_class`: `interactive` (vigencia 60 s), `maintenance` (300 s) |
+| params | jsonb | — | |
+| state | text | — | `ck_command_state`: `created`, `sent`, `received`, `executing`, `succeeded`, `failed`, `expired` |
+| attempts | smallint | — | 0–3 reenvíos |
+| origin_kind | text | — | `ck_command_origin`: `user`, `task` |
+| origin_id | uuid | — | `app_user_id` o `scheduled_task_id` (referencia lógica) |
+| created_at | timestamptz | — | |
+| expires_at | timestamptz | — | `created_at` + vigencia de la clase |
+| sent_at, finished_at | timestamptz | sí | aún no ocurrido |
+| result_code, result_detail | text | sí | del acuse final |
+
+Vencimiento (03 D-07, tabla de estados: «se alcanza `expires_at` sin estado terminal»): el núcleo marca `expired` toda orden en `created`, `sent`, `received` o `executing` cuyo `expires_at` pasó. `executing` también vence: la vigencia de mantenimiento (300 s, DLT-016) cubre la ejecución, y una orden que no informa resultado en ese plazo se da por vencida. Un acuse terminal que llega después se guarda en `node_event` (y su código en `result_code`/`result_detail`), pero el estado sigue `expired`: los estados terminales no cambian. Que el nodo no ejecute una orden vencida (INV-08) lo comprueba el nodo al recibirla.
+
+Índices: `ix_command_pending (node_id, created_at) WHERE state IN ('created','sent','received','executing')` (AP-16); `ix_command_expiry (expires_at) WHERE state IN ('created','sent','received','executing')` (AP-26: el mismo conjunto de estados no terminales).
+
+#### `node_event`
+Registro de los mensajes `event` y `ack` del nodo; su unicidad hace idempotente el procesamiento de ambos (INV-02).
+
+| Columna | Tipo | Nulo | Regla |
+|---|---|---|---|
+| node_event_id | uuid | — | PK |
+| node_id | uuid | — | FK `node` |
+| msg_id | uuid | — | `uq_node_event_node_msg UNIQUE (node_id, msg_id)` (INV-02) |
+| message_type | text | — | `ck_node_event_type`: `event`, `ack` |
+| kind | text | — | eventos: `node_started`, `sensor_fault`, `camera_fault`, `queue_high`, `storage_low`, `temperature_high`, `throttling`, `time_unsynced`, `deploy_failed`; acuses: el estado informado |
+| command_id | uuid | sí | solo en `ack` (`ck_node_event_ack`: `message_type = 'ack'` ⇔ no nulo) |
+| payload | jsonb | — | cuerpo validado (CP-01) |
+| sent_at, received_at | timestamptz | — | |
+| ts_skewed | boolean | — | \|sent_at − received_at\| > 120 s |
+| traceparent | text | sí | W3C Trace Context si viene en el sobre (DLT-020) |
+
+Índice: `ix_node_event_node_ts (node_id, received_at DESC)` (AP-25: diagnóstico del nodo).
+
+#### `node_heartbeat`
+Particionada por mes en `ts` (D-18). Latido de 02 §8.3.
+
+| Columna | Tipo | Nulo | Regla |
+|---|---|---|---|
+| node_id | uuid | — | PK (node_id, ts); FK `node` |
+| ts | timestamptz | — | PK; clave de partición |
+| msg_id | uuid | — | trazabilidad |
+| uptime_s | integer | — | |
+| cpu_pct, mem_pct, disk_pct | real | — | 0–100 |
+| soc_temp_c | real | — | |
+| throttled | boolean | — | |
+| queue_depth | integer | — | |
+| link_type | text | — | `ck_node_heartbeat_link`: `wifi`, `ethernet`, `cellular` |
+| rssi_dbm | smallint | sí | sin RSSI en enlace cableado |
+| agent_version | text | — | |
+| config_version | integer | — | |
+| model_version | text | sí | nulo sin cámara |
+| inference_p95_ms | real | sí | nulo sin cámara |
+| valid_capture_ratio | real | sí | nulo sin cámara |
+| ingested_at | timestamptz | — | |
+
+Índices: PK (AP-25: último latido por nodo); `brin_node_heartbeat_ts USING brin (ts)` (03 D-04 (d): BRIN en tablas de solo inserción; beneficio [POR MEDIR]).
+
+### 3.3 Módulo `telemetry`
+
+#### `reading_minute`
+Particionada por mes en `ts` (D-18). Columnas de 03 D-04 más la marca de reloj (X-01).
+
+| Columna | Tipo | Nulo | Regla |
+|---|---|---|---|
+| space_id | uuid | — | PK (space_id, variable_id, ts); FK (space_id, variable_id) → `space_variable` |
+| variable_id | smallint | — | PK |
+| ts | timestamptz | — | PK; minuto exacto; clave de partición |
+| mean, min, max | real | sí | nulos solo si `n = 0` (`ck_reading_minute_n`): «sin dato», nunca 0 (INV-03) |
+| n | smallint | — | muestras válidas, ≥ 0 |
+| node_id | uuid | — | nodo emisor (referencia lógica) |
+| msg_id | uuid | — | mensaje de origen |
+| ts_skewed | boolean | — | \|sent_at − received_at\| > 120 s |
+| ingested_at | timestamptz | — | |
+
+Inserción idempotente (AP-06): `ON CONFLICT (space_id, variable_id, ts) DO UPDATE ... WHERE reading_minute.ts_skewed AND NOT excluded.ts_skewed`: un reenvío no duplica, y una fila desfasada nunca desplaza a la correcta pero sí es reemplazada por ella. 03 D-04 (c) escribe AP-06 con `DO NOTHING`; el `DO UPDATE` condicional es necesario para la regla de reloj (X-01, SD-07) y equivale a `DO NOTHING` cuando ninguna fila está marcada (delta propuesto, DLT-023). Índices: PK con poda de particiones (AP-03, AP-18); `brin_reading_minute_ingested USING brin (ingested_at)` (edad del dato, IND-23) [POR MEDIR].
+
+#### `reading_hour`
+Particionada por año en `hour` (03 D-04 (a): «borrado por partición anual»). Se recalcula desde el minuto solo si la inserción creó o reemplazó la fila (PD-16, DLT-008); INV-18: coincide con su recálculo.
+
+| Columna | Tipo | Nulo | Regla |
+|---|---|---|---|
+| space_id, variable_id | uuid, smallint | — | PK; FK → `space_variable` |
+| hour | timestamptz | — | PK; inicio de la hora |
+| sum | double precision | — | |
+| min, max, mean | real | sí | nulos solo si `n = 0` |
+| n | integer | — | muestras válidas |
+| computed_at | timestamptz | — | |
+
+Índices: PK (AP-04, AP-07).
+
+#### `reading_day`
+Igual que `reading_hour` con `day date` (día civil en la zona horaria del espacio). PK (space_id, variable_id, day) (AP-05, AP-07).
+
+| Columna | Tipo | Nulo | Regla |
+|---|---|---|---|
+| space_id, variable_id | uuid, smallint | — | PK; FK → `space_variable` |
+| day | date | — | PK |
+| sum | double precision | — | |
+| min, max, mean | real | sí | nulos solo si `n = 0` |
+| n | integer | — | |
+| computed_at | timestamptz | — | |
+
+#### `space_state`
+Último valor por variable: 1 a N, una fila por variable (CFL-024). Monótono: `ON CONFLICT ... DO UPDATE ... WHERE excluded.ts > space_state.ts`.
+
+| Columna | Tipo | Nulo | Regla |
+|---|---|---|---|
+| space_id, variable_id | uuid, smallint | — | PK; FK → `space_variable` |
+| value | real | sí | nulo = «sin dato» (INV-03) |
+| category | text | sí | banda del catálogo; nula si `value` es nulo |
+| ts | timestamptz | — | instante del valor |
+| updated_at | timestamptz | — | |
+
+Índices: PK (AP-01, AP-02 con `space_id = ANY($1)`).
+
+### 3.4 Módulo `occupancy`
+
+#### `occupancy_count`
+Particionada por mes en `ts` (D-18). Mensaje de conteo de 02 §8.5.
+
+| Columna | Tipo | Nulo | Regla |
+|---|---|---|---|
+| space_id | uuid | — | PK (space_id, zone_id, ts); FK (space_id, zone_id) → `zone` |
+| zone_id | uuid | — | PK |
+| ts | timestamptz | — | PK; clave de partición |
+| count | smallint | sí | nulo = «sin dato», nunca 0 (INV-03) |
+| count_low, count_high | smallint | sí | intervalo; nulos si `count` es nulo |
+| quality | text | — | `ck_occupancy_count_quality`: `ok`, `low_confidence`, `degraded_light`, `skipped`, `fallback`, `error` |
+| skip_reason | text | sí | solo con `skipped` o `error` (`ck_occupancy_count_null`: `count IS NULL` ⇔ calidad `skipped` o `error`) |
+| model_version_id | uuid | sí | FK `model_version`; nulo en `fallback` sin modelo |
+| config_version | integer | — | |
+| zone_version | integer | — | versión del polígono usado |
+| node_id, msg_id | uuid | — | origen |
+| ts_skewed | boolean | — | misma regla que `reading_minute` |
+| ingested_at | timestamptz | — | |
+
+Índices: PK (AP-06 idempotente, AP-18 unión por PK).
+
+#### `occupancy_hour`
+Particionada por año en `hour` (03 D-04 (a)).
+
+| Columna | Tipo | Nulo | Regla |
+|---|---|---|---|
+| space_id, zone_id | uuid | — | PK; FK → `zone` |
+| hour | timestamptz | — | PK |
+| mean | real | sí | nulo si `n_valid = 0` |
+| max | smallint | sí | ídem |
+| n_valid, n_expected | smallint | — | completitud (IND-22) |
+| computed_at | timestamptz | — | |
+
+Índices: PK (AP-27).
+
+#### `occupancy_day`
+| Columna | Tipo | Nulo | Regla |
+|---|---|---|---|
+| space_id, zone_id | uuid | — | PK; FK → `zone` |
+| day | date | — | PK |
+| mean, max | real, smallint | sí | nulos si `n_valid = 0` |
+| peak_hour | smallint | sí | hora local del máximo (IND-09) |
+| n_valid, n_expected | integer | — | |
+| computed_at | timestamptz | — | |
+
+Índices: PK (AP-27).
+
+### 3.5 Módulo `booking`
+
+#### `booking_policy`
+Una fila por espacio (1 a 1).
+
+| Columna | Tipo | Nulo | Regla |
+|---|---|---|---|
+| space_id | uuid | — | PK, FK `space` |
+| slot_minutes | smallint | — | granularidad |
+| min_minutes, max_minutes | smallint | — | `ck_booking_policy_duration` |
+| max_advance_days | smallint | — | |
+| max_active_per_user | smallint | — | |
+| cancel_deadline_minutes | smallint | — | |
+| no_show_release_minutes | smallint | — | liberación sin sanción (FE-06) |
+| waitlist_enabled | boolean | — | FE-05 |
+| updated_at | timestamptz | — | |
+
+#### `calendar_slot`
+Franja única para reservas, cierres y eventos: un cierre no puede cruzarse con una reserva (antecedente del prototipo).
+
+| Columna | Tipo | Nulo | Regla |
+|---|---|---|---|
+| calendar_slot_id | uuid | — | PK; `uq_calendar_slot_space_id (space_id, calendar_slot_id)` |
+| space_id | uuid | — | FK `space` (NOT NULL: X-03) |
+| slot | tstzrange | — | `[inicio, fin)`; `ck_calendar_slot_slot` no vacío y finito |
+| kind | text | — | `ck_calendar_slot_kind`: `reservation`, `closure`, `event` |
+| status | text | — | `ck_calendar_slot_status`: `active`, `cancelled`, `released` (CHECK: X-03) |
+| created_at, updated_at | timestamptz | — | |
+
+Restricción: `ex_calendar_slot_overlap EXCLUDE USING gist (space_id WITH =, slot WITH &&) WHERE (status = 'active')` (AP-11). Índice GiST de la propia restricción para consultas de disponibilidad (AP-12). Un conflicto se responde 409; un interbloqueo se reintenta.
+
+#### `reservation`
+| Columna | Tipo | Nulo | Regla |
+|---|---|---|---|
+| reservation_id | uuid | — | PK |
+| space_id | uuid | — | |
+| calendar_slot_id | uuid | — | `uq_reservation_slot`; FK (space_id, calendar_slot_id) → `calendar_slot` |
+| app_user_id | uuid | — | FK `app_user` |
+| status | text | — | `ck_reservation_status`: `confirmed`, `cancelled`, `no_show`, `released`, `completed` [SUPUESTO de estados] |
+| starts_at, ends_at | timestamptz | — | copia de `slot` para AP-13 |
+| party_size | smallint | — | ≥ 1 |
+| checked_in_at | timestamptz | sí | aún no ocurrido |
+| cancelled_at | timestamptz | sí | aún no ocurrido |
+| created_at | timestamptz | — | |
+
+Índice: `ix_reservation_user (app_user_id, status, starts_at DESC)` (AP-13). Cancelar cambia `reservation.status` y `calendar_slot.status` en la misma transacción.
+
+#### `closure`
+| Columna | Tipo | Nulo | Regla |
+|---|---|---|---|
+| closure_id | uuid | — | PK; `uq_closure_space_id (space_id, closure_id)` |
+| space_id | uuid | — | |
+| calendar_slot_id | uuid | — | `uq_closure_slot`; FK (space_id, calendar_slot_id) → `calendar_slot` |
+| reason | text | — | `ck_closure_reason`: `maintenance`, `environmental`, `administrative` (IND-16) |
+| description | text | — | |
+| notify_affected | boolean | — | difusión a afectados (FE-32) |
+| created_at | timestamptz | — | |
+
+#### `event`
+| Columna | Tipo | Nulo | Regla |
+|---|---|---|---|
+| event_id | uuid | — | PK |
+| space_id | uuid | — | |
+| calendar_slot_id | uuid | — | `uq_event_slot`; FK (space_id, calendar_slot_id) → `calendar_slot` |
+| title | text | — | |
+| description | text | — | |
+| is_public | boolean | — | |
+| created_at | timestamptz | — | |
+
+### 3.6 Módulo `alerting`
+
+#### `alert_rule`
+| Columna | Tipo | Nulo | Regla |
+|---|---|---|---|
+| alert_rule_id | uuid | — | PK; `uq_alert_rule_space_id (space_id, alert_rule_id)` |
+| space_id | uuid | — | FK `space` |
+| source | text | — | `ck_alert_rule_source`: `variable`, `node_silence` |
+| variable_id | smallint | sí | solo con `variable`; FK (space_id, variable_id) → `space_variable` |
+| operator | text | — | `ck_alert_rule_operator`: `above`, `below`, `outside` |
+| threshold_low, threshold_high | real | sí | según `operator` (`ck_alert_rule_threshold`) |
+| hold_seconds | integer | — | persistencia antes de abrir (660 s en silencio de nodo) |
+| hysteresis | real | — | |
+| severity | text | — | `ck_alert_rule_severity`: `low`, `medium`, `high` |
+| escalation_minutes | smallint | — | 30 por defecto, 5–120 (DLT-015) |
+| enabled | boolean | — | |
+| created_at, updated_at | timestamptz | — | |
+
+#### `alert`
+Estados de RF-12: `open → acknowledged → closing → closed`, con silencio y escalamiento (FE-44).
+
+| Columna | Tipo | Nulo | Regla |
+|---|---|---|---|
+| alert_id | uuid | — | PK; `uq_alert_space_id (space_id, alert_id)` |
+| space_id | uuid | — | |
+| alert_rule_id | uuid | — | FK (space_id, alert_rule_id) → `alert_rule` |
+| state | text | — | `ck_alert_state`: `open`, `acknowledged`, `closing`, `closed` |
+| severity | text | — | copia de la regla al abrir |
+| opened_at | timestamptz | — | |
+| trigger_value | real | sí | nulo en `node_silence` |
+| acknowledged_at, acknowledged_by | timestamptz, uuid | sí | aún no ocurrido |
+| closing_since, closed_at | timestamptz | sí | aún no ocurrido |
+| silenced_until | timestamptz | sí | sin silencio; la severidad alta nunca se silencia (`ck_alert_silence`, DLT-015) |
+| escalated_at | timestamptz | sí | aún no ocurrido |
+| updated_at | timestamptz | — | |
+
+Índices: `ix_alert_active (space_id, opened_at DESC, alert_id) WHERE state <> 'closed'` (AP-09, cursor `(opened_at, alert_id)`); `uq_alert_open_rule (space_id, alert_rule_id) WHERE state <> 'closed'` (AP-10: una alerta abierta por regla).
+
+#### `recipient_rule`
+| Columna | Tipo | Nulo | Regla |
+|---|---|---|---|
+| recipient_rule_id | uuid | — | PK; `uq_recipient_rule_space_id (space_id, recipient_rule_id)` |
+| space_id | uuid | — | FK `space` |
+| stage | text | — | `ck_recipient_rule_stage`: `initial` (al abrir) o `escalation` (al vencer `escalation_minutes` sin reconocimiento, DLT-015) |
+| min_severity | text | — | `ck_recipient_rule_severity`: `low`, `medium`, `high` |
+| target_role | text | — | `ck_recipient_rule_role`: `operator`, `admin` |
+| channel | text | — | `ck_recipient_rule_channel`: `platform`, `email` |
+| quiet_start, quiet_end | time | — | 22:00 y 07:00 por defecto (DLT-015) |
+| enabled | boolean | — | |
+| created_at | timestamptz | — | |
+
+### 3.7 Módulo `notification`
+
+#### `notification`
+Cola de salida (*outbox*, INV-10). `recipient_id` es un `app_user` (CFL-024 resuelto, [SUPUESTO de C]); `recipient_rule_id` indica la regla que lo eligió.
+
+| Columna | Tipo | Nulo | Regla |
+|---|---|---|---|
+| notification_id | uuid | — | PK |
+| space_id | uuid | — | FK `space` |
+| source_kind | text | — | `ck_notification_source`: `alert`, `notice`, `reservation`, `system` |
+| source_id | uuid | — | id del origen |
+| alert_id | uuid | sí | FK (space_id, alert_id) → `alert`; no nulo ⇔ `source_kind = 'alert'` |
+| recipient_id | uuid | — | FK `app_user` |
+| recipient_rule_id | uuid | sí | FK (space_id, recipient_rule_id) → `recipient_rule` (D-11); nulo si el envío es directo |
+| stage | text | — | `ck_notification_stage`: `initial`, `escalation` (copia de la regla) |
+| channel | text | — | `ck_notification_channel`: `platform`, `email` |
+| state | text | — | `ck_notification_state`: `pending`, `pending_budget`, `sending`, `sent`, `failed`, `cancelled` (DLT-015) |
+| attempts | smallint | — | 0–3 reintentos exponenciales |
+| next_attempt_at | timestamptz | — | |
+| template_code | text | — | |
+| payload | jsonb | — | variables del mensaje |
+| sent_at, read_at | timestamptz | sí | aún no ocurrido |
+| last_error | text | sí | |
+| created_at | timestamptz | — | |
+
+Unicidad: `uq_notification_dedup (source_kind, source_id, recipient_id, channel)`, que incluye `UNIQUE (alert_id, recipient_id, channel)` de 03 D-04 (c) cuando el origen es una alerta.
+
+Escalamiento frente a la unicidad: una alerta notifica a cada destinatario como máximo una vez por canal, y no hace falta más, porque la alerta sigue visible en la plataforma mientras no se cierre (INV-10). El escalamiento (DLT-015) aplica las reglas `stage = 'escalation'`: llega a destinatarios nuevos (por ejemplo, `admin`) o a los mismos por un canal que aún no usaron (correo tras la plataforma); un par (destinatario, canal) ya notificado se omite sin error (`ON CONFLICT DO NOTHING`). Si una alerta se cierra y la condición vuelve, se abre otra alerta con otro `alert_id` y sus notificaciones son nuevas.
+
+Índices: `ix_notification_due (next_attempt_at) WHERE state IN ('pending','pending_budget')` (AP-23); `ix_notification_recipient (recipient_id, created_at DESC)` (AP-23: bandeja de la plataforma y exportación ARCO de todos los canales).
+
+#### `notice`
+Avisos publicados (FE-99, FE-32).
+
+| Columna | Tipo | Nulo | Regla |
+|---|---|---|---|
+| notice_id | uuid | — | PK |
+| space_id | uuid | — | FK `space` |
+| kind | text | — | `ck_notice_kind`: `info`, `closure`, `maintenance`, `event` |
+| title, body | text | — | |
+| closure_id | uuid | sí | FK (space_id, closure_id) → `closure` (D-11) cuando difunde un cierre |
+| status | text | — | `ck_notice_status`: `draft`, `published`, `archived` |
+| published_at, expires_at | timestamptz | sí | sin publicar / sin vencimiento |
+| created_at | timestamptz | — | |
+
+Índice: `ix_notice_published (space_id, published_at DESC) WHERE status = 'published'` (AP-30).
+
+### 3.8 Módulo `scheduling`
+
+#### `scheduled_task`
+| Columna | Tipo | Nulo | Regla |
+|---|---|---|---|
+| scheduled_task_id | uuid | — | PK |
+| scope | text | — | `ck_scheduled_task_scope`: `space`, `global` |
+| space_id | uuid | sí | FK `space`; no nulo ⇔ `scope = 'space'` |
+| kind | text | — | `ck_scheduled_task_kind`: `report`, `bulletin`, `notice`, `command`, `maintenance_plan`, `purge`, `dump`, `recalc`, `cert_expiry` (DLT-017) |
+| cron_expr | text | — | |
+| timezone | text | — | |
+| params | jsonb | — | |
+| enabled | boolean | — | |
+| next_run_at | timestamptz | — | |
+| last_run_at | timestamptz | sí | nunca ejecutada |
+| created_by | uuid | — | FK `app_user` |
+| created_at, updated_at | timestamptz | — | |
+
+Índice: `ix_scheduled_task_due (next_run_at) WHERE enabled` (AP-14: lote de 10 cada 30 s con `FOR UPDATE SKIP LOCKED`).
+
+#### `task_run`
+| Columna | Tipo | Nulo | Regla |
+|---|---|---|---|
+| task_run_id | uuid | — | PK |
+| scheduled_task_id | uuid | — | FK `scheduled_task` |
+| scheduled_for | timestamptz | — | `uq_task_run_window (scheduled_task_id, scheduled_for)`: una ejecución por ventana (SD-09) |
+| status | text | — | `ck_task_run_status`: `running`, `succeeded`, `failed`, `skipped` |
+| attempt | smallint | — | 1–4 (3 reintentos) |
+| started_at | timestamptz | — | |
+| finished_at | timestamptz | sí | en curso |
+| error | text | sí | |
+
+### 3.9 Módulo `reporting`
+
+#### `report`
+| Columna | Tipo | Nulo | Regla |
+|---|---|---|---|
+| report_id | uuid | — | PK |
+| space_id | uuid | — | FK `space` |
+| kind | text | — | `ck_report_kind`: `weekly`, `monthly`, `custom`, `bulletin` |
+| period_start, period_end | date | — | |
+| format | text | — | `ck_report_format`: `pdf`, `csv` |
+| status | text | — | `ck_report_status`: `queued`, `running`, `ready`, `failed` |
+| object_key | text | sí | hasta `ready` |
+| origin_kind, origin_id | text, uuid | — | `user` o `task` (referencia lógica) |
+| created_at | timestamptz | — | |
+| finished_at | timestamptz | sí | |
+
+Índice: `ix_report_space (space_id, created_at DESC)` (AP-30).
+
+#### `indicator_day`
+| Columna | Tipo | Nulo | Regla |
+|---|---|---|---|
+| space_id | uuid | — | PK; FK `space` |
+| indicator_code | text | — | PK; `IND-##` |
+| day | date | — | PK |
+| value | double precision | sí | nulo = «sin dato» |
+| completeness | real | — | 0–1 (IND-22) |
+| computed_at | timestamptz | — | |
+
+Índices: PK (AP-05, AP-27).
+
+### 3.10 Módulo `operations`
+
+#### `work_item`
+Tablero de tres columnas (D-24) con prioridad (DLT-019).
+
+| Columna | Tipo | Nulo | Regla |
+|---|---|---|---|
+| work_item_id | uuid | — | PK |
+| space_id | uuid | — | FK `space` |
+| title | text | — | |
+| description | text | — | |
+| status | text | — | `ck_work_item_status`: `todo`, `in_progress`, `done` |
+| priority | text | — | `ck_work_item_priority`: `low`, `medium`, `high` |
+| assignee_id | uuid | sí | FK `app_user`; sin asignar |
+| alert_id | uuid | sí | FK (space_id, alert_id) → `alert` (FE-21) |
+| created_by | uuid | — | FK `app_user` o tarea (FE-18) |
+| due_on | date | sí | sin fecha |
+| created_at, updated_at | timestamptz | — | |
+| closed_at | timestamptz | sí | |
+
+Índice: `ix_work_item_board (space_id, status, priority)` (AP-30).
+
+### 3.11 Módulo `integration`
+
+#### `webhook`
+| Columna | Tipo | Nulo | Regla |
+|---|---|---|---|
+| webhook_id | uuid | — | PK; `uq_webhook_space_id (space_id, webhook_id)` |
+| space_id | uuid | — | FK `space` |
+| url | text | — | `https://` |
+| secret_ciphertext | bytea | — | clave HMAC-SHA256 cifrada (D-16) |
+| event_types | text[] | — | |
+| status | text | — | `ck_webhook_status`: `active`, `paused`, `disabled` |
+| created_at | timestamptz | — | |
+
+#### `webhook_delivery`
+*Outbox* de entregas (D-16, SD-09).
+
+| Columna | Tipo | Nulo | Regla |
+|---|---|---|---|
+| webhook_delivery_id | uuid | — | PK |
+| space_id | uuid | — | |
+| webhook_id | uuid | — | FK (space_id, webhook_id) → `webhook` |
+| event_id | uuid | — | `uq_webhook_delivery_event (webhook_id, event_id)` |
+| event_type | text | — | |
+| payload | jsonb | — | |
+| state | text | — | `ck_webhook_delivery_state`: `pending`, `retrying`, `delivered`, `dead` |
+| attempts | smallint | — | 0–4 (1 + 3 reintentos) |
+| next_attempt_at | timestamptz | — | |
+| last_status | smallint | sí | sin respuesta aún |
+| delivered_at | timestamptz | sí | |
+| created_at | timestamptz | — | |
+
+Índice: `ix_webhook_delivery_due (next_attempt_at) WHERE state IN ('pending','retrying')` (AP-24).
+
+#### `api_client`
+Clientes de la API pública (D-23).
+
+| Columna | Tipo | Nulo | Regla |
+|---|---|---|---|
+| api_client_id | uuid | — | PK |
+| name | text | — | |
+| owner_id | uuid | — | FK `app_user` |
+| key_prefix | text | — | `uq_api_client_prefix`; 8 caracteres visibles |
+| key_hash | bytea | — | hash de la clave completa |
+| scopes | text[] | — | subconjunto de `space:read`, `aggregates:read` [SUPUESTO] |
+| quota_per_minute | integer | — | |
+| status | text | — | `ck_api_client_status`: `active`, `revoked` |
+| created_at | timestamptz | — | |
+| last_used_at, revoked_at | timestamptz | sí | |
+
+Índice: `uq_api_client_prefix` (AP-21).
+
+### 3.12 Módulo `identity`
+
+#### `app_user`
+Identidad anclada en (emisor, `sub`); el correo es un atributo (D-09).
+
+| Columna | Tipo | Nulo | Regla |
+|---|---|---|---|
+| app_user_id | uuid | — | PK |
+| issuer, subject | text | — | `uq_app_user_identity (issuer, subject)` |
+| email | text | — | |
+| display_name | text | — | |
+| avatar_color | text | — | |
+| role | text | — | `ck_app_user_role`: `user`, `operator`, `admin` |
+| status | text | — | `ck_app_user_status`: `active`, `disabled`, `anonymized` |
+| last_login_at | timestamptz | sí | nunca ingresó |
+| created_at, updated_at | timestamptz | — | |
+
+#### `space_assignment`
+| Columna | Tipo | Nulo | Regla |
+|---|---|---|---|
+| app_user_id | uuid | — | PK (app_user_id, space_id) (AP-15); FK `app_user` |
+| space_id | uuid | — | PK; FK `space` |
+| created_at | timestamptz | — | |
+
+#### `user_session`
+| Columna | Tipo | Nulo | Regla |
+|---|---|---|---|
+| token_hash | bytea | — | PK; hash del identificador de la cookie (AP-19) |
+| app_user_id | uuid | — | FK `app_user` |
+| created_at, last_seen_at | timestamptz | — | `last_seen_at` se escribe como máximo una vez por minuto [SUPUESTO] |
+| idle_expires_at | timestamptz | — | + 8 h de inactividad |
+| absolute_expires_at | timestamptz | — | + 7 días (`user`), + 12 h (`operator`, `admin`) [SUPUESTO] |
+| mfa_verified | boolean | — | |
+| ip_trunc | text | — | IP truncada |
+| user_agent | text | — | |
+| revoked_at | timestamptz | sí | |
+
+Índice: `ix_user_session_user (app_user_id, created_at)` (AP-19: máximo 5 sesiones; el planificador purga las vencidas).
+
+#### `totp_factor`
+| Columna | Tipo | Nulo | Regla |
+|---|---|---|---|
+| app_user_id | uuid | — | PK; FK `app_user` (AP-20) |
+| secret_ciphertext | bytea | — | secreto cifrado |
+| confirmed_at | timestamptz | sí | inscripción pendiente |
+| last_used_step | bigint | — | rechaza un código repetido |
+| failed_attempts | smallint | — | 5 fallos → bloqueo |
+| locked_until | timestamptz | sí | sin bloqueo; 15 min |
+| recovery_codes | jsonb | — | 10 `{hash, used_at}` |
+| created_at | timestamptz | — | |
+
+### 3.13 Módulo `assistant`
+
+#### `ai_call`
+Metadatos de cada llamada al modelo, sin el texto (D-10).
+
+| Columna | Tipo | Nulo | Regla |
+|---|---|---|---|
+| ai_call_id | uuid | — | PK |
+| app_user_id | uuid | — | FK `app_user` |
+| space_id | uuid | — | FK `space`; espacio que paga (tope 0,70 USD/mes) |
+| ai_conversation_id | uuid | sí | referencia lógica; la conversación vence antes (30 d) |
+| ts | timestamptz | — | |
+| status | text | — | `ck_ai_call_status`: `reserved`, `succeeded`, `failed`, `refused` |
+| model | text | — | |
+| reserved_cost_usd | numeric(10,6) | — | costo máximo reservado antes de llamar |
+| cost_usd | numeric(10,6) | sí | real, al terminar |
+| tokens_in, tokens_out | integer | sí | al terminar |
+| latency_ms | integer | sí | al terminar |
+| result_id | uuid | — | aleatorio, `uq_ai_call_result` |
+
+Índices: `ix_ai_call_user (app_user_id, ts DESC)` (AP-18: cuota diaria); `ix_ai_call_budget (space_id, ts) INCLUDE (reserved_cost_usd, cost_usd)` (AP-18: tope mensual atómico bajo `pg_advisory_xact_lock` por espacio); `brin_ai_call_ts USING brin (ts)` (03 D-04 (d); purga de 90 días; beneficio [POR MEDIR]).
+
+#### `ai_conversation`
+| Columna | Tipo | Nulo | Regla |
+|---|---|---|---|
+| ai_conversation_id | uuid | — | PK |
+| app_user_id | uuid | — | FK `app_user` |
+| space_id | uuid | — | FK `space` |
+| title | text | — | |
+| created_at, updated_at | timestamptz | — | |
+| expires_at | timestamptz | — | `updated_at` + 30 d ⟦retención por confirmar⟧ |
+
+Índice: `ix_ai_conversation_user (app_user_id, updated_at DESC)` (AP-28). El `admin` no lee conversaciones ajenas: el servicio filtra por `app_user_id` del solicitante.
+
+#### `ai_message`
+| Columna | Tipo | Nulo | Regla |
+|---|---|---|---|
+| ai_message_id | uuid | — | PK |
+| ai_conversation_id | uuid | — | FK `ai_conversation` ON DELETE CASCADE |
+| role | text | — | `ck_ai_message_role`: `user`, `assistant`, `tool` |
+| content | text | — | |
+| ai_call_id | uuid | sí | solo en respuestas del modelo |
+| created_at | timestamptz | — | |
+
+Índice: `ix_ai_message_conversation (ai_conversation_id, created_at)` (AP-28).
+
+### 3.14 Módulo `shared`
+
+#### `rate_bucket`
+Cubo de fichas por sujeto (RNF-13). Tabla `UNLOGGED` [SUPUESTO]: perderla en una caída solo reinicia los cupos.
+
+| Columna | Tipo | Nulo | Regla |
+|---|---|---|---|
+| scope | text | — | PK; `ck_rate_bucket_scope`: `api_client`, `ip`, `login`, `ai` |
+| subject_key | text | — | PK; id del cliente, IP truncada o usuario |
+| tokens | real | — | |
+| refilled_at | timestamptz | — | |
+
+Índice: PK (AP-22: `UPDATE ... RETURNING` atómico por petición).
+
+#### `app_log`
+Particionada por día en `ts` (D-18). Registro diagnóstico de la aplicación; no es tabla operativa.
+
+| Columna | Tipo | Nulo | Regla |
+|---|---|---|---|
+| ts | timestamptz | — | PK (ts, app_log_id); clave de partición |
+| app_log_id | uuid | — | PK |
+| level | text | — | `ck_app_log_level`: `debug`, `info`, `warn`, `error` |
+| module | text | — | módulo emisor |
+| message | text | — | |
+| correlation_id | uuid | sí | |
+| msg_id | uuid | sí | mensaje de origen (RNF-20) |
+| traceparent | text | sí | DLT-020 |
+| context | jsonb | sí | |
+
+Índices por partición: `ix_app_log_correlation (correlation_id) WHERE correlation_id IS NOT NULL` y `ix_app_log_msg (msg_id) WHERE msg_id IS NOT NULL` (AP-17); `brin_app_log_ts USING brin (ts)` (03 D-04 (d), AP-17); cursor `(ts, app_log_id)`.
+
+### 3.15 Módulo `audit`
+
+#### `audit_log`
+Particionada por mes en `ts` (D-18). De solo inserción (FE-61, DLT-019), con tres capas:
+
+1. **Privilegios.** `spazia_app` solo tiene `SELECT, INSERT`; no tiene `UPDATE`, `DELETE`, `TRUNCATE`, `REFERENCES` ni `TRIGGER`, y como no es dueño no puede `ALTER`, `DETACH PARTITION` ni `DROP`. Un intento suyo falla con SQLSTATE `42501` antes de llegar a la tabla.
+2. **Guardián.** `audit_log_reject_mutation`: disparador de fila `BEFORE UPDATE OR DELETE` en la tabla padre (se clona a cada partición) y disparador de sentencia `BEFORE TRUNCATE` en la padre; lanza `RAISE EXCEPTION ... USING ERRCODE = '42501'`. Cubre al dueño cuando actúa sobre la tabla padre.
+3. **Cambios de esquema.** Truncar, separar o borrar una partición concreta solo puede hacerlo `spazia_owner`, y ese rol solo lo usan las migraciones y el mantenimiento de `pg_partman`. Un control de la CI rechaza toda migración que contenga `UPDATE`, `DELETE`, `TRUNCATE`, `DETACH` o `DROP` sobre `audit_log` o sus particiones. La retención de 1 año es el único camino de borrado: `pg_partman` separa y borra la partición vencida como dueño, y eso no dispara el guardián porque no son operaciones de fila.
+
+**Quién registra el intento.** El `RAISE` revierte la transacción, así que la base no puede dejar constancia en una tabla. Queda registrado así:
+- El intento de la aplicación lo escribe la propia aplicación: el traductor de excepciones del módulo `audit` captura `42501` sobre `audit_log` y escribe, en una transacción nueva, una línea `error` en `app_log` (`module = 'audit'`, `correlation_id`, rol y operación).
+- Todo intento, también el de una sesión directa del dueño, lo deja el registro del motor (`log_min_error_statement = error`, valor por defecto), que RDS exporta al servicio de registros.
+
+Así queda cubierto el criterio de DLT-019: la base rechaza la operación y el intento queda registrado.
+
+| Columna | Tipo | Nulo | Regla |
+|---|---|---|---|
+| ts | timestamptz | — | PK (ts, audit_log_id) |
+| audit_log_id | uuid | — | PK |
+| actor_kind | text | — | `ck_audit_log_actor`: `user`, `task`, `api_client`, `system` |
+| actor_id | uuid | sí | nulo solo con `system` (referencia lógica: sobrevive al usuario) |
+| action | text | — | |
+| entity_type | text | — | |
+| entity_id | uuid | sí | acciones sin entidad (ingreso) |
+| space_id | uuid | sí | acciones globales |
+| ip_trunc | text | sí | sin IP en tareas |
+| correlation_id | uuid | sí | |
+| detail | jsonb | — | sin contenido de conversaciones |
+
+Índices: `ix_audit_log_actor (actor_id, ts DESC)` (AP-29); `brin_audit_log_ts USING brin (ts)` (03 D-04 (d), AP-29).
+
+## 4. Patrones de acceso e índices
+
+AP-01 a AP-18 son los de 03 D-04. AP-19 a AP-30 los crea este modelo para las consultas que el diseño ejecuta en cada petición o ciclo (SD-07); no existen en los maestros, así que quedan como delta propuesto (DLT-024, propuesto). Frecuencias ESTIMADAS para la carga de diseño.
+
+| AP | Consulta | Tabla | Clave o índice | Frecuencia |
+|---|---|---|---|---|
+| AP-01 | estado actual de un espacio | `space_state` | PK (space_id, variable_id) | cada vista del Panel |
+| AP-02 | estado de varios espacios | `space_state` | PK con `space_id = ANY($1)` | Panel de operador |
+| AP-03 | serie por minuto ≤ 48 h | `reading_minute` | PK con poda de particiones | gráficos |
+| AP-04 | serie por hora ≤ 31 días | `reading_hour` | PK (space_id, variable_id, hour) | gráficos |
+| AP-05 | serie diaria e indicadores | `reading_day`, `indicator_day` | PK con `day` | informes |
+| AP-06 | inserción idempotente | `reading_minute`, `occupancy_count` | PK natural + `ON CONFLICT` con regla `ts_skewed` | cada mensaje |
+| AP-07 | actualización de agregados | `reading_hour`, `reading_day` | PK; recálculo desde el minuto | cada inserción que crea o reemplaza |
+| AP-08 | espacio vigente de un nodo | `node_assignment` | `ix_node_assignment_open (node_id) WHERE upper_inf(valid)` | cada mensaje |
+| AP-09 | alertas activas paginadas | `alert` | `ix_alert_active` parcial; cursor (opened_at, alert_id) | Panel |
+| AP-10 | una alerta abierta por regla | `alert` | `uq_alert_open_rule` único parcial | cada evaluación |
+| AP-11 | sin solapes en el calendario | `calendar_slot` | `ex_calendar_slot_overlap` | cada alta |
+| AP-12 | disponibilidad por rango | `calendar_slot` | GiST de la exclusión | calendario |
+| AP-13 | reservas del usuario | `reservation` | `ix_reservation_user` | «Mis reservas» |
+| AP-14 | tareas vencidas | `scheduled_task` | `ix_scheduled_task_due` parcial | lote de 10 cada 30 s |
+| AP-15 | espacios asignados | `space_assignment` | PK (app_user_id, space_id) | cada petición autorizada |
+| AP-16 | órdenes pendientes de un nodo | `command` | `ix_command_pending` parcial | conexión y reintento |
+| AP-17 | registro por correlación | `app_log` | B-tree parcial por `correlation_id` y `msg_id` + BRIN `ts`; cursor (ts, app_log_id) | diagnóstico |
+| AP-18 | historial y cuota del asistente; unión telemetría-ocupación | `ai_call`; `reading_minute` + `occupancy_count` | `ix_ai_call_user`, `ix_ai_call_budget`; unión por PK | cada pregunta |
+| AP-19 | validar sesión y limitar a 5 | `user_session` | PK `token_hash`; `ix_user_session_user` | cada petición |
+| AP-20 | verificar el segundo factor | `totp_factor` | PK `app_user_id`; `last_used_step` | cada ingreso con TOTP |
+| AP-21 | autenticar cliente de la API pública | `api_client` | `uq_api_client_prefix` y comparación del hash | cada petición pública |
+| AP-22 | consumir una ficha | `rate_bucket` | PK (scope, subject_key) | cada petición limitada |
+| AP-23 | notificaciones por enviar, bandeja y exportación ARCO | `notification` | `ix_notification_due` parcial; `ix_notification_recipient` | ciclo de 30 s; bandeja |
+| AP-24 | entregas de webhook reintentables | `webhook_delivery` | `ix_webhook_delivery_due` parcial | ciclo de 30 s |
+| AP-25 | nodos en silencio > 660 s y último latido | `node`, `node_heartbeat`, `node_event` | `ix_node_last_seen` parcial; PK (node_id, ts); `ix_node_event_node_ts` | ciclo de 60 s [SUPUESTO] |
+| AP-26 | barrido de órdenes vencidas (`created`, `sent`, `received`, `executing`) | `command` | `ix_command_expiry` parcial | ciclo de 30 s |
+| AP-27 | series de ocupación por hora y día | `occupancy_hour`, `occupancy_day`, `indicator_day` | PK (space_id, zone_id, hour/day) | gráficos e informes |
+| AP-28 | conversaciones y mensajes del usuario | `ai_conversation`, `ai_message` | `ix_ai_conversation_user`; `ix_ai_message_conversation` | asistente |
+| AP-29 | auditoría por actor y fecha | `audit_log` | `ix_audit_log_actor` + BRIN `ts` | consola de auditoría, ARCO |
+| AP-30 | listas por propietario | `space_photo`, `model_deployment`, `notice`, `report`, `work_item` | `uq_space_photo_position`, `ix_model_deployment_node`, `uq_model_deployment_active`, `ix_notice_published`, `ix_report_space`, `ix_work_item_board` | vistas de detalle |
+
+Ningún índice existe sin un AP; la única excepción son las PK, UNIQUE y EXCLUDE que imponen un invariante o una regla de unicidad (INV-02, D-09, D-11). Los BRIN se apoyan además en 03 D-04 (d). Lista cerrada: todo índice del esquema tiene su nombre en este documento, y la prueba de R10 compara `pg_indexes` con esa lista.
+
+## 5. Particiones, capas y retención
+
+Particiones nativas por rango gestionadas con `partman.create_parent` en la migración del módulo dueño; `partman.run_maintenance_proc()` corre cada hora con `pg_cron` como `spazia_owner`; la retención va en `partman.part_config` con `retention_keep_table = false`. La retención borra particiones enteras, nunca filas sueltas (R-47). Como una partición se borra solo cuando todo su intervalo venció, se conservan como máximo «retención + 1 intervalo»: con partición mensual y 90 días, entre 90 y 120 días (CALCULADO); con partición diaria y 30 días, entre 30 y 31.
+
+| Tabla | Capa | Partición | Clave | Premake | Retención |
+|---|---|---|---|---|---|
+| `reading_minute` | caliente | mensual | `ts` | 3 | 90 días por defecto (30–90) |
+| `occupancy_count` | caliente | mensual | `ts` | 3 | 90 días |
+| `node_heartbeat` | caliente | mensual | `ts` | 3 | 90 días |
+| `app_log` | caliente | diaria | `ts` | 7 | 30 días (RNF-20; trazas también, DLT-020) |
+| `audit_log` | tibia | mensual | `ts` | 3 | 1 año |
+| `reading_hour` | tibia | anual (03 D-04 (a)) | `hour` | 1 | 2 años (efectiva 2 a 3, CALCULADO) |
+| `occupancy_hour` | tibia | anual (03 D-04 (a)) | `hour` | 1 | 2 años (efectiva 2 a 3) |
+| `reading_day`, `occupancy_day`, `indicator_day` | tibia | ninguna | — | — | sin vencimiento [SUPUESTO de diseño] |
+| copia fría en S3 (formato columnar) | fría | por mes | — | — | 2 años y 4 volcados semanales |
+
+Las tablas de bajo volumen no se particionan y el planificador las purga por lotes de 1000 filas (excepción declarada a R-47, [SUPUESTO]; volumen ESTIMADO < 10⁴ filas/día):
+
+| Tabla | Retención | Criterio |
+|---|---|---|
+| `node_event` | 90 días | `received_at`; no se particiona para conservar `UNIQUE (node_id, msg_id)` global (INV-02), que una tabla particionada solo admite si incluye la clave de partición. 03 D-04 (a) la pone en la capa caliente con «separación de la partición vencida»: diverge (delta propuesto). Purgar a los 90 días no rompe la idempotencia: un mensaje solo puede volver a llegar mientras viva en la cola (14 días, SD-07) o en el nodo (identificadores atendidos 7 días; cola local de 7 días, RNF-07) |
+| `ai_call` | 90 días | `ts` (BRIN) |
+| `ai_conversation`, `ai_message` | 30 días ⟦por confirmar⟧ | `expires_at`; los mensajes caen en cascada |
+| `command`, `notification`, `task_run` | 90 días [SUPUESTO] | estado final y fecha |
+| `webhook_delivery` | 30 días [SUPUESTO] | `delivered`/`dead` y fecha |
+| `user_session` | al vencer | `idle_expires_at` o `absolute_expires_at` |
+| `reservation` y su `calendar_slot` | 12 meses ⟦por confirmar⟧ | `ends_at` |
+| `app_user` inactivo | ⟦por confirmar⟧ | se anonimiza, no se borra |
+| `report` | 2 años [SUPUESTO] | archivo en S3 con la misma regla |
+
+Granularidad de consulta: minuto ≤ 48 h, hora ≤ 31 días, día para rangos mayores; el servicio agrupa para no superar 500 puntos por serie. La telemetría es consultable 30 días en la interfaz (RF-06). Las colas SQS retienen 14 días ambas (SD-07, CFL-021).
+
+## 6. Columnas que admiten nulo
+
+Toda tabla operativa tiene `space_id` NOT NULL y `status`/`state` con CHECK (X-03). Las columnas nulas se agrupan en cuatro motivos; ninguna es una columna de pertenencia o de estado salvo las tres excepciones al final.
+
+| Motivo | Columnas |
+|---|---|
+| «Sin dato» (INV-03) | `reading_*.mean/min/max` (solo con `n = 0`), `occupancy_count.count/count_low/count_high` (solo con `skipped`/`error`), `occupancy_hour/day.mean/max`, `space_state.value/category`, `indicator_day.value`, `alert.trigger_value` |
+| Todavía no ocurrió | `*_at` de transición (`sent_at`, `finished_at`, `checked_in_at`, `cancelled_at`, `acknowledged_at`, `closed_at`, `escalated_at`, `delivered_at`, `read_at`, `last_seen_at`, `last_login_at`, `last_run_at`, `revoked_at`, `confirmed_at`, `locked_until`, `published_at`), resultados (`result_code`, `cost_usd`, `tokens_*`, `latency_ms`, `last_status`, `last_error`, `error`, `object_key`, `thumb_key`) |
+| No aplica al tipo de fila | `node.model_version_id` y métricas de inferencia sin cámara; `node_heartbeat.rssi_dbm`; `node_event.command_id`; `alert_rule.variable_id/threshold_*`; `notification.alert_id/recipient_rule_id`; `occupancy_count.model_version_id/skip_reason`; `work_item.assignee_id/alert_id/due_on`; `notice.closure_id/expires_at`; `ai_message.ai_call_id`; `ai_call.ai_conversation_id` |
+| Opcional descriptivo o diagnóstico | `space.description/boundary_geojson`; `app_log.*` y `audit_log.entity_id/ip_trunc/correlation_id` |
+| Excepciones de pertenencia (justificadas) | `command.space_id` (nodo sin asignar, solo `admin`); `scheduled_task.space_id` (tareas globales, con `ck_scheduled_task_scope`); `audit_log.space_id`/`actor_id` (acciones globales o del sistema) |
+
+## 7. Inventario de datos personales (RS-04, 03 §8)
+
+| Dato | Tabla y columna | Finalidad | Retención | Acceso |
+|---|---|---|---|---|
+| Identidad (emisor, `sub`), correo, nombre, color de avatar, rol | `app_user` | cuenta y autorización | mientras la cuenta exista; inactivas ⟦por confirmar⟧, luego anonimización | el titular; `admin` |
+| Asignaciones a espacios | `space_assignment` | autorización por espacio | con la cuenta | `admin` |
+| Sesiones (IP truncada, agente de usuario) | `user_session` | seguridad | hasta su vencimiento | el titular (cerrar sesiones) |
+| Segundo factor (secreto cifrado, hashes de recuperación) | `totp_factor` | seguridad | con la cuenta | nadie lo lee en claro |
+| Reservas | `reservation` | servicio | 12 meses ⟦por confirmar⟧ | el titular; `operator` de sus espacios; `admin` |
+| Preferencias de canal y consentimientos | tabla de F3 (§9) | envío de avisos (FE-30) | con la cuenta | el titular |
+| Notificaciones recibidas | `notification` | aviso | 90 días [SUPUESTO] | el titular |
+| Metadatos del asistente | `ai_call` | cuota y costo | 90 días | el titular; `admin` (agregados) |
+| Contenido de conversaciones | `ai_conversation`, `ai_message` | asistente | 30 días ⟦por confirmar⟧ | solo el titular; `admin` ve metadatos auditados |
+| Auditoría (actor, IP truncada) | `audit_log` | responsabilidad | 1 año | `admin` |
+| Registro de aplicación (identificadores, sin contenido) | `app_log` | diagnóstico | 30 días | `admin` |
+| Clientes de API | `api_client.owner_id` | integración | hasta revocar | el titular; `admin` |
+| Imágenes de personas | ninguna | — | nunca se guardan | — |
+
+Encargado: el proveedor de correo; el flujo transfronterizo se informa en el aviso de privacidad. Los derechos ARCO (FE-94, F3) se atienden con exportación por `app_user_id` (AP-13, AP-23, AP-28, AP-29) y anonimización.
+
+## 8. Dueño de cada tabla y orden de migración
+
+Orden topológico de las migraciones iniciales `V1_<nn>__<module>_init.sql` (ADR-0002): una FK solo apunta a módulos anteriores.
+
+| nn | Módulo | Tablas |
+|---|---|---|
+| 01 | `shared` | `rate_bucket`, `app_log` |
+| 02 | `space` | `space`, `zone`, `variable_catalog`, `space_variable`, `space_photo` |
+| 03 | `identity` | `app_user`, `space_assignment`, `user_session`, `totp_factor` |
+| 04 | `devices` | `model_version`, `node`, `node_assignment`, `model_deployment`, `command`, `node_event`, `node_heartbeat` |
+| 05 | `telemetry` | `reading_minute`, `reading_hour`, `reading_day`, `space_state` |
+| 06 | `occupancy` | `occupancy_count`, `occupancy_hour`, `occupancy_day` |
+| 07 | `booking` | `booking_policy`, `calendar_slot`, `reservation`, `closure`, `event` |
+| 08 | `alerting` | `alert_rule`, `alert`, `recipient_rule` |
+| 09 | `notification` | `notification`, `notice` |
+| 10 | `scheduling` | `scheduled_task`, `task_run` |
+| 11 | `reporting` | `report`, `indicator_day` |
+| 12 | `operations` | `work_item` |
+| 13 | `integration` | `webhook`, `webhook_delivery`, `api_client` |
+| 14 | `assistant` | `ai_call`, `ai_conversation`, `ai_message` |
+| 15 | `audit` | `audit_log` |
+| — | `recommendation` | sin tablas en F0; su migración llega con su fase |
+
+Total: 47 tablas (35 del ER + 12 de SD-07). Tablas del marco, fuera del modelo de dominio: historial de migraciones y registro de publicación de eventos de Spring Modulith.
+
+## 9. Tablas que agregan las fases
+
+Funcionalidades del catálogo que necesitan almacenamiento fuera de las 47. Cada una entra con una migración aditiva de su módulo en la fase indicada (`plan/destinos.csv`); los nombres son [SUPUESTO] y los fija la especificación de esa fase. Nada se recorta.
+
+| Tabla prevista | Módulo | FE | Fase |
+|---|---|---|---|
+| `allowed_domain` | `identity` | FE-83 | F2 |
+| `user_preference` (apariencia, FE-95) | `identity` | FE-95 | F2 |
+| `channel_preference` y `consent` | `notification` | FE-30, FE-94 | F3 |
+| `indicator_goal` | `reporting` | FE-86 | F3 |
+| `message_template` | `notification` | FE-33 | F4 |
+| `feature_flag` | `shared` | FE-84 | F4 |
+| `space_template` | `space` | FE-81 | F5 |
+| `waitlist_entry` | `booking` | FE-05 | F5 |
+| `incident` | `operations` | FE-20 | F5 |
+| `work_item_comment` (historial de estado en `audit_log`) | `operations` | FE-15 | F5 |
+| `survey`, `survey_response` | `operations` | FE-38 | F5 |
+| `recommendation_rule` | `recommendation` | según su fase | según su fase |
+
+FE-18 (plan de mantenimiento), FE-22 (mantenimiento que bloquea reservas), FE-57 (despliegue por etapas) y FE-59 (modos operativos) se resuelven con `scheduled_task`, `closure`, `model_deployment` y `command`, sin tablas nuevas.

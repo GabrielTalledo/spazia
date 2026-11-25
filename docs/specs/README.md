@@ -24,5 +24,5 @@ Cada funcionalidad se especifica antes de implementarse, en un archivo `SPEC-###
 
 | SPEC | Tema | Estado |
 |---|---|---|
-
-**Estado.** Sin especificaciones todavía.
+| SPEC-001 | Modelo de datos fundacional: 47 tablas, claves, índices, particiones y retención | borrador |
+| SPEC-004 | Sistema de diseño, preferencias de apariencia y mapa de navegación | borrador |
