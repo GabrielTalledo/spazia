@@ -170,10 +170,10 @@ resource "aws_iam_role_policy_attachment" "ci_plan_view_only" {
   policy_arn = "arn:aws:iam::aws:policy/job-function/ViewOnlyAccess"
 }
 
-resource "aws_iam_role_policy_attachment" "ci_plan_dev_read" {
-  role       = aws_iam_role.ci_plan.name
-  policy_arn = aws_iam_policy.dev_read.arn
-}
+# Sin dev_read: su negación de kms:Decrypt impediría refrescar los parámetros
+# SecureString de persistent. Las lecturas que el plan necesita están en ci_plan,
+# acotadas a tesis-spazia-* y /tesis-spazia/prod/*, con kms:Decrypt solo vía SSM
+# (PARADA C del LOTE-F1-03, aprobada por el tesista).
 
 resource "aws_iam_role_policy_attachment" "ci_plan" {
   role       = aws_iam_role.ci_plan.name

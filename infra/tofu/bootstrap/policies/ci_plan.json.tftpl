@@ -14,7 +14,7 @@
       "Resource": "${state_bucket_arn}"
     },
     {
-      "Sid": "RefrescarDepositoDelEstado",
+      "Sid": "RefrescarDepositos",
       "Effect": "Allow",
       "Action": [
         "s3:GetBucket*",
@@ -23,13 +23,17 @@
         "s3:GetLifecycleConfiguration",
         "s3:GetReplicationConfiguration"
       ],
-      "Resource": "${state_bucket_arn}"
+      "Resource": [
+        "${state_bucket_arn}",
+        "arn:aws:s3:::tesis-spazia-prod-*"
+      ]
     },
     {
       "Sid": "RefrescarIamDeSpazia",
       "Effect": "Allow",
       "Action": [
         "iam:GetRole",
+        "iam:GetInstanceProfile",
         "iam:GetPolicy",
         "iam:GetPolicyVersion",
         "iam:ListPolicyVersions",
@@ -40,10 +44,88 @@
       ],
       "Resource": [
         "arn:aws:iam::${account_id}:role/tesis-spazia-*",
+        "arn:aws:iam::${account_id}:instance-profile/tesis-spazia-*",
         "arn:aws:iam::${account_id}:policy/tesis-spazia-*",
         "arn:aws:iam::${account_id}:oidc-provider/token.actions.githubusercontent.com",
         "arn:aws:iam::${account_id}:user/${operator_user_name}"
       ]
+    },
+    {
+      "Sid": "LeerPoliticasDeRolesDeProd",
+      "Effect": "Allow",
+      "Action": [
+        "iam:GetRolePolicy",
+        "iam:ListRolePolicies",
+        "iam:ListAttachedRolePolicies"
+      ],
+      "Resource": "arn:aws:iam::${account_id}:role/tesis-spazia-prod-*"
+    },
+    {
+      "Sid": "LeerParametrosDeProd",
+      "Effect": "Allow",
+      "Action": [
+        "ssm:GetParameter",
+        "ssm:GetParameters",
+        "ssm:ListTagsForResource"
+      ],
+      "Resource": "arn:aws:ssm:us-east-1:${account_id}:parameter/tesis-spazia/prod/*"
+    },
+    {
+      "Sid": "DescifrarSoloPorSsm",
+      "Effect": "Allow",
+      "Action": "kms:Decrypt",
+      "Resource": "arn:aws:kms:us-east-1:${account_id}:key/*",
+      "Condition": {
+        "StringEquals": {
+          "kms:ViaService": "ssm.us-east-1.amazonaws.com"
+        }
+      }
+    },
+    {
+      "Sid": "LeerRecursosDeSpazia",
+      "Effect": "Allow",
+      "Action": [
+        "events:DescribeRule",
+        "events:ListTagsForResource",
+        "lambda:GetFunction",
+        "lambda:GetFunctionCodeSigningConfig",
+        "iot:DescribeThingType",
+        "iot:GetPolicy",
+        "iot:GetTopicRule",
+        "cloudwatch:DescribeAlarms",
+        "rds:ListTagsForResource",
+        "wafv2:GetWebACL",
+        "budgets:ViewBudget",
+        "budgets:ListTagsForResource"
+      ],
+      "Resource": [
+        "arn:aws:events:us-east-1:${account_id}:rule/tesis-spazia-*",
+        "arn:aws:lambda:us-east-1:${account_id}:function:tesis-spazia-*",
+        "arn:aws:iot:us-east-1:${account_id}:thingtype/tesis-spazia-*",
+        "arn:aws:iot:us-east-1:${account_id}:policy/tesis-spazia-*",
+        "arn:aws:iot:us-east-1:${account_id}:rule/tesis_spazia_*",
+        "arn:aws:cloudwatch:us-east-1:${account_id}:alarm:tesis-spazia-*",
+        "arn:aws:rds:us-east-1:${account_id}:db:tesis-spazia-*",
+        "arn:aws:rds:us-east-1:${account_id}:subgrp:tesis-spazia-*",
+        "arn:aws:wafv2:us-east-1:${account_id}:global/webacl/tesis-spazia-*/*",
+        "arn:aws:budgets::${account_id}:budget/*"
+      ]
+    },
+    {
+      "Sid": "LeerCdnDeLaCuentaPorIdAsignadoPorAws",
+      "Effect": "Allow",
+      "Action": [
+        "cloudfront:GetDistribution",
+        "cloudfront:GetOriginAccessControl",
+        "cloudfront:GetResponseHeadersPolicy"
+      ],
+      "Resource": "arn:aws:cloudfront::${account_id}:*"
+    },
+    {
+      "Sid": "SinRecursoEnLaApi",
+      "Effect": "Allow",
+      "Action": "ssm:DescribeParameters",
+      "Resource": "*"
     },
     {
       "Sid": "SinAsumirRoles",

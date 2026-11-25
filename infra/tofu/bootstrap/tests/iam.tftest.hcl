@@ -196,14 +196,12 @@ run "rol_de_plan_solo_lectura" {
   assert {
     condition = toset([
       aws_iam_role_policy_attachment.ci_plan_view_only.policy_arn,
-      aws_iam_role_policy_attachment.ci_plan_dev_read.policy_arn,
       aws_iam_role_policy_attachment.ci_plan.policy_arn,
       ]) == toset([
       "arn:aws:iam::aws:policy/job-function/ViewOnlyAccess",
-      "arn:aws:iam::111111111111:policy/tesis-spazia-dev-read",
       "arn:aws:iam::111111111111:policy/tesis-spazia-ci-plan-policy",
     ])
-    error_message = "El rol de plan solo lleva ViewOnlyAccess, dev_read y su política de lectura; nunca la de despliegue."
+    error_message = "El rol de plan solo lleva ViewOnlyAccess y su política de lectura; nunca la de despliegue."
   }
 
   assert {
@@ -215,13 +213,38 @@ run "rol_de_plan_solo_lectura" {
     error_message = "El rol de plan debe leer */terraform.tfstate del depósito del estado (BAJA-3)."
   }
 
+  # Solo lecturas; la única excepción es kms:Decrypt, y solo a través de SSM.
   assert {
     condition = alltrue(flatten([
       for st in jsondecode(aws_iam_policy.ci_plan.policy).Statement : [
-        for a in flatten([st.Action]) : can(regex("^(s3|iam):(Get|List)[A-Za-z*]*$", a))
+        for a in flatten([st.Action]) : can(regex("^[a-z0-9]+:(Get|List|Describe|View)[A-Za-z*]*$", a)) || (
+          a == "kms:Decrypt" && try(st.Condition.StringEquals["kms:ViaService"], "") == "ssm.us-east-1.amazonaws.com"
+        )
       ] if st.Effect == "Allow"
     ]))
-    error_message = "La política del rol de plan solo puede permitir acciones Get y List: nada de PutObject ni de escritura."
+    error_message = "La política del rol de plan solo puede permitir Get, List, Describe y View, y kms:Decrypt solo vía SSM."
+  }
+
+  # Todo recurso acotado a Spazia; «*» solo para acciones sin recurso en la API.
+  assert {
+    condition = alltrue(flatten([
+      for st in jsondecode(aws_iam_policy.ci_plan.policy).Statement : [
+        for r in flatten([st.Resource]) : (
+          strcontains(r, "tesis-spazia") || strcontains(r, "tesis_spazia") || can(regex("^arn:aws:(iam|kms|budgets|cloudfront)[^*]*:111111111111:", r))
+          || (r == "*" && flatten([st.Action]) == ["ssm:DescribeParameters"])
+        )
+      ] if st.Effect == "Allow"
+    ]))
+    error_message = "Cada recurso del rol de plan debe ser de Spazia o de la cuenta; «*» solo para ssm:DescribeParameters."
+  }
+
+  assert {
+    condition = alltrue(flatten([
+      for st in jsondecode(aws_iam_policy.ci_plan.policy).Statement : [
+        for r in flatten([st.Resource]) : !startswith(r, "arn:aws:ssm:") || r == "arn:aws:ssm:us-east-1:111111111111:parameter/tesis-spazia/prod/*"
+      ] if st.Effect == "Allow"
+    ]))
+    error_message = "El rol de plan solo lee parámetros bajo /tesis-spazia/prod/."
   }
 
   assert {
