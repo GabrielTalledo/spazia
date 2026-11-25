@@ -1,6 +1,6 @@
 # Web (esqueleto)
 
-**Estado.** Esqueleto de SPEC-005 §2.3 (LOTE-F0-06): cáscara, enrutador, guarda por rol, catálogo de textos, preferencias y presupuesto de tamaño. Las vistas reales llegan por módulo desde F1. Código: `frontend/`.
+**Estado.** Esqueleto de SPEC-005 §2.3 (LOTE-F0-06): cáscara, enrutador, guarda por rol, catálogo de textos, preferencias y presupuesto de tamaño. LOTE-F0-07 añade la política de seguridad de contenido (CSP) con *hash* del guion previo al pintado. Las vistas reales llegan por módulo desde F1. Código: `frontend/`.
 
 ## 1. Qué hace
 Aplicación de una página con React 19, Vite, Tailwind 4 y componentes de shadcn/ui sobre `tokens.css` (SPEC-004). Hoy ofrece la cáscara (`Shell`, `Header`, `Sidebar`), la vista de ingreso y el panel vacío.
@@ -26,8 +26,27 @@ flowchart LR
 - RNF-17: `scripts/budget.mjs` mide en gzip (nivel 9, kB = 1000 B) el grafo estático de `/panel` y falla si JS > 120 kB, CSS > 20 kB, fuente > 50 kB o JS + CSS > 140 kB. Medido en la CI: JS 111,20 kB + CSS 6,27 kB = 117,47 kB (MEDIDO; fila EV-### pendiente).
 - RNF-18: humo de Playwright con axe por ruta construida (0 violaciones serias o críticas, 0 errores de consola, sin desplazamiento horizontal a 390 px).
 
+## 3.1 CSP con *hash* del guion previo al pintado (SPEC-003 R35, §2.6)
+El guion `prepaint.js` debe ejecutarse en línea, antes de cargar el paquete, para aplicar el tema sin parpadeo (SPEC-004). Una CSP estricta prohíbe los guiones en línea salvo que se autoricen por su *hash* SHA-256; `'unsafe-inline'` no se admite.
+
+```mermaid
+flowchart LR
+  P["src/theme/prepaint.js"] --> V["vite.config.ts<br/>plugin spazia-prepaint"]
+  V -->|"inserta &lt;script&gt; en index.html"| H[HTML final]
+  F[("frontend/csp/<br/>content-security-policy.json")] --> V
+  V -->|"hash del HTML final ≠ archivo"| X["la construcción falla"]
+  F --> PV["vite preview<br/>cabecera CSP"]
+  F --> CDN["infra/tofu/environment/headers.tf<br/>política de la CDN"]
+  N["npm run csp:hash"] -->|"reescribe script-src"| F
+```
+- **Archivo único.** `frontend/csp/content-security-policy.json` guarda las directivas de §2.6 como lista ordenada; `script-src` = `'self'` y `'sha256-<base64>'`. Lo leen la construcción, la vista previa y la CDN, de modo que la web local y la nube no pueden divergir.
+- **Falla por diferencia.** En `generateBundle` (orden `post`), el plugin calcula el *hash* del guion tal como queda en el HTML publicado (`csp/policy.mjs`, `checkHtml`) y detiene la construcción si no figura en el archivo. La CI no reescribe archivos versionados: quien cambia `prepaint.js` ejecuta `npm run csp:hash` y versiona el resultado.
+- **Prueba bajo la política real.** `vite preview` sirve la misma cabecera, así que la prueba de extremo a extremo corre con la CSP de producción y exige 0 eventos `securitypolicyviolation`.
+- **Sin recursos en línea.** `assetsInlineLimit: 0` evita fuentes o imágenes como `data:` que la política no admite para fuentes.
+- Pregunta abierta: los orígenes de las teselas del mapa para `img-src` no están fijados (§2.6); no se agregan, ni con comodines, hasta que se decidan.
+
 ## 4. Pruebas
-`npm run lint && npm test` (Vitest: regla con `RuleTester`, preferencias, tokens, rutas), `npm run build && npm run budget`, `npm run e2e`. Escenarios protegidos: FE-96 6/6 y PV-11/RNF-17 6/6 (MEDIDO).
+`npm run lint && npm test` (Vitest: regla con `RuleTester`, preferencias, tokens, rutas, deriva del *hash* de la CSP), `npm run build && npm run budget`, `npm run e2e`. Escenarios protegidos en la CI del PR #4: FE-96 6/6 y PV-11/RNF-17 6/6 (MEDIDO, EV-006); PV-07 CSP con *hash* 4/4 (MEDIDO, EV-007; solo la política en código, la CDN de `prod` es de F1).
 
 ## 5. Decisiones
 - ADR-0003 (estado «propuesta», la aprueba el tesista): TypeScript 7.0.2 compila y revisa tipos, pero no ofrece API de JavaScript. Por eso la regla de ESLint usa un analizador propio (`eslint-rules/oxc-parser.js`) y los tipos de la API se generan con `npx` fijando TypeScript 5.9.3 y `openapi-typescript` 7.13.0.
@@ -40,3 +59,6 @@ flowchart LR
 3. **¿Qué impide que la web engorde?** `budget.mjs` en la CI mide el grafo inicial de `/panel` y falla sobre los topes; hoy 117,47 kB de 140 kB (MEDIDO).
 4. **¿La guarda de rutas es seguridad?** No: solo decide qué se muestra. La autorización real la hace el servidor (PV-07) y devuelve 401 o 403.
 5. **¿Cómo se evita el parpadeo de tema?** `prepaint.js` aplica las preferencias guardadas a `<html>` antes de pintar.
+6. **¿Por qué la CSP admite un guion en línea si eso es riesgoso?** Solo admite ese guion exacto, por su *hash* SHA-256; cualquier otro guion en línea, incluido uno inyectado, se bloquea. No se usa `'unsafe-inline'`. Ver `frontend/csp/content-security-policy.json`.
+7. **¿Qué pasa si alguien modifica `prepaint.js` y olvida la CSP?** La construcción falla con un mensaje que remite a `npm run csp:hash`; nunca se publica una web cuyo guion la CSP bloquearía. Ver el plugin `spazia-prepaint` en `frontend/vite.config.ts`.
+8. **¿Cómo se asegura que la CDN aplique la misma política?** `environment/headers.tf` lee el mismo archivo con `jsondecode(file(...))`; el escenario PV-07 de cabeceras comprueba que coinciden (2/2, EV-007).

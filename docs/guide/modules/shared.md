@@ -32,14 +32,23 @@ flowchart LR
 
 Decisión R4 sobre R7: una ruta bajo `/api/` que no coincide con ninguna operación del contrato no pasa por el 401 del paso 5 y termina en 404 `Problem`, con o sin sesión. Motivo: el contrato OpenAPI es público, así que ese 404 no filtra nada, y R4 es más específica que R7, que rige solo sobre rutas del contrato. Consecuencia: `/auth/login` y `/auth/callback` responden 404 hasta que existan (F1). En los métodos que cambian estado, sin sesión y sin *token* el CSRF va antes y responde 403; en GET responde 401. Un método no declarado en una ruta existente también responde 404 [SUPUESTO].
 
+### 5.1 Filtro de origen `X-Origin-Verify` (R16, INV-14)
+La API solo debe alcanzarse a través de la CDN. La CDN agrega a cada petición hacia el origen la cabecera secreta `X-Origin-Verify`; el paso 3 de la cadena (`OriginSecretFilter` en `ChainFilters`) responde 403 `Problem` si el valor no coincide con el vigente ni con el anterior. Aceptar dos valores permite rotar el secreto sin cortar el servicio: primero se publica el nuevo en el núcleo, luego en la CDN, y al final se retira el anterior.
+- **Comparación en tiempo constante** (`MessageDigest.isEqual`), para no filtrar el secreto por diferencias de tiempo.
+- **Falla cerrada.** Si el filtro está activo y el secreto falta o está vacío, ningún valor coincide y toda petición recibe 403; un error de configuración nunca abre la API.
+- **Sin ruta exenta.** Ni siquiera `/api/v1/health`: la sonda sintética (F1) consulta la entrada pública a través de la CDN, que pone la cabecera, y no conoce el secreto (03 D-13, SPEC-003 §2.10). Las comprobaciones locales del contenedor usan el puerto de gestión en 127.0.0.1.
+- El encendido real en `prod` (grupo de seguridad limitado a la CDN y secreto activo) lo verifica PV-07 (h) en F1.
+
 ## 6. Invariantes que protege
 - INV-05: ninguna ruta salvo `/auth/login`, `/auth/callback` y `/api/v1/health` es anónima; CP-02 recorre las operaciones del contrato (111, con el *webhook*) y comprueba que solo esas tres lo son.
 - R8: todo error es un `Problem` válido contra el esquema, sin trazas ni nombres de clases.
 - RNF-22: CP-03 verifica las fronteras de los 16 módulos en cada compilación.
+- INV-14: el origen solo atiende peticiones que traen la cabecera secreta de la CDN, sin rutas exentas (§5.1).
 
 ## 7. Pruebas
 - `SkeletonProblemTest` (3) y `ModuleBoundariesTest` (2): `./mvnw -B -ntp verify` en `backend/` con el JDK 21 → 5 pruebas, 0 fallas (MEDIDO en el lote; fila EV-### pendiente).
-- Escenarios de aceptación protegidos: CP-02 (11 casos) y CP-03 (7 casos). CP-03 7/7 en el equipo del tesista (MEDIDO). CP-02 arranca el servidor por un puerto y en ese equipo Tomcat no puede abrir sockets de bucle local; corre y está en verde en la CI de Linux (tras e8511af y 1f17445), no en el equipo.
+- Filtro de origen (LOTE-F0-07): `OriginSecretEnabledTest` (sin cabecera 403; con el valor vigente o el anterior 200), `OriginSecretDisabledTest` (desactivado no exige cabecera) y `OriginSecretFailClosedTest` (activo sin secreto 403), en `backend/src/test/java/pe/edu/pucp/tesis/spazia/shared/`. `./mvnw -B -ntp verify` → 8 pruebas, 0 fallas (MEDIDO en el lote; sin fila EV).
+- Escenarios de aceptación protegidos: CP-02 (11 casos) y CP-03 (7 casos). CP-03 7/7 en la CI del PR #4 (MEDIDO, EV-008). CP-02 arranca el servidor por un puerto y en ese equipo Tomcat no puede abrir sockets de bucle local; corre y está en verde en la CI de Linux (tras e8511af y 1f17445), no en el equipo.
 
 ## 8. Decisiones
 D-02, RNF-22, SPEC-005 §2.2 (orden de la cadena), SPEC-003 §2.6 (cabeceras y rechazo de parámetros), R16 de SPEC-003 (secreto de origen). El controlador de `getHealth` vive aquí [SUPUESTO] porque no depende de otro módulo.
@@ -50,5 +59,6 @@ D-02, RNF-22, SPEC-005 §2.2 (orden de la cadena), SPEC-003 §2.6 (cabeceras y r
 3. **¿Cómo se prueba que nada es anónimo por descuido?** CP-02 recorre todas las operaciones del contrato sin sesión y exige que únicamente las tres permitidas respondan sin 401.
 4. **¿Cómo se evitan ciclos entre módulos?** Cada módulo declara `allowedDependencies` (igual a `modules.md` §3) y `ApplicationModules.verify()` corre en cada `verify`; `shared` no depende de ninguno.
 5. **¿Por qué un 400 por parámetro no declarado?** Es la única entrada inválida posible en la única operación del esqueleto y aplica una regla ya fijada (SPEC-003 §2.6), sin añadir controladores solo para probar.
+6. **¿Cómo se impide que alguien llame a la API saltándose la CDN?** El filtro de origen exige la cabecera secreta que solo pone la CDN y responde 403 sin ella; si falta el secreto en la configuración, falla cerrado. Ver `OriginSecretFilter` en `shared/internal/ChainFilters.java` y `OriginSecretFailClosedTest`.
 
 Código: `backend/src/main/java/pe/edu/pucp/tesis/spazia/shared/`.
