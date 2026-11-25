@@ -29,7 +29,7 @@ async def main():
     task = start(agent2)
     await clock.advance(3 * 3600)
     alive(task)
-    delivered = {p["msg_id"] for (_, _, p) in pub.log}
+    delivered = {p["msg_id"] for (_, _, p) in pub.log if "msg_id" in p}  # el Shadow no lleva sobre
     missing = ids - delivered
     chk("100 % de lo encolado durante el corte se entregó (con reinicio en medio)", not missing, len(missing), 0)
     chk("la cola quedó vacía salvo lo recién producido (<= 10)", q2.depth() <= 10, q2.depth(), "<= 10")
