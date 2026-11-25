@@ -85,7 +85,7 @@ El diagrama se genera de la tabla: cada flecha es una dependencia permitida y to
 
 ## 5. Flujo en vivo y revocación
 
-`shared.LiveStreams` mantiene los flujos SSE abiertos por usuario y espacio y los alimenta desde `NOTIFY` con carga `{space_id, kind}` (SPEC-001). `identity` llama a `LiveStreams.closeUser` al cerrar o revocar una sesión y a `LiveStreams.closeSpace` al retirar un espacio a un operador, sin esperar al vencimiento de la sesión (PV-07 (i)).
+`shared.LiveStreams` (API pública: `closeUser`, `closeSpace`) mantiene los flujos SSE abiertos por usuario y espacio y los alimenta desde `NOTIFY` en el canal `spazia_live` con carga `{space_id, kind, version}` que emite `telemetry` tras el *commit* (03 D-02 L250, D-08). Un oyente JDBC dedicado por réplica, fuera del *pool*, recibe los avisos; un latido `NOTIFY` cada 15 s lo mantiene vivo y, si pasan 45 s sin ningún aviso, reconecta y los clientes reciben `resync`. El primer cambio de un espacio sale de inmediato y los siguientes, en ventanas de 1 s por espacio (SD-03); el evento `state` lleva las condiciones vigentes leídas tras la ventana mediante `shared.LiveStateSource`, que implementa `telemetry`. Cada cliente recibe solo los espacios que `SpaceAccessPolicy` le permite (INV-05). `identity` llama a `LiveStreams.closeUser` al cerrar o revocar una sesión y a `LiveStreams.closeSpace` al retirar un espacio a un operador, sin esperar al vencimiento de la sesión; el cierre ocurre en menos de 5 s (PV-07 (i), DLT-028).
 
 ## 6. Pendiente
 

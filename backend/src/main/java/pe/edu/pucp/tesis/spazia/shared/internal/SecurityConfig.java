@@ -1,5 +1,6 @@
 package pe.edu.pucp.tesis.spazia.shared.internal;
 
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -9,6 +10,7 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.context.SecurityContextHolderFilter;
 import org.springframework.security.web.session.DisableEncodeUrlFilter;
 import org.springframework.web.filter.OncePerRequestFilter;
+import pe.edu.pucp.tesis.spazia.shared.SessionResolver;
 import pe.edu.pucp.tesis.spazia.shared.web.ProblemFactory;
 
 /**
@@ -23,13 +25,15 @@ class SecurityConfig {
       HttpSecurity http,
       SecurityProperties props,
       ContractRegistry registry,
-      ProblemFactory problems)
+      ProblemFactory problems,
+      ObjectProvider<SessionResolver> sessions)
       throws Exception {
     OncePerRequestFilter headers = ChainFilters.securityHeaders();
     OncePerRequestFilter correlation = ChainFilters.correlation();
     OncePerRequestFilter secret = ChainFilters.originSecret(props, problems);
     OncePerRequestFilter csrf = ChainFilters.csrf(props, problems);
     OncePerRequestFilter contract = ChainFilters.contract(registry, problems);
+    OncePerRequestFilter session = new SessionFilter(sessions.getIfAvailable());
     http.csrf(AbstractHttpConfigurer::disable)
         .headers(AbstractHttpConfigurer::disable)
         .anonymous(AbstractHttpConfigurer::disable)
@@ -41,7 +45,8 @@ class SecurityConfig {
         .addFilterAfter(correlation, headers.getClass())
         .addFilterAfter(secret, correlation.getClass())
         .addFilterAfter(csrf, secret.getClass())
-        .addFilterAfter(contract, SecurityContextHolderFilter.class);
+        .addFilterAfter(session, SecurityContextHolderFilter.class)
+        .addFilterAfter(contract, SessionFilter.class);
     return http.build();
   }
 }

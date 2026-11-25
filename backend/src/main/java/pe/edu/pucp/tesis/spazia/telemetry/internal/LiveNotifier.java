@@ -1,0 +1,29 @@
+package pe.edu.pucp.tesis.spazia.telemetry.internal;
+
+import java.time.Instant;
+import java.util.UUID;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Component;
+
+/**
+ * Avisa a las réplicas que el estado de un espacio cambió (03 D-02 L250, D-08 L982): canal {@code spazia_live} con solo la clave
+ * {@code {space_id, kind, version}}. PostgreSQL entrega {@code pg_notify} al confirmar la transacción y lo descarta si se revierte,
+ * de modo que nadie ve un cambio que no quedó guardado. {@code version} = {@code updated_at} en microsegundos desde la época.
+ */
+@Component
+class LiveNotifier {
+
+    static final String CHANNEL = "spazia_live";
+
+    private final JdbcClient jdbc;
+
+    LiveNotifier(JdbcClient jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    void stateChanged(UUID space, Instant updatedAt) {
+        long version = Math.addExact(Math.multiplyExact(updatedAt.getEpochSecond(), 1_000_000L), updatedAt.getNano() / 1_000L);
+        String payload = "{\"space_id\":\"%s\",\"kind\":\"state\",\"version\":%d}".formatted(space, version);
+        jdbc.sql("SELECT pg_notify(:channel, :payload)").param("channel", CHANNEL).param("payload", payload).query().singleRow();
+    }
+}

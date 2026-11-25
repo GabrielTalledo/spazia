@@ -10,6 +10,8 @@ spring:
     password: ${SPAZIA_DB_APP_PASSWORD:}
     hikari:
       maximum-pool-size: 10
+      # El oyente de spazia_live usa una conexión propia fuera del pool (D-02 L250); el pool crece bajo carga hasta 10.
+      minimum-idle: 2
       # Con la base caída falla pronto y el circuito de la ingesta se abre (ADR-0004).
       connection-timeout: 5000
   flyway:

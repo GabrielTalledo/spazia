@@ -10,19 +10,24 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
+import pe.edu.pucp.tesis.spazia.occupancy.OccupancyLevelChanged;
 import pe.edu.pucp.tesis.spazia.devices.HandlerResult;
 import pe.edu.pucp.tesis.spazia.devices.ModelCatalog;
 import pe.edu.pucp.tesis.spazia.devices.NodeMessage;
 import pe.edu.pucp.tesis.spazia.devices.NodeMessageHandler;
 import pe.edu.pucp.tesis.spazia.devices.RejectReason;
+import pe.edu.pucp.tesis.spazia.shared.SeriesCache;
 import pe.edu.pucp.tesis.spazia.space.SpaceDirectory;
+import pe.edu.pucp.tesis.spazia.space.SpaceProfile;
 import tools.jackson.databind.JsonNode;
 
 /**
  * Entrega de {@code occupancy} (modules.md §4, 02 §8.5): cada conteo de una zona del espacio se guarda con AP-06 y la regla de 120 s
  * (INV-02, DLT-023) y, si la fila se creó o reemplazó, se recalculan su hora y su día con {@code n_valid}/{@code n_expected} (INV-18).
- * Un conteo nulo solo llega con {@code skipped} o {@code error} (el esquema lo exige) y nunca se guarda como 0 (INV-03).
+ * Un conteo nulo solo llega con {@code skipped} o {@code error} (el esquema lo exige) y nunca se guarda como 0 (INV-03); su nivel
+ * queda nulo. El nivel de los demás se calcula con histéresis (RF-14, R23) y su cambio se publica como {@code OccupancyLevelChanged}.
  */
 @Component
 class OccupancyHandler implements NodeMessageHandler {
@@ -31,8 +36,13 @@ class OccupancyHandler implements NodeMessageHandler {
     private final SpaceDirectory spaces;
     private final ModelCatalog models;
     private final Clock clock;
+    private final ApplicationEventPublisher events;
+    private final SeriesCache cache;
 
-    OccupancyHandler(OccupancyStore store, SpaceDirectory spaces, ModelCatalog models, Clock clock) {
+    OccupancyHandler(OccupancyStore store, SpaceDirectory spaces, ModelCatalog models, Clock clock, ApplicationEventPublisher events,
+                     SeriesCache cache) {
+        this.cache = cache;
+        this.events = events;
         this.store = store;
         this.spaces = spaces;
         this.models = models;
@@ -50,6 +60,7 @@ class OccupancyHandler implements NodeMessageHandler {
         Instant now = clock.instant();
         List<RejectReason> rejected = new ArrayList<>();
         Set<OccupancyStore.Bucket> touched = new LinkedHashSet<>();
+        OccupancyLevels.Thresholds limits = null;
         int created = 0;
         int replaced = 0;
         int duplicates = 0;
@@ -64,13 +75,25 @@ class OccupancyHandler implements NodeMessageHandler {
             Instant ts = Instant.parse(c.path("ts").asString());
             newest = newest == null || ts.isAfter(newest) ? ts : newest;
             UUID model = models.modelVersionId(text(c.get("model_version"))).orElse(null);
-            switch (store.upsert(m, zoneId, ts, c, model, m.tsSkewed(ts), now)) {
+            String previous = null;
+            String level = null;
+            if (!c.path("count").isNull() && !c.path("count").isMissingNode()) {
+                if (limits == null) {
+                    limits = thresholds(m.spaceId());
+                }
+                previous = store.previousLevel(m.spaceId(), zoneId, ts);
+                level = OccupancyLevels.next(previous, c.path("count").asInt(), limits);
+            }
+            switch (store.upsert(m, zoneId, ts, c, model, m.tsSkewed(ts), now, level)) {
                 case CREATED -> created++;
                 case REPLACED -> replaced++;
                 case DUPLICATE -> {
                     duplicates++;
                     continue;
                 }
+            }
+            if (previous != null && !previous.equals(level)) {
+                events.publishEvent(new OccupancyLevelChanged(m.spaceId(), zoneId, ts, previous, level));
             }
             touched.add(new OccupancyStore.Bucket(zoneId, ts.truncatedTo(ChronoUnit.HOURS), LocalDate.ofInstant(ts, zone)));
         }
@@ -82,7 +105,14 @@ class OccupancyHandler implements NodeMessageHandler {
         for (OccupancyStore.Bucket b : days) {
             store.recomputeDay(m.spaceId(), b.zoneId(), b.day(), zone, now);
         }
+        cache.invalidate(m.spaceId());
         return new HandlerResult(created, replaced, duplicates, newest != null && m.live(newest), rejected);
+    }
+
+    /** Capacidad y umbrales del espacio por la API pública de {@code space}; la capacidad es la del espacio [SUPUESTO del lote]. */
+    private OccupancyLevels.Thresholds thresholds(UUID space) {
+        SpaceProfile p = spaces.profile(space).orElseThrow();
+        return new OccupancyLevels.Thresholds(p.capacity(), p.occupancyLow(), p.occupancyHigh(), p.occupancyHysteresis());
     }
 
     private static String text(JsonNode n) {

@@ -29,9 +29,10 @@ class OccupancyStore {
 
     private static final String AP06 = """
             INSERT INTO occupancy_count (space_id, zone_id, ts, count, count_low, count_high, quality, skip_reason, model_version_id,
-                config_version, zone_version, node_id, msg_id, ts_skewed, ingested_at)
-            VALUES (:space, :zone, :ts, :count, :low, :high, :quality, :skip, :model, :config, :zoneVersion, :node, :msg, :skewed, :now)
-            ON CONFLICT (space_id, zone_id, ts) DO UPDATE SET count = excluded.count, count_low = excluded.count_low,
+                config_version, zone_version, node_id, msg_id, ts_skewed, ingested_at, level)
+            VALUES (:space, :zone, :ts, :count, :low, :high, :quality, :skip, :model, :config, :zoneVersion, :node, :msg, :skewed, :now,
+                :level)
+            ON CONFLICT (space_id, zone_id, ts) DO UPDATE SET level = excluded.level, count = excluded.count, count_low = excluded.count_low,
                 count_high = excluded.count_high, quality = excluded.quality, skip_reason = excluded.skip_reason,
                 model_version_id = excluded.model_version_id, config_version = excluded.config_version,
                 zone_version = excluded.zone_version, node_id = excluded.node_id, msg_id = excluded.msg_id,
@@ -47,7 +48,14 @@ class OccupancyStore {
         this.expectedPerHour = 3600 / visionEverySeconds;
     }
 
-    Outcome upsert(NodeMessage m, UUID zone, Instant ts, JsonNode c, UUID model, boolean skewed, Instant now) {
+    /** Nivel de la captura anterior con nivel de la zona (los conteos nulos no lo tienen y se saltan). */
+    String previousLevel(UUID space, UUID zone, Instant ts) {
+        return jdbc.sql("SELECT level FROM occupancy_count WHERE space_id = ? AND zone_id = ? AND ts < ? AND level IS NOT NULL "
+                        + "ORDER BY ts DESC LIMIT 1")
+                .param(space).param(zone).param(utc(ts)).query(String.class).optional().orElse(null);
+    }
+
+    Outcome upsert(NodeMessage m, UUID zone, Instant ts, JsonNode c, UUID model, boolean skewed, Instant now, String level) {
         boolean existed = jdbc.sql("SELECT count(*) FROM occupancy_count WHERE space_id = ? AND zone_id = ? AND ts = ?")
                 .param(m.spaceId()).param(zone).param(utc(ts)).query(Long.class).single() > 0;
         int rows = jdbc.sql(AP06)
@@ -57,7 +65,7 @@ class OccupancyStore {
                 .param("skip", text(c.get("skip_reason")), Types.VARCHAR).param("model", model, Types.OTHER)
                 .param("config", m.configVersion()).param("zoneVersion", c.path("zone_version").asInt())
                 .param("node", m.nodeId()).param("msg", m.msgId()).param("skewed", skewed).param("now", utc(now))
-                .update();
+                .param("level", level, Types.VARCHAR).update();
         if (rows == 0) {
             return Outcome.DUPLICATE;
         }

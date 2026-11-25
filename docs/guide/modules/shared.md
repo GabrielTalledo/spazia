@@ -7,7 +7,7 @@ Núcleo transversal: errores RFC 9457, correlación, cabeceras seguras, verifica
 
 ## 2. API
 - Pública (`shared/web/`): `ProblemFactory` (arma y escribe un `Problem` con título en español del componente del contrato, `correlation_id` y sin trazas), `Problem` y `FieldIssue`.
-- Pública (paquete raíz, LOTE-F1-04): `SpaceAccessPolicy.check(spaceId, allowedRoles)` → `ALLOWED`, `FORBIDDEN` (403) o `NOT_VISIBLE` (404), la pregunta «¿puede este actor tocar este espacio?» que usan los controladores (primero FE-82 en `space`). Su implementación provisional `shared/internal/RoleOnlySpaceAccessPolicy` falla cerrada: solo admite al administrador con un rol permitido, hasta que `identity` resuelva el alcance real por espacio.
+- Pública (paquete raíz, LOTE-F1-04): `SpaceAccessPolicy.check(spaceId, allowedRoles)` → `ALLOWED`, `FORBIDDEN` (403) o `NOT_VISIBLE` (404), la pregunta «¿puede este actor tocar este espacio?» que usan los controladores (primero FE-82 en `space`). La implementa `identity` (`ScopedSpaceAccessPolicy`). `shared` también publica `SessionResolver` (cookie `__Host-session` → `Actor`, que implementa `identity`) y su filtro `SessionFilter` deja al actor en el contexto de seguridad antes del filtro de contrato (401 sin sesión).
 - Interna (`shared/internal/`): `ChainFilters` (los filtros), `SecurityConfig` (los registra), `ContractRegistry` (qué operaciones declara el OpenAPI), `GlobalExceptionHandler`, `HealthController` y `SecurityProperties`.
 - Única operación servida: `GET /api/v1/health` (`getHealth`) → 200, `Cache-Control: no-store`, `{"status":"ok"}`, sin sesión y sin datos de la plataforma.
 
@@ -47,6 +47,13 @@ La API solo debe alcanzarse a través de la CDN. La CDN agrega a cada petición 
 - **Soporte de pruebas** (`backend/src/test/java/pe/edu/pucp/tesis/support/`): `TestDatabase` levanta un único contenedor PostgreSQL con Testcontainers, migra una base plantilla y entrega una base clonada por clase de prueba; `DatabaseContextInitializer` (registrado en `META-INF/spring.factories`) apunta el contexto de Spring a esa base. Motivo, X-21: compartir una base entre clases producía *deadlocks* de `TRUNCATE`; una base por clase los elimina.
 - **Pruebas de esquema** en `shared/schema/` (R2 a R44): restricciones, claves foráneas compuestas, idempotencia, exclusión, bitácora de auditoría, particiones, retención, aislamiento y planes `EXPLAIN`.
 
+### 5.3 Flujo en vivo (LOTE-F1-05, SPEC-006 R21, 03 D-08)
+- **API pública:** `LiveStreams` (`closeUser`, `closeSpace`, cierre en menos de 5 s) y `LiveStateSource` (la implementa `telemetry` para entregar las condiciones vigentes; sin implementación, el evento `state` lleva solo `space_id` y `version`).
+- **Piezas internas:** `LiveListener` (conexión JDBC propia con `LISTEN spazia_live`, espera de 500 ms, reconecta y pide `resync` tras 45 s sin avisos), `LiveHub` (reparte por espacio: primer evento inmediato y ventanas de 1 s; latido `NOTIFY` y latido SSE cada 15 s; autoriza cada entrega con `SpaceAccessPolicy`), `StreamController` (`GET /api/v1/stream`, `Cache-Control: no-store`, `retry` aleatorio de 2000 a 5000 ms, `id` = versión).
+- **Reanudación:** con `Last-Event-ID` se envía el estado vigente de cada espacio permitido cuya versión (`updated_at` en microsegundos) es mayor.
+- **Propiedades** (`spazia.live.*`): `notify-heartbeat-seconds` (15; 0 lo apaga), `stale-seconds` (45), `window-millis` (1000), `sse-heartbeat-seconds` (15).
+- **Pruebas:** `LiveReplicasTest` (dos contextos de Spring sobre la misma base: la ingesta de una réplica llega al cliente de la otra; reanudación y alcance; `closeUser`; p95 ingesta→evento de 200 ingestas) y `LiveResyncTest` (`resync` y latido). Usan MockMvc: en este equipo Tomcat no abre sockets de bucle local.
+
 ## 6. Invariantes que protege
 - INV-05: ninguna ruta salvo `/auth/login`, `/auth/callback` y `/api/v1/health` es anónima; CP-02 recorre las operaciones del contrato (120 desde la versión 1.1.0 del contrato, con el *webhook*) y comprueba que solo esas tres lo son.
 - R8: todo error es un `Problem` válido contra el esquema, sin trazas ni nombres de clases.
@@ -58,6 +65,9 @@ La API solo debe alcanzarse a través de la CDN. La CDN agrega a cada petición 
 - `SkeletonProblemTest` (3) y `ModuleBoundariesTest` (2): `./mvnw -B -ntp verify` en `backend/` con el JDK 21 → 5 pruebas, 0 fallas (MEDIDO en el lote; fila EV-### pendiente).
 - Filtro de origen (LOTE-F0-07): `OriginSecretEnabledTest` (sin cabecera 403; con el valor vigente o el anterior 200), `OriginSecretDisabledTest` (desactivado no exige cabecera) y `OriginSecretFailClosedTest` (activo sin secreto 403), en `backend/src/test/java/pe/edu/pucp/tesis/spazia/shared/`. `./mvnw -B -ntp verify` → 8 pruebas, 0 fallas (MEDIDO en el lote; sin fila EV).
 - Escenarios de aceptación protegidos: CP-02 (11 casos) y CP-03 (7 casos). CP-03 7/7 en la CI del PR #4 (MEDIDO, EV-008). CP-02 arranca el servidor por un puerto y en ese equipo Tomcat no puede abrir sockets de bucle local; corre y está en verde en la CI de Linux (tras e8511af y 1f17445), no en el equipo.
+
+## Utilidades de lectura (LOTE-F1-05)
+`Lttb` (reducción de series a ≤ 500 puntos conservando extremos), `ETags` (resumen del contenido, comparación con `If-None-Match` y respuesta 200/304), `SeriesCache` (Caffeine; invalidación tras confirmar la transacción de la ingesta), `Cursor` (cursor opaco `(ts, id)` para las listas de LOTE-F1-06) y `OccupancyView`/`OccupancySnapshot` (puerto que `occupancy` implementa y `telemetry` consume sin crear una arista entre módulos).
 
 ## 8. Decisiones
 LOTE-F1-02: *bootstrap* fuera de Flyway, una migración por módulo, una base por clase de prueba (X-21); ver `.dev/tesis/BITACORA_DISENO.md`. D-02, RNF-22, SPEC-005 §2.2 (orden de la cadena), SPEC-003 §2.6 (cabeceras y rechazo de parámetros), R16 de SPEC-003 (secreto de origen). El controlador de `getHealth` vive aquí [SUPUESTO] porque no depende de otro módulo.

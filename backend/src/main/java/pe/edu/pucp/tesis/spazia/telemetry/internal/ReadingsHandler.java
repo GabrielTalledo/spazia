@@ -15,6 +15,7 @@ import pe.edu.pucp.tesis.spazia.devices.HandlerResult;
 import pe.edu.pucp.tesis.spazia.devices.NodeMessage;
 import pe.edu.pucp.tesis.spazia.devices.NodeMessageHandler;
 import pe.edu.pucp.tesis.spazia.devices.RejectReason;
+import pe.edu.pucp.tesis.spazia.shared.SeriesCache;
 import pe.edu.pucp.tesis.spazia.space.EnabledVariable;
 import pe.edu.pucp.tesis.spazia.space.SpaceDirectory;
 import tools.jackson.databind.JsonNode;
@@ -22,17 +23,25 @@ import tools.jackson.databind.JsonNode;
 /**
  * Entrega de {@code readings} (modules.md §4, SPEC-006 R12, R13, R15 a R17): cada variable de cada minuto se valida contra el catálogo
  * del espacio (descarte por variable), se guarda con AP-06 y la regla de 120 s, y solo si la fila se creó o reemplazó se recalculan
- * su hora y su día (SD-07, DLT-008, INV-18). Corre en la transacción del mensaje.
+ * su hora y su día (SD-07, DLT-008, INV-18). Corre en la transacción del mensaje, con {@code space_state} monótono (X-04) y el
+ * aviso en vivo solo si el mensaje sale en vivo (R15: {@code backfill} actualiza el estado pero no avisa).
  */
 @Component
 class ReadingsHandler implements NodeMessageHandler {
 
     private final ReadingStore store;
+    private final SpaceStateStore states;
+    private final LiveNotifier notifier;
     private final SpaceDirectory spaces;
     private final Clock clock;
+    private final SeriesCache cache;
 
-    ReadingsHandler(ReadingStore store, SpaceDirectory spaces, Clock clock) {
+    ReadingsHandler(ReadingStore store, SpaceStateStore states, LiveNotifier notifier, SpaceDirectory spaces, Clock clock,
+                    SeriesCache cache) {
+        this.cache = cache;
         this.store = store;
+        this.states = states;
+        this.notifier = notifier;
         this.spaces = spaces;
         this.clock = clock;
     }
@@ -53,6 +62,7 @@ class ReadingsHandler implements NodeMessageHandler {
         int replaced = 0;
         int duplicates = 0;
         Instant newest = null;
+        Instant stateVersion = null;
         for (JsonNode minute : m.body().path("readings")) {
             Instant ts = Instant.parse(minute.path("ts").asString());
             newest = newest == null || ts.isAfter(newest) ? ts : newest;
@@ -68,7 +78,8 @@ class ReadingsHandler implements NodeMessageHandler {
                     rejected.add(RejectReason.VALUE_OUT_OF_RANGE);
                     continue;
                 }
-                switch (store.upsert(m, variable.variableId(), row, now)) {
+                ReadingStore.Outcome outcome = store.upsert(m, variable.variableId(), row, now);
+                switch (outcome) {
                     case CREATED -> created++;
                     case REPLACED -> replaced++;
                     case DUPLICATE -> {
@@ -76,12 +87,19 @@ class ReadingsHandler implements NodeMessageHandler {
                         continue;
                     }
                 }
+                Instant changed = states.apply(m.spaceId(), variable.variableId(), row, outcome == ReadingStore.Outcome.REPLACED, now)
+                        .orElse(null);
+                stateVersion = changed == null ? stateVersion : changed;
                 touched.add(new ReadingStore.Bucket(variable.variableId(), ts.truncatedTo(ChronoUnit.HOURS),
                         LocalDate.ofInstant(ts, zone)));
             }
         }
         recompute(m, touched, zone, now);
+        cache.invalidate(m.spaceId());
         boolean live = newest != null && m.live(newest);
+        if (live && stateVersion != null) {
+            notifier.stateChanged(m.spaceId(), stateVersion);
+        }
         return new HandlerResult(created, replaced, duplicates, live, rejected);
     }
 

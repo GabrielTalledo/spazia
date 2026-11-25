@@ -1,6 +1,6 @@
 # Módulo `occupancy`
 
-**Estado.** Manejador de `occupancy` implementado (LOTE-F1-04, SPEC-006 R12); nivel con histéresis y estado vigente llegan en LOTE-F1-05.
+**Estado.** Manejador de `occupancy` implementado (LOTE-F1-04, SPEC-006 R12); nivel con histéresis y serie con caché y `ETag` (LOTE-F1-05).
 
 ## 1. Responsabilidad
 Conteos, agregados y nivel de ocupación con histéresis. Fuente: 03 §6. Qué no hace: no lee tablas de otro módulo ni usa clases de `internal` ajenas.
@@ -11,8 +11,11 @@ Sin API pública propia: `occupancy/internal/OccupancyHandler` implementa `NodeM
 ## 3. Tablas
 `occupancy_count`, `occupancy_hour`, `occupancy_day` (data-model §3.4); SQL en `OccupancyStore`. Un conteo omitido (`skipped`/`error`) se guarda nulo, nunca 0, y no cuenta en `n_valid` (INV-03). `n_expected` = 60 por hora (3600 s / `vision.every_s` de 60 s, `spazia.ingest.vision-every-s`) [SUPUESTO hasta LOTE-F1-06]; el día suma las horas con conteos y guarda `peak_hour` local. Pruebas: `OccupancyIngestTest` (INV-02, INV-03, INV-18 con semilla fija).
 
+### Serie y vista vigente
+`GET /api/v1/spaces/{id}/occupancy/series`: misma regla de granularidad y de 500 puntos que `telemetry` (`shared.Lttb`), huecos nulos con `n_valid = 0`. `zone_id` es opcional: sin él se suman las zonas por instante (el máximo es la suma de los máximos, cota superior; `n_valid`/`n_expected` el mayor entre zonas). Misma caché (`shared.SeriesCache`, invalidada por `OccupancyHandler`) y `ETag`/304. La capacidad y los umbrales se leen con `SpaceDirectory.profile`, no con SQL. `OccupancyViewImpl` implementa `shared.OccupancyView` para que `telemetry` arme `/current` sin una arista nueva entre módulos. El módulo declara `shared :: web` para usar la fábrica de errores RFC 9457.
+
 ## 4. Eventos
-Ninguno publicado ni consumido todavía. Las relaciones previstas están en `docs/architecture/c4-components.md`.
+Publica `OccupancyLevelChanged` solo ante un cambio real de nivel; no consume. Las relaciones previstas están en `docs/architecture/c4-components.md`.
 
 ## 5. Invariantes que protegerá
 Protegerá que el nivel no oscile ante ruido (histéresis) y que `n=0` o un valor nulo no se lea como cero medido.

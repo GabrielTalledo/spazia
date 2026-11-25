@@ -2,6 +2,7 @@ package pe.edu.pucp.tesis.spazia.space;
 
 import java.time.ZoneId;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -18,4 +19,10 @@ public interface SpaceDirectory {
 
     /** Si la zona de conteo pertenece al espacio (cualquier versión). */
     boolean zoneBelongs(UUID spaceId, UUID zoneId);
+
+    /** Perfil del espacio; vacío si no existe. */
+    Optional<SpaceProfile> profile(UUID spaceId);
+
+    /** Unidad de medida de una variable del catálogo, por su identificador. */
+    String variableUnit(short variableId);
 }
