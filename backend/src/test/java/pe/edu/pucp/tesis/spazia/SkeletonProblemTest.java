@@ -23,7 +23,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * CP-02 del esqueleto: errores 400, 401, 403 y 404 como Problem válido contra el contrato, health
- * anónimo y recorrido de las 111 operaciones sin sesión (R3 a R9, INV-05).
+ * anónimo y recorrido de las 120 operaciones sin sesión (R3 a R9, INV-05).
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -96,9 +96,10 @@ class SkeletonProblemTest {
         }
       }
     }
-    // 110 operaciones bajo paths más 1 webhook de salida = las 111 operationId del contrato.
+    // 119 operaciones bajo paths más 1 webhook de salida = las 120 operationId del contrato 1.1.0
+    // (las 111 de 1.0.0 más las 9 de DLT-035 y DLT-036).
     var webhooks = (Map<String, Object>) CONTRACT.get("webhooks");
-    assertThat(total + webhooks.size()).isEqualTo(111);
+    assertThat(total + webhooks.size()).isEqualTo(120);
     assertThat(anonymous).hasSize(3).allMatch(s -> s.contains("/auth/login") || s.contains("/auth/callback") || s.contains("/api/v1/health"));
   }
 
