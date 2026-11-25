@@ -18,7 +18,7 @@
       "type": "object",
       "properties": {
         "every_s": { "type": "integer", "minimum": 30, "maximum": 3600, "default": 60, "description": "Periodo de readings en el horario activo (03 D-05); OC-01 y PV-11 evalúan 30, 45, 60, 120 y 300 s sin cambiar código." },
-        "idle_every_s": { "type": "integer", "minimum": 30, "maximum": 3600, "default": 300, "description": "Periodo fuera del horario activo (03 D-05: 300 s) [SUPUESTO de nombre]." },
+        "idle_every_s": { "type": "integer", "minimum": 30, "maximum": 3600, "default": 300, "description": "Periodo de readings fuera de schedule.active (03 D-05: 300 s), con los minutos cerrados del intervalo en un solo mensaje periodic (DLT-034)." },
         "on_change": { "type": "boolean", "default": true },
         "heartbeat_every_s": { "type": "integer", "minimum": 30, "maximum": 3600, "default": 300 }
       }

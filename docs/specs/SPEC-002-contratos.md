@@ -11,7 +11,7 @@
 | **INV** | INV-02, INV-03, INV-05, INV-06, INV-08 |
 | **PV/CP** | CP-01 · CP-02 |
 | **SD** | SD-03, SD-04 |
-| **Deltas activos** | DLT-016, DLT-017, DLT-019, DLT-020, DLT-022 (aceptados); DLT-023 (propuesto, solo lectura) |
+| **Deltas activos** | DLT-016, DLT-017, DLT-019, DLT-020, DLT-022 (aceptados); DLT-023 (propuesto, solo lectura); DLT-034 a DLT-037 (propuestos; DLT-035 y DLT-036 sin aplicar) |
 | **Fuentes leídas íntegras** | 02 §3.1–§3.2 (matriz rol × operación), §7.1, §8, RF-03, RNF-20, RNF-22; 03 D-05, D-07, D-08, D-09, D-23, §13 e invariantes; 04 §4.2.1–§4.2.3 y Anexo 04-A (CP-01, CP-02); SD-03, SD-04; X-02, X-12; CFL-003, CFL-022, CFL-023 |
 
 Marcas: [SUPUESTO] decide sin respaldo directo del diseño; las cifras llevan MEDIDO, CALCULADO o ESTIMADO.
@@ -25,7 +25,7 @@ Marcas: [SUPUESTO] decide sin respaldo directo del diseño; las cifras llevan ME
 - Como cliente de integración (`api_client`), quiero una API pública de solo lectura con datos agregados, errores normalizados y cuota conocida.
 
 **Requisitos.**
-- **R1 (sobre).** Cuando el nodo publica cualquier mensaje, el sistema debe exigir un sobre plano con `v`, `msg_id` (UUIDv7), `sent_at`, `config_version`, `reason` (`periodic` o `backfill` según D-05; `on_change` y `on_demand` [SUPUESTO] para eventos y respuestas a órdenes) y `traceparent` opcional con formato W3C, admitir campos desconocidos (X-02) y rechazar `space_id`, `node_id`, `kind` y `received_at` en el cuerpo (INV-06).
+- **R1 (sobre).** Cuando el nodo publica cualquier mensaje, el sistema debe exigir un sobre plano con `v`, `msg_id` (UUIDv7), `sent_at`, `config_version`, `reason` restringido por tipo (DLT-034: `readings` solo `periodic` o `backfill` según D-05; `occupancy` además `on_change`; `event` `on_change`; `ack` `on_demand`) y `traceparent` opcional con formato W3C, admitir campos desconocidos (X-02) y rechazar `space_id`, `node_id`, `kind` y `received_at` en el cuerpo (INV-06).
 - **R2 (lecturas).** Cuando llega un `readings`, el sistema debe validar por variable `n`, `mean`, `min` y `max`, con `mean`, `min` y `max` nulos si `n = 0` (INV-03).
 - **R3 (ocupación).** Cuando llega un `occupancy`, el sistema debe exigir `count` nulo si y solo si la calidad es `skipped` o `error` (INV-03).
 - **R4 (latido, evento y acuse).** Cuando llega un `heartbeat`, un `event` o un `ack`, el sistema debe validarlo contra su esquema; el acuse lleva `command_id`, `state`, `code`, `detail` y su `msg_id`; `code` es obligatorio en `failed` y puede ser nulo en `expired`, porque el núcleo también fija ese estado al vencer la orden (D-07).
@@ -33,7 +33,7 @@ Marcas: [SUPUESTO] decide sin respaldo directo del diseño; las cifras llevan ME
 - **R6 (órdenes).** Cuando se crea una orden, el sistema debe tomar su tipo, clase y roles del catálogo de órdenes; la vigencia es 60 s para la clase interactiva y 300 s para la de mantenimiento (DLT-016, SD-04); `attempt` ≤ 4; `update_config` es solo un aviso con la versión deseada y nunca lleva el cuerpo de la configuración (CFL-003). Los roles siguen la matriz 02 §3.2: toda orden del nodo es de `operator` en sus nodos y de `admin` (FE-56); desplegar o revertir un modelo aprobado, de `operator` y `admin` (FE-65); `update_agent`, solo de `admin` (FE-57). El documento de *Job* lleva un manifiesto firmado con destino, SHA-256 y un contador monótono que el nodo no acepta reducir, y los pesos en NCNN (D-07).
 - **R7 (AsyncAPI).** Cuando se documentan los tópicos, el sistema debe describir en AsyncAPI 3 los cinco canales de *Basic Ingest* `$aws/rules/tesis_spazia_<env>_ingest/v1/{node_id}/{kind}` y el canal de órdenes `tesis-spazia/<env>/v1/{node_id}/commands`, con cargas que referencian los esquemas.
 - **R8 (tamaños).** Cuando se valida un documento, el sistema debe rechazar un *Shadow* > 8 KB, un documento de *Job* > 32 768 B y un mensaje MQTT > 128 KB.
-- **R9 (API del núcleo).** Cuando se define una operación de `/api/v1`, el contrato debe declarar respuestas 400, 403 y 404 en `application/problem+json` (RFC 9457) con `correlation_id` obligatorio (X-12, RNF-20), y 401 en toda ruta con sesión. Ninguna ruta de datos admite acceso sin sesión (INV-05, D-09, matriz 02 §3.2): las únicas operaciones sin sesión son `GET /auth/login` y `GET /auth/callback` (ingreso OIDC de Google con PKCE, en la raíz) y `GET /api/v1/health`, que no devuelve datos. No hay registro ni contraseña; el TOTP del `admin` es un paso posterior al callback y el cierre de sesión borra la sesión en la base (D-09, RNF-13).
+- **R9 (API del núcleo).** Cuando se define una operación de `/api/v1`, el contrato debe declarar respuestas 400, 403 y 404 en `application/problem+json` (RFC 9457) con `correlation_id` obligatorio (X-12, RNF-20), y 401 en toda ruta con sesión. Fuera de alcance rige DLT-037 (CFL-036): 404 si el espacio no existe o no es visible para el rol (`draft` o `archived` si no es `admin`) o si el recurso hijo no pertenece al espacio de la ruta, sin revelar si existe en otro; 403 si el espacio es visible pero la operación queda fuera del alcance del rol (DLT-017, SPEC-003 R14). Ninguna ruta de datos admite acceso sin sesión (INV-05, D-09, matriz 02 §3.2): las únicas operaciones sin sesión son `GET /auth/login` y `GET /auth/callback` (ingreso OIDC de Google con PKCE, en la raíz) y `GET /api/v1/health`, que no devuelve datos. No hay registro ni contraseña; el TOTP del `admin` es un paso posterior al callback y el cierre de sesión borra la sesión en la base (D-09, RNF-13).
 - **R10 (API pública).** Cuando se define `/api/public/v1`, el contrato debe exponer solo `GET` de datos agregados, autenticación por clave de cliente, alcances `space:read` y `aggregates:read`, y respuestas 400, 401, 403, 404 y 429 en RFC 9457 (D-23, RF-22).
 - **R11 (SSE).** Cuando se abre `/api/v1/stream` (siempre con sesión) o se envía un mensaje al asistente, el contrato debe declarar `text/event-stream`, los tipos de evento (`state`, `alert`, `command`, `heartbeat` cada 15 s, `resync`) y la reanudación con `Last-Event-ID` (D-08, CFL-023); el asistente emite el primer evento de inmediato y agrupa los siguientes en ventanas de 1 s (SD-03).
 - **R12 (herramientas).** Cuando se define una herramienta T-01..T-21, el contrato debe declarar su esquema de entrada y su esquema de salida, con estadísticos nulos cuando no hay datos (INV-03).
@@ -69,7 +69,7 @@ Marcas: [SUPUESTO] decide sin respaldo directo del diseño; las cifras llevan ME
   - `contracts/schemas/`: `envelope.v1`, `readings.v1`, `occupancy.v1`, `heartbeat.v1`, `event.v1`, `ack.v1`, `command.v1`, `job-document.v1`, `node-config.v2`, `shadow-config.v1`, `shadow-reported.v1` (JSON Schema 2020-12, `$id` `urn:spazia:schema:<kind>:<mayor>`) y el catálogo `command-catalog.v1.json`.
   - `contracts/asyncapi/node-messaging.asyncapi.yaml` (AsyncAPI 3).
   - `contracts/openapi/spazia-api.openapi.yaml` (`/api/v1`, ingreso `/auth/login` y `/auth/callback`, flujo SSE, asistente, esquemas de entrada y salida de T-01..T-21 y *webhook* firmado) y `contracts/openapi/public-api.openapi.yaml` (`/api/public/v1`).
-  - `contracts/examples/<kind>/{valid,invalid}/`: 29 válidos y 34 inválidos (CALCULADO), incluidos documentos reales del *Shadow*.
+  - `contracts/examples/<kind>/{valid,invalid}/`: 30 válidos y 36 inválidos (CALCULADO), incluidos documentos reales del *Shadow*.
   - `contracts/harness/`: `run.py` (ejemplos, tamaños, órdenes, catálogo y compatibilidad) y `api_checks.py` (OpenAPI, SSE, herramientas y AsyncAPI).
 - **Decisiones.**
   - El sobre es plano y abierto (X-02): el prototipo cerraba los esquemas y rechazaba documentos reales del *Shadow*.
@@ -100,7 +100,7 @@ Marcas: [SUPUESTO] decide sin respaldo directo del diseño; las cifras llevan ME
 ## 4. Verificación
 
 - **Comandos.** `python -X utf8 contracts/harness/run.py` (opción `--base <ref>` o variable `CONTRACTS_BASE` para la comparación) y `python -X utf8 scripts/ci/validate_contracts.py`.
-- **Resultado esperado.** Ambos terminan con código 0 y sin hallazgos. Al redactar: 11 esquemas, 63 ejemplos y 117 operaciones HTTP comprobados (MEDIDO); compatibilidad sin artefactos previos en la rama principal.
+- **Resultado esperado.** Ambos terminan con código 0 y sin hallazgos. Al redactar: 11 esquemas, 66 ejemplos y 117 operaciones HTTP comprobados (MEDIDO); compatibilidad sin artefactos previos en la rama principal.
 - **Filas de evidencia previstas.** EV de CP-01 (arnés contra los ejemplos y, después, contra mensajes del emulador) y EV de CP-02 (errores RFC 9457 del esqueleto del servidor), ambas MEDIDO.
 - **Capturas previstas.** Ninguna.
 
@@ -112,5 +112,5 @@ Marcas: [SUPUESTO] decide sin respaldo directo del diseño; las cifras llevan ME
 ## 6. Riesgos
 
 - El modelo de datos (SPEC-001) no lista `threshold_crossed` entre los tipos de `node_event`, mientras que `event.v1` sí lo admite; debe alinearse.
-- [SUPUESTO] `reason = on_change` para eventos y `on_demand` para las respuestas a órdenes (D-05 solo nombra `periodic` y `backfill`); `publishing.idle_every_s` para la cadencia en reposo; `update_config` de clase mantenimiento; recursos de la API pública (espacios, condiciones actuales, series, ocupación, disponibilidad y eventos).
+- `reason` por tipo y `publishing.idle_every_s` para la cadencia en reposo quedan en DLT-034 (propuesto); [SUPUESTO] fuera de horario los minutos cerrados viajan en un solo `periodic` (lo confirma PV-11); `update_config` de clase mantenimiento; recursos de la API pública (espacios, condiciones actuales, series, ocupación, disponibilidad y eventos).
 - La compatibilidad solo protege desde que los contratos estén en la rama principal.

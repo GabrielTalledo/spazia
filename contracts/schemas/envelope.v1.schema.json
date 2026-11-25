@@ -12,7 +12,7 @@
     "config_version": { "type": "integer", "minimum": 0, "description": "Versión de node-config aplicada al emitir." },
     "reason": {
       "enum": ["periodic", "on_change", "backfill", "on_demand"],
-      "description": "periodic y backfill (D-05); on_change para publicación por cambio (02 §8.2); on_demand para respuestas a una orden [SUPUESTO]."
+      "description": "periodic y backfill (D-05); on_change para publicación por cambio (02 §8.2); on_demand para respuestas a una orden (DLT-034). Cada tipo restringe los valores que admite: readings solo periodic y backfill; occupancy, además, on_change."
     },
     "traceparent": { "$ref": "#/$defs/traceparent" }
   },
