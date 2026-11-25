@@ -1,7 +1,7 @@
 // CP-15 · Configuración por el Shadow config: validación previa y diferencia hasta igualar (SPEC-006 R24; RF-04; 03 D-07 L862; SPEC-007).
 // Escenario protegido: lo escribe y mantiene el rol de aseguramiento de calidad a partir de la especificación.
 // Intención: un operator del espacio publica la configuración por la ruta espejo; un documento {"state":{"desired":…}} de más
-// de 8192 B o uno fuera de node-config/2 se rechaza (400/422) sin ninguna llamada al Shadow; uno válido se escribe una sola vez
+// de 8192 B o uno fuera de node-config/2 se rechaza (422, RFC 9457) sin ninguna llamada al Shadow; uno válido se escribe una sola vez
 // en el Shadow con nombre «config» del Thing = node_id, y GET …/config muestra desired, reported y in_sync = false hasta que el
 // nodo informa la misma versión. El Shadow es la fuente: no hay copia local que contradiga lo que informa el nodo.
 // IoT se simula con un servidor HTTP local (startFakeIot); el núcleo usa su adaptador real apuntado a él.
@@ -34,11 +34,11 @@ test("CP-15 · R24 · 9 KB o fuera de node-config/2 se rechazan sin tocar el Sha
   const big = { schema: "node-config/2", version: 2, notes: "x".repeat(9216 - 60) };   // tolerado por el esquema (X-02), pero ≈ 9 KB
   assert.ok(Buffer.byteLength(JSON.stringify({ state: { desired: big } })) > 8192, "precondición: documento > 8192 B");
   const r1 = await api(core, "PUT", path, op, big);
-  assert.ok([400, 422].includes(r1.status), `documento de 9 KB -> ${r1.status}`);
+  assert.equal(r1.status, 422, `documento de 9 KB -> ${r1.status}`);
 
   const bad = { ...example("node-config/invalid/publish-under-30s.json"), version: 2 };
   const r2 = await api(core, "PUT", path, op, bad);
-  assert.ok([400, 422].includes(r2.status), `documento fuera de node-config/2 -> ${r2.status}`);
+  assert.equal(r2.status, 422, `documento fuera de node-config/2 -> ${r2.status}`);
   assert.equal(shadowWrites(s.nodeId).length, before, "ninguna llamada al Shadow por documentos rechazados");
 
   const good = { ...example("node-config/valid/minimal-defaults.json"), version: 2 };
