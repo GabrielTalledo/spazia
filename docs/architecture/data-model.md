@@ -18,6 +18,8 @@ Esquema completo de la base relacional: las 35 entidades del diagrama ER de 03 D
 | Referencias entre módulos | Una FK solo apunta a un módulo anterior en el orden de migración (§8). La referencia inversa es una columna `uuid` sin FK («referencia lógica»), validada por el servicio. `space` y `app_user` son raíces que cualquier módulo posterior puede referenciar. |
 | Lógica en la base | Sin disparadores de negocio (D-11: el alta de un espacio copia la plantilla por servicio, en una transacción). Única excepción: el guardián de solo inserción de `audit_log` (§3.15, DLT-019). RLS queda activable más adelante; no hay entidad de organización. |
 | Roles de base | `spazia_owner`: dueño de todos los objetos; lo usan solo las migraciones (credencial propia de la herramienta de migración, ADR-0002) y los trabajos de `pg_cron`/`pg_partman`. `spazia_app`: rol de la aplicación, sin DDL, sin `TRUNCATE`, `REFERENCES` ni `TRIGGER`; `SELECT, INSERT, UPDATE, DELETE` en tablas operativas y solo `SELECT, INSERT` en `audit_log` y `app_log`. Al no ser dueño, no puede `ALTER`, `DETACH` ni `DROP`. Insumo de LOTE-F0-04 (seguridad de base). |
+| *Bootstrap* | Extensiones y roles se crean fuera de las migraciones con `backend/src/main/resources/db/bootstrap/bootstrap.sql`, idempotente y ejecutado por el usuario administrativo (local: `initdb` de la Compose; pruebas: el contenedor; RDS: LOTE-F1-03), porque `CREATE EXTENSION` de `pg_partman` y `pg_cron` exige superusuario o `rds_superuser` y Flyway corre como `spazia_owner` (ADR-0002). Crea `btree_gist`, `pg_partman` (esquema `partman`), `pg_cron` solo si `cron.database_name` es la base actual, los roles con `LOGIN` y sus permisos. Las contraseñas las pone cada entorno desde su secreto. |
+| Auxiliar temporal `spazia_schedule` | `V1_01` crea `spazia_schedule(job, cron, comando)`: agenda en `pg_cron` solo si existe el esquema `cron`; `V1_15` la elimina. Permite clonar la base plantilla en las pruebas (la base con `pg_cron` activo mantiene una sesión fija y bloquea `CREATE DATABASE ... TEMPLATE`, MEDIDO). Los trabajos solo existen en la base real. |
 | Conexiones | Pool de 10 conexiones por réplica (DLT-008); `statement_timeout` de 5 s [SUPUESTO de C]; `NOTIFY` con carga de solo `{space_id, kind}` (< 8000 B). |
 
 ## 2. Diagrama entidad-relación
@@ -152,7 +154,7 @@ Catálogo técnico de variables enchufables (FE-82); se carga con la semilla.
 | code | text | — | `uq_variable_catalog_code` (`temperature`, `uv_index`, `occupancy`…) |
 | unit | text | — | |
 | valid_min, valid_max | real | — | rango válido; `ck_variable_catalog_range` min < max |
-| precision | smallint | — | decimales a mostrar |
+| precision | smallint | — | decimales a mostrar; el nombre coincide con un tipo de PostgreSQL pero es válido como columna (MEDIDO en PostgreSQL 18) |
 | categories | jsonb | — | bandas con nombre y color |
 | source | text | — | `ck_variable_catalog_source`: `sensor`, `camera`, `derived` |
 
@@ -277,7 +279,7 @@ Registro de los mensajes `event` y `ack` del nodo; su unicidad hace idempotente 
 | node_id | uuid | — | FK `node` |
 | msg_id | uuid | — | `uq_node_event_node_msg UNIQUE (node_id, msg_id)` (INV-02) |
 | message_type | text | — | `ck_node_event_type`: `event`, `ack` |
-| kind | text | — | eventos: el mismo vocabulario que `code` de `event.v1`: `node_started`, `sensor_fault`, `camera_fault`, `queue_high`, `storage_low`, `temperature_high`, `throttling`, `time_unsynced`, `deploy_failed` (02 §8.3) y `threshold_crossed` (03 D-05: cruce de umbral con variable, valor, umbral y `ts`, que abre la alerta); acuses: el estado informado |
+| kind | text | — | eventos: el mismo vocabulario que `code` de `event.v1`: `node_started`, `sensor_fault`, `camera_fault`, `queue_high`, `storage_low`, `temperature_high`, `throttling`, `time_unsynced`, `deploy_failed` (02 §8.3) y `threshold_crossed` (03 D-05: cruce de umbral con variable, valor, umbral y `ts`, que abre la alerta); acuses: el estado informado. `ck_node_event_kind` (CAMBIO-004): `(message_type = 'event' AND kind IN (los 10 valores anteriores)) OR (message_type = 'ack' AND kind IN ('received','executing','succeeded','failed','expired'))` |
 | command_id | uuid | sí | solo en `ack` (`ck_node_event_ack`: `message_type = 'ack'` ⇔ no nulo) |
 | payload | jsonb | — | cuerpo validado (CP-01) |
 | sent_at, received_at | timestamptz | — | |
@@ -919,7 +921,7 @@ Ningún índice existe sin un AP; la única excepción son las PK, UNIQUE y EXCL
 
 ## 5. Particiones, capas y retención
 
-Particiones nativas por rango gestionadas con `partman.create_parent` en la migración del módulo dueño; `partman.run_maintenance_proc()` corre cada hora con `pg_cron` como `spazia_owner`; la retención va en `partman.part_config` con `retention_keep_table = false`. La retención borra particiones enteras, nunca filas sueltas (R-47). Como una partición se borra solo cuando todo su intervalo venció, se conservan como máximo «retención + 1 intervalo»: con partición mensual y 90 días, entre 90 y 120 días (CALCULADO); con partición diaria y 30 días, entre 30 y 31.
+Particiones nativas por rango gestionadas con `partman.create_parent` en la migración del módulo dueño; `partman.run_maintenance_proc()` corre cada hora con `pg_cron` como `spazia_owner`; las tablas se crean **sin partición por defecto** (`p_default_table := false`): una fila fuera del rango falla la inserción y la ingesta la rechaza con motivo, en vez de acumular datos extraviados que además bloquearían la creación de la partición que los cubre; la primera partición es la que contiene `now() − retención`, de modo que el reenvío de 06 §9 cabe; la retención va en `partman.part_config` con `retention_keep_table = false`. La retención borra particiones enteras, nunca filas sueltas (R-47). Como una partición se borra solo cuando todo su intervalo venció, se conservan como máximo «retención + 1 intervalo»: con partición mensual y 90 días, entre 90 y 120 días (CALCULADO); con partición diaria y 30 días, entre 30 y 31.
 
 | Tabla | Capa | Partición | Clave | Premake | Retención |
 |---|---|---|---|---|---|
@@ -933,7 +935,7 @@ Particiones nativas por rango gestionadas con `partman.create_parent` en la migr
 | `reading_day`, `occupancy_day`, `indicator_day` | tibia | ninguna | — | — | sin vencimiento [SUPUESTO de diseño] |
 | copia fría en S3 (formato columnar) | fría | por mes | — | — | 2 años y 4 volcados semanales |
 
-Las tablas de bajo volumen no se particionan y el planificador las purga por lotes de 1000 filas (excepción declarada a R-47, [SUPUESTO]; volumen ESTIMADO < 10⁴ filas/día):
+Las tablas de bajo volumen no se particionan y las purga un procedimiento por tabla, `purge_<tabla>(p_batch integer DEFAULT 1000)`, que borra en lotes con `COMMIT` entre lotes y cada módulo dueño agenda cada hora con `pg_cron` como `spazia_owner` (trabajos `spazia_purge_<tabla>`; el tipo `purge` de `scheduled_task` podrá invocarlo [SUPUESTO]) (excepción declarada a R-47, [SUPUESTO]; volumen ESTIMADO < 10⁴ filas/día):
 
 | Tabla | Retención | Criterio |
 |---|---|---|

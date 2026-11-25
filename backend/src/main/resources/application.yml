@@ -3,6 +3,20 @@ spring:
     name: spazia-core
   main:
     banner-mode: "off"
+  # La aplicación se conecta como spazia_app (sin DDL); las migraciones corren como spazia_owner (ADR-0002).
+  datasource:
+    url: ${SPAZIA_DB_URL:jdbc:postgresql://localhost:5432/spazia}
+    username: ${SPAZIA_DB_APP_USER:spazia_app}
+    password: ${SPAZIA_DB_APP_PASSWORD:}
+    hikari:
+      maximum-pool-size: 10
+  flyway:
+    enabled: ${SPAZIA_FLYWAY_ENABLED:true}
+    user: ${SPAZIA_DB_OWNER_USER:spazia_owner}
+    password: ${SPAZIA_DB_OWNER_PASSWORD:}
+    locations: classpath:db/migration
+    validate-on-migrate: true
+    out-of-order: false
 
 server:
   port: 8080

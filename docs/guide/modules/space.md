@@ -1,24 +1,31 @@
 # Módulo `space`
 
-**Estado.** Esqueleto: solo existen el paquete y su declaración de fronteras. Sin lógica ni tablas todavía (SPEC-005; el contenido llega en F1).
+**Estado.** Esquema y semilla implementados (LOTE-F1-02, SPEC-006); la lógica de dominio y la API llegan en lotes posteriores de F1.
 
 ## 1. Responsabilidad
 Espacios, zonas, variables habilitadas, geografía y fotos. Fuente: 06 §3, D-22. Qué no hace: no lee tablas de otro módulo ni usa clases de `internal` ajenas.
 
 ## 2. API
-API pública vacía por ahora (el paquete raíz `pe.edu.pucp.tesis.spazia.space` solo contiene `package-info.java`; la implementación irá en `space/internal/`). Dependencias permitidas, declaradas con `@ApplicationModule(allowedDependencies = …)`: `shared`. La prueba de módulos (CP-03) falla ante una dependencia fuera de esa lista, un ciclo o un acceso a `internal` ajeno.
+Pública: `SlugGenerator` (paquete raíz `pe.edu.pucp.tesis.spazia.space`), que genera el `slug` opaco de un espacio: 10 caracteres base32 en minúscula (`^[a-z2-7]{10}$`) con `SecureRandom`, sin relación con el nombre del lugar. Sirve de ruta pública y QR sin exponer el nombre (cierra la deuda técnica n.º 2). La implementación de dominio irá en `space/internal/`. Dependencias permitidas, declaradas con `@ApplicationModule(allowedDependencies = …)`: `shared`. La prueba de módulos (CP-03) falla ante una dependencia fuera de esa lista, un ciclo o un acceso a `internal` ajeno.
 
 ## 3. Tablas
-Sin tablas todavía. El modelo de datos está en `docs/specs/SPEC-001-modelo-datos.md`; las migraciones entran con el módulo en F1.
+Migración `backend/src/main/resources/db/migration/space/V1_02__space_init.sql`: `space`, `zone`, `variable_catalog`, `space_variable` y `space_photo` (columnas en `docs/architecture/data-model.md`; modelo en `docs/specs/SPEC-001-modelo-datos.md`). La semilla repetible `R__space_variable_catalog.sql` carga con *upsert* por `code` las 4 variables del catálogo (entre ellas `temperature`); las plantillas por tipo de espacio esperan `space_template` (F5).
 
 ## 4. Eventos
 Ninguno publicado ni consumido todavía. Las relaciones previstas están en `docs/architecture/c4-components.md`.
 
-## 5. Invariantes que protegerá
-Es la raíz de datos: todo lo operativo cuelga de un `space_id`. Protegerá que ninguna tabla operativa exista sin `space_id` y que el alcance por espacio se respete.
+## 5. Invariantes que protege
+Es la raíz de datos: todo lo operativo cuelga de un `space_id`. Protege (con pruebas de esquema de `shared/schema/`) que ninguna tabla operativa exista sin `space_id` y que el alcance por espacio se respete.
 
 ## 6. Pruebas
-Hoy solo `ModuleBoundariesTest` (Spring Modulith `verify()`, CP-03), que comprueba las fronteras de este módulo junto con las de los demás. Las pruebas de dominio llegan con la implementación.
+`ModuleBoundariesTest` (CP-03, fronteras) y `SlugGeneratorTest` (1000 *slugs* con el formato esperado y sin colisión), más las pruebas de esquema de `shared/schema/` sobre estas tablas. `./mvnw -B -ntp verify` → 51 pruebas, 0 fallas (MEDIDO en el lote; sin fila EV).
 
 ## 7. Decisiones
-D-02 (monolito modular), RNF-22 (fronteras verificadas); D-22. Dibujo de las dependencias: `docs/architecture/c4-components.md`.
+D-02 (monolito modular), RNF-22 (fronteras verificadas); D-22; `slug` opaco de 10 caracteres base32 [SUPUESTO] sin delta (LOTE-F1-01). Dibujo de las dependencias: `docs/architecture/c4-components.md`.
+
+## Preguntas de defensa
+1. **¿Por qué el `slug` es aleatorio y no derivado del nombre?** Aparece en la URL pública y el QR; derivarlo del nombre expondría el lugar. Ver `SlugGenerator`.
+2. **¿Qué pasa si dos `slug` chocan?** Hay 32^10 combinaciones y una restricción de unicidad en `space` rechaza el duplicado; el reintento lo definirá la lógica de dominio [SUPUESTO].
+3. **¿Por qué el catálogo se siembra con un archivo repetible?** Una migración `R__` se reaplica cuando cambia y usa *upsert*, de modo que el catálogo es idempotente.
+
+Código: `backend/src/main/java/pe/edu/pucp/tesis/spazia/space/`.

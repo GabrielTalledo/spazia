@@ -6,6 +6,9 @@ on:
     paths:
       - "backend/**"
       - "contracts/**"
+      - "scripts/ci/check_migrations.py"
+      - "scripts/ci/test_check_migrations.py"
+      - "scripts/db-migrate"
       - "tools/acceptance/backend/**"
       - ".github/workflows/backend.yml"
   push:
@@ -41,15 +44,25 @@ jobs:
           java-version: "21"
           cache: maven
 
-      - name: Compilar, verificar fronteras de módulos y probar
-        if: ${{ hashFiles('backend/pom.xml') != '' }}
-        working-directory: backend
-        run: ./mvnw -B -ntp verify
-
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         if: ${{ hashFiles('backend/pom.xml') != '' }}
         with:
           python-version: "3.12"
+
+      - name: Controles de migraciones (SPEC-001 R11 d, ADR-0002 §7)
+        if: ${{ hashFiles('backend/pom.xml') != '' }}
+        run: |
+          python -X utf8 scripts/ci/test_check_migrations.py
+          python -X utf8 scripts/ci/check_migrations.py
+
+      - name: Docker para Testcontainers (la imagen ubuntu-24.04 lo trae)
+        if: ${{ hashFiles('backend/pom.xml') != '' }}
+        run: docker version --format '{{.Server.Version}}'
+
+      - name: Compilar, verificar fronteras de módulos y probar
+        if: ${{ hashFiles('backend/pom.xml') != '' }}
+        working-directory: backend
+        run: ./mvnw -B -ntp verify
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         if: ${{ hashFiles('backend/pom.xml') != '' }}
