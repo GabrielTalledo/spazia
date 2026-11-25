@@ -95,7 +95,33 @@ data "aws_iam_policy_document" "core" {
     resources = ["${aws_cloudwatch_log_group.core.arn}:*"]
   }
 
+  # IoT del núcleo (LOTE-F1-06 decisión 10, RNF-12): sombra, órdenes y corte de certificado.
+  # Sin iot:Create*, iot:Attach* ni iot:Delete*: el aprovisionamiento (LOTE-F1-08) crea los things.
+  statement {
+    sid       = "IotShadow"
+    actions   = ["iot:UpdateThingShadow", "iot:GetThingShadow", "iot:ListThingPrincipals"]
+    resources = ["arn:${local.partition}:iot:${var.region}:${local.account_id}:thing/*"]
+  }
+
+  statement {
+    sid       = "IotPublishCommands"
+    actions   = ["iot:Publish"]
+    resources = ["arn:${local.partition}:iot:${var.region}:${local.account_id}:topic/${local.project}/${var.environment}/v1/*/commands"]
+  }
+
+  statement {
+    sid       = "IotQuarantineCertificate"
+    actions   = ["iot:UpdateCertificate"]
+    resources = ["arn:${local.partition}:iot:${var.region}:${local.account_id}:cert/*"]
+  }
+
   # Acciones sin recurso (H3, lista cerrada).
+  statement {
+    sid       = "IotDescribeEndpoint"
+    actions   = ["iot:DescribeEndpoint"]
+    resources = ["*"]
+  }
+
   statement {
     sid       = "EcrLoginToken"
     actions   = ["ecr:GetAuthorizationToken"]
