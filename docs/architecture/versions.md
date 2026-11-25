@@ -1,26 +1,80 @@
 # Versiones de los componentes
 
-Registro de la versión fijada de cada componente, con su fuente oficial y la fecha en que se verificó. La completa F0: el responsable de infraestructura consulta en F0 la última versión estable de cada dependencia en su documentación oficial y la anota aquí. Una versión solo cambia mediante una ADR (`docs/adr/`).
+Registro de la versión fijada de cada componente, con su fuente oficial y la fecha en que se verificó (03 §13.1, 06 §7). Una versión solo cambia mediante una ADR (`docs/adr/`). Nunca `@latest`.
 
-| Componente | Versión | Fuente oficial | Fecha de verificación |
+**Verificación.** 2026-11-25, consulta directa a las fuentes indicadas (API de publicaciones de GitHub, registro de npm, PyPI, Maven Central, Adoptium, go.dev y endoflife.date). «Local» es lo medido en el equipo de desarrollo. Lo que no se pudo comprobar se marca [NO VERIFICADO] y no debe fijarse sin verificarlo.
+
+## Plataforma y lenguajes
+| Componente | Versión | Fuente oficial | Verificación |
 |---|---|---|---|
+| Java (Temurin, LTS) | 21.0.13+2 | [api.adoptium.net](https://api.adoptium.net/v3/assets/latest/21/hotspot) | 2026-11-25 |
+| Maven | 3.9.16 | [repo.maven.apache.org](https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/maven-metadata.xml) | 2026-11-25 |
+| Spring Boot | 4.1.2 | [GitHub: spring-projects/spring-boot](https://github.com/spring-projects/spring-boot/releases) | 2026-11-25 |
+| Spring Modulith | 2.1.1 (fijada por el diseño, R-920); la última publicada es 2.2.0 | [GitHub: spring-projects/spring-modulith](https://github.com/spring-projects/spring-modulith/releases) | 2026-11-25 |
+| PostgreSQL | 18.7 (soporte hasta 2030-11-14) | [endoflife.date](https://endoflife.date/postgresql); imagen oficial `postgres:18-trixie` | 2026-11-25; 18.7 MEDIDO en la Compose local |
+| `pg_partman` | 5.5.1 | [GitHub: pgpartman/pg_partman](https://github.com/pgpartman/pg_partman/releases) | 2026-11-25; 5.5.1 MEDIDO en la Compose local |
+| `pg_cron` | 1.6.8 publicada; extensión 1.6 | [GitHub: citusdata/pg_cron](https://github.com/citusdata/pg_cron/releases) | 2026-11-25; 1.6 MEDIDO en la Compose local; versión del paquete Debian [NO VERIFICADO] |
+| `btree_gist` | 1.8 (módulo `contrib` de PostgreSQL 18) | Incluida con PostgreSQL | 2026-11-25; MEDIDO |
+| Node.js | 24.22.3 (LTS hasta 2028-04-30); 22.23.5 termina el 2027-04-30 | [endoflife.date](https://endoflife.date/nodejs) | 2026-11-25; local 22.14.0 |
+| Python (herramientas y CI) | 3.12 en la CI; 3.13.18 última de su serie | [endoflife.date](https://endoflife.date/python) | 2026-11-25 |
+| Python en el nodo | 3.13 si el sistema del nodo lo trae | Sistema del nodo (Raspberry Pi OS) | [NO VERIFICADO] hasta aprovisionar el nodo (F1) |
+| Go | 1.27.4 | [go.dev/dl](https://go.dev/dl/?mode=json) | 2026-11-25 |
+| k6 | 2.4.0 | [GitHub: grafana/k6](https://github.com/grafana/k6/releases) | 2026-11-25 |
+| OpenTofu | 1.13.10 (local 1.13.9) | [GitHub: opentofu/opentofu](https://github.com/opentofu/opentofu/releases) | 2026-11-25 |
 
-**Estado.** Sin filas hasta F0.
+## Interfaz
+| Componente | Versión | Fuente oficial | Verificación |
+|---|---|---|---|
+| React | 19.3.1 | [npm: react](https://www.npmjs.com/package/react) | 2026-11-25 |
+| Vite | 8.3.8 | [npm: vite](https://www.npmjs.com/package/vite) | 2026-11-25 |
+| Tailwind CSS | 4.3.5 | [npm: tailwindcss](https://www.npmjs.com/package/tailwindcss) | 2026-11-25 |
+| shadcn (CLI) | 4.23.0 | [npm: shadcn](https://www.npmjs.com/package/shadcn) | 2026-11-25 |
+| TypeScript | 7.0.2 | [npm: typescript](https://www.npmjs.com/package/typescript) | 2026-11-25; compatibilidad con ESLint y Vite [NO VERIFICADO] |
+| TanStack Query | 5.108.4 | [npm: @tanstack/react-query](https://www.npmjs.com/package/@tanstack/react-query) | 2026-11-25 |
+| Recharts | 3.11.1 | [npm: recharts](https://www.npmjs.com/package/recharts) | 2026-11-25 |
+| Leaflet | 1.9.4 | [npm: leaflet](https://www.npmjs.com/package/leaflet) | 2026-11-25 |
+| Prettier | 3.10.1 | [npm: prettier](https://www.npmjs.com/package/prettier) | 2026-11-25 |
+| ESLint | 10.15.0 | [npm: eslint](https://www.npmjs.com/package/eslint) | 2026-11-25 |
+| Vitest | 5.1.1 | [npm: vitest](https://www.npmjs.com/package/vitest) | 2026-11-25 |
+| Playwright (`@playwright/test`) | 1.65.1 | [npm: @playwright/test](https://www.npmjs.com/package/@playwright/test) | 2026-11-25 |
+| `@axe-core/playwright` | 4.14.1 | [npm](https://www.npmjs.com/package/@axe-core/playwright) | 2026-11-25 |
+| Playwright CLI (`@playwright/cli`) | 0.1.25 | [npm](https://www.npmjs.com/package/@playwright/cli) | 2026-11-25 |
 
-## Componentes cuya versión debe fijar F0
+## Herramientas de calidad, nodo y CI
+| Componente | Versión | Fuente oficial | Verificación |
+|---|---|---|---|
+| Ruff | 0.17.6 | [PyPI](https://pypi.org/project/ruff/) | 2026-11-25 |
+| pytest | 9.2.0 | [PyPI](https://pypi.org/project/pytest/) | 2026-11-25 |
+| sqlfluff | 4.5.0 | [PyPI](https://pypi.org/project/sqlfluff/) | 2026-11-25 |
+| AWS IoT Device SDK for Python v2 (`awsiotsdk`) | 1.31.0 | [PyPI](https://pypi.org/project/awsiotsdk/) | 2026-11-25 |
+| `jsonschema` (CI de contratos) | 4.26.0 | [PyPI](https://pypi.org/project/jsonschema/) | 2026-11-25 |
+| `pyyaml` (CI de contratos) | 6.0.4 | [PyPI](https://pypi.org/project/pyyaml/) | 2026-11-25 |
+| gitleaks | 8.30.1 (SHA-256 del binario de Linux en `secrets.yml`) | [GitHub: gitleaks/gitleaks](https://github.com/gitleaks/gitleaks/releases) | 2026-11-25 |
+| Imagen base de la base local | `postgres:18-trixie`, digest `sha256:c699303802…1f0b6b` | [Docker Hub](https://hub.docker.com/_/postgres) | 2026-11-25 |
+| `actions/checkout` | v7.0.1 (`3d3c42e5…`) | [GitHub](https://github.com/actions/checkout) | 2026-11-25 |
+| `actions/setup-python` | v7.1.0 (`6d4fd22b…`) | [GitHub](https://github.com/actions/setup-python) | 2026-11-25 |
+| `actions/setup-go` | v7.1.0 (`d8cbb804…`) | [GitHub](https://github.com/actions/setup-go) | 2026-11-25 |
+| `actions/setup-java` | v6.3.0 (`d1374f8a…`) | [GitHub](https://github.com/actions/setup-java) | 2026-11-25 |
+| `opentofu/setup-opentofu` | v2.0.2 (`a1320f89…`) | [GitHub](https://github.com/opentofu/setup-opentofu) | 2026-11-25 |
 
-El diseño (06 §3) nombra estos componentes; los números que se indican son los únicos que el diseño fija y no sustituyen la verificación de F0.
+## Servidores MCP y herramientas del taller
+| Componente | Versión | Fuente oficial | Verificación |
+|---|---|---|---|
+| `mcp-proxy-for-aws-cli` | 2.0.0 | [PyPI](https://pypi.org/project/mcp-proxy-for-aws-cli/) | 2026-11-25 |
+| `chrome-devtools-mcp` | 1.14.0 | [npm](https://www.npmjs.com/package/chrome-devtools-mcp) | 2026-11-25 |
+| `@playwright/mcp` | 0.0.86 | [npm](https://www.npmjs.com/package/@playwright/mcp) | 2026-11-25 |
+| `postgres-mcp` (Postgres MCP Pro) | 0.3.0 | [PyPI](https://pypi.org/project/postgres-mcp/) | 2026-11-25 |
+| `shadcn` MCP | el de la CLI 4.23.0 | ver «Interfaz» | 2026-11-25 |
+| Git | local 2.39.1; la versión estable más reciente [NO VERIFICADO] | [git-scm.com](https://git-scm.com/downloads) | 2026-11-25; falta llegar a 2.45 (AA-13) |
+| Docker (motor / Compose) | local 26.1.1 / 2.27.0; últimas [NO VERIFICADO] | [docs.docker.com](https://docs.docker.com/) | 2026-11-25 |
+| GitHub CLI | local 2.105.0 | [GitHub: cli/cli](https://github.com/cli/cli/releases) | 2026-11-25 |
+| `uv` | local 0.13.10 | [GitHub: astral-sh/uv](https://github.com/astral-sh/uv/releases) | 2026-11-25 |
 
-- Java 21 (LTS).
-- Spring Modulith 2.1.1.
-- PostgreSQL 18.
-- React 19.
-- Node.js 22 LTS o superior (interfaz, Playwright y escenarios de aceptación `*.spec.ts`).
-- Python 3 en el nodo (versión menor pendiente de F0).
-- OpenTofu (versión pendiente de F0).
-- Pendiente de F0: el resto de dependencias del núcleo, de la interfaz, del nodo, de las funciones y de la infraestructura (Spring Boot, Vite, Tailwind, shadcn/ui, herramientas de prueba y de formato, acciones de la CI).
+## Observaciones para decidir
+- Spring Boot 4.1.2 con Spring Modulith 2.1.1: compatibilidad [NO VERIFICADO]; verificarla en el lote de esqueletos (F0-06) y, si hace falta subir a 2.2.0, registrarlo en una ADR.
+- Node 22 deja de recibir soporte el 2027-04-30; se propone fijar 24 LTS, que cumple «22 LTS o superior» (02 §13). Requiere ADR si el tesista lo acepta.
+- TypeScript 7 y Vite 8 son versiones mayores recientes: comprobar con el *build* de F0-06 antes de fijarlas.
 
 ## Reglas
-
 - Cada fila cita su fuente oficial con enlace y la fecha de la consulta en formato AAAA-MM-DD.
-- Una versión no verificada se deja fuera de la tabla; no se escribe de memoria.
+- Una versión no verificada se marca [NO VERIFICADO]; no se escribe de memoria.

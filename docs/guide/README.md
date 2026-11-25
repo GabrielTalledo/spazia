@@ -10,9 +10,9 @@ Texto en español académico, sin relleno y con diagramas, escrito progresivamen
 | [`modules/`](modules/README.md) | Una página por módulo del núcleo (16): responsabilidad, API, tablas, eventos, invariantes que protege, pruebas y decisiones | pendiente |
 | [`flows/`](flows/README.md) | Flujos por rol y por funcionalidad, con diagramas de secuencia | pendiente |
 | `database.md` | Entidades, claves, particiones e índices, y por qué | borrador (SPEC-001) |
-| `protocols.md` | MQTT 5 con TLS mutuo y X.509, *Shadow*, *Jobs*, REST, SSE, OIDC con PKCE, *webhooks* con HMAC y CloudEvents | pendiente |
-| `concepts.md` | IoT de borde y nube, almacenar y reenviar, idempotencia, histéresis y LTTB; detección de objetos (redes convolucionales, detectores de una etapa, precisión, exhaustividad y mAP, cuantización e inferencia en el borde); modelos de lenguaje (*tokens*, uso de herramientas, caché de *prompt*, alucinación y verificación de cifras, riesgos de seguridad de las aplicaciones con modelos de lenguaje); APIs (REST, OpenAPI, versionado, cuotas) | pendiente |
-| `defense.md` | Preguntas por módulo enlazadas al kit de defensa del documento 05 | pendiente |
+| [`protocols.md`](protocols.md) | MQTT 5 con TLS mutuo y X.509, *Shadow*, *Jobs*, REST, SSE, OIDC con PKCE, *webhooks* con HMAC y CloudEvents | esqueleto |
+| [`concepts.md`](concepts.md) | IoT de borde y nube, almacenar y reenviar, idempotencia, histéresis y LTTB; detección de objetos (redes convolucionales, detectores de una etapa, precisión, exhaustividad y mAP, cuantización e inferencia en el borde); modelos de lenguaje (*tokens*, uso de herramientas, caché de *prompt*, alucinación y verificación de cifras, riesgos de seguridad de las aplicaciones con modelos de lenguaje); APIs (REST, OpenAPI, versionado, cuotas) | esqueleto |
+| [`defense.md`](defense.md) | Preguntas por módulo enlazadas al kit de defensa del documento 05 | esqueleto |
 
 ## Reglas
 

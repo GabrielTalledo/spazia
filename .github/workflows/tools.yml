@@ -1,0 +1,81 @@
+# Prueba las herramientas del repositorio (verificación, políticas, guiones, hooks) y la Compose local cuando cambian.
+name: tools
+
+on:
+  pull_request:
+    paths:
+      - "tools/**"
+      - "scripts/**"
+      - ".githooks/**"
+      - "infra/local/**"
+      - ".github/workflows/tools.yml"
+  push:
+    branches: [main]
+    paths:
+      - "tools/**"
+      - "scripts/**"
+      - ".githooks/**"
+      - "infra/local/**"
+      - ".github/workflows/tools.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tools-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python-and-shell:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Pruebas de las herramientas de verificación y de los guiones de la CI
+        run: |
+          status=0
+          for t in tools/verify/test_*.py scripts/ci/test_*.py; do
+            echo "== $t"
+            python -X utf8 "$t" || status=1
+          done
+          exit $status
+
+      - name: Sintaxis de los hooks y guiones de shell
+        run: |
+          for f in .githooks/* scripts/smoke scripts/safe-push.sh; do
+            sh -n "$f" || exit 1
+          done
+          echo "sintaxis correcta"
+
+      - name: Configuración de la Compose local
+        env:
+          SPAZIA_DB_PASSWORD: ci-sin-valor-real
+        run: docker compose -f infra/local/compose.yaml config -q
+
+  go:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Aviso si aún no hay módulos de Go
+        if: ${{ hashFiles('tools/loadgen/go.mod') == '' }}
+        run: echo "tools sin módulos de Go todavía; no hay nada que compilar"
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        if: ${{ hashFiles('tools/loadgen/go.mod') != '' }}
+        with:
+          go-version-file: tools/loadgen/go.mod
+
+      - name: Formato, análisis y pruebas
+        if: ${{ hashFiles('tools/loadgen/go.mod') != '' }}
+        working-directory: tools/loadgen
+        run: |
+          test -z "$(gofmt -l .)"
+          go vet ./...
+          go test ./...

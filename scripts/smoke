@@ -1,4 +1,45 @@
 #!/bin/sh
-# Comprobación de humo del sistema. Esqueleto: F0 la completa con el entorno local y el entorno de nube.
-echo "smoke: sin servicios todavía; no hay nada que comprobar."
-exit 0
+# Humo del repositorio: estructura, Git, contratos, Compose local y controles rápidos. Salida resumida (RNF-21, 06 §11).
+# Uso: scripts/smoke [--docker]   (--docker construye y levanta la base local; si no, solo valida la configuración)
+cd "$(git rev-parse --show-toplevel 2>/dev/null || dirname "$0"/..)" || exit 1
+PY=python; command -v python >/dev/null 2>&1 || PY=python3
+fail=0
+ok()  { echo "  ok    $1"; }
+bad() { echo "  FALLA $1"; fail=1; }
+step() { # step <nombre> <comando...>: ejecuta y muestra solo las últimas 4 líneas si falla
+  name=$1; shift
+  out=$("$@" 2>&1) && ok "$name" || { bad "$name"; echo "$out" | tail -4 | sed 's/^/        /'; }
+}
+
+echo "smoke: repositorio"
+for d in contracts backend frontend edge functions tools infra docs scripts .github .githooks; do
+  [ -d "$d" ] || bad "falta la carpeta $d"
+done
+[ "$fail" -eq 0 ] && ok "carpetas del árbol (06 §3)"
+
+v=$(git --version | sed -E 's/^git version ([0-9]+\.[0-9]+\.[0-9]+).*/\1/')
+case "$(printf '%s\n2.39\n' "$v" | sort -V | head -1)" in
+  2.39) ok "git $v (mínimo 2.39; recomendado 2.45)";; *) bad "git $v es menor que 2.39";;
+esac
+[ "$(git config core.hooksPath)" = ".githooks" ] && ok "hooks activados" || bad "core.hooksPath no es .githooks"
+
+step "verificación rápida (tools/verify)" "$PY" -X utf8 tools/verify/verify.py quick
+step "contratos (sintaxis y metaesquema)" "$PY" -X utf8 scripts/ci/validate_contracts.py
+step "patrones de secretos (prueba)" "$PY" -X utf8 scripts/ci/test_secret_patterns.py
+
+if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
+  step "compose: configuración" env SPAZIA_DB_PASSWORD=smoke docker compose -f infra/local/compose.yaml config -q
+  if [ "$1" = "--docker" ]; then
+    export SPAZIA_DB_PASSWORD=smoke SPAZIA_DB_PORT=55432
+    step "compose: base con extensiones" sh -c '
+      docker compose -f infra/local/compose.yaml up -d --build --wait >/dev/null &&
+      n=$(docker compose -f infra/local/compose.yaml exec -T db psql -U spazia -d spazia -Atc \
+        "select count(*) from pg_extension where extname in ('"'"'btree_gist'"'"','"'"'pg_partman'"'"','"'"'pg_cron'"'"')");
+      docker compose -f infra/local/compose.yaml down -v >/dev/null 2>&1; [ "$n" = "3" ]'
+  fi
+else
+  echo "  aviso Docker no está abierto: se omite Compose"
+fi
+
+[ "$fail" -eq 0 ] && echo "smoke: correcto" || echo "smoke: con fallos"
+exit "$fail"

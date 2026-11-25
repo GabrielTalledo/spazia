@@ -1,0 +1,44 @@
+# Valida los contratos (JSON Schema 2020-12, OpenAPI, AsyncAPI, ejemplos) cuando cambian ellos o sus consumidores directos.
+name: contracts
+
+on:
+  pull_request:
+    paths:
+      - "contracts/**"
+      - "scripts/ci/validate_contracts.py"
+      - ".github/workflows/contracts.yml"
+  push:
+    branches: [main]
+    paths:
+      - "contracts/**"
+      - "scripts/ci/validate_contracts.py"
+      - ".github/workflows/contracts.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: contracts-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Instalar validadores con versión fija
+        run: python -m pip install "jsonschema==4.26.0" "pyyaml==6.0.4"
+
+      - name: Sintaxis y metaesquema de los contratos
+        run: python -X utf8 scripts/ci/validate_contracts.py
+
+      # El arnés de CP-01 (ejemplos válidos e inválidos contra los esquemas) se agrega con SPEC-002.
+      - name: Arnés de contratos
+        if: ${{ hashFiles('contracts/harness/run.py') != '' }}
+        run: python -X utf8 contracts/harness/run.py

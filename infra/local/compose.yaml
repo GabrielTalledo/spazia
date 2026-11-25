@@ -1,0 +1,33 @@
+# Entorno local base (RNF-21): PostgreSQL 18 con pg_partman, pg_cron y btree_gist.
+# Uso: copiar compose.env.example a compose.env, definir la clave y ejecutar
+#   docker compose --env-file infra/local/compose.env -f infra/local/compose.yaml up -d --build
+name: tesis-spazia-local
+
+services:
+  db:
+    build:
+      context: ./postgres
+    image: tesis-spazia-local-db:18
+    command:
+      - postgres
+      - -c
+      - shared_preload_libraries=pg_cron
+      - -c
+      - cron.database_name=${SPAZIA_DB_NAME:-spazia}
+    environment:
+      POSTGRES_DB: ${SPAZIA_DB_NAME:-spazia}
+      POSTGRES_USER: ${SPAZIA_DB_USER:-spazia}
+      POSTGRES_PASSWORD: ${SPAZIA_DB_PASSWORD:?define SPAZIA_DB_PASSWORD en infra/local/compose.env}
+    ports:
+      - "127.0.0.1:${SPAZIA_DB_PORT:-5432}:5432"
+    volumes:
+      - db-data:/var/lib/postgresql
+      - ./postgres/initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${SPAZIA_DB_USER:-spazia} -d ${SPAZIA_DB_NAME:-spazia}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  db-data:

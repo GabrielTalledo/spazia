@@ -8,6 +8,11 @@ status=0
 run_py tools/verify/verify.py quick --staged || status=1
 run_py tools/policy/check_terms.py --staged || status=1
 run_py tools/policy/check_terms.py --ui --staged || status=1
+# gitleaks sobre lo preparado, si está instalado (X-16); los patrones de arriba corren siempre.
+if command -v gitleaks >/dev/null 2>&1; then
+  gitleaks git --staged --redact --no-banner --exit-code 1 . >/dev/null 2>&1 \
+    || { echo "pre-commit: gitleaks encontró posibles secretos en lo preparado." >&2; status=1; }
+fi
 if [ "$status" -ne 0 ]; then
   echo "pre-commit: commit rechazado; corrige lo indicado y vuelve a preparar los archivos." >&2
   exit 1
