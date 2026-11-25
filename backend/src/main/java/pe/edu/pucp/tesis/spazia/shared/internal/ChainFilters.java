@@ -204,10 +204,6 @@ final class ChainFilters {
           problems.write(req, res, 400, issues);
           return;
         }
-      } else if (req.getRequestURI().startsWith("/api/") && !hasSession()) {
-        // SPEC-005 §2.2: la sesión (401) va antes del despacho (404), también en rutas desconocidas.
-        problems.write(req, res, 401, null);
-        return;
       }
       chain.doFilter(req, res);
     }

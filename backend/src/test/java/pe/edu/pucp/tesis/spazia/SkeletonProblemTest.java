@@ -55,17 +55,17 @@ class SkeletonProblemTest {
   void errorsAreProblemsWithCorrelationId() throws Exception {
     var schema = ProblemContract.problemSchema(CONTRACT);
 
-    // Ruta desconocida sin sesión: 401 antes que 404 (SPEC-005 §2.2).
+    // Ruta desconocida, con o sin sesión: 404 (SPEC-005 R4).
     MockHttpServletResponse unknown =
         mvc.perform(get("/api/v1/no-existe").header("traceparent", "00-" + TRACE + "-00f067aa0ba902b7-01"))
             .andReturn()
             .getResponse();
-    JsonNode body = problem(unknown, 401, schema);
+    JsonNode body = problem(unknown, 404, schema);
     assertThat(body.get("correlation_id").asString()).isEqualTo(TRACE);
 
     problem(mvc.perform(post("/api/v1/health")).andReturn().getResponse(), 403, schema);
     problem(mvc.perform(delete("/api/v1/health").header("Origin", ORIGIN).header("X-CSRF-Token", "t"))
-            .andReturn().getResponse(), 401, schema);
+            .andReturn().getResponse(), 404, schema);
     problem(mvc.perform(get("/api/v1/me")).andReturn().getResponse(), 401, schema);
 
     JsonNode bad = problem(mvc.perform(get("/api/v1/health?x=1")).andReturn().getResponse(), 400, schema);
