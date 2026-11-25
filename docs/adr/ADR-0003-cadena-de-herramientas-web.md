@@ -1,5 +1,5 @@
 ---
-status: "proposed"
+status: "accepted"
 date: 2026-11-25
 decision-makers: arquitecto del proyecto; aprueba el tesista
 consulted: responsable de la web (LOTE-F0-06)
@@ -29,6 +29,8 @@ Registra cómo se verifica y se generan tipos en la web cuando se usa TypeScript
 ## 3. Decisión
 
 Opción B: `tsc` de TypeScript 7 compila y revisa tipos; `eslint-rules/no-ui-literals.js` usa `eslint-rules/oxc-parser.js` y tiene su prueba; `scripts/gen-api.mjs` genera tipos con `npx` fijando TS 5.9.3 y `openapi-typescript` 7.13.0. Criterios: cumplir FE-96 y el contrato sin retroceder de versión mayor. Cambian `frontend/` y `docs/architecture/versions.md`.
+
+Decisión: aceptada el 2026-11-25 al especificar LOTE-F1-01, cuyo paso de regenerar `frontend/src/api/schema.d.ts` (SPEC-006 T2) depende de `scripts/gen-api.mjs`, como exige AUD-F0-05. Motivo: es la única opción que cumple FE-96 y deriva los tipos del contrato (paso 1 del método) sin retroceder de versión mayor; las versiones fijadas se tomaron de sus registros oficiales en LOTE-F0-06 (paso 2).
 
 ## 4. Consecuencias
 
