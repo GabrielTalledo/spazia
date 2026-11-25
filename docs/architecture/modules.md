@@ -1,0 +1,95 @@
+# Mapa de módulos del núcleo
+
+Monolito modular con Spring Modulith (03 D-02, D-03), paquete raíz `pe.edu.pucp.tesis.spazia`, 16 módulos (06 §3). Cada módulo expone su API pública en el paquete raíz del módulo (interfaces y registros inmutables) y en el subpaquete `events`; todo lo demás es interno (`internal`). Las fronteras se comprueban en la CI con `ApplicationModules.verify()` (CP-03, RNF-22). Fuente de diseño: SPEC-003; tablas y migraciones: [data-model.md](data-model.md) §8.
+
+## 1. Reglas de dependencia
+
+- **Sin ciclos.** El grafo de §3 es acíclico; un módulo solo usa la API pública de los módulos que declara en `@ApplicationModule(allowedDependencies = …)`.
+- **`shared` no depende de ningún módulo de dominio.** Ofrece infraestructura transversal e interfaces que otros implementan (inversión de dependencias).
+- **Autorización por espacio en el servidor (INV-05).** `shared` define `SpaceAccessPolicy` y `CurrentActor`; `identity` los implementa leyendo rol y `space_assignment` en cada petición. Así ningún módulo depende de `identity` solo para autorizar.
+- **Eventos después de confirmar.** Los eventos entre módulos se publican dentro de la transacción y se entregan al confirmar, con el registro de publicaciones del marco para reintentar (INV-10). Las rutas que exigen pérdida cero (ingreso del nodo) usan llamadas síncronas dentro de la misma transacción, no eventos.
+- **Puertos externos.** Todo servicio de terceros se usa a través de una interfaz del módulo dueño; los adaptadores son internos y se eligen por configuración (03 D-01, D-10).
+- **Datos.** Cada tabla tiene un único módulo dueño que la escribe; otro módulo la lee solo por la API pública del dueño. Las llaves foráneas entre módulos existen en la base (data-model §8), pero no autorizan consultas cruzadas en el código.
+
+## 2. Módulos
+
+| # | Módulo | Responsabilidad | API pública (servicios y prefijo de rutas) | Publica | Consume | Tablas | Puertos externos |
+|---|---|---|---|---|---|---|---|
+| 1 | `shared` | Núcleo transversal: errores RFC 9457, correlación y `traceparent`, reloj, cabeceras seguras, verificación de `Origin` y anti-CSRF, límites de tasa, registro de aplicación, flujo en vivo SSE y su puente LISTEN/NOTIFY | `SpaceAccessPolicy`, `CurrentActor`, `RateLimiter`, `ProblemFactory`, `Clock`, `LiveStreams` (abrir, emitir, cerrar por usuario o por espacio), `AppLogRetention`; rutas `/api/v1/stream` (SSE), `/api/v1/health` (ruta [SUPUESTO]: los maestros piden una comprobación de salud sin fijar la ruta) | — | — | `rate_bucket`, `app_log` | `ParameterStore` (lectura de parámetros y secretos), `ObjectStorage` (fotos, volcados, artefactos; URL prefirmadas) |
+| 2 | `space` | Espacios, zonas, polígonos, catálogo de variables por espacio y fotos | `SpaceDirectory` (consultar espacio, zonas, variables habilitadas, capacidad); `/api/v1/spaces`, `/api/v1/spaces/{space_id}` y sus `variables`, `zones` y `photos` | `SpaceCreated`, `SpaceUpdated`, `SpaceArchived` | — | `space`, `zone`, `variable_catalog`, `space_variable`, `space_photo` | — |
+| 3 | `identity` | Ingreso OIDC, sesiones, TOTP, usuarios, roles, asignación a espacios, listas de dominios y correos permitidos, administrador semilla | `AccessControl` (implementa `SpaceAccessPolicy`), `UserDirectory` (destinatarios por rol y espacio, preferencias de contacto); `/auth/login` y `/auth/callback` en la raíz (D-09), `/api/v1/auth/sessions/**` (TOTP y cierre), `/api/v1/me/**`, `/api/v1/users/**` (incluye `space-assignments`); listas de dominios y correos en F2 (ruta pendiente del contrato) | `UserRoleChanged`, `SpaceAssignmentChanged`, `UserDeactivated` | `SpaceArchived` | `app_user`, `space_assignment`, `user_session`, `totp_factor` | `IdentityProvider` (Google OIDC; lista de proveedores configurable) |
+| 4 | `audit` | Registro de auditoría solo inserción y su consulta | `AuditTrail.record(acción, actor, objeto, resultado)` en la transacción del llamador; `/api/v1/audit-logs` (solo `admin`) | — | — | `audit_log` | — |
+| 5 | `devices` | Nodos, *Things*, asignación a espacios, órdenes, *Shadow*, despliegues de agente y modelo con reversión, cuarentena, certificados, vista instantánea efímera, ingreso de mensajes del nodo | `NodeDirectory` (nodo → espacio vigente), `CommandService`, `DeploymentService`, SPI `NodeMessageHandler` (telemetría y ocupación la implementan); `/api/v1/nodes/**` (incluye `config`, `commands`, `snapshots`), `/api/v1/model-versions`, `/api/v1/model-deployments` | `NodeStatusChanged`, `NodeQuarantined`, `CommandCompleted`, `DeploymentRolledBack`, `CertificateExpiring` | — | `model_version`, `node`, `node_assignment`, `model_deployment`, `command`, `node_event`, `node_heartbeat` | `DeviceGateway` (adaptador IoT Core: *Shadow*, órdenes, *Jobs*, certificados, cliente efímero MQTT sobre WebSocket SigV4 de D-27); `NodeMessageSource` (adaptador SQS con sondeo largo y cola de mensajes fallidos) |
+| 6 | `telemetry` | Lecturas por minuto, agregados por hora y día, estado vigente por espacio y variable | `TelemetryQuery` (series, estado vigente); implementa `NodeMessageHandler` para `readings`; `/api/v1/spaces/{space_id}/current`, `/api/v1/spaces/{space_id}/series` | `SpaceStateChanged` | — | `reading_minute`, `reading_hour`, `reading_day`, `space_state` | — |
+| 7 | `occupancy` | Conteos, agregados y nivel de ocupación con bandera de calidad | `OccupancyQuery`; implementa `NodeMessageHandler` para `occupancy`; `/api/v1/spaces/{space_id}/occupancy/series` | `OccupancyLevelChanged` | — | `occupancy_count`, `occupancy_hour`, `occupancy_day` | — |
+| 8 | `booking` | Política de reservas, calendario, reservas, cierres y eventos | `BookingQuery`, `ClosureService`; `/api/v1/spaces/{space_id}/booking-policy`, `/availability`, `/reservations/**`, `/closures/**`, `/events/**`; `/api/v1/me/reservations` | `ReservationConfirmed`, `ReservationCancelled`, `ClosureDeclared` | `SpaceArchived` | `booking_policy`, `calendar_slot`, `reservation`, `closure`, `event` | — |
+| 9 | `alerting` | Reglas, evaluación, alertas con estado, escalada y reglas de destinatarios | `AlertQuery`; `/api/v1/spaces/{space_id}/alerts/**`, `/alert-rules/**`, `/recipient-rules/**` | `AlertRaised`, `AlertEscalated`, `AlertAcknowledged`, `AlertResolved` | `SpaceStateChanged`, `OccupancyLevelChanged`, `NodeStatusChanged`, `NodeQuarantined`, `CertificateExpiring`, `DeploymentRolledBack` | `alert_rule`, `alert`, `recipient_rule` | — |
+| 10 | `notification` | Entrega por canal con reintentos, bandeja, avisos públicos | `NotificationService`, `NoticeService`; `/api/v1/me/notifications/**`, `/api/v1/spaces/{space_id}/notices/**` | `NoticePublished` | `AlertRaised`, `AlertEscalated`, `ClosureDeclared`, `ReservationConfirmed`, `ReservationCancelled`, `ReportReady`, `WorkItemAssigned` | `notification`, `notice` | `NotificationChannel` (correo transaccional, plataforma, Telegram) |
+| 11 | `scheduling` | Planificador propio con `FOR UPDATE SKIP LOCKED`, una ejecución por ventana, reintentos | SPI `TaskHandler` (cada módulo registra sus tipos de tarea); `/api/v1/scheduled-tasks/**` (incluye `runs`) | `TaskRunFailed` | — | `scheduled_task`, `task_run` | — |
+| 12 | `reporting` | Reportes diarios y semanales, indicadores diarios, exportaciones | `ReportQuery`, `IndicatorQuery`; implementa `TaskHandler` (reporte, boletín, recálculo de indicadores); `/api/v1/spaces/{space_id}/reports/**`, `/api/v1/spaces/{space_id}/indicators` | `ReportReady` | — | `report`, `indicator_day` | — |
+| 13 | `operations` | Tablero de tareas de operación ligado a alertas, nodos y espacios | `WorkItemService`; `/api/v1/spaces/{space_id}/work-items/**` | `WorkItemAssigned` | `AlertRaised`, `NodeQuarantined` | `work_item` | — |
+| 14 | `integration` | API pública de solo lectura agregada, claves de cliente, *webhooks* con bandeja de salida | `/api/public/v1/**`, `/api/v1/api-clients/**`, `/api/v1/spaces/{space_id}/webhooks/**` | — | `AlertRaised`, `AlertResolved`, `OccupancyLevelChanged`, `ClosureDeclared`, `NoticePublished` | `webhook`, `webhook_delivery`, `api_client` | `WebhookTransport` (HTTP saliente con firma HMAC-SHA256 y defensa SSRF) |
+| 15 | `assistant` | Conversaciones, herramientas T-01 a T-21, verificador de cifras, cuotas y topes en USD | `/api/v1/assistant/**` (mensaje por POST, respuesta por SSE) | — | — | `ai_call`, `ai_conversation`, `ai_message` | `LanguageModelPort` (adaptador de API directa; rutas alternas configurables; modo sin IA, INV-09) |
+| 16 | `recommendation` | Recomendaciones de horario y condiciones calculadas a partir de estado, ocupación y calendario | `RecommendationQuery`; `/api/v1/spaces/{space_id}/recommendations` | — | — | sin tablas en F0 | — |
+
+Los prefijos de rutas son orientativos; el catálogo exacto lo fija el contrato OpenAPI (SD-03).
+
+## 3. Dependencias permitidas
+
+```mermaid
+flowchart BT
+  shared
+  space --> shared
+  audit --> shared
+  identity --> space & audit
+  devices --> space & audit
+  telemetry --> space & devices
+  occupancy --> space & devices
+  booking --> space & audit
+  alerting --> space & audit & telemetry & occupancy & devices
+  scheduling --> space & audit
+  reporting --> space & telemetry & occupancy & booking & alerting & devices & scheduling
+  notification --> space & audit & identity & alerting & booking & reporting & operations & scheduling
+  operations --> space & audit & identity & alerting & devices
+  integration --> space & audit & telemetry & occupancy & booking & alerting & notification
+  recommendation --> space & telemetry & occupancy & booking
+  assistant --> space & audit & telemetry & occupancy & booking & alerting & reporting & devices & recommendation
+```
+
+El diagrama se genera de la tabla: cada flecha es una dependencia permitida y todas implican también `shared`, que se omite por claridad (salvo en `space` y `audit`, que solo dependen de él). La dependencia es transitiva solo para leer tipos: cada módulo declara explícitamente todo módulo cuya API usa.
+
+| Módulo | `allowedDependencies` |
+|---|---|
+| `shared` | ninguna |
+| `space` | `shared` |
+| `audit` | `shared` |
+| `identity` | `shared`, `space`, `audit` |
+| `devices` | `shared`, `space`, `audit` |
+| `telemetry` | `shared`, `space`, `devices` |
+| `occupancy` | `shared`, `space`, `devices` |
+| `booking` | `shared`, `space`, `audit` |
+| `alerting` | `shared`, `space`, `audit`, `telemetry`, `occupancy`, `devices` |
+| `scheduling` | `shared`, `space`, `audit` |
+| `reporting` | `shared`, `space`, `telemetry`, `occupancy`, `booking`, `alerting`, `devices`, `scheduling` |
+| `notification` | `shared`, `space`, `audit`, `identity`, `alerting`, `booking`, `reporting`, `operations`, `scheduling` |
+| `operations` | `shared`, `space`, `audit`, `identity`, `alerting`, `devices` |
+| `integration` | `shared`, `space`, `audit`, `telemetry`, `occupancy`, `booking`, `alerting`, `notification` |
+| `recommendation` | `shared`, `space`, `telemetry`, `occupancy`, `booking` |
+| `assistant` | `shared`, `space`, `audit`, `telemetry`, `occupancy`, `booking`, `alerting`, `reporting`, `devices`, `recommendation` |
+
+`devices`, `telemetry`, `occupancy`, `notification` y `reporting` registran además sus tipos de tarea en `scheduling` mediante el SPI `TaskHandler`, lo que agrega `scheduling` a sus dependencias permitidas cuando se implementen (F3). Ninguna de esas aristas crea ciclos porque `scheduling` solo depende de `shared`, `space` y `audit`.
+
+## 4. Ingreso del nodo
+
+`devices` es la frontera con el borde. `NodeMessageSource` lee la cola de ingreso, valida el sobre contra el esquema del contrato y que el *Thing* del tópico coincida con el `node_id` del mensaje (INV-06), registra `node_event` con `UNIQUE (node_id, msg_id)` (INV-02) y entrega el cuerpo al `NodeMessageHandler` del tipo (`readings` → `telemetry`, `occupancy` → `occupancy`; `heartbeat`, `event` y `ack` quedan en `devices`) en la misma transacción. El consumidor usa espera larga de 20 s, lotes de 10 mensajes, visibilidad de 60 s y `maxReceiveCount` de 5 (03 D-05). El mensaje se borra de la cola solo después de confirmar. El consumidor distingue dos fallos: si falla una dependencia (la base no responde), abre un interruptor de circuito y suspende el sondeo, de modo que no consume recepciones y ningún mensaje pasa a la cola de fallidos por esa causa (PV-05: base caída 30 min, 0 perdidos y 0 en fallidos); si falla el procesamiento del mensaje, se reintenta hasta 5 veces y luego pasa a fallidos, que retiene 14 días y alarma con un mensaje. Un mensaje que no supera la validación del esquema no se reintenta: se registra como rechazado con su motivo y se borra. El reingreso desde fallidos es una tarea de operación documentada (RNF-08: 0 mensajes perdidos con el núcleo o la base caídos hasta 24 h).
+
+## 5. Flujo en vivo y revocación
+
+`shared.LiveStreams` mantiene los flujos SSE abiertos por usuario y espacio y los alimenta desde `NOTIFY` con carga `{space_id, kind}` (SPEC-001). `identity` llama a `LiveStreams.closeUser` al cerrar o revocar una sesión y a `LiveStreams.closeSpace` al retirar un espacio a un operador, sin esperar al vencimiento de la sesión (PV-07 (i)).
+
+## 6. Pendiente
+
+- El catálogo de rutas y esquemas de eventos se cierra con el contrato OpenAPI y AsyncAPI (SPEC-002).
+- Las dependencias de `scheduling` de §3 se activan en F3.
+- La vista de componentes de 03 §6 dibuja la cola de ingreso hacia `telemetry` y agrupa menos módulos; este mapa sigue los 16 módulos de 06 §3 y pone la lectura de la cola en `devices` (§4), mientras `telemetry` conserva la ingesta de lecturas. Queda propuesto como suplemento (SPEC-003 §6).
+- Las tablas de §2 coinciden una a una con los dueños de data-model §8 (47 tablas). Las tablas que agregan las fases (data-model §9) se suman al módulo indicado allí al llegar su fase; además `identity` recibe `allowed_email` en F2 (SD-11, [SUPUESTO]) y las encuestas de FE-38 van a `notification` según 06 §3, no a `operations` (SPEC-003 §2.3).

@@ -25,4 +25,5 @@ Cada funcionalidad se especifica antes de implementarse, en un archivo `SPEC-###
 | SPEC | Tema | Estado |
 |---|---|---|
 | SPEC-001 | Modelo de datos fundacional: 47 tablas, claves, índices, particiones y retención | borrador |
+| SPEC-003 | Mapa de módulos y puertos, identidad y autorización, perímetro y límites de tasa, reversión y restauración, estructura de la IaC | borrador |
 | SPEC-004 | Sistema de diseño, preferencias de apariencia y mapa de navegación | borrador |

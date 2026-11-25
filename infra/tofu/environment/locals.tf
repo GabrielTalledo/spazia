@@ -1,0 +1,71 @@
+locals {
+  project     = "tesis-spazia"
+  name_prefix = "${local.project}-${var.environment}"
+
+  common_tags = {
+    project = local.project
+    env     = var.environment
+  }
+
+  protected_tags = merge(local.common_tags, { "spazia:protected" = "true" })
+
+  # Encendido por fases (D-14) y perfiles P1, P2 y P3.
+  compute_count       = var.power_on ? var.asg_size : 0
+  rds_enabled         = var.power_on && var.db_mode == "rds"
+  db_in_container     = var.power_on && var.db_mode == "container"
+  cdn_enabled         = var.power_on
+  waf_enabled         = var.power_on && var.waf_enabled
+  db_skip_final_snap  = !var.db_final_snapshot
+  db_restore_from_pit = var.db_restore_time != null
+
+  # Red: subredes /20 derivadas del bloque; públicas primero, privadas después.
+  public_subnet_cidrs  = [for i in range(var.az_count) : cidrsubnet(var.vpc_cidr, 4, i)]
+  private_subnet_cidrs = [for i in range(var.az_count) : cidrsubnet(var.vpc_cidr, 4, i + 8)]
+
+  names = {
+    vpc            = "${local.name_prefix}-vpc"
+    core_sg        = "${local.name_prefix}-core-sg"
+    db_sg          = "${local.name_prefix}-db-sg"
+    core_asg       = "${local.name_prefix}-core"
+    core_role      = "${local.name_prefix}-core-role"
+    db             = "${local.name_prefix}-db"
+    db_subnets     = "${local.name_prefix}-db-subnets"
+    cdn            = "${local.name_prefix}-cdn"
+    waf            = "${local.name_prefix}-waf"
+    final_snapshot = "${local.name_prefix}-db-final"
+  }
+
+  # Reglas de filtrado previstas (D-13): cinco reglas.
+  waf_rules = [
+    { name = "common-protections", priority = 10, limit = null },
+    { name = "known-bad-inputs", priority = 20, limit = null },
+    { name = "rate-general", priority = 30, limit = var.waf_rate_limit_general },
+    { name = "rate-strict-auth-public", priority = 40, limit = var.waf_rate_limit_strict },
+    { name = "reserve", priority = 50, limit = null },
+  ]
+
+  # Rutas que la CDN nunca guarda en caché (D-13, INV-14, PV-07 (j)). El flujo
+  # en vivo es /api/v1/stream (CFL-023); se lista aparte aunque /api/* lo cubre.
+  no_cache_paths = ["/api/*", "/auth/*", "/api/v1/stream"]
+
+  # Rutas de la regla estricta de tasa (D-13): ingreso en la raíz, sesión y
+  # segundo factor bajo la API, y API pública.
+  waf_strict_paths = ["/auth/*", "/api/v1/auth/*", "/api/public/*"]
+}
+
+check "power_on_profiles" {
+  assert {
+    condition     = !(var.db_multi_az && var.db_mode == "container")
+    error_message = "db_multi_az (P3) solo aplica con db_mode = rds."
+  }
+
+  assert {
+    condition     = !(var.db_restore_time != null && var.db_restore_snapshot_identifier != null)
+    error_message = "Use db_restore_time o db_restore_snapshot_identifier, no ambos."
+  }
+
+  assert {
+    condition     = var.environment == "test" || var.db_final_snapshot
+    error_message = "En prod la base siempre toma instantánea final antes de destruirse (INV-13)."
+  }
+}

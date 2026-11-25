@@ -1,0 +1,195 @@
+variable "region" {
+  description = "Región principal (D-12). Ningún nombre de recurso la incluye."
+  type        = string
+  default     = "us-east-1"
+
+  validation {
+    condition     = can(regex("^[a-z]{2}-[a-z]+-[0-9]$", var.region))
+    error_message = "La región debe tener la forma de un código de región (por ejemplo, us-east-1)."
+  }
+}
+
+variable "environment" {
+  description = "Entorno desplegable (06 §10, SD-13): prod continuo o test efímero."
+  type        = string
+
+  validation {
+    condition     = contains(["prod", "test"], var.environment)
+    error_message = "El entorno debe ser prod o test."
+  }
+}
+
+# Encendido por fases (D-14): apagar es destruir el conjunto efímero y recrearlo.
+variable "power_on" {
+  description = "Enciende cómputo, base y CDN del entorno. false = modo local: solo queda el conjunto persistent."
+  type        = bool
+  default     = true
+}
+
+variable "db_mode" {
+  description = "rds = perfil P2 (base administrada en una zona); container = contingencia P1 (base en contenedor en la instancia)."
+  type        = string
+  default     = "rds"
+
+  validation {
+    condition     = contains(["rds", "container"], var.db_mode)
+    error_message = "db_mode debe ser rds o container."
+  }
+}
+
+variable "db_multi_az" {
+  description = "Perfil P3: base en dos zonas para la operación sostenida (D-14)."
+  type        = bool
+  default     = false
+}
+
+variable "db_engine_version" {
+  description = "Versión mayor de PostgreSQL (D-04)."
+  type        = string
+  default     = "18"
+}
+
+variable "db_instance_class" {
+  description = "Clase de la base administrada."
+  type        = string
+  default     = "db.t4g.micro"
+}
+
+variable "db_allocated_storage_gb" {
+  description = "Almacenamiento inicial de la base."
+  type        = number
+  default     = 20
+}
+
+variable "db_backup_retention_days" {
+  description = "Días de recuperación a un punto en el tiempo (D-04 (e); RNF-08: RPO de 5 min o menos)."
+  type        = number
+  default     = 7
+
+  validation {
+    condition     = var.db_backup_retention_days >= 1 && var.db_backup_retention_days <= 35
+    error_message = "La retención de respaldos debe estar entre 1 y 35 días."
+  }
+}
+
+variable "db_final_snapshot" {
+  description = "Toma una instantánea final antes de destruir la base al apagar (D-14, INV-13). Solo se desactiva en test."
+  type        = bool
+  default     = true
+}
+
+variable "db_restore_snapshot_identifier" {
+  description = "Instantánea desde la que se recrea la base al encender o restaurar (RNF-08). null = base nueva o PITR."
+  type        = string
+  default     = null
+}
+
+variable "db_restore_time" {
+  description = "Instante RFC 3339 para restaurar a un punto en el tiempo (CP-30). null = sin restauración."
+  type        = string
+  default     = null
+}
+
+variable "instance_type" {
+  description = "Tipo de la instancia del núcleo (D-03, D-14)."
+  type        = string
+  default     = "t4g.small"
+}
+
+variable "cpu_credits" {
+  description = "Modo de créditos de CPU; standard evita cargos por ráfaga (D-14)."
+  type        = string
+  default     = "standard"
+
+  validation {
+    condition     = contains(["standard", "unlimited"], var.cpu_credits)
+    error_message = "cpu_credits debe ser standard o unlimited."
+  }
+}
+
+variable "asg_size" {
+  description = "Tamaño fijo del grupo de autoescalado (mínimo = máximo, sin balanceador, D-03)."
+  type        = number
+  default     = 1
+}
+
+# Red (D-13).
+variable "vpc_cidr" {
+  description = "Bloque de direcciones de la red privada virtual."
+  type        = string
+  default     = "10.40.0.0/16"
+
+  validation {
+    condition     = can(cidrnetmask(var.vpc_cidr))
+    error_message = "vpc_cidr debe ser un bloque CIDR IPv4 válido."
+  }
+}
+
+variable "az_count" {
+  description = "Zonas de disponibilidad: una subred pública y una privada en cada una."
+  type        = number
+  default     = 2
+
+  validation {
+    condition     = var.az_count == 2
+    error_message = "D-13 fija dos zonas (requisito del grupo de subredes de la base)."
+  }
+}
+
+variable "origin_dns_ttl" {
+  description = "TTL en segundos del registro del origen (D-13)."
+  type        = number
+  default     = 60
+}
+
+# CDN y filtrado (D-13, DLT-003).
+variable "cdn_pricing_mode" {
+  description = "Modo de precio de la CDN: pay_as_you_go por defecto (DLT-003); flat queda permitido."
+  type        = string
+  default     = "pay_as_you_go"
+
+  validation {
+    condition     = contains(["pay_as_you_go", "flat"], var.cdn_pricing_mode)
+    error_message = "cdn_pricing_mode debe ser pay_as_you_go o flat."
+  }
+}
+
+variable "waf_enabled" {
+  description = "Activa la regla de filtrado en la CDN (D-13). Con la opción B de DLT-003 se mantiene solo si el presupuesto lo admite: +10,13 USD/mes con pago por uso [CALCULADO]."
+  type        = bool
+  default     = true
+}
+
+variable "waf_rate_limit_general" {
+  description = "Peticiones por IP en 5 min antes del bloqueo general (D-13)."
+  type        = number
+  default     = 2000
+
+  validation {
+    condition     = var.waf_rate_limit_general >= 100
+    error_message = "El límite general debe ser al menos 100."
+  }
+}
+
+variable "waf_rate_limit_strict" {
+  description = "Peticiones por IP en 5 min en /auth/* y /api/public/* (D-13)."
+  type        = number
+  default     = 300
+
+  validation {
+    condition     = var.waf_rate_limit_strict >= 100
+    error_message = "El límite estricto debe ser al menos 100."
+  }
+}
+
+# Alarmas (DLT-020). Los umbrales se miden en PV-03 y PV-06 y no se inventan.
+variable "alarm_queue_oldest_age_seconds" {
+  description = "Edad del mensaje más antiguo de la cola de ingreso que dispara la alarma. 300 s = señal de «retraso sostenido de más de 5 min» de la secuencia de escalado de D-14 (orden 6); se ajusta con PV-03 (DLT-020)."
+  type        = number
+  default     = 300
+}
+
+variable "alarm_cpu_credit_balance_min" {
+  description = "Saldo mínimo de créditos de CPU antes de alarmar. Los maestros no fijan la cifra: sin valor por defecto hasta medirla en PV-03 y PV-06 (DLT-020); se pasa al aplicar."
+  type        = number
+}
