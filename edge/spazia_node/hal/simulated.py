@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
+import asyncio
 import random
 from datetime import UTC, datetime, timedelta
 
 from .base import VARIABLES, Buzzer, Clock, CountSample, CountSource, Display, EnvironmentSensor
 
-BASE = {"temperature": 24.0, "humidity": 60.0, "uv_index": 5.0}
+BASE = {"temperature": 24.0, "relative_humidity": 60.0, "uv_index": 5.0}
 
 
 class SimulatedClock(Clock):
@@ -15,12 +16,17 @@ class SimulatedClock(Clock):
 
     def __init__(self, start: datetime) -> None:
         self._now = start.astimezone(UTC)
+        self.synchronized = True
 
     def now(self) -> datetime:
         return self._now
 
     async def sleep(self, seconds: float) -> None:
         self._now += timedelta(seconds=seconds)
+        await asyncio.sleep(0)  # cede el control sin esperar tiempo real
+
+    def is_synchronized(self) -> bool:
+        return self.synchronized
 
 
 class SimulatedEnvironmentSensor(EnvironmentSensor):

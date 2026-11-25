@@ -6,7 +6,7 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from datetime import datetime
 
-VARIABLES = ("temperature", "humidity", "uv_index")
+VARIABLES = ("temperature", "relative_humidity", "uv_index")
 
 
 @dataclass(frozen=True)
@@ -26,7 +26,12 @@ class Clock(ABC):
         """Instante actual en UTC."""
 
     @abstractmethod
-    async def sleep(self, seconds: float) -> None: ...
+    async def sleep(self, seconds: float) -> None:
+        """Toda espera del agente pasa por aquí (reloj inyectable en las pruebas)."""
+
+    def is_synchronized(self) -> bool:
+        """Hora válida (NTP sincronizado o RTC con pila); sin ella el agente no agrega ni encola (SD-05)."""
+        return True
 
 
 class EnvironmentSensor(ABC):

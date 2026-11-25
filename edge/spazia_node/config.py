@@ -1,4 +1,7 @@
-"""Configuración local del nodo (D-06): un archivo JSON elige controlador real o simulado de cada interfaz."""
+"""Configuración del nodo (D-06, node-config/2): selección de controladores y parámetros de cadencia y alarmas.
+
+El archivo local elige controlador real o simulado de cada interfaz; el resto lo aplica el Shadow `config` (tarea 7).
+"""
 
 from __future__ import annotations
 
@@ -15,6 +18,20 @@ class NodeConfig:
     config_version: int = 1
     queue_high: int = 1000
     controllers: dict[str, str] = field(default_factory=lambda: {name: "simulated" for name in INTERFACES})
+    # Cadencia (03 D-05, OC-01, DLT-034): valores por defecto de node-config/2.
+    read_every_s: int = 10
+    publish_every_s: int = 60
+    idle_every_s: int = 300
+    heartbeat_every_s: int = 300
+    vision_every_s: int = 60
+    on_change: bool = True
+    active: str = "07:00-22:00"
+    tz: str = "America/Lima"
+    offline_rules: list[dict] = field(default_factory=list)
+    # Niveles de ocupación (cambio de nivel = envío inmediato) [SUPUESTO: límites medio y alto].
+    occupancy_levels: tuple[int, int] = (10, 25)
+    # Posición del cabezal y la cámara, con la forma de `mount` de shadow-reported (D-28).
+    mount: dict = field(default_factory=dict)
 
     @classmethod
     def load(cls, path: Path) -> NodeConfig:
@@ -29,4 +46,5 @@ class NodeConfig:
             config_version=int(raw.get("config_version", 1)),
             queue_high=int(raw.get("queue_high", 1000)),
             controllers=controllers,
+            mount=raw.get("mount", {}),
         )

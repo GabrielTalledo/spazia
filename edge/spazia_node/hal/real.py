@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import asyncio
+import subprocess
+import sys
 from datetime import UTC, datetime
 
 from .base import Buzzer, Clock, CountSample, CountSource, Display, EnvironmentSensor
@@ -24,6 +26,22 @@ class SystemClock(Clock):
 
     async def sleep(self, seconds: float) -> None:
         await asyncio.sleep(seconds)
+
+    def is_synchronized(self) -> bool:
+        """En Linux consulta NTP con timedatectl (03 §8); en otros sistemas supone hora válida."""
+        if not sys.platform.startswith("linux"):
+            return True
+        try:
+            out = subprocess.run(  # noqa: S603
+                ["timedatectl", "show", "-p", "NTPSynchronized", "--value"],  # noqa: S607
+                capture_output=True,
+                text=True,
+                timeout=2,
+                check=False,
+            )
+        except (OSError, subprocess.SubprocessError):
+            return False
+        return out.stdout.strip() == "yes"
 
 
 class RealEnvironmentSensor(EnvironmentSensor):

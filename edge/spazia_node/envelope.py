@@ -6,9 +6,29 @@ Genera UUIDv7 propio (RFC 9562) porque Python 3.12 no lo trae; el orden temporal
 from __future__ import annotations
 
 import os
+import re
 from datetime import UTC, datetime
 
 _FORBIDDEN = ("space_id", "node_id", "kind", "received_at")
+
+# `reason` permitido por tipo (DLT-034): readings solo periodic y backfill; occupancy, además, on_change.
+KIND_REASONS = {
+    "readings": {"periodic", "backfill"},
+    "occupancy": {"periodic", "on_change", "backfill"},
+    "heartbeat": {"periodic", "on_change", "backfill", "on_demand"},
+    "event": {"periodic", "on_change", "backfill", "on_demand"},
+    "ack": {"periodic", "on_change", "backfill", "on_demand"},
+}
+_UUID7 = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$")
+_UTC_TS = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?Z$")
+_TRACEPARENT = re.compile(r"^00-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$")
+_REQUIRED_BY_KIND = {
+    "readings": ("readings",),
+    "occupancy": ("counts",),
+    "heartbeat": ("ts", "queue_depth", "agent_version"),
+    "event": ("code", "ts", "detail"),
+    "ack": ("command_id", "attempt", "state", "code", "detail"),
+}
 
 
 class UuidV7Generator:
@@ -68,3 +88,28 @@ def build_message(
         message["traceparent"] = traceparent
     message.update(body)
     return message
+
+
+def check_message(kind: str, message: dict) -> None:
+    """Comprobación del sobre y de los campos propios del tipo antes de encolar (R31); lanza ValueError.
+
+    Es la verificación mínima en tiempo de ejecución; el esquema completo lo prueba la CI con `contracts/schemas`.
+    """
+    if kind not in KIND_REASONS:
+        raise ValueError(f"tipo de mensaje desconocido: {kind}")
+    clash = [name for name in _FORBIDDEN if name in message]
+    if clash:
+        raise ValueError(f"campos prohibidos (INV-06): {clash}")
+    if message.get("v") != 1 or not isinstance(message.get("config_version"), int) or message["config_version"] < 0:
+        raise ValueError("sobre inválido: v o config_version")
+    if not _UUID7.match(str(message.get("msg_id", ""))):
+        raise ValueError("msg_id no es un UUIDv7")
+    if not _UTC_TS.match(str(message.get("sent_at", ""))):
+        raise ValueError("sent_at no es RFC 3339 en UTC")
+    if message.get("reason") not in KIND_REASONS[kind]:
+        raise ValueError(f"reason {message.get('reason')!r} no permitido para {kind}")
+    if "traceparent" in message and not _TRACEPARENT.match(str(message["traceparent"])):
+        raise ValueError("traceparent inválido")
+    missing = [name for name in _REQUIRED_BY_KIND[kind] if name not in message]
+    if missing:
+        raise ValueError(f"faltan campos de {kind}: {missing}")
