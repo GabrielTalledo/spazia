@@ -192,12 +192,13 @@ test("CP-02 · R9 · cabeceras de seguridad en respuestas correctas y de error",
   for (const [label, res] of responses) assertSecurityHeaders(res, `respuesta ${label}`);
 });
 
-test("CP-02 · R7/INV-05 · las 111 operaciones del contrato: solo 3 anónimas; el resto exige sesión", async () => {
+test("CP-02 · R7/INV-05 · las 120 operaciones del contrato: solo 3 anónimas; el resto exige sesión", async () => {
   const ops = catalog.ops;
-  // Las 111 operationId del contrato son las de `paths` más las de `webhooks` (el webhook lo recibe un tercero; el núcleo no lo sirve).
+  // Las 120 operationId del contrato 1.1.0 son las de `paths` más las de `webhooks` (el webhook lo recibe un tercero; el núcleo no lo sirve).
+  // Eran 111; las 9 nuevas son aditivas por DLT-035 (polígono y ubicación) y DLT-036 (rutas espejo), SPEC-006 R1 a R5.
   const ids = [...ops, ...catalog.hooks].map((o) => o.id);
-  assert.equal(ids.length, 111, "el contrato debe tener 111 operaciones (paths + webhooks)");
-  assert.equal(new Set(ids).size, 111, "los operationId no se repiten");
+  assert.equal(ids.length, 120, "el contrato debe tener 120 operaciones (paths + webhooks)");
+  assert.equal(new Set(ids).size, 120, "los operationId no se repiten");
   const anonymous = [...ops, ...catalog.hooks].filter((o) => o.anonymous).map((o) => `${o.method} ${o.path}`).sort();
   assert.deepEqual(anonymous, ["GET /api/v1/health", "GET /auth/callback", "GET /auth/login"]);
 
