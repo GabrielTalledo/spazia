@@ -68,10 +68,12 @@ class SimulatedBuzzer(Buzzer):
 class SimulatedCountSource(CountSource):
     """Conteo simulado; en las capturas de `skipped_at` (índices) no hay dato y la calidad es «skipped»."""
 
-    def __init__(self, seed: int = 0, skipped_at: set[int] | None = None) -> None:
+    def __init__(self, seed: int = 0, skipped_at: set[int] | None = None, inference_ms: float = 150.0) -> None:
         self._rng = random.Random(seed)
         self._calls = 0
+        self._valid = 0
         self.skipped_at = skipped_at or set()
+        self.inference_ms = inference_ms
 
     def capture(self) -> CountSample:
         index = self._calls
@@ -79,4 +81,9 @@ class SimulatedCountSource(CountSource):
         if index in self.skipped_at:
             return CountSample(None, None, None, "skipped", "camera_unavailable")
         count = self._rng.randint(5, 40)
+        self._valid += 1
         return CountSample(count, max(count - 2, 0), count + 2, "ok")
+
+    def stats(self) -> dict[str, float | None]:
+        ratio = round(self._valid / self._calls, 3) if self._calls else None
+        return {"inference_p95_ms": self.inference_ms, "valid_capture_ratio": ratio}

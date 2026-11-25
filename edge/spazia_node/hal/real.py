@@ -45,20 +45,32 @@ class SystemClock(Clock):
 
 
 class RealEnvironmentSensor(EnvironmentSensor):
+    def available(self) -> bool:
+        return False
+
     def read(self) -> dict[str, float | None]:
         raise _missing("environment_sensor")
 
 
 class RealDisplay(Display):
+    def available(self) -> bool:
+        return False
+
     def show(self, lines: list[str]) -> None:
         raise _missing("display")
 
 
 class RealBuzzer(Buzzer):
+    def available(self) -> bool:
+        return False
+
     def beep(self, times: int = 1) -> None:
         raise _missing("buzzer")
 
 
 class RealCountSource(CountSource):
+    def available(self) -> bool:
+        return False
+
     def capture(self) -> CountSample:
         raise _missing("count_source")

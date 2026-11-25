@@ -1,0 +1,17 @@
+#!/usr/sbin/nft -f
+# Cortafuegos del nodo (03 §8 L2135, D-06 L818): bloquea toda entrada no pedida; el nodo no escucha en ningún puerto.
+# Solo pasan las respuestas a conexiones salientes (MQTT 8883/443, NTP, DNS), DHCP y el descubrimiento IPv6.
+
+table inet spazia_node
+delete table inet spazia_node
+
+table inet spazia_node {
+	chain input {
+		type filter hook input priority filter; policy drop;
+		ct state established,related accept
+		ct state invalid drop
+		iif "lo" accept
+		udp sport 67 udp dport 68 accept
+		icmpv6 type { nd-neighbor-solicit, nd-neighbor-advert, nd-router-advert } accept
+	}
+}

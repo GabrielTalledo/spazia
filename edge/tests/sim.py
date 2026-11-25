@@ -66,7 +66,10 @@ class RecordingPublisher(Publisher):
         return [p for _, t, p in self.sent if t.endswith("/" + kind)]
 
 
-def validators() -> dict[str, Draft202012Validator]:
+NODE_KINDS = ("readings", "occupancy", "heartbeat", "event", "ack")
+
+
+def validators(kinds: tuple[str, ...] = NODE_KINDS) -> dict[str, Draft202012Validator]:
     sys.path.insert(0, str(HARNESS))
     try:
         spec = importlib.util.spec_from_file_location("contracts_harness_sim", HARNESS / "run.py")
@@ -75,9 +78,31 @@ def validators() -> dict[str, Draft202012Validator]:
     finally:
         sys.path.remove(str(HARNESS))
     by_id, registry = module.load_schemas()
-    kinds = ("readings", "occupancy", "heartbeat", "event", "ack")
     return {k: Draft202012Validator(module.schema_for(k, by_id), registry=registry) for k in kinds}
+
+
+def contract_examples(kind: str) -> list[tuple[str, dict, bool]]:
+    """Ejemplos de `contracts/examples/<kind>` como (nombre, documento, válido)."""
+    base = HARNESS.parent / "examples" / kind
+    return [
+        (path.name, json.loads(path.read_text(encoding="utf-8")), folder == "valid")
+        for folder in ("valid", "invalid")
+        for path in sorted((base / folder).glob("*.json"))
+    ]
 
 
 def minutes(start: datetime, count: int) -> list[str]:
     return [(start + timedelta(minutes=i)).strftime("%Y-%m-%dT%H:%M:00Z") for i in range(count)]
+
+
+def settle(agent, clock, steps: int = 400) -> None:
+    """Fuera de los manejadores: avanza el reloj y envía lo pendiente al ritmo del cubo (pico de R27)."""
+
+    async def go() -> None:
+        for _ in range(steps):
+            await agent.pump()
+            if not agent._outbox.urgent and not agent.shadow.due and not agent.queue.depth():
+                return
+            await clock.sleep(0.25)
+
+    asyncio.run(go())

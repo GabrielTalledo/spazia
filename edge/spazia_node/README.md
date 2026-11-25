@@ -6,4 +6,4 @@ recuperar la conexión.
 
 Convenciones: Python 3, `snake_case`, formato con Ruff, comentarios en español.
 
-**Estado.** Agente con cola local, controladores simulados y emulador por línea de comandos (F0); MQTT y flotas web llegan en F1.
+**Estado.** Agente con MQTT 5, cola local, *Shadow* `config`, órdenes, HAL de cinco interfaces, latido y servicio systemd (LOTE-F1-07); emulador por línea de comandos. Aprovisionamiento por nodo y flotas web, después.

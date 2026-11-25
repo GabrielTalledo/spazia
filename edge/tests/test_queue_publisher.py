@@ -88,14 +88,27 @@ def test_r31_traceparent_is_validated_and_ack_reason_on_demand_is_allowed():
         check_message("ack", {**ack, "traceparent": "malo"})
 
 
-def test_r31_token_bucket_allows_10_burst_then_4_per_second():
+def test_r31_token_bucket_allows_1_then_4_per_second():
     clock = StopClock()
     bucket = TokenBucket(clock)
-    assert sum(bucket.try_take() for _ in range(15)) == 10
+    assert sum(bucket.try_take() for _ in range(15)) == 1
     clock._now += timedelta(seconds=1)
-    assert sum(bucket.try_take() for _ in range(15)) == 4
+    assert sum(bucket.try_take() for _ in range(15)) == 1  # el relleno de 4/s no rebasa la capacidad 1
     clock._now += timedelta(seconds=60)
-    assert sum(bucket.try_take() for _ in range(15)) == 10  # nunca acumula más que la capacidad
+    assert sum(bucket.try_take() for _ in range(15)) == 1  # nunca acumula más que la capacidad
+
+
+def test_r29_bucket_never_allows_more_than_5_messages_in_any_second():
+    clock = StopClock()
+    bucket = TokenBucket(clock)
+    taken = []
+    for _ in range(4000):  # se intenta publicar cada 10 ms durante 40 s
+        if bucket.try_take():
+            taken.append(clock.now())
+        clock._now += timedelta(milliseconds=10)
+    assert len(taken) >= 4 * 40  # el relleno sostiene 4 msg/s
+    for index, moment in enumerate(taken):
+        assert sum(1 for other in taken[index:] if other - moment < timedelta(seconds=1)) <= 5
 
 
 def test_r31_batcher_groups_closed_minutes_on_the_grid_of_each_regime():

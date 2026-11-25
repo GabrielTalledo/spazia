@@ -30,11 +30,11 @@ class OutboxQueue:
         self._db.execute("CREATE TABLE IF NOT EXISTS closed_minute (ts TEXT PRIMARY KEY, values_json TEXT NOT NULL)")
         self._db.execute("CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value INTEGER NOT NULL)")
 
-    def enqueue(self, topic: str, payload: dict, now: datetime) -> None:
-        self._db.execute(
+    def enqueue(self, topic: str, payload: dict, now: datetime) -> int:
+        return self._db.execute(
             "INSERT INTO outbox(topic, payload, created_at) VALUES (?, ?, ?)",
             (topic, json.dumps(payload, ensure_ascii=False), now.isoformat()),
-        )
+        ).lastrowid
 
     def pending(self, limit: int = 100) -> list[tuple[int, str, dict]]:
         """Mensajes sin acuse, del más antiguo al más reciente."""
