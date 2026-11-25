@@ -5,8 +5,8 @@ Uso (se invoca con `scripts/safe-push.sh` o `scripts/safe-push.ps1`):
   safe_push.py check-mark [--sha SHA]... [--consume]   lo usa el hook pre-push: comprueba la marca del paso 9
 
 Pasos: 1 árbol limpio, rama distinta de main y hooks de Git activos · 2 formato y lint · 3 pruebas dirigidas · 4 secretos ·
-5 términos vetados · 6 términos de interfaz · 7 no-copia del prototipo · 8 controles de pruebas y extensión local ·
-9 push con la marca que exige el hook pre-push.
+5 términos vetados · 6 términos de interfaz · 7 no-copia del prototipo (acepta solo lo importado de frontend/, DLT-029) ·
+8 controles de pruebas y extensión local · 9 push con la marca que exige el hook pre-push.
 
 La marca es un nonce aleatorio que solo conoce este proceso (variable de entorno SAFE_PUSH_TOKEN) y un archivo dentro
 del directorio de Git con ese nonce, la hora y el commit que se sube; vale 120 segundos y el hook pre-push la borra al
@@ -102,7 +102,8 @@ def step_no_copy(_range: str) -> verify.Report:
         return report
     code, lines = _run([sys.executable, "-X", "utf8", str(COPY_TOOL), "verificar"])
     if code != 0:
-        report.error(f"no-copia terminó con {code}")
+        report.error(f"no-copia terminó con {code}: solo se acepta lo de frontend/ registrado en "
+                     ".dev/policy/frontend_importados.csv")
         report.errors += [f"    {ln}" for ln in lines[-verify.MAX_DETAIL_LINES:]]
     return report
 
