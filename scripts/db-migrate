@@ -1,0 +1,49 @@
+#!/bin/sh
+# Aplica bootstrap.sql (si falta) y las migraciones V* y R* a la base de SPAZIA_DB_* (SPEC-006 R8, R37; ADR-0002).
+# Uso local y de escenarios; la aplicación migra con Flyway sobre una base VACÍA (esta no crea flyway_schema_history: no la combines con el arranque del núcleo).
+# Si la base ya tiene el esquema (tabla space), no hace nada.
+# Variables: SPAZIA_DB_HOST (localhost), SPAZIA_DB_PORT (5432), SPAZIA_DB_NAME (spazia), SPAZIA_DB_USER (administrativo), SPAZIA_DB_PASSWORD.
+# Sin psql en el equipo usa el de la Compose local (contenedor que publica SPAZIA_DB_PORT). Salida: 10 líneas como máximo.
+cd "$(git rev-parse --show-toplevel 2>/dev/null || echo "$(dirname "$0")/..")" || exit 1
+HOST=${SPAZIA_DB_HOST:-localhost}; PORT=${SPAZIA_DB_PORT:-5432}
+DB=${SPAZIA_DB_NAME:-spazia}; USR=${SPAZIA_DB_USER:-spazia}
+RES=backend/src/main/resources/db
+LOG=$(mktemp 2>/dev/null || echo "${TMPDIR:-/tmp}/db-migrate.$$")
+trap 'rm -f "$LOG"' EXIT
+
+if command -v psql >/dev/null 2>&1; then
+  PGPASSWORD=${SPAZIA_DB_PASSWORD:-}; export PGPASSWORD
+  psql_run() { psql -X -q -v ON_ERROR_STOP=1 -h "$HOST" -p "$PORT" -U "$USR" -d "$DB" "$@"; }
+else
+  CT=$(docker ps --filter "publish=$PORT" --format '{{.Names}}' 2>/dev/null | head -1)
+  [ -n "$CT" ] || { echo "db-migrate: no hay psql ni contenedor que publique el puerto $PORT"; exit 2; }
+  psql_run() { docker exec -i "$CT" psql -X -q -v ON_ERROR_STOP=1 -U "$USR" -d "$DB" "$@"; }
+fi
+
+fail() { echo "db-migrate: FALLA en $1"; tail -4 "$LOG" | cut -c1-200; exit 1; }
+scalar() { psql_run -At -c "$1" 2>>"$LOG"; }
+
+n=$(scalar "select count(*) from pg_roles where rolname in ('spazia_owner','spazia_app')") || fail "la conexión a $DB"
+e=$(scalar "select count(*) from pg_extension where extname in ('btree_gist','pg_partman')")
+if [ "$n" = "2" ] && [ "$e" = "2" ]; then
+  echo "bootstrap: presente"
+else
+  psql_run -f - < "$RES/bootstrap/bootstrap.sql" >/dev/null 2>"$LOG" || fail "bootstrap.sql"
+  echo "bootstrap: aplicado"
+fi
+
+if [ "$(scalar "select to_regclass('public.space') is not null")" = "t" ]; then
+  echo "migraciones: la base ya tiene el esquema; sin cambios"
+else
+  # V*: orden por versión (V1_01 ... V1_15) a través de las carpetas de módulo; R*: repetibles al final.
+  files=$(for f in "$RES"/migration/*/V*.sql; do echo "$(basename "$f") $f"; done | sort | cut -d' ' -f2)
+  files="$files $(ls "$RES"/migration/*/R__*.sql 2>/dev/null | tr '\n' ' ')"
+  c=0
+  for f in $files; do
+    { echo "SET ROLE spazia_owner;"; cat "$f"; } | psql_run -1 -f - >/dev/null 2>"$LOG" || fail "$(basename "$f")"
+    c=$((c + 1))
+  done
+  echo "migraciones: $c archivos aplicados como spazia_owner"
+fi
+t=$(scalar "select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relkind in ('r','p') and not c.relispartition")
+echo "tablas de public (sin particiones): $t"

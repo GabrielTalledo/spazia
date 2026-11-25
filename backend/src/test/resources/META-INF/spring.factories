@@ -1,0 +1,1 @@
+org.springframework.context.ApplicationContextInitializer=pe.edu.pucp.tesis.support.DatabaseContextInitializer

@@ -89,6 +89,17 @@ Versiones fijadas en `backend/pom.xml` y `frontend/package-lock.json`; comprobad
 | `typescript` 5.9.3 y `openapi-typescript` 7.13.0 (solo `npx` en `scripts/gen-api.mjs`) | 5.9.3, 7.13.0 | [npm](https://www.npmjs.com/package/openapi-typescript) | 2026-11-25 |
 | `ruff`, `pytest` (nodo, con hashes en `edge/requirements-dev.txt`) | ver el archivo | [PyPI](https://pypi.org/project/ruff/) | 2026-11-25 |
 
+## Base de datos del núcleo (LOTE-F1-02)
+Versiones resueltas por Spring Boot 4.1.2 en `backend/pom.xml` (MEDIDO con `./mvnw dependency:tree`, 2026-11-25). Fuente de la API: documentación oficial consultada con context7 el 2026-11-25.
+| Componente | Versión | Fuente oficial | Verificación |
+|---|---|---|---|
+| Flyway (`flyway-core`) y `flyway-database-postgresql` | 12.4.0 (gestionada por Boot; sin versión en el `pom.xml`). Desde Flyway 10 el soporte de PostgreSQL es un módulo aparte, por eso se declara `flyway-database-postgresql` | [Flyway: PostgreSQL Database](https://github.com/flyway/flyway/blob/main/documentation/Reference/Database%20Driver%20Reference/PostgreSQL%20Database.md) | 2026-11-25; dependencia y versión MEDIDAS; la última publicada [NO VERIFICADO] |
+| `spring-boot-starter-flyway` | 4.1.2 (arrancador de Boot 4; la autoconfiguración de Flyway ya no viene en `spring-boot-starter-jdbc`) | [Maven Central](https://central.sonatype.com/) | 2026-11-25; MEDIDO por la resolución de Maven |
+| Controlador JDBC `org.postgresql:postgresql` | 42.7.14 (gestionada por Boot) | [jdbc.postgresql.org](https://jdbc.postgresql.org/) | 2026-11-25; MEDIDO; la última publicada [NO VERIFICADO] |
+| Testcontainers (`testcontainers-postgresql`) | 2.0.5 (gestionada por Boot). En la serie 2.x el artefacto sigue llamándose `testcontainers-postgresql` y la clase es `org.testcontainers.postgresql.PostgreSQLContainer` | [Testcontainers: módulo PostgreSQL](https://github.com/testcontainers/testcontainers-java/blob/main/docs/modules/databases/postgres.md) | 2026-11-25; MEDIDO |
+| `pg_partman` en RDS PostgreSQL 18 | 5.4.3 según `data-model.md` §1; la disponibilidad en RDS y su versión exacta [NO VERIFICADO] hasta LOTE-F1-03 | [Documentación de RDS](https://docs.aws.amazon.com/AmazonRDS/latest/PostgreSQLReleaseNotes/) | pendiente |
+| Compatibilidad de `partman.create_parent` con 5.4.3 y 5.5.1 | Las migraciones usan `p_parent_table`, `p_control`, `p_interval`, `p_type`, `p_premake`, `p_start_partition` y `p_default_table`, parámetros presentes en la serie 5.x; con 5.5.1 MEDIDO (47 tablas, 326 particiones); con 5.4.3 [NO VERIFICADO] | [GitHub: pgpartman/pg_partman](https://github.com/pgpartman/pg_partman/blob/development/doc/pg_partman.md) | 2026-11-25 |
+
 ## Observaciones para decidir
 - Spring Boot 4.1.2 con Spring Modulith 2.1.1: compatibilidad comprobada en F0-06 (`mvnw verify`, 5 pruebas en verde); no hace falta subir a 2.2.0.
 - Node 22 deja de recibir soporte el 2027-04-30; se propone fijar 24 LTS, que cumple «22 LTS o superior» (02 §13). Requiere ADR si el tesista lo acepta.

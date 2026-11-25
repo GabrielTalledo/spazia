@@ -1,6 +1,6 @@
 # Módulo `shared`
 
-**Estado.** Implementado en el esqueleto (SPEC-005, LOTE-F0-06). Es el único módulo con código: aloja la cadena web, los errores y la salud.
+**Estado.** Implementado en el esqueleto (SPEC-005, LOTE-F0-06) y ampliado en LOTE-F1-02 con el soporte de pruebas del esquema y la migración compartida. Aloja la cadena web, los errores y la salud.
 
 ## 1. Responsabilidad
 Núcleo transversal: errores RFC 9457, correlación, cabeceras seguras, verificación de `Origin` y anti-CSRF, control de contrato y la operación `getHealth`. No depende de ningún módulo (`allowedDependencies = {}`) para que cualquiera pueda usarlo sin crear ciclos. No decide la autorización real: la sesión llega con SPEC-003 (tarea 5).
@@ -11,7 +11,7 @@ Núcleo transversal: errores RFC 9457, correlación, cabeceras seguras, verifica
 - Única operación servida: `GET /api/v1/health` (`getHealth`) → 200, `Cache-Control: no-store`, `{"status":"ok"}`, sin sesión y sin datos de la plataforma.
 
 ## 3. Tablas
-Sin tablas. El módulo no tiene estado.
+Sin tablas de dominio propias. Su migración `V1_01__shared_init.sql` (`backend/src/main/resources/db/migration/shared/`) deja lo común a todos los módulos, entre ello el auxiliar temporal `spazia_schedule()` (§5.2).
 
 ## 4. Eventos
 Ninguno. El `correlation_id` se propaga por el atributo de la petición, la cabecera `X-Correlation-Id` y el registro (MDC).
@@ -39,10 +39,18 @@ La API solo debe alcanzarse a través de la CDN. La CDN agrega a cada petición 
 - **Sin ruta exenta.** Ni siquiera `/api/v1/health`: la sonda sintética (F1) consulta la entrada pública a través de la CDN, que pone la cabecera, y no conoce el secreto (03 D-13, SPEC-003 §2.10). Las comprobaciones locales del contenedor usan el puerto de gestión en 127.0.0.1.
 - El encendido real en `prod` (grupo de seguridad limitado a la CDN y secreto activo) lo verifica PV-07 (h) en F1.
 
+### 5.2 Base de datos: *bootstrap*, Flyway y soporte de pruebas (LOTE-F1-02, SPEC-006 R37 a R44)
+- **Bootstrap fuera de Flyway.** `db/bootstrap/bootstrap.sql` (idempotente) crea las extensiones (`pg_partman`, `pg_cron`) y los roles, sin contraseñas. Motivo: esas extensiones exigen superusuario y Flyway corre como `spazia_owner`, que no lo es (ADR-0002). Las contraseñas las aplica `infra/local/postgres/initdb/02-passwords.sh` desde variables de entorno.
+- **Dos roles.** Flyway migra como `spazia_owner`; la aplicación usa `spazia_app` (`application.yml`, por variables de entorno). Así el código en ejecución no puede alterar el esquema.
+- **Quince migraciones, una por módulo** (`V1_01` a `V1_15`, orden de `data-model.md` §8). `spazia_schedule()` agenda trabajos en `pg_cron` solo si existe el esquema `cron`; se retira en `V1_15`. Existe porque `pg_cron` mantiene una sesión fija en su base y bloquea `CREATE DATABASE … TEMPLATE` (MEDIDO), y las pruebas necesitan clonar la base.
+- **Soporte de pruebas** (`backend/src/test/java/pe/edu/pucp/tesis/support/`): `TestDatabase` levanta un único contenedor PostgreSQL con Testcontainers, migra una base plantilla y entrega una base clonada por clase de prueba; `DatabaseContextInitializer` (registrado en `META-INF/spring.factories`) apunta el contexto de Spring a esa base. Motivo, X-21: compartir una base entre clases producía *deadlocks* de `TRUNCATE`; una base por clase los elimina.
+- **Pruebas de esquema** en `shared/schema/` (R2 a R44): restricciones, claves foráneas compuestas, idempotencia, exclusión, bitácora de auditoría, particiones, retención, aislamiento y planes `EXPLAIN`.
+
 ## 6. Invariantes que protege
 - INV-05: ninguna ruta salvo `/auth/login`, `/auth/callback` y `/api/v1/health` es anónima; CP-02 recorre las operaciones del contrato (120 desde la versión 1.1.0 del contrato, con el *webhook*) y comprueba que solo esas tres lo son.
 - R8: todo error es un `Problem` válido contra el esquema, sin trazas ni nombres de clases.
 - RNF-22: CP-03 verifica las fronteras de los 16 módulos en cada compilación.
+- INV-02, INV-03 y el aislamiento por `space_id`: las pruebas de esquema comprueban en la base las unicidades, exclusiones y claves compuestas (§5.2).
 - INV-14: el origen solo atiende peticiones que traen la cabecera secreta de la CDN, sin rutas exentas (§5.1).
 
 ## 7. Pruebas
@@ -51,7 +59,7 @@ La API solo debe alcanzarse a través de la CDN. La CDN agrega a cada petición 
 - Escenarios de aceptación protegidos: CP-02 (11 casos) y CP-03 (7 casos). CP-03 7/7 en la CI del PR #4 (MEDIDO, EV-008). CP-02 arranca el servidor por un puerto y en ese equipo Tomcat no puede abrir sockets de bucle local; corre y está en verde en la CI de Linux (tras e8511af y 1f17445), no en el equipo.
 
 ## 8. Decisiones
-D-02, RNF-22, SPEC-005 §2.2 (orden de la cadena), SPEC-003 §2.6 (cabeceras y rechazo de parámetros), R16 de SPEC-003 (secreto de origen). El controlador de `getHealth` vive aquí [SUPUESTO] porque no depende de otro módulo.
+LOTE-F1-02: *bootstrap* fuera de Flyway, una migración por módulo, una base por clase de prueba (X-21); ver `.dev/tesis/BITACORA_DISENO.md`. D-02, RNF-22, SPEC-005 §2.2 (orden de la cadena), SPEC-003 §2.6 (cabeceras y rechazo de parámetros), R16 de SPEC-003 (secreto de origen). El controlador de `getHealth` vive aquí [SUPUESTO] porque no depende de otro módulo.
 
 ## Preguntas de defensa
 1. **¿Por qué el CSRF se evalúa antes que la sesión?** Es una comprobación sin estado y barata; rechaza antes de consultar nada. Por eso un POST anónimo sin *token* recibe 403 y un GET anónimo recibe 401.
@@ -61,4 +69,7 @@ D-02, RNF-22, SPEC-005 §2.2 (orden de la cadena), SPEC-003 §2.6 (cabeceras y r
 5. **¿Por qué un 400 por parámetro no declarado?** Es la única entrada inválida posible en la única operación del esqueleto y aplica una regla ya fijada (SPEC-003 §2.6), sin añadir controladores solo para probar.
 6. **¿Cómo se impide que alguien llame a la API saltándose la CDN?** El filtro de origen exige la cabecera secreta que solo pone la CDN y responde 403 sin ella; si falta el secreto en la configuración, falla cerrado. Ver `OriginSecretFilter` en `shared/internal/ChainFilters.java` y `OriginSecretFailClosedTest`.
 
-Código: `backend/src/main/java/pe/edu/pucp/tesis/spazia/shared/`.
+7. **¿Por qué las pruebas de esquema usan una base clonada por clase?** Compartir base daba *deadlocks* de `TRUNCATE` (X-21); clonar una plantilla ya migrada es rápido y aísla. Ver `TestDatabase` y `IsolationSchemaTest`.
+8. **¿Por qué los roles y las extensiones no los crea Flyway?** `pg_partman` y `pg_cron` requieren superusuario y Flyway corre como `spazia_owner`. Ver `db/bootstrap/bootstrap.sql`.
+
+Código: `backend/src/main/java/pe/edu/pucp/tesis/spazia/shared/`; base: `backend/src/main/resources/db/`; pruebas: `backend/src/test/java/pe/edu/pucp/tesis/support/` y `.../shared/schema/`.

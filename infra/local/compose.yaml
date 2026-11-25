@@ -18,11 +18,14 @@ services:
       POSTGRES_DB: ${SPAZIA_DB_NAME:-spazia}
       POSTGRES_USER: ${SPAZIA_DB_USER:-spazia}
       POSTGRES_PASSWORD: ${SPAZIA_DB_PASSWORD:?define SPAZIA_DB_PASSWORD en infra/local/compose.env}
+      SPAZIA_OWNER_PASSWORD: ${SPAZIA_OWNER_PASSWORD:-}
+      SPAZIA_APP_PASSWORD: ${SPAZIA_APP_PASSWORD:-}
     ports:
       - "127.0.0.1:${SPAZIA_DB_PORT:-5432}:5432"
     volumes:
       - db-data:/var/lib/postgresql
-      - ./postgres/initdb:/docker-entrypoint-initdb.d:ro
+      - ../../backend/src/main/resources/db/bootstrap/bootstrap.sql:/docker-entrypoint-initdb.d/01-bootstrap.sql:ro
+      - ./postgres/initdb/02-passwords.sh:/docker-entrypoint-initdb.d/02-passwords.sh:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${SPAZIA_DB_USER:-spazia} -d ${SPAZIA_DB_NAME:-spazia}"]
       interval: 5s
