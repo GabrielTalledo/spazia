@@ -72,6 +72,9 @@
 - **R32.** Cuando una versión nueva del núcleo no pasa la verificación de salud en 5 min, el sistema debe volver a la imagen anterior por su resumen (*digest*) en ≤ 10 min sin intervención (§2.8).
 - **R33.** Cuando un artefacto del agente o del modelo no coincide con su SHA-256, el nodo debe rechazarlo; cuando la versión nueva no publica en el plazo de salud, el nodo debe volver a la anterior en ≤ 5 min; cuando falla el 10 % o más de un grupo, el *Job* debe abortarse (INV-12, FE-57, CP-38).
 - **R34.** La base debe recuperarse con RPO ≤ 5 min y RTO ≤ 30 min, ensayado (RNF-08 (a), CP-30); destruir la instancia no debe perder datos ni configuración (INV-13, PV-05, CP-32).
+- **R35.** La web debe servirse con las cabeceras de §2.6 desde una política de cabeceras de respuesta de la CDN; el guion en línea previo al pintado se admite solo por su *hash* SHA-256, calculado en la construcción desde un archivo único de la política, y la construcción debe fallar si el *hash* no coincide (RNF-13; SPEC-004).
+- **R36.** El estado de los tres conjuntos debe vivir en un depósito S3 con versiones, cifrado, sin acceso público, con TLS obligatorio y bloqueo nativo (`use_lockfile`), y el límite de permisos debe negar el borrado del depósito, de sus versiones y de los archivos de estado (06 §10, D-20).
+- **R37.** La CI debe autenticarse por OIDC sin claves estáticas con el formato numérico de `sub`: un rol de despliegue solo para `main` y un rol de solo lectura para `plan` en PR y la deriva diaria (03 §8; 06 apoyo paso 15).
 
 ### Criterios de aceptación
 - **Dado** un `operator` asignado al espacio A, **cuando** pide el tablero, una alerta o una reserva del espacio B, **entonces** recibe 403 RFC 9457 y el intento queda auditado (R14, R15; PV-07 (a)).
@@ -84,7 +87,7 @@
 
 ### Fuera de alcance
 - El catálogo de rutas, esquemas y eventos con sus cargas: SPEC-002 (contratos).
-- El código de los recursos de la IaC y su `apply`: F1 (el `bootstrap`, tras la acción del tesista AA-18).
+- El código de los recursos de la IaC y su `apply`: F1, salvo en LOTE-F0-07 el `bootstrap` con el depósito del estado (AA-18 y AA-19), el `import` del presupuesto en `persistent` y la política de cabeceras de `environment` como código validado sin aplicar.
 - Las políticas IAM e IoT escritas como código: F1 (SD-12).
 - Las sesiones de prueba por rol para las pruebas de extremo a extremo: F2 (SD-11).
 
@@ -156,7 +159,7 @@ Matriz vigente: 02 §3.2 con DLT-017. ✔ permitido; ◐ acotado al alcance indi
 | Cabecera | Valor | Dónde |
 |---|---|---|
 | `Strict-Transport-Security` | `max-age=31536000; includeSubDomains` | CDN (política de cabeceras de respuesta) y núcleo |
-| `Content-Security-Policy` | `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob: <teselas del mapa>; connect-src 'self'; font-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'` | CDN para la web; núcleo para la API |
+| `Content-Security-Policy` | `default-src 'self'; script-src 'self' 'sha256-<hash del guion previo al pintado>'; style-src 'self'; img-src 'self' data: blob: <teselas del mapa>; connect-src 'self'; font-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'` | CDN para la web; núcleo para la API |
 | `X-Content-Type-Options` | `nosniff` | ambos |
 | `Referrer-Policy` | `strict-origin-when-cross-origin` | ambos |
 | `Permissions-Policy` | `camera=(), microphone=(), geolocation=(self)` | ambos |
@@ -215,7 +218,7 @@ flowchart LR
 Grupo de la instancia: entrada 443 solo desde la lista de prefijos de la CDN; salida 443 a cualquier destino (riesgo aceptado en D-13, sin NAT ni puntos de enlace de interfaz) y 5432 al grupo de la base. Grupo de la base: entrada 5432 solo desde el grupo de la instancia; sin salida. Registro de origen en el DNS con TTL 60 s; certificado del origen renovado por ACME con validación DNS y guardado cifrado en el almacén de parámetros.
 
 ### 2.10 Observabilidad
-Alarmas de R31 en `environment` (cola, CPU, `IncomingBytes`) y `persistent` (sonda); los presupuestos de AA-01, adoptados en `persistent` por `import` en LOTE-F0-07 (DLT-020). La sonda sintética usa el planificador de eventos y una función (D-16) y se crea en `persistent` con `probe_enabled`, para que no alarme mientras el entorno está apagado. `traceparent` viaja en el sobre de cada mensaje y en cada petición (DLT-020).
+Alarmas de R31 en `environment` (cola, CPU, `IncomingBytes`) y `persistent` (sonda); los presupuestos de AA-01, adoptados en `persistent` por `import` en LOTE-F0-07 (DLT-020). La sonda sintética usa el planificador de eventos y una función (D-16), corre cada minuto (D-19) fuera de la VPC y consulta la entrada pública a través de la CDN (D-13), que agrega la cabecera secreta: no hay ruta exenta y la función no conoce el secreto (INV-14); se crea en `persistent` con `probe_enabled`, para que no alarme mientras el entorno está apagado. Las comprobaciones de salud locales del contenedor usan el puerto de gestión en 127.0.0.1. `traceparent` viaja en el sobre de cada mensaje y en cada petición (DLT-020).
 
 ### 2.11 Parámetros por defecto
 
@@ -254,7 +257,7 @@ Alarmas de R31 en `environment` (cola, CPU, `IncomingBytes`) y `persistent` (son
 | 5 | Ingreso OIDC, sesión opaca y revocación con cierre de SSE | R6 a R10 | PV-07 (i), CP-28 |
 | 6 | TOTP y administrador semilla | R11 a R13 | PV-07 (i) |
 | 7 | Autorización por matriz y por objeto | R14, R15 | PV-07 (a) generada desde OpenAPI |
-| 8 | Código de los recursos en `bootstrap`, `persistent` y `environment` | R25 a R31 | `tofu validate`, `tofu plan -detailed-exitcode`; PV-07 (h); CP-32 |
+| 8 | Código de los recursos en `bootstrap`, `persistent` y `environment` (LOTE-F0-07: estado, OIDC, presupuesto y cabeceras; el resto en F1) | R25 a R31, R35 a R37 | `tofu validate`, `tofu plan -detailed-exitcode`; PV-07 (h); CP-32 |
 | 9 | Reversión del núcleo y del nodo | R32, R33 | CP-38, PV-14 |
 | 10 | Restauración y ensayo | R34 | CP-30, PV-05 |
 
@@ -270,7 +273,7 @@ Alarmas de R31 en `environment` (cola, CPU, `IncomingBytes`) y `persistent` (son
 | INV-10 | §2.4 | prueba de integración: alerta confirmada antes del envío, con caída del canal; CP-11 (un aviso por episodio); CP-37 (correo caído y presupuesto diario agotado: alerta registrada y visible, reintento hasta 24 h) | F2, F3 | 0 notificaciones sin alerta confirmada |
 | INV-12 | R32, R33 | CP-38 (artefacto alterado y versión que no arranca); PV-14; reversión del núcleo con imagen defectuosa | F1, F3 | rechazo del artefacto; vuelta a la anterior ≤ 5 min (nodo) y ≤ 10 min (núcleo) |
 | INV-13 | R28, R34 | PV-05 (instancia terminada); CP-32 (entorno nuevo ≤ 30 min) | F1 | 0 datos perdidos |
-| INV-14 | R16 a R19 | PV-07 (h) acceso directo al origen; PV-07 (j) caché de rutas autenticadas; escaneo de la base desde Internet | F1 | 0 respuestas útiles sin la CDN; base inalcanzable |
+| INV-14 | R16 a R19 | prueba del filtro de origen sobre la salud (F0); PV-07 (h) acceso directo al origen; PV-07 (j) caché de rutas autenticadas; escaneo de la base desde Internet | F1 | 0 respuestas útiles sin la CDN; base inalcanzable |
 | INV-15 | R22 a R24 | PV-07 (c) ráfagas hasta 429; CP-33 (cuotas del asistente por rol); CP-39 (nodo a 100 mensajes/s: cuarentena, alarma y auditoría); tope de IA alcanzado; PV-12 (costo facturado frente al calculado) | F1, F2, F4 | límites aplicados en el 100 % de los casos |
 
 ### Comandos
