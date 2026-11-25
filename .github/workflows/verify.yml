@@ -26,6 +26,24 @@ jobs:
         with:
           python-version: "3.12"
 
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        if: ${{ hashFiles('backend/pom.xml') != '' }}
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: ${{ hashFiles('frontend/package.json') != '' }}
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Instalar dependencias de la web
+        if: ${{ hashFiles('frontend/package.json') != '' }}
+        run: npm ci --prefix frontend
+
       - name: Verificación completa de la CI (estructura, rutas, encabezados y secretos)
         run: python tools/verify/verify.py full --ci
 
