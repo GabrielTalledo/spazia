@@ -11,8 +11,8 @@
 | **INV** | INV-01, INV-02, INV-03, INV-06, INV-07, INV-08, INV-13, INV-14, INV-15, INV-18 |
 | **PV/CP** | PV-01, PV-04, PV-05, PV-07 (b); CP-01, CP-02, CP-04, CP-15, CP-16, CP-18, CP-19 |
 | **SD** | SD-03 (ampliación), SD-04, SD-05, SD-06, SD-07 |
-| **Deltas activos** | DLT-016, DLT-023, DLT-026, DLT-028, DLT-034, DLT-035, DLT-036, DLT-037 |
-| **Fuentes leídas íntegras** | 02 §1, §1.2, §2, §2.3, §4, §8, §8.1 a §8.4; 03 §1, §3, §4, §5, §6, §7 (F-01, F-06), §8, §9; 03 D-02, D-03, D-05, D-06, D-07, D-08, D-11, D-12, D-13, D-14, D-19, D-20, D-28; SD-03, SD-04, SD-06; DLT-016, 023, 026, 028, 034, 035, 036, 037 |
+| **Deltas activos** | DLT-008, DLT-013, DLT-016, DLT-023, DLT-024, DLT-025, DLT-026, DLT-027, DLT-028, DLT-034, DLT-035, DLT-036, DLT-037; CAMBIO-004 |
+| **Fuentes leídas íntegras** | 02 §1, §1.2, §2, §2.3, §4, §8, §8.1 a §8.4; 03 §1, §3, §4, §5, §6, §7 (F-01, F-06), §8, §9; 03 D-02, D-03, D-04, D-05, D-06, D-07, D-08, D-11, D-12, D-13, D-14, D-19, D-20, D-28; SD-03, SD-04, SD-06, SD-07; 06 §9; `docs/architecture/data-model.md`; ADR-0002; DLT-008, 013, 016, 023 a 028, 034 a 037 |
 
 Marcas: [SUPUESTO] decisión sin respaldo del diseño; «Pregunta abierta:» decide el responsable del producto. Cada decisión de detalle cita su paso del método (AUD-F0-09): **P1** maestro o delta activo, **P2** documentación oficial con fuente, **P3** ADR. Las cifras llevan MEDIDO, CALCULADO o ESTIMADO.
 
@@ -36,6 +36,14 @@ Marcas: [SUPUESTO] decisión sin respaldo del diseño; «Pregunta abierta:» dec
 
 *LOTE-F1-02 · esquema*
 - **R8.** Cuando arranca el núcleo contra una base vacía, el sistema debe aplicar las migraciones por módulo con Flyway (ADR-0002) y dejar el esquema con las claves naturales y `UNIQUE (node_id, msg_id)` que exige INV-02, y las restricciones de DLT-035 y R7. [SD-07, D-04, INV-02, INV-18]
+- **R37.** Antes de la primera migración de cada entorno, un *bootstrap* idempotente ejecutado por el usuario administrativo debe crear las extensiones `btree_gist`, `pg_partman` y `pg_cron` y los roles `spazia_owner` y `spazia_app`, sin contraseñas en el repositorio; las migraciones deben dejar a `spazia_app` sin DDL y solo con `SELECT` e `INSERT` sobre `app_log` y `audit_log`. [D-04, ADR-0002, data-model §1]
+- **R38.** Cuando se crea una tabla particionada, la migración debe dejar particiones desde el intervalo que contiene `now() − retención` hasta el `premake` de data-model §5, sin partición por defecto, con la retención en `partman.part_config` y el mantenimiento horario agendado en `pg_cron`. [D-04, D-18, 06 §9 (`backfill`)]
+- **R39.** Mientras una tabla sin particionar tenga retención (data-model §5, DLT-025), su módulo dueño debe purgarla con un procedimiento que borra en lotes de ≤ 1000 filas con `COMMIT` entre lotes, agendado en `pg_cron`. [D-04, DLT-025]
+- **R40.** Cuando se aplican las migraciones, el catálogo `variable_catalog` debe quedar con las variables por defecto de RF-01 (`temperature`, `relative_humidity`, `uv_index`) y `occupancy`, cargadas por una migración repetible con *upsert* por `code` y sin datos de lugares, espacios, nodos ni personas. [RF-01, 06 §9, DLT-027]
+- **R41.** Cuando se inserta en `node_event`, la base debe exigir que `kind` pertenezca al `enum` de `code` de `event.v1` si `message_type = 'event'` y al de `state` de `ack.v1` si es `'ack'` (`ck_node_event_kind`). [CAMBIO-004, INV-02]
+- **R42.** Mientras corren las pruebas de esquema, cada clase de prueba debe usar su propia base creada desde una plantilla ya migrada, sin `TRUNCATE` compartido. [X-21]
+- **R43.** Antes de migrar `prod`, debe existir un procedimiento de volcado previo y restauración que compare conteos por tabla. [RNF-08 (a), ADR-0002 §4, DLT-013]
+- **R44.** Cuando un cambio añade o edita migraciones, la CI debe rechazar las que muten `audit_log` (`UPDATE`, `DELETE`, `TRUNCATE`, `DETACH`, `DROP`) y comprobar una sola `V1_*` por módulo en el orden de data-model §8. [SPEC-001 R11 (d), ADR-0002 §7]
 
 *LOTE-F1-03 · infraestructura de `prod`*
 - **R9.** Cuando se aplica la IaC, el sistema debe crear la regla de Basic Ingest `tesis_spazia_<env>_ingest` con `WHERE clientid() = topic(2)`, la cola estándar con su cola de fallidos (retención 14 días, `maxReceiveCount` 5, alarma con 1 mensaje) y la política IoT por nombre del *Thing*. [D-05, D-20, INV-06, RNF-12]
@@ -86,6 +94,14 @@ Marcas: [SUPUESTO] decisión sin respaldo del diseño; «Pregunta abierta:» dec
 - **R6.** Dados 1000 espacios creados, entonces ningún `slug` contiene el nombre ni el `space_id` y no hay colisiones.
 - **R7.** Dado un alta con `thing_name ≠ node_id`, entonces la base la rechaza.
 - **R8.** Dada una base vacía, cuando arranca el núcleo, entonces Flyway aplica todas las migraciones y una inserción repetida con el mismo `(node_id, msg_id)` deja 1 fila.
+- **R37.** Dado un volumen nuevo, cuando el *bootstrap* corre dos veces, entonces no falla y existen los dos roles y las tres extensiones; `spazia_app` recibe `42501` al intentar `CREATE TABLE`, `UPDATE audit_log` o `DELETE FROM app_log`.
+- **R38.** Dada una tabla de data-model §5, entonces su partición más antigua cubre `now() − retención`, existen `premake` particiones futuras, no hay partición por defecto, una fila fuera de rango se rechaza y `cron.job` contiene el mantenimiento horario.
+- **R39.** Dadas 2500 filas vencidas y 10 vigentes en una tabla con purga, cuando corre su procedimiento, entonces quedan 0 vencidas y 10 vigentes, ningún lote borra más de 1000 filas y `uq_node_event_node_msg` sigue rechazando el duplicado de una fila vigente.
+- **R40.** Dada una base migrada dos veces (la repetible vuelve a correr), entonces `variable_catalog` tiene una fila por `code` de R40 con el mismo `variable_id`.
+- **R41.** Dado un `event` con `kind` fuera del `enum` o un `ack` con `kind = 'node_started'`, entonces la base lo rechaza con `23514`.
+- **R42.** Dadas dos clases que insertan la misma fila en paralelo, entonces ambas pasan y ninguna ve las filas de la otra.
+- **R43.** Dado un volcado de la base local con datos, cuando se restaura en una base nueva según el runbook, entonces los conteos por tabla son iguales.
+- **R44.** Dada una migración nueva con `DELETE FROM audit_log` o dos `V1_*` en un módulo, entonces el control de la CI falla.
 - **R9.** Dado un nodo A, cuando publica en el tópico de B, entonces la regla no lo entrega a la cola (0 publicaciones aceptadas fuera de su ámbito).
 - **R10.** Dada la instancia, cuando se la llama sin la cabecera secreta o fuera de la lista de prefijos, entonces no responde; destruirla no pierde datos.
 - **R11 y R14.** Dada la base caída 10 min, cuando vuelve, entonces 0 mensajes perdidos y el circuito se cierra solo; un mensaje inválido no vuelve a la cola.
@@ -134,7 +150,7 @@ Marcas: [SUPUESTO] decisión sin respaldo del diseño; «Pregunta abierta:» dec
 |---|---|---|---|
 | T1 | DLT-035 y DLT-036 en OpenAPI; `modules.md`; `data-model.md` (columnas, CHECK, `slug`) | R1–R7 | CP-01, CP-02, compatibilidad R13 |
 | T2 | Regenerar `schema.d.ts` | R1–R3 | `npm run lint && npm test` |
-| T3 | Migración inicial por módulo y semillas técnicas | R8 | prueba de esquema con Testcontainers |
+| T3 | Migración inicial por módulo, *bootstrap*, purga, semillas técnicas, runbook de volcado y controles de la CI (contrato de LOTE-F1-02) | R6 (generador), R8, R37–R44; SPEC-001 R1–R5, R7–R11 (b–d), R13, R16, R17 | prueba de esquema con Testcontainers; EXPLAIN de AP-01, 03, 04, 06, 07, 08, 16 |
 | T4 | IaC: regla, colas, política IoT, perímetro | R9, R10 | `tofu validate`; PV-07 (b), (h), (j) |
 | T5 | Consumidor de SQS con circuito; validación; deduplicación | R11–R15, R18 | reentrega ×3 = 1 fila; base caída 10 min |
 | T6 | Agregados por minuto y catálogo enchufable | R16, R17 | CP-04; variable nueva sin código |
@@ -162,4 +178,6 @@ Se toman lecciones, no código: X-01 (deduplicar en destino, no confiar en QoS),
 - **Circuito mal calibrado** que suspende el sondeo ante fallas transitorias. Mitigación: umbrales en configuración y prueba con base caída (ADR-0004).
 - **SDK de IoT para Python** con soporte de MQTT 5 [NO VERIFICADO en esta SPEC]; ADR-0005 fija la condición de cambio.
 - **Tolerancia «junto al polígono»** de R2: la fija la SPEC de FE-104 (DLT-035); hasta entonces el 422 se prueba con un punto claramente lejano [SUPUESTO].
+- **`pg_partman` en RDS** (5.4.3 según D-04, 5.5.1 en local) y `cron.database_name` del grupo de parámetros: la llamada a `create_parent` debe valer en ambas versiones [NO VERIFICADO; LOTE-F1-02 tarea 1 y LOTE-F1-03]. Probabilidad media, impacto alto (el esquema no se aplicaría en `prod`).
+- **Purga por `pg_cron` frente al tipo `purge` de `scheduled_task`** (DLT-017): ambos llaman al mismo procedimiento [SUPUESTO]; se confirma al especificar `scheduling`.
 - Pregunta abierta: ninguna. Sin [NECESITA ACLARACIÓN].
