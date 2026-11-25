@@ -1,0 +1,14 @@
+{
+  "v": 1,
+  "command_id": "0193a5c1-2f4e-7b10-8a55-0c9d3e7f1a42",
+  "type": "display_message",
+  "issued_at": "2026-11-14T15:10:00Z",
+  "expires_at": "2026-11-14T15:11:00Z",
+  "attempt": 2,
+  "params": {
+    "text": "Cierre por mantenimiento 16:00",
+    "severity": "info",
+    "ttl_s": 600
+  },
+  "traceparent": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01"
+}

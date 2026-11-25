@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:spazia:schema:command:1",
+  "title": "Orden al nodo v1",
+  "description": "Mensaje núcleo → nodo por tesis-spazia/<entorno>/v1/{node_id}/commands (03 D-07, DLT-016). expires_at = issued_at + vigencia de la clase (60 s interactiva, 300 s mantenimiento; ver command-catalog.v1.json). Los reenvíos (hasta 3) repiten command_id con attempt + 1. El nodo descarta y responde expired si recibe la orden después de expires_at (INV-08), y no repite una orden ya atendida (guarda los command_id 7 días). params.ttl_s es la duración del aviso en pantalla, no la vigencia.",
+  "type": "object",
+  "required": ["v", "command_id", "type", "issued_at", "expires_at", "attempt", "params"],
+  "properties": {
+    "v": { "const": 1 },
+    "command_id": { "$ref": "urn:spazia:schema:envelope:1#/$defs/uuidv7" },
+    "type": {
+      "enum": ["display_message", "play_sound", "clear_display", "capture_snapshot", "capture_config_image", "run_validation_capture", "restart_service", "sync_time", "flush_queue", "update_config"]
+    },
+    "issued_at": { "$ref": "urn:spazia:schema:envelope:1#/$defs/utc_timestamp" },
+    "expires_at": { "$ref": "urn:spazia:schema:envelope:1#/$defs/utc_timestamp" },
+    "attempt": { "type": "integer", "minimum": 1, "maximum": 4 },
+    "params": { "type": "object" },
+    "traceparent": { "$ref": "urn:spazia:schema:envelope:1#/$defs/traceparent" }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "type": { "const": "display_message" } } },
+      "then": { "properties": { "params": {
+        "type": "object",
+        "required": ["text", "severity", "ttl_s"],
+        "properties": {
+          "text": { "type": "string", "minLength": 1, "maxLength": 140 },
+          "severity": { "enum": ["info", "warning", "critical"] },
+          "ttl_s": { "type": "integer", "minimum": 5, "maximum": 3600, "description": "Duración del aviso en pantalla (DLT-016)." }
+        }
+      } } }
+    },
+    {
+      "if": { "properties": { "type": { "const": "play_sound" } } },
+      "then": { "properties": { "params": {
+        "type": "object",
+        "required": ["pattern", "repetitions"],
+        "properties": {
+          "pattern": { "enum": ["alert", "info", "test"] },
+          "repetitions": { "type": "integer", "minimum": 1, "maximum": 5 }
+        }
+      } } }
+    },
+    {
+      "if": { "properties": { "type": { "enum": ["capture_snapshot", "capture_config_image"] } } },
+      "then": { "properties": { "params": {
+        "type": "object",
+        "required": ["max_width_px"],
+        "properties": {
+          "max_width_px": { "type": "integer", "minimum": 160, "maximum": 320, "description": "Ancho máximo de la imagen censurada (03 D-27: ≤ 320 px)." }
+        }
+      } } }
+    },
+    {
+      "if": { "properties": { "type": { "const": "restart_service" } } },
+      "then": { "properties": { "params": {
+        "type": "object",
+        "required": ["service"],
+        "properties": { "service": { "enum": ["agent", "vision", "display"] } }
+      } } }
+    },
+    {
+      "if": { "properties": { "type": { "const": "update_config" } } },
+      "then": { "properties": { "params": {
+        "type": "object",
+        "required": ["version"],
+        "additionalProperties": false,
+        "properties": { "version": { "type": "integer", "minimum": 1, "description": "Versión deseada del Shadow config que el nodo debe releer; nunca el cuerpo de la configuración (CFL-003)." } }
+      } } }
+    },
+    {
+      "if": { "properties": { "type": { "enum": ["clear_display", "sync_time", "flush_queue"] } } },
+      "then": { "properties": { "params": { "type": "object", "maxProperties": 0 } } }
+    }
+  ]
+}

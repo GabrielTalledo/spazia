@@ -1,0 +1,7 @@
+{
+  "schema": "node-config/2",
+  "version": 2,
+  "publishing": {
+    "every_s": 45
+  }
+}

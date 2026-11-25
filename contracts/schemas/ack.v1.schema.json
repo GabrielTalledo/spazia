@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:spazia:schema:ack:1",
+  "title": "ack v1",
+  "description": "Acuse de una orden {command_id, state, code, detail, msg_id} (DLT-016, 03 D-07). El nodo informa received, executing, succeeded o failed, y expired cuando descarta una orden vencida (INV-08); en expired, code puede ser nulo porque el núcleo también fija ese estado al vencer la orden (03 D-07). msg_id del sobre es la clave de deduplicación (INV-02).",
+  "allOf": [{ "$ref": "urn:spazia:schema:envelope:1" }],
+  "type": "object",
+  "required": ["command_id", "attempt", "state", "code", "detail"],
+  "properties": {
+    "command_id": { "$ref": "urn:spazia:schema:envelope:1#/$defs/uuid" },
+    "attempt": { "type": "integer", "minimum": 1, "maximum": 4 },
+    "state": { "enum": ["received", "executing", "succeeded", "failed", "expired"] },
+    "code": { "type": ["string", "null"], "pattern": "^[a-z][a-z0-9_]{0,39}$", "description": "Causa breve (busy, unsupported, duplicate…); nula si no aplica." },
+    "detail": { "type": ["string", "null"], "maxLength": 280 }
+  },
+  "if": { "properties": { "state": { "const": "failed" } } },
+  "then": { "properties": { "code": { "type": "string" } } }
+}

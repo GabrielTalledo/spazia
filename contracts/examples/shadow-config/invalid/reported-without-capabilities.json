@@ -1,0 +1,81 @@
+{
+  "state": {
+    "desired": {
+      "schema": "node-config/2",
+      "version": 7,
+      "sampling": {
+        "read_every_s": 10
+      },
+      "publishing": {
+        "every_s": 60,
+        "on_change": true,
+        "heartbeat_every_s": 300
+      },
+      "schedule": {
+        "active": "07:00-22:00",
+        "tz": "America/Lima"
+      },
+      "variables": [
+        "temperature",
+        "relative_humidity",
+        "uv_index"
+      ],
+      "alarms": {
+        "local_display": true,
+        "local_sound": true,
+        "offline_rules": [
+          {
+            "var": "uv_index",
+            "gte": 8
+          }
+        ]
+      },
+      "display": {
+        "pages": [
+          "now",
+          "alerts",
+          "status"
+        ],
+        "page_every_s": 8
+      },
+      "vision": {
+        "enabled": true,
+        "every_s": 60,
+        "model": "people@1.2.0",
+        "zones_version": 3
+      }
+    },
+    "reported": {
+      "config_version": 7,
+      "agent_version": "1.0.0",
+      "config_error": null,
+      "mount": {
+        "sensor_head": {
+          "location": "facade",
+          "distance_m": 20,
+          "floor": 2
+        },
+        "camera": {
+          "location": "indoor",
+          "distance_m": 20,
+          "floor": 2
+        },
+        "uv_diffuser_factor": null
+      }
+    }
+  },
+  "metadata": {
+    "desired": {
+      "version": {
+        "timestamp": 1763132400
+      }
+    },
+    "reported": {
+      "config_version": {
+        "timestamp": 1763132412
+      }
+    }
+  },
+  "version": 42,
+  "timestamp": 1763132415
+}

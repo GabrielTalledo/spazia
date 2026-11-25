@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:spazia:schema:occupancy:1",
+  "title": "occupancy v1",
+  "description": "Conteo de personas por zona (02 §8.5, SD-06). count nulo ⇔ quality skipped o error: «sin dato», nunca 0 (INV-03). Sin imágenes (INV-07).",
+  "allOf": [{ "$ref": "urn:spazia:schema:envelope:1" }],
+  "type": "object",
+  "required": ["counts"],
+  "properties": {
+    "counts": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 1440,
+      "items": { "$ref": "#/$defs/count" }
+    }
+  },
+  "$defs": {
+    "count": {
+      "type": "object",
+      "required": ["seq", "zone_id", "zone_version", "ts", "count", "count_low", "count_high", "quality", "model_version"],
+      "properties": {
+        "seq": { "type": "integer", "minimum": 0, "description": "Secuencia local del conteo; detecta huecos." },
+        "zone_id": { "$ref": "urn:spazia:schema:envelope:1#/$defs/uuid" },
+        "zone_version": { "type": "integer", "minimum": 1 },
+        "ts": { "$ref": "urn:spazia:schema:envelope:1#/$defs/utc_timestamp", "description": "Instante de la captura." },
+        "count": { "type": ["integer", "null"], "minimum": 0, "maximum": 10000 },
+        "count_low": { "type": ["integer", "null"], "minimum": 0 },
+        "count_high": { "type": ["integer", "null"], "minimum": 0 },
+        "quality": { "enum": ["ok", "low_confidence", "degraded_light", "skipped", "fallback", "error"] },
+        "skip_reason": { "type": ["string", "null"], "maxLength": 64 },
+        "age_s": { "type": ["integer", "null"], "minimum": 0, "description": "Edad del conteo al publicar." },
+        "model_version": {
+          "type": ["string", "null"],
+          "pattern": "^[a-z0-9_-]+@[0-9]+\\.[0-9]+\\.[0-9]+$",
+          "description": "nombre@versión del modelo; nulo en fallback sin modelo."
+        }
+      },
+      "if": { "properties": { "quality": { "enum": ["skipped", "error"] } } },
+      "then": {
+        "required": ["skip_reason"],
+        "properties": {
+          "count": { "type": "null" },
+          "count_low": { "type": "null" },
+          "count_high": { "type": "null" },
+          "skip_reason": { "type": "string", "minLength": 1 }
+        }
+      },
+      "else": {
+        "properties": {
+          "count": { "type": "integer" },
+          "count_low": { "type": "integer" },
+          "count_high": { "type": "integer" },
+          "skip_reason": { "type": "null" }
+        }
+      }
+    }
+  }
+}

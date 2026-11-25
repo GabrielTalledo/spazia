@@ -1,0 +1,32 @@
+{
+  "v": 1,
+  "msg_id": "0193a5b8-7c1e-7d3a-9f2b-4e6a8c0d1f23",
+  "sent_at": "2026-11-14T15:04:01Z",
+  "config_version": 7,
+  "reason": "periodic",
+  "readings": [
+    {
+      "ts": "2026-11-14T15:03:17Z",
+      "values": {
+        "temperature": {
+          "mean": 24.6,
+          "min": 24.4,
+          "max": 24.9,
+          "n": 6
+        },
+        "relative_humidity": {
+          "mean": 71.2,
+          "min": 70.8,
+          "max": 71.9,
+          "n": 6
+        },
+        "uv_index": {
+          "mean": 8.3,
+          "min": 8.1,
+          "max": 8.6,
+          "n": 6
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "v": 1,
+  "msg_id": "0193a5bd-0000-7000-a000-000000000006",
+  "sent_at": "2026-11-14T15:04:01Z",
+  "config_version": 7,
+  "reason": "on_change",
+  "code": "threshold_crossed",
+  "ts": "2026-11-14T15:03:40Z",
+  "detail": {
+    "variable": "uv_index",
+    "value": 8.6,
+    "threshold": 8,
+    "direction": "above",
+    "reading_ts": "2026-11-14T15:03:40Z"
+  }
+}

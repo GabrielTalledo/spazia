@@ -1,0 +1,100 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:spazia:schema:job-document:1",
+  "title": "Documento de Job v1",
+  "description": "Documento de un Job de IoT (≤ 32 768 B) para mover archivos al nodo (03 D-07): solo metadatos; la URL prefirmada la sustituye el servicio a partir del marcador ${aws:iot:s3-presigned-url:...}. El nodo verifica tamaño, SHA-256, firma y contador antes de activar.",
+  "type": "object",
+  "required": [
+    "v",
+    "operation",
+    "artifact"
+  ],
+  "properties": {
+    "v": {
+      "const": 1
+    },
+    "operation": {
+      "enum": [
+        "deploy_model",
+        "rollback_model",
+        "update_agent"
+      ]
+    },
+    "artifact": {
+      "type": "object",
+      "required": [
+        "kind",
+        "name",
+        "version",
+        "size_bytes",
+        "sha256",
+        "signature",
+        "min_agent_version",
+        "url",
+        "counter",
+        "target",
+        "format"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "model",
+            "agent"
+          ]
+        },
+        "name": {
+          "type": "string",
+          "pattern": "^[a-z0-9_-]{1,40}$"
+        },
+        "version": {
+          "$ref": "urn:spazia:schema:envelope:1#/$defs/semver"
+        },
+        "size_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 104857600
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "signature": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 1024,
+          "description": "Firma en base64 del manifiesto completo (operation, kind, version, target, sha256 y counter) con la clave privada fuera de la nube [SUPUESTO de diseño del maestro: Ed25519]."
+        },
+        "min_agent_version": {
+          "$ref": "urn:spazia:schema:envelope:1#/$defs/semver"
+        },
+        "url": {
+          "type": "string",
+          "pattern": "^\\$\\{aws:iot:s3-presigned-url:https://.+\\}$",
+          "description": "Marcador del servicio, nunca una URL firmada en el documento."
+        },
+        "format": {
+          "enum": [
+            "ncnn",
+            "agent_bundle"
+          ],
+          "description": "Pesos del modelo en formato de datos NCNN, nunca serializados ejecutables; el agente como paquete (03 D-07)."
+        },
+        "target": {
+          "type": "string",
+          "pattern": "^[a-z0-9_:.-]{1,80}$",
+          "description": "Destino del manifiesto (grupo de flota o nodo canario)."
+        },
+        "counter": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Contador monótono del manifiesto; el nodo rechaza uno menor o igual al último aplicado (antirreversión, 03 D-07)."
+        }
+      }
+    },
+    "stage": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Etapa del despliegue por etapas (FE-57)."
+    }
+  }
+}

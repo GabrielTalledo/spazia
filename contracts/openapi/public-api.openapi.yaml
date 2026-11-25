@@ -1,0 +1,405 @@
+# Contrato HTTP de la API pública v1 (SPEC-002 R10). Este archivo es la fuente del contrato.
+openapi: 3.1.0
+info:
+  title: API pública de Spazia
+  version: 1.0.0
+  description: >-
+    API de solo lectura para sistemas externos (campus virtual, aplicación institucional) bajo /api/public/v1 (03 D-23,
+    RF-22). Entrega datos agregados de los espacios del alcance de la clave; nunca datos personales ni datos crudos del
+    nodo. Cada cliente usa una clave propia (se guarda solo su hash), con alcances y cuota por minuto; al superarla
+    responde 429 con Retry-After. Errores RFC 9457 en español claro. Un valor no medido viaja como null, nunca como 0
+    (INV-03). Contrato aditivo dentro de v1.
+servers:
+- url: /
+  description: Mismo dominio público de la plataforma, a través de la red de distribución.
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+tags:
+- name: integration
+  description: API pública e integración (módulo integration).
+security:
+- apiKey: []
+paths:
+  /api/public/v1/spaces:
+    get:
+      operationId: publicListSpaces
+      tags: [integration]
+      summary: Espacios del alcance de la clave
+      x-roles: [api_client]
+      x-scopes: ['space:read']
+      parameters:
+      - $ref: '#/components/parameters/cursor'
+      - $ref: '#/components/parameters/limit'
+      responses:
+        '200':
+          description: Lista paginada de espacios.
+          headers:
+            X-Correlation-Id: {$ref: '#/components/headers/X-Correlation-Id'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PublicSpacePage'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+  /api/public/v1/spaces/{space_id}:
+    get:
+      operationId: publicGetSpace
+      tags: [integration]
+      summary: Ficha pública de un espacio
+      x-roles: [api_client]
+      x-scopes: ['space:read']
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      responses:
+        '200':
+          description: Ficha del espacio.
+          headers:
+            X-Correlation-Id: {$ref: '#/components/headers/X-Correlation-Id'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PublicSpace'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+  /api/public/v1/spaces/{space_id}/current:
+    get:
+      operationId: publicGetCurrentConditions
+      tags: [integration]
+      summary: Condición actual agregada con la edad de cada dato
+      x-roles: [api_client]
+      x-scopes: ['aggregates:read']
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      responses:
+        '200':
+          description: Condición actual; admite If-None-Match y responde 304 sin cuerpo si no cambió.
+          headers:
+            ETag: {schema: {type: string}}
+            X-Correlation-Id: {$ref: '#/components/headers/X-Correlation-Id'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PublicCurrentConditions'}
+        '304':
+          description: Sin cambios desde la versión indicada en If-None-Match.
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+  /api/public/v1/spaces/{space_id}/series:
+    get:
+      operationId: publicGetSeries
+      tags: [integration]
+      summary: Serie agregada de una variable ambiental
+      x-roles: [api_client]
+      x-scopes: ['aggregates:read']
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      - name: variable
+        in: query
+        required: true
+        schema: {$ref: '#/components/schemas/VariableCode'}
+      - $ref: '#/components/parameters/from'
+      - $ref: '#/components/parameters/to'
+      - $ref: '#/components/parameters/step'
+      responses:
+        '200':
+          description: Puntos horarios o diarios; un intervalo sin datos lleva valores null y n = 0.
+          headers:
+            X-Correlation-Id: {$ref: '#/components/headers/X-Correlation-Id'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PublicSeries'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+  /api/public/v1/spaces/{space_id}/occupancy/series:
+    get:
+      operationId: publicGetOccupancySeries
+      tags: [integration]
+      summary: Serie agregada de ocupación
+      x-roles: [api_client]
+      x-scopes: ['aggregates:read']
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      - $ref: '#/components/parameters/from'
+      - $ref: '#/components/parameters/to'
+      - $ref: '#/components/parameters/step'
+      responses:
+        '200':
+          description: Ocupación media y máxima por intervalo; null si no hubo conteos válidos.
+          headers:
+            X-Correlation-Id: {$ref: '#/components/headers/X-Correlation-Id'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PublicOccupancySeries'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+  /api/public/v1/spaces/{space_id}/availability:
+    get:
+      operationId: publicGetAvailability
+      tags: [integration]
+      summary: Franjas libres, reservadas y bloqueadas de un día (sin datos de quien reserva)
+      x-roles: [api_client]
+      x-scopes: ['space:read']
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      - name: date
+        in: query
+        required: true
+        schema: {type: string, format: date}
+      responses:
+        '200':
+          description: Franjas del día en la zona horaria del espacio.
+          headers:
+            X-Correlation-Id: {$ref: '#/components/headers/X-Correlation-Id'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PublicAvailability'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+  /api/public/v1/spaces/{space_id}/events:
+    get:
+      operationId: publicListEvents
+      tags: [integration]
+      summary: Eventos públicos y cierres de un espacio
+      x-roles: [api_client]
+      x-scopes: ['space:read']
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      - $ref: '#/components/parameters/from'
+      - $ref: '#/components/parameters/to'
+      responses:
+        '200':
+          description: Eventos marcados como públicos y cierres vigentes en el rango.
+          headers:
+            X-Correlation-Id: {$ref: '#/components/headers/X-Correlation-Id'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PublicEventList'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+components:
+  securitySchemes:
+    apiKey:
+      type: apiKey
+      in: header
+      name: X-Api-Key
+      description: Clave del cliente externo; el servidor guarda solo su hash y aplica alcances (space:read,
+        aggregates:read) y cuota por minuto (FE-87).
+  headers:
+    X-Correlation-Id:
+      description: Identificador de correlación de la petición (RNF-20); se repite en el cuerpo de los errores.
+      schema: {type: string}
+  parameters:
+    space_id:
+      name: space_id
+      in: path
+      required: true
+      schema: {type: string, format: uuid}
+    from:
+      name: from
+      in: query
+      required: true
+      schema: {type: string, format: date-time}
+    to:
+      name: to
+      in: query
+      required: true
+      schema: {type: string, format: date-time}
+    step:
+      name: step
+      in: query
+      required: false
+      schema: {type: string, enum: [hour, day], default: hour}
+      description: Agregación; la API pública no entrega minutos.
+    cursor:
+      name: cursor
+      in: query
+      required: false
+      schema: {type: string, maxLength: 200}
+    limit:
+      name: limit
+      in: query
+      required: false
+      schema: {type: integer, minimum: 1, maximum: 100, default: 50}
+  responses:
+    BadRequest:
+      description: Parámetros inválidos.
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+          example: {type: about:blank, title: Los parámetros de la consulta no son válidos, status: 400}
+    Unauthorized:
+      description: Falta la clave o no es válida.
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+          example: {type: about:blank, title: La clave de acceso falta o no es válida, status: 401}
+    Forbidden:
+      description: La clave no tiene el alcance o el espacio pedido.
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+          example: {type: about:blank, title: Tu clave no tiene acceso a este recurso, status: 403}
+    NotFound:
+      description: Recurso inexistente.
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+          example: {type: about:blank, title: No encontramos lo que buscas, status: 404}
+    TooManyRequests:
+      description: Cuota por minuto del cliente agotada.
+      headers:
+        Retry-After: {schema: {type: integer, minimum: 1}}
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+          example: {type: about:blank, title: Superaste la cuota de consultas; intenta en un minuto, status: 429}
+  schemas:
+    Problem:
+      type: object
+      description: Error RFC 9457.
+      required: [type, title, status, correlation_id]
+      properties:
+        type: {type: string, format: uri-reference}
+        title: {type: string, description: Resumen en español claro, sin detalles internos.}
+        status: {type: integer, minimum: 400, maximum: 599}
+        detail: {type: string}
+        instance: {type: string, format: uri-reference}
+        correlation_id: {type: string, description: Identificador de correlación (RNF-20).}
+    VariableCode:
+      type: string
+      pattern: ^[a-z][a-z0-9_]{1,39}$
+    Timestamp:
+      type: string
+      format: date-time
+    PublicSpace:
+      type: object
+      required: [space_id, name, category, timezone, variables]
+      properties:
+        space_id: {type: string, format: uuid}
+        name: {type: string}
+        category: {type: string}
+        timezone: {type: string}
+        latitude: {type: [number, 'null']}
+        longitude: {type: [number, 'null']}
+        capacity: {type: [integer, 'null'], minimum: 0}
+        variables:
+          type: array
+          items: {$ref: '#/components/schemas/VariableCode'}
+    PublicSpacePage:
+      type: object
+      required: [items, next_cursor]
+      properties:
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/PublicSpace'}
+        next_cursor: {type: [string, 'null']}
+    PublicVariableState:
+      type: object
+      required: [code, value, unit, category, ts, age_s, stale]
+      properties:
+        code: {$ref: '#/components/schemas/VariableCode'}
+        value: {type: [number, 'null'], description: null = «sin dato», nunca 0 (INV-03).}
+        unit: {type: string}
+        category: {type: [string, 'null']}
+        ts: {anyOf: [{$ref: '#/components/schemas/Timestamp'}, {type: 'null'}]}
+        age_s: {type: [integer, 'null'], minimum: 0, description: Edad del dato calculada en el servidor (INV-03).}
+        stale: {type: boolean, description: El dato superó su edad máxima y se muestra como «sin dato».}
+    PublicCurrentConditions:
+      type: object
+      required: [space_id, generated_at, variables, occupancy]
+      properties:
+        space_id: {type: string, format: uuid}
+        generated_at: {$ref: '#/components/schemas/Timestamp'}
+        variables:
+          type: array
+          items: {$ref: '#/components/schemas/PublicVariableState'}
+        occupancy:
+          type: object
+          required: [level, count, ts, age_s]
+          properties:
+            level: {type: [string, 'null'], enum: [low, medium, high, null]}
+            count: {type: [integer, 'null'], minimum: 0}
+            ts: {anyOf: [{$ref: '#/components/schemas/Timestamp'}, {type: 'null'}]}
+            age_s: {type: [integer, 'null'], minimum: 0}
+    PublicSeries:
+      type: object
+      required: [space_id, variable, step, points]
+      properties:
+        space_id: {type: string, format: uuid}
+        variable: {$ref: '#/components/schemas/VariableCode'}
+        step: {type: string, enum: [hour, day]}
+        points:
+          type: array
+          maxItems: 2000
+          items:
+            type: object
+            required: [ts, mean, min, max, n]
+            properties:
+              ts: {$ref: '#/components/schemas/Timestamp'}
+              mean: {type: [number, 'null']}
+              min: {type: [number, 'null']}
+              max: {type: [number, 'null']}
+              n: {type: integer, minimum: 0, description: Minutos con dato; 0 implica valores null.}
+    PublicOccupancySeries:
+      type: object
+      required: [space_id, step, points]
+      properties:
+        space_id: {type: string, format: uuid}
+        step: {type: string, enum: [hour, day]}
+        points:
+          type: array
+          maxItems: 2000
+          items:
+            type: object
+            required: [ts, mean, max, n]
+            properties:
+              ts: {$ref: '#/components/schemas/Timestamp'}
+              mean: {type: [number, 'null']}
+              max: {type: [integer, 'null']}
+              n: {type: integer, minimum: 0}
+    PublicAvailability:
+      type: object
+      required: [space_id, date, slots]
+      properties:
+        space_id: {type: string, format: uuid}
+        date: {type: string, format: date}
+        slots:
+          type: array
+          items:
+            type: object
+            required: [start, end, status]
+            properties:
+              start: {$ref: '#/components/schemas/Timestamp'}
+              end: {$ref: '#/components/schemas/Timestamp'}
+              status: {type: string, enum: [free, reserved, blocked]}
+    PublicEventList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            required: [kind, title, start, end]
+            properties:
+              kind: {type: string, enum: [event, closure, maintenance]}
+              title: {type: string}
+              start: {$ref: '#/components/schemas/Timestamp'}
+              end: {$ref: '#/components/schemas/Timestamp'}

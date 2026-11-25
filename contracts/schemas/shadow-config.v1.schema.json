@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:spazia:schema:shadow-config:1",
+  "title": "Documento del Shadow config",
+  "description": "Documento completo tal como lo devuelve IoT Core (get/accepted o update/documents): state.desired es node-config/2 y state.reported es el estado reportado. Abierto para metadata, version, timestamp y clientToken del servicio (X-02).",
+  "type": "object",
+  "required": ["state"],
+  "properties": {
+    "state": {
+      "type": "object",
+      "properties": {
+        "desired": { "$ref": "urn:spazia:schema:node-config:2" },
+        "reported": { "$ref": "urn:spazia:schema:shadow-reported:1" },
+        "delta": { "type": "object" }
+      }
+    },
+    "metadata": { "type": "object" },
+    "version": { "type": "integer", "minimum": 0 },
+    "timestamp": { "type": "integer", "minimum": 0 },
+    "clientToken": { "type": "string", "maxLength": 64 }
+  }
+}

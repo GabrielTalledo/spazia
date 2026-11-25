@@ -1,0 +1,18 @@
+{
+  "v": 1,
+  "operation": "deploy_model",
+  "stage": 1,
+  "artifact": {
+    "kind": "model",
+    "name": "people",
+    "version": "1.2.0",
+    "size_bytes": 9856000,
+    "sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+    "signature": "MEUCIQDk3x0examplesignaturebase64AAAAAA==",
+    "min_agent_version": "1.0.0",
+    "url": "https://example-bucket.s3.amazonaws.com/models/people-1.2.0.ncnn.tar?X-Amz-Signature=abc",
+    "format": "ncnn",
+    "target": "fleet:canary",
+    "counter": 12
+  }
+}

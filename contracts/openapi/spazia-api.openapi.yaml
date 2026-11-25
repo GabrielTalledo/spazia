@@ -1,0 +1,7330 @@
+# Contrato HTTP del núcleo v1 (SPEC-002). Este archivo es la fuente del contrato.
+openapi: 3.1.0
+info:
+  title: API de Spazia
+  version: 1.0.0
+  description: 'API del núcleo bajo /api/v1 (SPEC-002), más el ingreso OIDC en /auth/login y /auth/callback. Rutas en plural
+    y kebab-case; errores RFC 9457 en español claro con correlation_id. x-roles indica los roles admitidos; toda ruta de datos
+    exige sesión (INV-05, 03 D-09): public solo aparece en /auth/login, /auth/callback y /api/v1/health, que no devuelven
+    datos. El alcance por espacio de operator lo aplica el servidor y fuera de él responde 403. Contrato aditivo dentro de
+    v1.'
+servers:
+- url: /
+  description: Mismo origen que la interfaz.
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+tags:
+- name: space
+- name: devices
+- name: telemetry
+- name: occupancy
+- name: alerting
+- name: recommendation
+- name: booking
+- name: notification
+- name: reporting
+- name: scheduling
+- name: assistant
+- name: operations
+- name: integration
+- name: identity
+- name: audit
+security:
+- session: []
+paths:
+  /api/v1/auth/sessions/totp:
+    post:
+      operationId: verifyTotp
+      tags:
+      - identity
+      summary: Verificar el segundo factor del administrador
+      x-roles:
+      - admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TotpRequest'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionState'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+      description: 'Paso posterior a /auth/callback para el rol admin (03 D-09): la sesión emitida por el callback queda en
+        estado totp_required y no da acceso a ninguna otra ruta hasta validar el código (RFC 6238). La primera validación
+        tras el enrolamiento devuelve los códigos de recuperación.'
+  /api/v1/auth/sessions/current:
+    delete:
+      operationId: logout
+      tags:
+      - identity
+      summary: Cerrar sesión
+      x-roles:
+      - user
+      - operator
+      - admin
+      responses:
+        '204':
+          description: Hecho.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+      description: 'Cierre de sesión verificable (03 D-09, RNF-13): borra la fila de user_session y expira la cookie __Host-session;
+        un uso posterior de la misma cookie recibe 401 [SUPUESTO de ruta: D-09 no la fija].'
+  /api/v1/me:
+    get:
+      operationId: getMe
+      tags:
+      - identity
+      summary: Perfil propio
+      x-roles:
+      - user
+      - operator
+      - admin
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    delete:
+      operationId: deleteMyAccount
+      tags:
+      - identity
+      summary: Eliminar mi cuenta (ARCO)
+      x-roles:
+      - user
+      - operator
+      - admin
+      responses:
+        '204':
+          description: Hecho.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/v1/me/data-export:
+    get:
+      operationId: exportMyData
+      tags:
+      - identity
+      summary: Exportar mis datos (ARCO)
+      x-roles:
+      - user
+      - operator
+      - admin
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DataExport'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/v1/users:
+    get:
+      operationId: listUsers
+      tags:
+      - identity
+      summary: Listar usuarios
+      x-roles:
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/q_cursor'
+      - $ref: '#/components/parameters/q_limit'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                - next_cursor
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/UserAdmin'
+                  next_cursor:
+                    anyOf:
+                    - type: string
+                    - type: 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      operationId: createUser
+      tags:
+      - identity
+      summary: Crear usuario con rol
+      x-roles:
+      - admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserAdmin'
+      responses:
+        '201':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserAdmin'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/TotpRequired'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+      description: 'Acción sensible: exige TOTP vigente (03 D-09).'
+      x-sensitive: true
+  /api/v1/users/{user_id}:
+    patch:
+      operationId: updateUser
+      tags:
+      - identity
+      summary: Cambiar rol o estado
+      x-roles:
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/user_id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserAdmin'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserAdmin'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/TotpRequired'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+      description: 'Acción sensible: exige TOTP vigente (03 D-09).'
+      x-sensitive: true
+  /api/v1/users/{user_id}/space-assignments:
+    put:
+      operationId: setSpaceAssignments
+      tags:
+      - identity
+      summary: Asignar espacios a un operador
+      x-roles:
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/user_id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SpaceAssignments'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SpaceAssignments'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/TotpRequired'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+      description: 'Acción sensible: exige TOTP vigente (03 D-09).'
+      x-sensitive: true
+  /api/v1/spaces:
+    get:
+      operationId: listSpaces
+      tags:
+      - space
+      summary: Listar espacios
+      x-roles:
+      - user
+      - operator
+      - admin
+      description: El público ve solo los activos; operator ve los asignados.
+      parameters:
+      - $ref: '#/components/parameters/q_cursor'
+      - $ref: '#/components/parameters/q_limit'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                - next_cursor
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/SpaceSummary'
+                  next_cursor:
+                    anyOf:
+                    - type: string
+                    - type: 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: createSpace
+      tags:
+      - space
+      summary: Crear espacio desde la plantilla del tipo
+      x-roles:
+      - admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SpaceWrite'
+      responses:
+        '201':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Space'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/v1/spaces/{space_id}:
+    get:
+      operationId: getSpace
+      tags:
+      - space
+      summary: Ficha del espacio
+      x-roles:
+      - user
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Space'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      operationId: updateSpace
+      tags:
+      - space
+      summary: Editar espacio
+      x-roles:
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SpaceWrite'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Space'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/v1/spaces/{space_id}/variables:
+    get:
+      operationId: listSpaceVariables
+      tags:
+      - space
+      summary: Variables del espacio
+      x-roles:
+      - user
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SpaceVariable'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/spaces/{space_id}/variables/{variable_code}:
+    put:
+      operationId: setSpaceVariable
+      tags:
+      - space
+      summary: Habilitar variable y umbrales
+      x-roles:
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      - $ref: '#/components/parameters/variable_code'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SpaceVariable'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SpaceVariable'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/v1/spaces/{space_id}/zones:
+    get:
+      operationId: listZones
+      tags:
+      - space
+      summary: Zonas de conteo vigentes
+      x-roles:
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Zone'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      operationId: createZoneVersion
+      tags:
+      - space
+      summary: Nueva versión de una zona
+      x-roles:
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Zone'
+      responses:
+        '201':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Zone'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/v1/spaces/{space_id}/photos:
+    get:
+      operationId: listPhotos
+      tags:
+      - space
+      summary: Galería del espacio
+      x-roles:
+      - user
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Photo'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: uploadPhoto
+      tags:
+      - space
+      summary: Subir foto
+      x-roles:
+      - operator
+      - admin
+      description: Cuerpo multipart/form-data con file y alt_text; se procesa en segundo plano.
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '202':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Photo'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/v1/spaces/{space_id}/photos/{space_photo_id}:
+    delete:
+      operationId: deletePhoto
+      tags:
+      - space
+      summary: Quitar foto
+      x-roles:
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      - $ref: '#/components/parameters/space_photo_id'
+      responses:
+        '204':
+          description: Hecho.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/v1/spaces/{space_id}/current:
+    get:
+      operationId: getCurrentConditions
+      tags:
+      - telemetry
+      summary: Condiciones actuales
+      x-roles:
+      - user
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CurrentConditions'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/spaces/{space_id}/series:
+    get:
+      operationId: getSeries
+      tags:
+      - telemetry
+      summary: Serie de una variable (≤ 500 puntos por página)
+      x-roles:
+      - user
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      - $ref: '#/components/parameters/q_variable'
+      - $ref: '#/components/parameters/q_from'
+      - $ref: '#/components/parameters/q_to'
+      - $ref: '#/components/parameters/q_granularity'
+      - $ref: '#/components/parameters/q_cursor'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Series'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/spaces/{space_id}/occupancy/series:
+    get:
+      operationId: getOccupancySeries
+      tags:
+      - occupancy
+      summary: Serie de ocupación
+      x-roles:
+      - user
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      - $ref: '#/components/parameters/q_zone_id'
+      - $ref: '#/components/parameters/q_from'
+      - $ref: '#/components/parameters/q_to'
+      - $ref: '#/components/parameters/q_granularity'
+      - $ref: '#/components/parameters/q_cursor'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OccupancySeries'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/spaces/{space_id}/recommendations:
+    get:
+      operationId: listRecommendations
+      tags:
+      - recommendation
+      summary: Recomendaciones vigentes
+      x-roles:
+      - user
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Recommendation'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/spaces/{space_id}/alerts:
+    get:
+      operationId: listAlerts
+      tags:
+      - alerting
+      summary: Alertas del espacio
+      x-roles:
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      - $ref: '#/components/parameters/q_state'
+      - $ref: '#/components/parameters/q_cursor'
+      - $ref: '#/components/parameters/q_limit'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                - next_cursor
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Alert'
+                  next_cursor:
+                    anyOf:
+                    - type: string
+                    - type: 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/v1/spaces/{space_id}/alerts/{alert_id}:
+    get:
+      operationId: getAlert
+      tags:
+      - alerting
+      summary: Detalle de alerta
+      x-roles:
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      - $ref: '#/components/parameters/alert_id'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Alert'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/v1/spaces/{space_id}/alerts/{alert_id}/ack:
+    post:
+      operationId: acknowledgeAlert
+      tags:
+      - alerting
+      summary: Reconocer alerta
+      x-roles:
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      - $ref: '#/components/parameters/alert_id'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Alert'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/v1/spaces/{space_id}/alerts/{alert_id}/silence:
+    post:
+      operationId: silenceAlert
+      tags:
+      - alerting
+      summary: Silenciar alerta
+      x-roles:
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      - $ref: '#/components/parameters/alert_id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AlertSilence'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Alert'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/v1/spaces/{space_id}/alert-rules:
+    get:
+      operationId: listAlertRules
+      tags:
+      - alerting
+      summary: Reglas de alerta
+      x-roles:
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AlertRule'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      operationId: createAlertRule
+      tags:
+      - alerting
+      summary: Crear regla
+      x-roles:
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AlertRule'
+      responses:
+        '201':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AlertRule'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/v1/spaces/{space_id}/alert-rules/{alert_rule_id}:
+    patch:
+      operationId: updateAlertRule
+      tags:
+      - alerting
+      summary: Editar regla
+      x-roles:
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      - $ref: '#/components/parameters/alert_rule_id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AlertRule'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AlertRule'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/v1/spaces/{space_id}/recipient-rules:
+    get:
+      operationId: listRecipientRules
+      tags:
+      - alerting
+      summary: Destinatarios por severidad
+      x-roles:
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RecipientRule'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      operationId: createRecipientRule
+      tags:
+      - alerting
+      summary: Crear regla de destinatarios
+      x-roles:
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecipientRule'
+      responses:
+        '201':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecipientRule'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/v1/spaces/{space_id}/recipient-rules/{recipient_rule_id}:
+    patch:
+      operationId: updateRecipientRule
+      tags:
+      - alerting
+      summary: Editar regla de destinatarios
+      x-roles:
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      - $ref: '#/components/parameters/recipient_rule_id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecipientRule'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecipientRule'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/v1/spaces/{space_id}/booking-policy:
+    get:
+      operationId: getBookingPolicy
+      tags:
+      - booking
+      summary: Política de reservas
+      x-roles:
+      - user
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookingPolicy'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      operationId: setBookingPolicy
+      tags:
+      - booking
+      summary: Fijar política de reservas
+      x-roles:
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookingPolicy'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookingPolicy'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/v1/spaces/{space_id}/availability:
+    get:
+      operationId: getAvailability
+      tags:
+      - booking
+      summary: Disponibilidad de un día
+      x-roles:
+      - user
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      - $ref: '#/components/parameters/q_date'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Availability'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/spaces/{space_id}/reservations:
+    post:
+      operationId: createReservation
+      tags:
+      - booking
+      summary: Reservar
+      x-roles:
+      - user
+      - operator
+      - admin
+      description: 'Choque con otra franja activa: 409 (AP-11).'
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReservationCreate'
+      responses:
+        '201':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reservation'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    get:
+      operationId: listSpaceReservations
+      tags:
+      - booking
+      summary: Reservas del espacio
+      x-roles:
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      - $ref: '#/components/parameters/q_from'
+      - $ref: '#/components/parameters/q_to'
+      - $ref: '#/components/parameters/q_cursor'
+      - $ref: '#/components/parameters/q_limit'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                - next_cursor
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Reservation'
+                  next_cursor:
+                    anyOf:
+                    - type: string
+                    - type: 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/v1/spaces/{space_id}/reservations/{reservation_id}/cancel:
+    post:
+      operationId: cancelReservation
+      tags:
+      - booking
+      summary: Cancelar reserva
+      x-roles:
+      - user
+      - operator
+      - admin
+      description: user solo las propias y antes del plazo.
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      - $ref: '#/components/parameters/reservation_id'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reservation'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/v1/spaces/{space_id}/reservations/{reservation_id}/check-in:
+    post:
+      operationId: checkInReservation
+      tags:
+      - booking
+      summary: Registrar asistencia
+      x-roles:
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      - $ref: '#/components/parameters/reservation_id'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reservation'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/v1/me/reservations:
+    get:
+      operationId: listMyReservations
+      tags:
+      - booking
+      summary: Mis reservas
+      x-roles:
+      - user
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/q_from'
+      - $ref: '#/components/parameters/q_to'
+      - $ref: '#/components/parameters/q_cursor'
+      - $ref: '#/components/parameters/q_limit'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                - next_cursor
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Reservation'
+                  next_cursor:
+                    anyOf:
+                    - type: string
+                    - type: 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/v1/spaces/{space_id}/closures:
+    get:
+      operationId: listClosures
+      tags:
+      - booking
+      summary: Cierres
+      x-roles:
+      - user
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      - $ref: '#/components/parameters/q_from'
+      - $ref: '#/components/parameters/q_to'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Closure'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: createClosure
+      tags:
+      - booking
+      summary: Programar cierre
+      x-roles:
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Closure'
+      responses:
+        '201':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Closure'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/v1/spaces/{space_id}/closures/{closure_id}:
+    delete:
+      operationId: cancelClosure
+      tags:
+      - booking
+      summary: Anular cierre
+      x-roles:
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      - $ref: '#/components/parameters/closure_id'
+      responses:
+        '204':
+          description: Hecho.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/v1/spaces/{space_id}/events:
+    get:
+      operationId: listSpaceEvents
+      tags:
+      - booking
+      summary: Eventos (el público ve los públicos)
+      x-roles:
+      - user
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      - $ref: '#/components/parameters/q_from'
+      - $ref: '#/components/parameters/q_to'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SpaceEvent'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: createSpaceEvent
+      tags:
+      - booking
+      summary: Crear evento
+      x-roles:
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SpaceEvent'
+      responses:
+        '201':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SpaceEvent'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/v1/spaces/{space_id}/events/{event_id}:
+    patch:
+      operationId: updateSpaceEvent
+      tags:
+      - booking
+      summary: Editar evento
+      x-roles:
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      - $ref: '#/components/parameters/event_id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SpaceEvent'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SpaceEvent'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/v1/me/notifications:
+    get:
+      operationId: listMyNotifications
+      tags:
+      - notification
+      summary: Bandeja de notificaciones
+      x-roles:
+      - user
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/q_cursor'
+      - $ref: '#/components/parameters/q_limit'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                - next_cursor
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Notification'
+                  next_cursor:
+                    anyOf:
+                    - type: string
+                    - type: 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/v1/me/notifications/{notification_id}/read:
+    post:
+      operationId: markNotificationRead
+      tags:
+      - notification
+      summary: Marcar como leída
+      x-roles:
+      - user
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/notification_id'
+      responses:
+        '204':
+          description: Hecho.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/v1/spaces/{space_id}/notices:
+    get:
+      operationId: listNotices
+      tags:
+      - notification
+      summary: Avisos publicados
+      x-roles:
+      - user
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Notice'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: createNotice
+      tags:
+      - notification
+      summary: Crear aviso
+      x-roles:
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Notice'
+      responses:
+        '201':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Notice'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/v1/spaces/{space_id}/notices/{notice_id}:
+    patch:
+      operationId: updateNotice
+      tags:
+      - notification
+      summary: Editar, publicar o archivar aviso
+      x-roles:
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      - $ref: '#/components/parameters/notice_id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Notice'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Notice'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/v1/spaces/{space_id}/indicators:
+    get:
+      operationId: listIndicators
+      tags:
+      - reporting
+      summary: Indicadores diarios
+      x-roles:
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      - $ref: '#/components/parameters/q_indicator_code'
+      - $ref: '#/components/parameters/q_from'
+      - $ref: '#/components/parameters/q_to'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/IndicatorValue'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/v1/spaces/{space_id}/reports:
+    get:
+      operationId: listReports
+      tags:
+      - reporting
+      summary: Reportes
+      x-roles:
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      - $ref: '#/components/parameters/q_cursor'
+      - $ref: '#/components/parameters/q_limit'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                - next_cursor
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Report'
+                  next_cursor:
+                    anyOf:
+                    - type: string
+                    - type: 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      operationId: requestReport
+      tags:
+      - reporting
+      summary: Solicitar reporte
+      x-roles:
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReportCreate'
+      responses:
+        '202':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Report'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/v1/spaces/{space_id}/reports/{report_id}/download:
+    get:
+      operationId: downloadReport
+      tags:
+      - reporting
+      summary: Enlace temporal de descarga
+      x-roles:
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      - $ref: '#/components/parameters/report_id'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Download'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/v1/scheduled-tasks:
+    get:
+      operationId: listScheduledTasks
+      tags:
+      - scheduling
+      summary: Tareas programadas
+      x-roles:
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/q_space_id'
+      - $ref: '#/components/parameters/q_cursor'
+      - $ref: '#/components/parameters/q_limit'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                - next_cursor
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ScheduledTask'
+                  next_cursor:
+                    anyOf:
+                    - type: string
+                    - type: 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      operationId: createScheduledTask
+      tags:
+      - scheduling
+      summary: Programar tarea
+      x-roles:
+      - operator
+      - admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScheduledTask'
+      responses:
+        '201':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScheduledTask'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/v1/scheduled-tasks/{scheduled_task_id}:
+    patch:
+      operationId: updateScheduledTask
+      tags:
+      - scheduling
+      summary: Editar o pausar tarea
+      x-roles:
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/scheduled_task_id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScheduledTask'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScheduledTask'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/v1/scheduled-tasks/{scheduled_task_id}/runs:
+    get:
+      operationId: listTaskRuns
+      tags:
+      - scheduling
+      summary: Ejecuciones
+      x-roles:
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/scheduled_task_id'
+      - $ref: '#/components/parameters/q_cursor'
+      - $ref: '#/components/parameters/q_limit'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                - next_cursor
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/TaskRun'
+                  next_cursor:
+                    anyOf:
+                    - type: string
+                    - type: 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/v1/spaces/{space_id}/work-items:
+    get:
+      operationId: listWorkItems
+      tags:
+      - operations
+      summary: Tablero de tareas
+      x-roles:
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      - $ref: '#/components/parameters/q_state'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/WorkItem'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      operationId: createWorkItem
+      tags:
+      - operations
+      summary: Crear tarea
+      x-roles:
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkItem'
+      responses:
+        '201':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkItem'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/v1/spaces/{space_id}/work-items/{work_item_id}:
+    patch:
+      operationId: updateWorkItem
+      tags:
+      - operations
+      summary: Mover o editar tarea
+      x-roles:
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      - $ref: '#/components/parameters/work_item_id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkItem'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkItem'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/v1/nodes:
+    get:
+      operationId: listNodes
+      tags:
+      - devices
+      summary: 'Nodos (operator: los de sus espacios)'
+      x-roles:
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/q_space_id'
+      - $ref: '#/components/parameters/q_cursor'
+      - $ref: '#/components/parameters/q_limit'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                - next_cursor
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Node'
+                  next_cursor:
+                    anyOf:
+                    - type: string
+                    - type: 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      operationId: registerNode
+      tags:
+      - devices
+      summary: Registrar nodo aprovisionado
+      x-roles:
+      - admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - thing_name
+              - hardware_model
+              - has_camera
+              properties:
+                thing_name:
+                  type: string
+                hardware_model:
+                  type: string
+                has_camera:
+                  type: boolean
+      responses:
+        '201':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Node'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/v1/nodes/{node_id}:
+    get:
+      operationId: getNode
+      tags:
+      - devices
+      summary: Detalle del nodo
+      x-roles:
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/node_id'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Node'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    patch:
+      operationId: updateNode
+      tags:
+      - devices
+      summary: Cambiar estado del nodo
+      x-roles:
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/node_id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  enum:
+                  - provisioned
+                  - active
+                  - maintenance
+                  - retired
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Node'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/v1/nodes/{node_id}/assignment:
+    put:
+      operationId: assignNode
+      tags:
+      - devices
+      summary: Asignar el nodo a un espacio
+      x-roles:
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/node_id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NodeAssignment'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Node'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/v1/nodes/{node_id}/heartbeats:
+    get:
+      operationId: listHeartbeats
+      tags:
+      - devices
+      summary: Latidos
+      x-roles:
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/node_id'
+      - $ref: '#/components/parameters/q_from'
+      - $ref: '#/components/parameters/q_to'
+      - $ref: '#/components/parameters/q_cursor'
+      - $ref: '#/components/parameters/q_limit'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                - next_cursor
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/NodeHeartbeat'
+                  next_cursor:
+                    anyOf:
+                    - type: string
+                    - type: 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/v1/nodes/{node_id}/events:
+    get:
+      operationId: listNodeEvents
+      tags:
+      - devices
+      summary: Eventos y acuses
+      x-roles:
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/node_id'
+      - $ref: '#/components/parameters/q_from'
+      - $ref: '#/components/parameters/q_to'
+      - $ref: '#/components/parameters/q_cursor'
+      - $ref: '#/components/parameters/q_limit'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                - next_cursor
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/NodeEvent'
+                  next_cursor:
+                    anyOf:
+                    - type: string
+                    - type: 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/v1/nodes/{node_id}/config:
+    get:
+      operationId: getNodeConfig
+      tags:
+      - devices
+      summary: Configuración deseada y reportada
+      x-roles:
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/node_id'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NodeConfigView'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    put:
+      operationId: setNodeConfig
+      tags:
+      - devices
+      summary: Publicar configuración (node-config/2)
+      x-roles:
+      - operator
+      - admin
+      description: version debe ser la vigente + 1; si no, 409. Viaja por el Shadow config (CFL-003).
+      parameters:
+      - $ref: '#/components/parameters/node_id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NodeConfig'
+      responses:
+        '202':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NodeConfigView'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/v1/nodes/{node_id}/commands:
+    post:
+      operationId: sendCommand
+      tags:
+      - devices
+      summary: Enviar orden
+      x-roles:
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/node_id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CommandCreate'
+      responses:
+        '202':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Command'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    get:
+      operationId: listCommands
+      tags:
+      - devices
+      summary: Órdenes del nodo
+      x-roles:
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/node_id'
+      - $ref: '#/components/parameters/q_state'
+      - $ref: '#/components/parameters/q_cursor'
+      - $ref: '#/components/parameters/q_limit'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                - next_cursor
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Command'
+                  next_cursor:
+                    anyOf:
+                    - type: string
+                    - type: 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/v1/nodes/{node_id}/commands/{command_id}:
+    get:
+      operationId: getCommand
+      tags:
+      - devices
+      summary: Estado de una orden
+      x-roles:
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/node_id'
+      - $ref: '#/components/parameters/command_id'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Command'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/v1/nodes/{node_id}/snapshots:
+    post:
+      operationId: captureSnapshot
+      tags:
+      - devices
+      summary: Vista instantánea censurada
+      x-roles:
+      - operator
+      - admin
+      description: Respuesta en la misma petición; 504 si la imagen no llega en 30 s y la orden queda expired (03 D-27). 409
+        si el conteo no está operativo.
+      parameters:
+      - $ref: '#/components/parameters/node_id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SnapshotRequest'
+      responses:
+        '200':
+          description: 'JPEG censurado de ≤ 320 px; no se guarda. Cache-Control: no-store.'
+          headers:
+            Cache-Control:
+              schema:
+                const: no-store
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                contentMediaType: image/jpeg
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '504':
+          $ref: '#/components/responses/GatewayTimeout'
+  /api/v1/model-versions:
+    get:
+      operationId: listModelVersions
+      tags:
+      - devices
+      summary: Versiones del modelo
+      x-roles:
+      - operator
+      - admin
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ModelVersion'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      operationId: registerModelVersion
+      tags:
+      - devices
+      summary: Registrar versión del modelo
+      x-roles:
+      - admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModelVersion'
+      responses:
+        '201':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModelVersion'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/v1/model-deployments:
+    post:
+      operationId: deployModel
+      tags:
+      - devices
+      summary: Desplegar o revertir modelo por etapas
+      x-roles:
+      - operator
+      - admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModelDeploymentCreate'
+      responses:
+        '202':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ModelDeployment'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+      description: Despliega o revierte una versión aprobada, primero al nodo canario (FE-65); operator solo en sus nodos.
+        Registrar y aprobar versiones es solo de admin.
+    get:
+      operationId: listModelDeployments
+      tags:
+      - devices
+      summary: Historial de despliegues
+      x-roles:
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/q_cursor'
+      - $ref: '#/components/parameters/q_limit'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                - next_cursor
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ModelDeployment'
+                  next_cursor:
+                    anyOf:
+                    - type: string
+                    - type: 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/v1/spaces/{space_id}/webhooks:
+    get:
+      operationId: listWebhooks
+      tags:
+      - integration
+      summary: Webhooks
+      x-roles:
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Webhook'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      operationId: createWebhook
+      tags:
+      - integration
+      summary: Crear webhook
+      x-roles:
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Webhook'
+      responses:
+        '201':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhookCreated'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/TotpRequired'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+      description: 'Acción sensible: exige TOTP vigente (03 D-09).'
+      x-sensitive: true
+  /api/v1/spaces/{space_id}/webhooks/{webhook_id}:
+    patch:
+      operationId: updateWebhook
+      tags:
+      - integration
+      summary: Pausar o editar webhook
+      x-roles:
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      - $ref: '#/components/parameters/webhook_id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Webhook'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Webhook'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/TotpRequired'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+      description: 'Acción sensible: exige TOTP vigente (03 D-09).'
+      x-sensitive: true
+  /api/v1/spaces/{space_id}/webhooks/{webhook_id}/deliveries:
+    get:
+      operationId: listWebhookDeliveries
+      tags:
+      - integration
+      summary: Entregas
+      x-roles:
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      - $ref: '#/components/parameters/webhook_id'
+      - $ref: '#/components/parameters/q_cursor'
+      - $ref: '#/components/parameters/q_limit'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                - next_cursor
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/WebhookDelivery'
+                  next_cursor:
+                    anyOf:
+                    - type: string
+                    - type: 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/v1/api-clients:
+    get:
+      operationId: listApiClients
+      tags:
+      - integration
+      summary: Clientes de la API pública
+      x-roles:
+      - admin
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ApiClient'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      operationId: createApiClient
+      tags:
+      - integration
+      summary: Crear cliente y clave
+      x-roles:
+      - admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApiClient'
+      responses:
+        '201':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiClientCreated'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/TotpRequired'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+      description: 'Acción sensible: exige TOTP vigente (03 D-09).'
+      x-sensitive: true
+  /api/v1/api-clients/{api_client_id}/revoke:
+    post:
+      operationId: revokeApiClient
+      tags:
+      - integration
+      summary: Revocar clave
+      x-roles:
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/api_client_id'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiClient'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/TotpRequired'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+      description: 'Acción sensible: exige TOTP vigente (03 D-09).'
+      x-sensitive: true
+  /api/v1/audit-logs:
+    get:
+      operationId: listAuditLogs
+      tags:
+      - audit
+      summary: Registro de auditoría
+      x-roles:
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/q_space_id'
+      - $ref: '#/components/parameters/q_from'
+      - $ref: '#/components/parameters/q_to'
+      - $ref: '#/components/parameters/q_cursor'
+      - $ref: '#/components/parameters/q_limit'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                - next_cursor
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/AuditEntry'
+                  next_cursor:
+                    anyOf:
+                    - type: string
+                    - type: 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/v1/assistant/conversations:
+    post:
+      operationId: createConversation
+      tags:
+      - assistant
+      summary: Nueva conversación
+      x-roles:
+      - user
+      - operator
+      - admin
+      responses:
+        '201':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Conversation'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    get:
+      operationId: listConversations
+      tags:
+      - assistant
+      summary: Mis conversaciones
+      x-roles:
+      - user
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/q_cursor'
+      - $ref: '#/components/parameters/q_limit'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                - next_cursor
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Conversation'
+                  next_cursor:
+                    anyOf:
+                    - type: string
+                    - type: 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/v1/assistant/conversations/{conversation_id}:
+    get:
+      operationId: getConversation
+      tags:
+      - assistant
+      summary: Conversación con sus mensajes
+      x-roles:
+      - user
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/conversation_id'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Conversation'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/v1/assistant/conversations/{conversation_id}/messages:
+    post:
+      operationId: sendAssistantMessage
+      tags:
+      - assistant
+      summary: Enviar mensaje y recibir la respuesta en flujo
+      x-roles:
+      - user
+      - operator
+      - admin
+      description: Las herramientas disponibles dependen del rol (T-01..T-21, esquemas Tool*); cada cifra cita un result_id.
+      parameters:
+      - $ref: '#/components/parameters/conversation_id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChatMessageRequest'
+      responses:
+        '200':
+          description: 'Flujo SSE. Eventos: message.delta (AssistantDelta), tool.call (AssistantToolCall), tool.result (ToolResult),
+            chart (ChartSpec), message.done (AssistantDone), error (Problem). Primer evento inmediato; luego ventanas de 1
+            s (SD-03).'
+          headers:
+            Cache-Control:
+              schema:
+                const: no-store
+          content:
+            text/event-stream:
+              schema:
+                type: string
+              x-sse-events:
+                message.delta:
+                  $ref: '#/components/schemas/AssistantDelta'
+                tool.call:
+                  $ref: '#/components/schemas/AssistantToolCall'
+                tool.result:
+                  $ref: '#/components/schemas/ToolResult'
+                chart:
+                  $ref: '#/components/schemas/ChartSpec'
+                message.done:
+                  $ref: '#/components/schemas/AssistantDone'
+                error:
+                  $ref: '#/components/schemas/Problem'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /api/v1/stream:
+    get:
+      operationId: openStream
+      tags:
+      - telemetry
+      - alerting
+      - devices
+      summary: Flujo de cambios en vivo
+      x-roles:
+      - user
+      - operator
+      - admin
+      description: 'Cabecera Last-Event-ID para reanudar. El público y user reciben solo state de espacios públicos; alert
+        y command solo operator (sus espacios) y admin. Exige sesión: la cookie viaja con EventSource (03 D-09); sin sesión
+        responde 401.'
+      parameters:
+      - $ref: '#/components/parameters/q_space_id'
+      - name: Last-Event-ID
+        in: header
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 'Flujo SSE único (D-08): state, alert, command, heartbeat (cada 15 s) y resync. id = versión de fila;
+            retry aleatorio de 2 a 5 s; current agrupado cada 5 s por espacio.'
+          headers:
+            Cache-Control:
+              schema:
+                const: no-store
+          content:
+            text/event-stream:
+              schema:
+                type: string
+              x-sse-events:
+                state:
+                  $ref: '#/components/schemas/CurrentConditions'
+                alert:
+                  $ref: '#/components/schemas/Alert'
+                command:
+                  $ref: '#/components/schemas/Command'
+                heartbeat:
+                  type: object
+                  required:
+                  - ts
+                  properties:
+                    ts:
+                      type: string
+                      format: date-time
+                resync:
+                  type: object
+                  required:
+                  - reason
+                  properties:
+                    reason:
+                      type: string
+                      enum:
+                      - gap
+                      - server_restart
+                      - scope_changed
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/auth/totp-enrollment:
+    post:
+      operationId: startTotpEnrollment
+      tags:
+      - identity
+      summary: Iniciar el enrolamiento TOTP
+      description: 'Para un admin sin factor (incluido el administrador semilla): devuelve el URI otpauth; el enrolamiento
+        se confirma con verifyTotp [SUPUESTO de ruta; el paso lo fija 03 D-09].'
+      x-roles:
+      - admin
+      responses:
+        '201':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - otpauth_uri
+                properties:
+                  otpauth_uri:
+                    type: string
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /auth/login:
+    get:
+      operationId: startLogin
+      tags:
+      - identity
+      summary: Ingresar con Google
+      description: 'Inicio del flujo OIDC con PKCE (03 D-09): responde 302 a Google con state, nonce y reto PKCE. Ruta en
+        la raíz, fuera de /api/v1, sin caché en la CDN. Única excepción sin sesión de la matriz 02 §3.2 junto con el callback.'
+      x-roles:
+      - public
+      security:
+      - {}
+      parameters:
+      - name: return_to
+        in: query
+        required: false
+        description: Ruta relativa de la interfaz a la que volver tras ingresar [SUPUESTO].
+        schema:
+          type: string
+          pattern: ^/[A-Za-z0-9/_-]*$
+      responses:
+        '302':
+          description: Redirección.
+          headers:
+            Location:
+              schema:
+                type: string
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /auth/callback:
+    get:
+      operationId: completeLogin
+      tags:
+      - identity
+      summary: Volver de Google
+      description: Canjea el código, valida firma, emisor, audiencia, nonce, correo verificado y dominio, y crea la sesión
+        opaca en PostgreSQL (03 D-09).
+      x-roles:
+      - public
+      security:
+      - {}
+      parameters:
+      - name: code
+        in: query
+        required: true
+        schema:
+          type: string
+      - name: state
+        in: query
+        required: true
+        schema:
+          type: string
+      responses:
+        '302':
+          description: Redirección al panel con Set-Cookie __Host-session (HttpOnly, Secure, SameSite=Lax); al paso TOTP si
+            el rol es admin; o a la página «pendiente de aprobación» sin sesión si el dominio no está permitido o la cuenta
+            está desactivada.
+          headers:
+            Location:
+              schema:
+                type: string
+            Set-Cookie:
+              schema:
+                type: string
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /api/v1/spaces/{space_id}/alerts/{alert_id}/close:
+    post:
+      operationId: closeAlert
+      tags:
+      - alerting
+      summary: Cerrar alerta
+      x-roles:
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      - $ref: '#/components/parameters/alert_id'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Alert'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+      description: Cierre manual del episodio por el operador de su espacio o el admin (matriz 02 §3.2).
+  /api/v1/spaces/{space_id}/recommendation-texts:
+    get:
+      operationId: listRecommendationTexts
+      tags:
+      - recommendation
+      summary: Textos de recomendaciones
+      x-roles:
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/RecommendationText'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      operationId: setRecommendationTexts
+      tags:
+      - recommendation
+      summary: Editar textos de recomendaciones
+      x-roles:
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - items
+              properties:
+                items:
+                  type: array
+                  items:
+                    type: object
+                    required:
+                    - recommendation_code
+                    - text
+                    properties:
+                      recommendation_code:
+                        type: string
+                      text:
+                        type: string
+                        minLength: 1
+                        maxLength: 280
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/RecommendationText'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/app-logs:
+    get:
+      operationId: listAppLogs
+      tags:
+      - audit
+      summary: Registros de la aplicación
+      x-roles:
+      - operator
+      - admin
+      description: operator solo ve los registros de sus espacios (◐ en la matriz 02 §3.2); admin, todos.
+      parameters:
+      - $ref: '#/components/parameters/q_space_id'
+      - $ref: '#/components/parameters/q_from'
+      - $ref: '#/components/parameters/q_to'
+      - $ref: '#/components/parameters/q_cursor'
+      - $ref: '#/components/parameters/q_limit'
+      - name: level
+        in: query
+        required: false
+        schema:
+          enum:
+          - debug
+          - info
+          - warn
+          - error
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/AppLogEntry'
+                  next_cursor:
+                    type:
+                    - string
+                    - 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/costs:
+    get:
+      operationId: getCosts
+      tags:
+      - audit
+      summary: Costos de la plataforma
+      x-roles:
+      - admin
+      parameters:
+      - name: month
+        in: query
+        required: false
+        schema:
+          type: string
+          pattern: ^[0-9]{4}-[0-9]{2}$
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CostSummary'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/assistant/settings:
+    get:
+      operationId: getAssistantSettings
+      tags:
+      - assistant
+      summary: Configuración y topes de la IA
+      x-roles:
+      - admin
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssistantSettings'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      operationId: setAssistantSettings
+      tags:
+      - assistant
+      summary: Cambiar configuración y topes de la IA
+      x-roles:
+      - admin
+      description: 'Acción sensible: exige TOTP vigente (03 D-09).'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssistantSettings'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssistantSettings'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/TotpRequired'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      x-sensitive: true
+  /api/v1/allowed-domains:
+    get:
+      operationId: listAllowedDomains
+      tags:
+      - identity
+      summary: Dominios permitidos
+      x-roles:
+      - admin
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/AllowedDomain'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: addAllowedDomain
+      tags:
+      - identity
+      summary: Agregar dominio permitido
+      x-roles:
+      - admin
+      description: 'Acción sensible: exige TOTP vigente (03 D-09).'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - domain
+              properties:
+                domain:
+                  type: string
+                  pattern: ^[a-z0-9.-]{3,253}$
+      responses:
+        '201':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AllowedDomain'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/TotpRequired'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      x-sensitive: true
+  /api/v1/allowed-domains/{domain}:
+    delete:
+      operationId: removeAllowedDomain
+      tags:
+      - identity
+      summary: Quitar dominio permitido
+      x-roles:
+      - admin
+      description: 'Acción sensible: exige TOTP vigente (03 D-09).'
+      parameters:
+      - name: domain
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '204':
+          description: Hecho.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/TotpRequired'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      x-sensitive: true
+  /api/v1/agent-deployments:
+    get:
+      operationId: listAgentDeployments
+      tags:
+      - devices
+      summary: Trabajos de actualización del agente
+      x-roles:
+      - admin
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/AgentDeployment'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: createAgentDeployment
+      tags:
+      - devices
+      summary: Actualizar el agente por etapas (update_agent)
+      x-roles:
+      - admin
+      description: 'Acción sensible: exige TOTP vigente (03 D-09). Crea el Job update_agent por etapas.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - version
+              - stages
+              properties:
+                version:
+                  type: string
+                stages:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: array
+                    items:
+                      type: string
+                      format: uuid
+      responses:
+        '201':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentDeployment'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/TotpRequired'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      x-sensitive: true
+  /api/v1/health:
+    get:
+      operationId: getHealth
+      tags:
+      - operations
+      summary: Salud del núcleo
+      description: Comprobación de salud para el balanceo y la reversión del despliegue; no devuelve datos de la plataforma,
+        solo el estado [SUPUESTO de ruta, citada por la arquitectura de reversión].
+      x-roles:
+      - public
+      security:
+      - {}
+      responses:
+        '200':
+          description: Sano.
+          headers:
+            Cache-Control:
+              schema:
+                const: no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - status
+                properties:
+                  status:
+                    enum:
+                    - ok
+                    - degraded
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          description: No sano.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - status
+                properties:
+                  status:
+                    enum:
+                    - ok
+                    - degraded
+components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: __Host-session
+      description: Cookie opaca __Host-session (HttpOnly, Secure, SameSite=Lax) respaldada en PostgreSQL; la fija /auth/callback
+        (03 D-09).
+  parameters:
+    alert_id:
+      name: alert_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    alert_rule_id:
+      name: alert_rule_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    api_client_id:
+      name: api_client_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    closure_id:
+      name: closure_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    command_id:
+      name: command_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    conversation_id:
+      name: conversation_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    event_id:
+      name: event_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    node_id:
+      name: node_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    notice_id:
+      name: notice_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    notification_id:
+      name: notification_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    recipient_rule_id:
+      name: recipient_rule_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    report_id:
+      name: report_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    reservation_id:
+      name: reservation_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    scheduled_task_id:
+      name: scheduled_task_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    space_id:
+      name: space_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    space_photo_id:
+      name: space_photo_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    user_id:
+      name: user_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    variable_code:
+      name: variable_code
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: ^[a-z][a-z0-9_]{1,39}$
+    webhook_id:
+      name: webhook_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    work_item_id:
+      name: work_item_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    q_cursor:
+      name: cursor
+      in: query
+      required: false
+      schema:
+        type: string
+        maxLength: 200
+      description: Cursor opaco de la página siguiente (OC-02).
+    q_limit:
+      name: limit
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 50
+      description: Tamaño de página.
+    q_from:
+      name: from
+      in: query
+      required: false
+      schema:
+        type: string
+        format: date-time
+      description: Inicio del intervalo [from, to).
+    q_to:
+      name: to
+      in: query
+      required: false
+      schema:
+        type: string
+        format: date-time
+      description: Fin del intervalo.
+    q_variable:
+      name: variable
+      in: query
+      required: false
+      schema:
+        type: string
+        pattern: ^[a-z][a-z0-9_]{1,39}$
+      description: Código de variable.
+    q_granularity:
+      name: granularity
+      in: query
+      required: false
+      schema:
+        type: string
+        enum:
+        - minute
+        - hour
+        - day
+      description: Resolución; el servidor la eleva si superaría 500 puntos.
+    q_date:
+      name: date
+      in: query
+      required: false
+      schema:
+        type: string
+        format: date
+      description: Día civil en la zona horaria del espacio.
+    q_state:
+      name: state
+      in: query
+      required: false
+      schema:
+        type: string
+        maxLength: 20
+      description: Filtro por estado.
+    q_indicator_code:
+      name: indicator_code
+      in: query
+      required: false
+      schema:
+        type: string
+        pattern: ^IND-[0-9]{2}$
+      description: Indicador.
+    q_space_id:
+      name: space_id
+      in: query
+      required: false
+      schema:
+        type: string
+        format: uuid
+      description: Filtro por espacio.
+    q_zone_id:
+      name: zone_id
+      in: query
+      required: false
+      schema:
+        type: string
+        format: uuid
+      description: Zona de conteo.
+  responses:
+    BadRequest:
+      description: Petición inválida.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: about:blank
+            title: Los datos enviados no son válidos
+            status: 400
+    Unauthorized:
+      description: Sin sesión.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: about:blank
+            title: Inicia sesión para continuar
+            status: 401
+    Forbidden:
+      description: Sin permiso para el recurso o el espacio (DLT-017).
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: about:blank
+            title: No tienes permiso para esta acción
+            status: 403
+    NotFound:
+      description: Recurso inexistente o fuera de alcance.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: about:blank
+            title: No encontramos lo que buscas
+            status: 404
+    Conflict:
+      description: Conflicto de estado o de franja.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: about:blank
+            title: La acción entra en conflicto con el estado actual
+            status: 409
+    TooManyRequests:
+      description: Cuota superada.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: about:blank
+            title: Has superado el límite de solicitudes; intenta más tarde
+            status: 429
+    GatewayTimeout:
+      description: El nodo no respondió a tiempo.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: about:blank
+            title: El nodo no respondió a tiempo
+            status: 504
+    TotpRequired:
+      description: 'Prohibido: fuera del rol o del alcance, o acción sensible sin TOTP vigente (problema de tipo totp-required;
+        la interfaz pide el código y reintenta).'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: about:blank
+            title: No tienes permiso para esta acción
+            status: 403
+  schemas:
+    Problem:
+      type: object
+      required:
+      - type
+      - title
+      - status
+      - correlation_id
+      properties:
+        type:
+          type: string
+          format: uri-reference
+          description: URI del tipo de problema.
+        title:
+          type: string
+          description: Resumen en español claro, sin detalles internos.
+        status:
+          type: integer
+          minimum: 400
+          maximum: 599
+        detail:
+          type: string
+        instance:
+          type: string
+          format: uri-reference
+        correlation_id:
+          type: string
+          description: Id de correlación de la petición (RNF-20).
+        errors:
+          type: array
+          items:
+            type: object
+            required:
+            - field
+            - message
+            properties:
+              field:
+                type: string
+              message:
+                type: string
+      description: Problema RFC 9457 (application/problem+json).
+    Category:
+      type: object
+      required:
+      - code
+      - label
+      - color
+      properties:
+        code:
+          type: string
+        label:
+          type: string
+        color:
+          type: string
+          pattern: ^#[0-9A-Fa-f]{6}$
+    SpaceSummary:
+      type: object
+      required:
+      - space_id
+      - name
+      - slug
+      - kind
+      - status
+      properties:
+        space_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        slug:
+          type: string
+        kind:
+          type: string
+          enum:
+          - court
+          - slab
+          - park
+          - pool
+          - other
+        status:
+          type: string
+          enum:
+          - draft
+          - active
+          - archived
+        color:
+          type: string
+    Space:
+      allOf:
+      - $ref: '#/components/schemas/SpaceSummary'
+      - type: object
+        required: []
+        properties:
+          capacity:
+            type: integer
+            minimum: 1
+          timezone:
+            type: string
+          opening_hours:
+            type: object
+          description:
+            anyOf:
+            - type: string
+            - type: 'null'
+          boundary_geojson:
+            anyOf:
+            - type: object
+            - type: 'null'
+          occupancy_low:
+            type: number
+          occupancy_high:
+            type: number
+          public_data_enabled:
+            type: boolean
+    SpaceWrite:
+      type: object
+      required:
+      - name
+      - kind
+      - capacity
+      - timezone
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        kind:
+          type: string
+          enum:
+          - court
+          - slab
+          - park
+          - pool
+          - other
+        capacity:
+          type: integer
+          minimum: 1
+        timezone:
+          type: string
+        opening_hours:
+          type: object
+        description:
+          anyOf:
+          - type: string
+          - type: 'null'
+        boundary_geojson:
+          anyOf:
+          - type: object
+          - type: 'null'
+        public_data_enabled:
+          type: boolean
+        status:
+          type: string
+          enum:
+          - draft
+          - active
+          - archived
+    Zone:
+      type: object
+      required:
+      - zone_id
+      - name
+      - version
+      - polygon_px
+      - active
+      properties:
+        zone_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        version:
+          type: integer
+          minimum: 1
+        polygon_px:
+          type: array
+          minItems: 3
+          items:
+            type: array
+            prefixItems:
+            - type: integer
+            - type: integer
+            minItems: 2
+            maxItems: 2
+        active:
+          type: boolean
+    SpaceVariable:
+      type: object
+      required:
+      - code
+      - unit
+      - enabled
+      properties:
+        code:
+          type: string
+        unit:
+          type: string
+        enabled:
+          type: boolean
+        precision:
+          type: integer
+        thresholds:
+          type: object
+        categories:
+          type: array
+          items:
+            $ref: '#/components/schemas/Category'
+    Photo:
+      type: object
+      required:
+      - space_photo_id
+      - position
+      - alt_text
+      - status
+      properties:
+        space_photo_id:
+          type: string
+          format: uuid
+        position:
+          type: integer
+        alt_text:
+          type: string
+        status:
+          type: string
+          enum:
+          - processing
+          - ready
+          - failed
+        thumb_url:
+          anyOf:
+          - type: string
+            format: uri
+          - type: 'null'
+        medium_url:
+          anyOf:
+          - type: string
+            format: uri
+          - type: 'null'
+    VariableState:
+      type: object
+      required:
+      - code
+      - value
+      - ts
+      properties:
+        code:
+          type: string
+        value:
+          anyOf:
+          - type: number
+          - type: 'null'
+        category:
+          anyOf:
+          - type: string
+          - type: 'null'
+        ts:
+          type: string
+          format: date-time
+        stale:
+          type: boolean
+          description: El dato superó su edad máxima.
+      description: value nulo = «sin dato», nunca 0 (INV-03).
+    OccupancyState:
+      type: object
+      required:
+      - count
+      - level
+      - ts
+      properties:
+        count:
+          anyOf:
+          - type: integer
+            minimum: 0
+          - type: 'null'
+        count_low:
+          anyOf:
+          - type: integer
+          - type: 'null'
+        count_high:
+          anyOf:
+          - type: integer
+          - type: 'null'
+        level:
+          anyOf:
+          - type: string
+            enum:
+            - low
+            - medium
+            - high
+          - type: 'null'
+        ts:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+    CurrentConditions:
+      type: object
+      required:
+      - space_id
+      - variables
+      - occupancy
+      - version
+      properties:
+        space_id:
+          type: string
+          format: uuid
+        variables:
+          type: array
+          items:
+            $ref: '#/components/schemas/VariableState'
+        occupancy:
+          $ref: '#/components/schemas/OccupancyState'
+        node_online:
+          type: boolean
+        version:
+          type: integer
+          description: Versión de fila; coincide con el id del evento SSE state.
+    SeriesPoint:
+      type: object
+      required:
+      - ts
+      - mean
+      - min
+      - max
+      - n
+      properties:
+        ts:
+          type: string
+          format: date-time
+        mean:
+          anyOf:
+          - type: number
+          - type: 'null'
+        min:
+          anyOf:
+          - type: number
+          - type: 'null'
+        max:
+          anyOf:
+          - type: number
+          - type: 'null'
+        n:
+          type: integer
+          minimum: 0
+    Series:
+      type: object
+      required:
+      - variable
+      - granularity
+      - points
+      - next_cursor
+      properties:
+        variable:
+          type: string
+        granularity:
+          type: string
+          enum:
+          - minute
+          - hour
+          - day
+        unit:
+          type: string
+        points:
+          type: array
+          maxItems: 500
+          items:
+            $ref: '#/components/schemas/SeriesPoint'
+        completeness:
+          type: number
+          minimum: 0
+          maximum: 1
+        next_cursor:
+          anyOf:
+          - type: string
+          - type: 'null'
+    OccupancyPoint:
+      type: object
+      required:
+      - ts
+      - mean
+      - max
+      properties:
+        ts:
+          type: string
+          format: date-time
+        mean:
+          anyOf:
+          - type: number
+          - type: 'null'
+        max:
+          anyOf:
+          - type: integer
+          - type: 'null'
+        n_valid:
+          type: integer
+        n_expected:
+          type: integer
+    OccupancySeries:
+      type: object
+      required:
+      - granularity
+      - points
+      - next_cursor
+      properties:
+        zone_id:
+          type: string
+          format: uuid
+        granularity:
+          type: string
+          enum:
+          - minute
+          - hour
+          - day
+        points:
+          type: array
+          maxItems: 500
+          items:
+            $ref: '#/components/schemas/OccupancyPoint'
+        next_cursor:
+          anyOf:
+          - type: string
+          - type: 'null'
+    Recommendation:
+      type: object
+      required:
+      - code
+      - level
+      - message
+      properties:
+        code:
+          type: string
+        level:
+          type: string
+          enum:
+          - info
+          - caution
+          - warning
+        message:
+          type: string
+        variables:
+          type: array
+          items:
+            type: string
+        valid_until:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+    Alert:
+      type: object
+      required:
+      - alert_id
+      - space_id
+      - state
+      - severity
+      - opened_at
+      properties:
+        alert_id:
+          type: string
+          format: uuid
+        space_id:
+          type: string
+          format: uuid
+        alert_rule_id:
+          type: string
+          format: uuid
+        state:
+          type: string
+          enum:
+          - open
+          - acknowledged
+          - closing
+          - closed
+        severity:
+          type: string
+          enum:
+          - low
+          - medium
+          - high
+        opened_at:
+          type: string
+          format: date-time
+        trigger_value:
+          anyOf:
+          - type: number
+          - type: 'null'
+        variable:
+          anyOf:
+          - type: string
+          - type: 'null'
+        acknowledged_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+        closed_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+        silenced_until:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+        escalated_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+    AlertSilence:
+      type: object
+      required:
+      - minutes
+      properties:
+        minutes:
+          type: integer
+          minimum: 5
+          maximum: 480
+        reason:
+          type: string
+          maxLength: 200
+      description: 'La severidad alta nunca se silencia (DLT-015): responde 409.'
+    AlertRule:
+      type: object
+      required:
+      - source
+      - operator
+      - severity
+      - hold_seconds
+      - enabled
+      properties:
+        alert_rule_id:
+          type: string
+          format: uuid
+          readOnly: true
+        source:
+          type: string
+          enum:
+          - variable
+          - node_silence
+        variable:
+          anyOf:
+          - type: string
+          - type: 'null'
+        operator:
+          type: string
+          enum:
+          - above
+          - below
+          - outside
+        threshold_low:
+          anyOf:
+          - type: number
+          - type: 'null'
+        threshold_high:
+          anyOf:
+          - type: number
+          - type: 'null'
+        hold_seconds:
+          type: integer
+          minimum: 0
+        hysteresis:
+          type: number
+          minimum: 0
+        severity:
+          type: string
+          enum:
+          - low
+          - medium
+          - high
+        escalation_minutes:
+          type: integer
+          minimum: 5
+          maximum: 120
+          default: 30
+        enabled:
+          type: boolean
+    RecipientRule:
+      type: object
+      required:
+      - stage
+      - min_severity
+      - target_role
+      - channel
+      - enabled
+      properties:
+        recipient_rule_id:
+          type: string
+          format: uuid
+          readOnly: true
+        stage:
+          type: string
+          enum:
+          - initial
+          - escalation
+        min_severity:
+          type: string
+          enum:
+          - low
+          - medium
+          - high
+        target_role:
+          type: string
+          enum:
+          - operator
+          - admin
+        channel:
+          type: string
+          enum:
+          - platform
+          - email
+        quiet_start:
+          type: string
+          pattern: ^[0-2][0-9]:[0-5][0-9]$
+        quiet_end:
+          type: string
+          pattern: ^[0-2][0-9]:[0-5][0-9]$
+        enabled:
+          type: boolean
+    BookingPolicy:
+      type: object
+      required:
+      - slot_minutes
+      - min_minutes
+      - max_minutes
+      - max_advance_days
+      - max_active_per_user
+      - cancel_deadline_minutes
+      - no_show_release_minutes
+      - waitlist_enabled
+      properties:
+        slot_minutes:
+          type: integer
+          minimum: 0
+        min_minutes:
+          type: integer
+          minimum: 0
+        max_minutes:
+          type: integer
+          minimum: 0
+        max_advance_days:
+          type: integer
+          minimum: 0
+        max_active_per_user:
+          type: integer
+          minimum: 0
+        cancel_deadline_minutes:
+          type: integer
+          minimum: 0
+        no_show_release_minutes:
+          type: integer
+          minimum: 0
+        waitlist_enabled:
+          type: boolean
+    Slot:
+      type: object
+      required:
+      - starts_at
+      - ends_at
+      - status
+      properties:
+        starts_at:
+          type: string
+          format: date-time
+        ends_at:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum:
+          - free
+          - reserved
+          - closed
+          - event
+          - outside_hours
+    Availability:
+      type: object
+      required:
+      - space_id
+      - date
+      - slots
+      properties:
+        space_id:
+          type: string
+          format: uuid
+        date:
+          type: string
+          format: date
+        slots:
+          type: array
+          items:
+            $ref: '#/components/schemas/Slot'
+    ReservationCreate:
+      type: object
+      required:
+      - starts_at
+      - ends_at
+      - party_size
+      properties:
+        starts_at:
+          type: string
+          format: date-time
+        ends_at:
+          type: string
+          format: date-time
+        party_size:
+          type: integer
+          minimum: 1
+    Reservation:
+      type: object
+      required:
+      - reservation_id
+      - space_id
+      - status
+      - starts_at
+      - ends_at
+      - party_size
+      properties:
+        reservation_id:
+          type: string
+          format: uuid
+        space_id:
+          type: string
+          format: uuid
+        space_name:
+          type: string
+        status:
+          type: string
+          enum:
+          - confirmed
+          - cancelled
+          - no_show
+          - released
+          - completed
+        starts_at:
+          type: string
+          format: date-time
+        ends_at:
+          type: string
+          format: date-time
+        party_size:
+          type: integer
+        checked_in_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+        cancelled_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+    Closure:
+      type: object
+      required:
+      - starts_at
+      - ends_at
+      - reason
+      - description
+      properties:
+        closure_id:
+          type: string
+          format: uuid
+          readOnly: true
+        starts_at:
+          type: string
+          format: date-time
+        ends_at:
+          type: string
+          format: date-time
+        reason:
+          type: string
+          enum:
+          - maintenance
+          - environmental
+          - administrative
+        description:
+          type: string
+        notify_affected:
+          type: boolean
+        affected_reservations:
+          type: integer
+          readOnly: true
+    SpaceEvent:
+      type: object
+      required:
+      - starts_at
+      - ends_at
+      - title
+      - is_public
+      properties:
+        event_id:
+          type: string
+          format: uuid
+          readOnly: true
+        starts_at:
+          type: string
+          format: date-time
+        ends_at:
+          type: string
+          format: date-time
+        title:
+          type: string
+        description:
+          type: string
+        is_public:
+          type: boolean
+    Notification:
+      type: object
+      required:
+      - notification_id
+      - source_kind
+      - title
+      - created_at
+      - read_at
+      properties:
+        notification_id:
+          type: string
+          format: uuid
+        source_kind:
+          type: string
+          enum:
+          - alert
+          - notice
+          - reservation
+          - system
+        title:
+          type: string
+        body:
+          type: string
+        space_id:
+          type: string
+          format: uuid
+        created_at:
+          type: string
+          format: date-time
+        read_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+    Notice:
+      type: object
+      required:
+      - kind
+      - title
+      - body
+      - status
+      properties:
+        notice_id:
+          type: string
+          format: uuid
+          readOnly: true
+        kind:
+          type: string
+          enum:
+          - info
+          - closure
+          - maintenance
+          - event
+        title:
+          type: string
+          maxLength: 120
+        body:
+          type: string
+          maxLength: 2000
+        status:
+          type: string
+          enum:
+          - draft
+          - published
+          - archived
+        published_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+        expires_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+    IndicatorValue:
+      type: object
+      required:
+      - indicator_code
+      - day
+      - value
+      - completeness
+      properties:
+        indicator_code:
+          type: string
+          pattern: ^IND-[0-9]{2}$
+        day:
+          type: string
+          format: date
+        value:
+          anyOf:
+          - type: number
+          - type: 'null'
+        completeness:
+          description: Fracción de minutos con dato; siempre se calcula (0 sin datos), no es un estadístico ausente.
+          x-never-missing: true
+          type: number
+          minimum: 0
+          maximum: 1
+    ReportCreate:
+      type: object
+      required:
+      - kind
+      - period_start
+      - period_end
+      - format
+      properties:
+        kind:
+          type: string
+          enum:
+          - weekly
+          - monthly
+          - custom
+          - bulletin
+        period_start:
+          type: string
+          format: date
+        period_end:
+          type: string
+          format: date
+        format:
+          type: string
+          enum:
+          - pdf
+          - csv
+    Report:
+      allOf:
+      - $ref: '#/components/schemas/ReportCreate'
+      - type: object
+        required:
+        - report_id
+        - status
+        properties:
+          report_id:
+            type: string
+            format: uuid
+          status:
+            type: string
+            enum:
+            - queued
+            - running
+            - ready
+            - failed
+          created_at:
+            type: string
+            format: date-time
+          finished_at:
+            anyOf:
+            - type: string
+              format: date-time
+            - type: 'null'
+    Download:
+      type: object
+      required:
+      - url
+      - expires_at
+      properties:
+        url:
+          type: string
+          format: uri
+        expires_at:
+          type: string
+          format: date-time
+    ScheduledTask:
+      type: object
+      required:
+      - scope
+      - kind
+      - cron_expr
+      - timezone
+      - params
+      - enabled
+      properties:
+        scheduled_task_id:
+          type: string
+          format: uuid
+          readOnly: true
+        scope:
+          type: string
+          enum:
+          - space
+          - global
+        space_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+        kind:
+          type: string
+          enum:
+          - report
+          - bulletin
+          - notice
+          - command
+          - maintenance_plan
+          - purge
+          - dump
+          - recalc
+          - cert_expiry
+        cron_expr:
+          type: string
+        timezone:
+          type: string
+        params:
+          type: object
+        enabled:
+          type: boolean
+        next_run_at:
+          type: string
+          format: date-time
+          readOnly: true
+        last_run_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+      description: operator solo crea report, bulletin, notice y command en sus espacios (DLT-017).
+    TaskRun:
+      type: object
+      required:
+      - task_run_id
+      - scheduled_for
+      - status
+      - attempt
+      properties:
+        task_run_id:
+          type: string
+          format: uuid
+        scheduled_for:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum:
+          - running
+          - succeeded
+          - failed
+          - skipped
+        attempt:
+          type: integer
+        started_at:
+          type: string
+          format: date-time
+        finished_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+        error:
+          anyOf:
+          - type: string
+          - type: 'null'
+    WorkItem:
+      type: object
+      required:
+      - title
+      - status
+      - priority
+      properties:
+        work_item_id:
+          type: string
+          format: uuid
+          readOnly: true
+        title:
+          type: string
+          maxLength: 120
+        description:
+          type: string
+        status:
+          type: string
+          enum:
+          - todo
+          - in_progress
+          - done
+        priority:
+          type: string
+          enum:
+          - low
+          - medium
+          - high
+        assignee_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+        alert_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+        due_on:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+    Node:
+      type: object
+      required:
+      - node_id
+      - hardware_model
+      - has_camera
+      - status
+      - online
+      properties:
+        node_id:
+          type: string
+          format: uuid
+        hardware_model:
+          type: string
+        has_camera:
+          type: boolean
+        is_emulated:
+          type: boolean
+          description: 'Solo para admin: rótulo «Nodo emulado».'
+        status:
+          type: string
+          enum:
+          - provisioned
+          - active
+          - maintenance
+          - retired
+        space_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+        online:
+          type: boolean
+        agent_version:
+          anyOf:
+          - type: string
+          - type: 'null'
+        config_version:
+          anyOf:
+          - type: integer
+          - type: 'null'
+        model_version:
+          anyOf:
+          - type: string
+          - type: 'null'
+        last_seen_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+    NodeAssignment:
+      type: object
+      required:
+      - space_id
+      properties:
+        space_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+      description: space_id nulo retira la asignación vigente.
+    NodeHeartbeat:
+      type: object
+      required:
+      - ts
+      - uptime_s
+      - cpu_pct
+      - queue_depth
+      - link_type
+      properties:
+        ts:
+          type: string
+          format: date-time
+        uptime_s:
+          type: integer
+        cpu_pct:
+          type: number
+        mem_pct:
+          type: number
+        disk_pct:
+          type: number
+        soc_temp_c:
+          type: number
+        throttled:
+          type: boolean
+        queue_depth:
+          type: integer
+        link_type:
+          type: string
+          enum:
+          - wifi
+          - ethernet
+          - cellular
+        rssi_dbm:
+          anyOf:
+          - type: integer
+          - type: 'null'
+        inference_p95_ms:
+          anyOf:
+          - type: number
+          - type: 'null'
+        valid_capture_ratio:
+          anyOf:
+          - type: number
+          - type: 'null'
+    NodeEvent:
+      type: object
+      required:
+      - message_type
+      - kind
+      - sent_at
+      - received_at
+      properties:
+        message_type:
+          type: string
+          enum:
+          - event
+          - ack
+        kind:
+          type: string
+        command_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+        detail:
+          type: object
+        sent_at:
+          type: string
+          format: date-time
+        received_at:
+          type: string
+          format: date-time
+        ts_skewed:
+          type: boolean
+    NodeConfigView:
+      type: object
+      required:
+      - desired
+      - reported
+      - in_sync
+      properties:
+        desired:
+          $ref: ../schemas/node-config.v2.schema.json
+        reported:
+          anyOf:
+          - $ref: ../schemas/shadow-reported.v1.schema.json
+          - type: 'null'
+        in_sync:
+          type: boolean
+    NodeConfig:
+      $ref: ../schemas/node-config.v2.schema.json
+    CommandCreate:
+      type: object
+      required:
+      - type
+      - params
+      properties:
+        type:
+          type: string
+          enum:
+          - display_message
+          - play_sound
+          - clear_display
+          - restart_service
+          - sync_time
+          - flush_queue
+          - run_validation_capture
+        params:
+          type: object
+      description: Las capturas usan /snapshots. La vigencia la fija la clase (DLT-016).
+    Command:
+      type: object
+      required:
+      - command_id
+      - node_id
+      - type
+      - class
+      - state
+      - created_at
+      - expires_at
+      properties:
+        command_id:
+          type: string
+          format: uuid
+        node_id:
+          type: string
+          format: uuid
+        type:
+          type: string
+        class:
+          type: string
+          enum:
+          - interactive
+          - maintenance
+        params:
+          type: object
+        state:
+          type: string
+          enum:
+          - created
+          - sent
+          - received
+          - executing
+          - succeeded
+          - failed
+          - expired
+        attempts:
+          type: integer
+          minimum: 0
+          maximum: 3
+        created_at:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+        finished_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+        result_code:
+          anyOf:
+          - type: string
+          - type: 'null'
+        result_detail:
+          anyOf:
+          - type: string
+          - type: 'null'
+    SnapshotRequest:
+      type: object
+      required:
+      - purpose
+      - reason
+      properties:
+        purpose:
+          type: string
+          enum:
+          - view
+          - config
+        reason:
+          type: string
+          enum:
+          - verify_occupancy
+          - verify_incident
+          - maintenance
+          - zone_setup
+        max_width_px:
+          type: integer
+          minimum: 160
+          maximum: 320
+          default: 320
+      description: 'purpose config solo admin (03 D-27). Cuota por operador: 6 por hora y 20 por día y espacio.'
+    ModelVersion:
+      type: object
+      required:
+      - name
+      - version
+      - sha256
+      - status
+      properties:
+        model_version_id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+        version:
+          type: string
+        sha256:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+        input_size:
+          type: integer
+        status:
+          type: string
+          enum:
+          - candidate
+          - approved
+          - retired
+    ModelDeploymentCreate:
+      type: object
+      required:
+      - model_version_id
+      - node_ids
+      properties:
+        model_version_id:
+          type: string
+          format: uuid
+        node_ids:
+          type: array
+          minItems: 1
+          items:
+            type: string
+            format: uuid
+        operation:
+          type: string
+          enum:
+          - deploy_model
+          - rollback_model
+    ModelDeployment:
+      type: object
+      required:
+      - model_deployment_id
+      - model_version_id
+      - node_id
+      - status
+      - stage
+      properties:
+        model_deployment_id:
+          type: string
+          format: uuid
+        model_version_id:
+          type: string
+          format: uuid
+        node_id:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum:
+          - pending
+          - deploying
+          - active
+          - failed
+          - rolled_back
+          - superseded
+        stage:
+          type: integer
+        requested_at:
+          type: string
+          format: date-time
+        finished_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+        detail:
+          anyOf:
+          - type: string
+          - type: 'null'
+    Webhook:
+      type: object
+      required:
+      - url
+      - event_types
+      - status
+      properties:
+        webhook_id:
+          type: string
+          format: uuid
+          readOnly: true
+        url:
+          type: string
+          format: uri
+          pattern: ^https://
+        event_types:
+          type: array
+          minItems: 1
+          items:
+            type: string
+        status:
+          type: string
+          enum:
+          - active
+          - paused
+          - disabled
+      description: El secreto HMAC se muestra una sola vez al crear (WebhookCreated).
+    WebhookCreated:
+      allOf:
+      - $ref: '#/components/schemas/Webhook'
+      - type: object
+        required:
+        - secret
+        properties:
+          secret:
+            type: string
+            description: Se muestra una sola vez.
+    WebhookDelivery:
+      type: object
+      required:
+      - webhook_delivery_id
+      - event_type
+      - state
+      - attempts
+      properties:
+        webhook_delivery_id:
+          type: string
+          format: uuid
+        event_id:
+          type: string
+          format: uuid
+        event_type:
+          type: string
+        state:
+          type: string
+          enum:
+          - pending
+          - retrying
+          - delivered
+          - dead
+        attempts:
+          type: integer
+        last_status:
+          anyOf:
+          - type: integer
+          - type: 'null'
+        delivered_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+    ApiClient:
+      type: object
+      required:
+      - name
+      - scopes
+      - quota_per_minute
+      properties:
+        api_client_id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+        key_prefix:
+          type: string
+          readOnly: true
+        scopes:
+          type: array
+          items:
+            type: string
+            enum:
+            - space:read
+            - aggregates:read
+        quota_per_minute:
+          type: integer
+          minimum: 1
+        status:
+          type: string
+          enum:
+          - active
+          - revoked
+        last_used_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+    ApiClientCreated:
+      allOf:
+      - $ref: '#/components/schemas/ApiClient'
+      - type: object
+        required:
+        - api_key
+        properties:
+          api_key:
+            type: string
+            description: Clave completa; se muestra una sola vez.
+    TotpRequest:
+      type: object
+      required:
+      - code
+      properties:
+        code:
+          type: string
+          pattern: ^[0-9]{6}$
+    SessionState:
+      type: object
+      required:
+      - state
+      properties:
+        state:
+          type: string
+          enum:
+          - authenticated
+          - totp_required
+        user:
+          $ref: '#/components/schemas/Me'
+        recovery_codes:
+          type: array
+          minItems: 10
+          maxItems: 10
+          items:
+            type: string
+          description: Solo en la primera validación tras enrolar; se muestran una vez.
+    Me:
+      type: object
+      required:
+      - user_id
+      - display_name
+      - role
+      properties:
+        user_id:
+          type: string
+          format: uuid
+        display_name:
+          type: string
+        email:
+          type: string
+          format: email
+        role:
+          type: string
+          enum:
+          - user
+          - operator
+          - admin
+        space_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+          description: Espacios asignados (operator).
+        totp_enabled:
+          type: boolean
+    UserAdmin:
+      type: object
+      required:
+      - email
+      - display_name
+      - role
+      properties:
+        user_id:
+          type: string
+          format: uuid
+          readOnly: true
+        email:
+          type: string
+          format: email
+        display_name:
+          type: string
+        role:
+          type: string
+          enum:
+          - user
+          - operator
+          - admin
+        status:
+          type: string
+          enum:
+          - active
+          - disabled
+    SpaceAssignments:
+      type: object
+      required:
+      - space_ids
+      properties:
+        space_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+    DataExport:
+      type: object
+      required:
+      - url
+      - expires_at
+      properties:
+        url:
+          type: string
+          format: uri
+        expires_at:
+          type: string
+          format: date-time
+      description: Exportación de datos personales (ARCO).
+    AuditEntry:
+      type: object
+      required:
+      - audit_log_id
+      - actor_id
+      - action
+      - ts
+      properties:
+        audit_log_id:
+          type: string
+          format: uuid
+        actor_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+        action:
+          type: string
+        target_kind:
+          type: string
+        target_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+        space_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+        reason:
+          anyOf:
+          - type: string
+          - type: 'null'
+        ts:
+          type: string
+          format: date-time
+        correlation_id:
+          type: string
+    Conversation:
+      type: object
+      required:
+      - conversation_id
+      - created_at
+      properties:
+        conversation_id:
+          type: string
+          format: uuid
+        title:
+          anyOf:
+          - type: string
+          - type: 'null'
+        created_at:
+          type: string
+          format: date-time
+        messages:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChatMessage'
+    ChatMessage:
+      type: object
+      required:
+      - role
+      - content
+      - created_at
+      properties:
+        message_id:
+          type: string
+          format: uuid
+        role:
+          type: string
+          enum:
+          - user
+          - assistant
+        content:
+          type: string
+        tool_results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ToolResult'
+        created_at:
+          type: string
+          format: date-time
+    ChatMessageRequest:
+      type: object
+      required:
+      - content
+      properties:
+        content:
+          type: string
+          minLength: 1
+          maxLength: 2000
+        space_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+    ToolResult:
+      type: object
+      required:
+      - result_id
+      - tool
+      - data
+      - generated_at
+      properties:
+        result_id:
+          type: string
+          pattern: ^r_[0-9a-z]{6,32}$
+          description: Identificador que citan la respuesta y render_chart.
+        tool:
+          type: string
+        data:
+          type: object
+        sources:
+          type: array
+          items:
+            type: string
+        completeness:
+          anyOf:
+          - type: number
+            minimum: 0
+            maximum: 1
+          - type: 'null'
+        generated_at:
+          type: string
+          format: date-time
+      description: Resultado estructurado con cifras verificables; un dato faltante va como null.
+    ChartSpec:
+      type: object
+      required:
+      - chart_type
+      - title
+      - series
+      - result_ids
+      properties:
+        chart_type:
+          type: string
+          enum:
+          - line
+          - bar
+          - area
+          - scatter
+          - heatmap
+        title:
+          type: string
+        x_label:
+          type: string
+        y_label:
+          type: string
+        series:
+          type: array
+          items:
+            type: object
+            required:
+            - name
+            - points
+            properties:
+              name:
+                type: string
+              points:
+                type: array
+                items:
+                  type: array
+                  prefixItems:
+                  - {}
+                  - anyOf:
+                    - type: number
+                    - type: 'null'
+        result_ids:
+          type: array
+          minItems: 1
+          items:
+            type: string
+    AssistantDelta:
+      type: object
+      required:
+      - text
+      properties:
+        text:
+          type: string
+      description: 'Evento SSE message.delta: el primero es inmediato y los siguientes se agrupan en ventanas de 1 s (SD-03).'
+    AssistantToolCall:
+      type: object
+      required:
+      - tool
+      - input
+      properties:
+        tool:
+          type: string
+        input:
+          type: object
+      description: Evento SSE tool.call (la interfaz muestra un rótulo humano, no el nombre).
+    AssistantDone:
+      type: object
+      required:
+      - message_id
+      properties:
+        message_id:
+          type: string
+          format: uuid
+        result_ids:
+          type: array
+          items:
+            type: string
+    StreamEvent:
+      type: object
+      required:
+      - event
+      - id
+      - data
+      properties:
+        event:
+          type: string
+          enum:
+          - state
+          - alert
+          - command
+          - heartbeat
+          - resync
+        id:
+          type: string
+          description: Versión de fila; el cliente la reenvía en Last-Event-ID.
+        data:
+          oneOf:
+          - $ref: '#/components/schemas/CurrentConditions'
+          - $ref: '#/components/schemas/Alert'
+          - $ref: '#/components/schemas/Command'
+          - type: object
+            required:
+            - ts
+            properties:
+              ts:
+                type: string
+                format: date-time
+          - type: object
+            required:
+            - reason
+            properties:
+              reason:
+                type: string
+                enum:
+                - gap
+                - server_restart
+                - scope_changed
+      description: Forma lógica de cada evento SSE de /stream (D-08).
+    ToolGetCurrentConditions:
+      type: object
+      required:
+      - space_ids
+      properties:
+        space_ids:
+          type: array
+          minItems: 1
+          maxItems: 5
+          items:
+            type: string
+            format: uuid
+      x-tool-id: T-01
+      x-tool-name: get_current_conditions
+      x-tool-output: '#/components/schemas/ToolOutGetCurrentConditions'
+      x-roles:
+      - user
+      - operator
+      - admin
+      description: Condiciones actuales de uno o varios espacios.
+      additionalProperties: false
+    ToolGetRecommendations:
+      type: object
+      required:
+      - space_id
+      properties:
+        space_id:
+          type: string
+          format: uuid
+      x-tool-id: T-02
+      x-tool-name: get_recommendations
+      x-tool-output: '#/components/schemas/ToolOutGetRecommendations'
+      x-roles:
+      - user
+      - operator
+      - admin
+      description: Recomendaciones vigentes de un espacio.
+      additionalProperties: false
+    ToolGetAvailability:
+      type: object
+      required:
+      - space_id
+      - date
+      properties:
+        space_id:
+          type: string
+          format: uuid
+        date:
+          type: string
+          format: date
+      x-tool-id: T-03
+      x-tool-name: get_availability
+      x-tool-output: '#/components/schemas/ToolOutGetAvailability'
+      x-roles:
+      - user
+      - operator
+      - admin
+      description: Disponibilidad de reservas de un día.
+      additionalProperties: false
+    ToolListMyReservations:
+      type: object
+      required:
+      - from
+      - to
+      properties:
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+      x-tool-id: T-04
+      x-tool-name: list_my_reservations
+      x-tool-output: '#/components/schemas/ToolOutListMyReservations'
+      x-roles:
+      - user
+      - operator
+      - admin
+      description: Reservas propias en un rango.
+      additionalProperties: false
+    ToolBestTimeWindow:
+      type: object
+      required:
+      - space_id
+      - date
+      - duration_minutes
+      properties:
+        space_id:
+          type: string
+          format: uuid
+        date:
+          type: string
+          format: date
+        duration_minutes:
+          type: integer
+          minimum: 15
+          maximum: 480
+      x-tool-id: T-05
+      x-tool-name: best_time_window
+      x-tool-output: '#/components/schemas/ToolOutBestTimeWindow'
+      x-roles:
+      - user
+      - operator
+      - admin
+      description: Mejor franja según condiciones previstas y disponibilidad.
+      additionalProperties: false
+    ToolPeakHours:
+      type: object
+      required:
+      - space_id
+      - from
+      - to
+      properties:
+        space_id:
+          type: string
+          format: uuid
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+      x-tool-id: T-06
+      x-tool-name: peak_hours
+      x-tool-output: '#/components/schemas/ToolOutPeakHours'
+      x-roles:
+      - user
+      - operator
+      - admin
+      description: Horas de mayor ocupación.
+      additionalProperties: false
+    ToolListEventsAndClosures:
+      type: object
+      required:
+      - space_id
+      - from
+      - to
+      properties:
+        space_id:
+          type: string
+          format: uuid
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+      x-tool-id: T-07
+      x-tool-name: list_events_and_closures
+      x-tool-output: '#/components/schemas/ToolOutListEventsAndClosures'
+      x-roles:
+      - user
+      - operator
+      - admin
+      description: Eventos y cierres; user solo ve los públicos.
+      additionalProperties: false
+    ToolSummarizeVariable:
+      type: object
+      required:
+      - space_id
+      - variable
+      - from
+      - to
+      - statistic
+      properties:
+        space_id:
+          type: string
+          format: uuid
+        variable:
+          type: string
+          pattern: ^[a-z][a-z0-9_]{1,39}$
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        statistic:
+          type: string
+          enum:
+          - mean
+          - min
+          - max
+          - p95
+          - hours_above_threshold
+      x-tool-id: T-08
+      x-tool-name: summarize_variable
+      x-tool-output: '#/components/schemas/ToolOutSummarizeVariable'
+      x-roles:
+      - operator
+      - admin
+      description: Estadístico de una variable en un rango.
+      additionalProperties: false
+    ToolFindIntervals:
+      type: object
+      required:
+      - space_id
+      - variable
+      - operator
+      - threshold
+      - from
+      - to
+      properties:
+        space_id:
+          type: string
+          format: uuid
+        variable:
+          type: string
+          pattern: ^[a-z][a-z0-9_]{1,39}$
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        operator:
+          type: string
+          enum:
+          - above
+          - below
+        threshold:
+          type: number
+        min_duration_minutes:
+          type: integer
+          minimum: 1
+          default: 10
+      x-tool-id: T-09
+      x-tool-name: find_intervals
+      x-tool-output: '#/components/schemas/ToolOutFindIntervals'
+      x-roles:
+      - operator
+      - admin
+      description: Intervalos en que una variable cumple una condición.
+      additionalProperties: false
+    ToolComparePeriods:
+      type: object
+      required:
+      - space_id
+      - variable
+      - period_a
+      - period_b
+      properties:
+        space_id:
+          type: string
+          format: uuid
+        variable:
+          type: string
+          pattern: ^[a-z][a-z0-9_]{1,39}$
+        period_a:
+          type: object
+          required:
+          - from
+          - to
+          properties:
+            from:
+              type: string
+              format: date
+            to:
+              type: string
+              format: date
+        period_b:
+          type: object
+          required:
+          - from
+          - to
+          properties:
+            from:
+              type: string
+              format: date
+            to:
+              type: string
+              format: date
+        statistic:
+          type: string
+          enum:
+          - mean
+          - min
+          - max
+          - p95
+      x-tool-id: T-10
+      x-tool-name: compare_periods
+      x-tool-output: '#/components/schemas/ToolOutComparePeriods'
+      x-roles:
+      - operator
+      - admin
+      description: Compara un estadístico entre dos periodos.
+      additionalProperties: false
+    ToolHourlyProfile:
+      type: object
+      required:
+      - space_id
+      - variable
+      - from
+      - to
+      properties:
+        space_id:
+          type: string
+          format: uuid
+        variable:
+          type: string
+          pattern: ^[a-z][a-z0-9_]{1,39}$
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        day_type:
+          type: string
+          enum:
+          - all
+          - weekday
+          - weekend
+      x-tool-id: T-11
+      x-tool-name: hourly_profile
+      x-tool-output: '#/components/schemas/ToolOutHourlyProfile'
+      x-roles:
+      - operator
+      - admin
+      description: Perfil horario promedio de una variable u ocupación.
+      additionalProperties: false
+    ToolGetIndicator:
+      type: object
+      required:
+      - space_id
+      - indicator_code
+      - from
+      - to
+      properties:
+        space_id:
+          type: string
+          format: uuid
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        indicator_code:
+          type: string
+          pattern: ^IND-[0-9]{2}$
+      x-tool-id: T-12
+      x-tool-name: get_indicator
+      x-tool-output: '#/components/schemas/ToolOutGetIndicator'
+      x-roles:
+      - operator
+      - admin
+      description: Valor diario de un indicador IND-##.
+      additionalProperties: false
+    ToolListAlerts:
+      type: object
+      required:
+      - space_id
+      properties:
+        space_id:
+          type: string
+          format: uuid
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        state:
+          type: string
+          enum:
+          - open
+          - acknowledged
+          - closing
+          - closed
+      x-tool-id: T-13
+      x-tool-name: list_alerts
+      x-tool-output: '#/components/schemas/ToolOutListAlerts'
+      x-roles:
+      - operator
+      - admin
+      description: Alertas de un espacio por estado y rango.
+      additionalProperties: false
+    ToolReservationStats:
+      type: object
+      required:
+      - space_id
+      - indicator_code
+      - from
+      - to
+      properties:
+        space_id:
+          type: string
+          format: uuid
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        indicator_code:
+          type: string
+          enum:
+          - IND-13
+          - IND-14
+          - IND-15
+          - IND-16
+          - IND-17
+          - IND-18
+      x-tool-id: T-14
+      x-tool-name: reservation_stats
+      x-tool-output: '#/components/schemas/ToolOutReservationStats'
+      x-roles:
+      - operator
+      - admin
+      description: Indicadores de reservas IND-13 a IND-18.
+      additionalProperties: false
+    ToolDataQuality:
+      type: object
+      required:
+      - space_id
+      - from
+      - to
+      properties:
+        space_id:
+          type: string
+          format: uuid
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+      x-tool-id: T-15
+      x-tool-name: data_quality
+      x-tool-output: '#/components/schemas/ToolOutDataQuality'
+      x-roles:
+      - operator
+      - admin
+      description: Completitud y edad de los datos (IND-22, IND-23).
+      additionalProperties: false
+    ToolNodeStatus:
+      type: object
+      required:
+      - space_id
+      properties:
+        space_id:
+          type: string
+          format: uuid
+      x-tool-id: T-16
+      x-tool-name: node_status
+      x-tool-output: '#/components/schemas/ToolOutNodeStatus'
+      x-roles:
+      - operator
+      - admin
+      description: Estado del nodo del espacio.
+      additionalProperties: false
+    ToolFindAnomalies:
+      type: object
+      required:
+      - space_id
+      - variable
+      - from
+      - to
+      properties:
+        space_id:
+          type: string
+          format: uuid
+        variable:
+          type: string
+          pattern: ^[a-z][a-z0-9_]{1,39}$
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+      x-tool-id: T-17
+      x-tool-name: find_anomalies
+      x-tool-output: '#/components/schemas/ToolOutFindAnomalies'
+      x-roles:
+      - operator
+      - admin
+      description: Valores atípicos de una variable.
+      additionalProperties: false
+    ToolRelateVariables:
+      type: object
+      required:
+      - space_id
+      - variable_x
+      - variable_y
+      - from
+      - to
+      properties:
+        space_id:
+          type: string
+          format: uuid
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        variable_x:
+          type: string
+          pattern: ^[a-z][a-z0-9_]{1,39}$
+        variable_y:
+          type: string
+          pattern: ^[a-z][a-z0-9_]{1,39}$
+      x-tool-id: T-18
+      x-tool-name: relate_variables
+      x-tool-output: '#/components/schemas/ToolOutRelateVariables'
+      x-roles:
+      - operator
+      - admin
+      description: Correlación de Spearman entre dos variables.
+      additionalProperties: false
+    ToolRenderChart:
+      type: object
+      required:
+      - result_ids
+      - chart_type
+      properties:
+        result_ids:
+          type: array
+          minItems: 1
+          maxItems: 4
+          items:
+            type: string
+        chart_type:
+          type: string
+          enum:
+          - line
+          - bar
+          - area
+          - scatter
+          - heatmap
+      x-tool-id: T-19
+      x-tool-name: render_chart
+      x-tool-output: '#/components/schemas/ToolOutRenderChart'
+      x-roles:
+      - user
+      - operator
+      - admin
+      description: Especificación de gráfico a partir de resultados previos.
+      additionalProperties: false
+    ToolDraftAnnouncement:
+      type: object
+      required:
+      - space_id
+      - kind
+      - topic
+      properties:
+        space_id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          enum:
+          - info
+          - closure
+          - maintenance
+          - event
+        topic:
+          type: string
+          maxLength: 300
+      x-tool-id: T-20
+      x-tool-name: draft_announcement
+      x-tool-output: '#/components/schemas/ToolOutDraftAnnouncement'
+      x-roles:
+      - operator
+      - admin
+      description: Borrador de aviso; no publica.
+      additionalProperties: false
+    ToolProposeAction:
+      type: object
+      required:
+      - space_id
+      - action
+      properties:
+        space_id:
+          type: string
+          format: uuid
+        action:
+          type: string
+          enum:
+          - create_work_item
+          - create_notice
+          - create_closure
+          - send_display_message
+        params:
+          type: object
+      x-tool-id: T-21
+      x-tool-name: propose_action
+      x-tool-output: '#/components/schemas/ToolOutProposeAction'
+      x-roles:
+      - operator
+      - admin
+      description: Propone una acción que la persona confirma en la interfaz; no la ejecuta.
+      additionalProperties: false
+    ToolOutPeriodStat:
+      type: object
+      required:
+      - from
+      - to
+      - mean
+      - n
+      properties:
+        from:
+          type: string
+          format: date-time
+        to:
+          type: string
+          format: date-time
+        mean:
+          type:
+          - number
+          - 'null'
+        n:
+          type: integer
+          minimum: 0
+    ToolOutGetCurrentConditions:
+      description: Salida de get_current_conditions (campo data de ToolResult).
+      type: object
+      required:
+      - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CurrentConditions'
+    ToolOutGetRecommendations:
+      description: Salida de get_recommendations (campo data de ToolResult).
+      type: object
+      required:
+      - space_id
+      - recommendations
+      properties:
+        space_id:
+          type: string
+          format: uuid
+        recommendations:
+          type: array
+          items:
+            $ref: '#/components/schemas/Recommendation'
+    ToolOutGetAvailability:
+      description: Salida de get_availability (campo data de ToolResult).
+      allOf:
+      - $ref: '#/components/schemas/Availability'
+    ToolOutListMyReservations:
+      description: Salida de list_my_reservations (campo data de ToolResult).
+      type: object
+      required:
+      - reservations
+      properties:
+        reservations:
+          type: array
+          items:
+            $ref: '#/components/schemas/Reservation'
+    ToolOutBestTimeWindow:
+      description: Salida de best_time_window (campo data de ToolResult).
+      type: object
+      required:
+      - space_id
+      - date
+      - window
+      - justification
+      properties:
+        space_id:
+          type: string
+          format: uuid
+        date:
+          type: string
+          format: date
+        window:
+          description: null si ninguna franja libre cumple la duración.
+          anyOf:
+          - type: object
+            required:
+            - start
+            - end
+            - expected_severity
+            properties:
+              start:
+                type: string
+                format: date-time
+              end:
+                type: string
+                format: date-time
+              expected_severity:
+                type:
+                - string
+                - 'null'
+          - type: 'null'
+        justification:
+          type: array
+          items:
+            type: object
+            required:
+            - factor
+            - value
+            - source
+            properties:
+              factor:
+                type: string
+                enum:
+                - uv_profile
+                - occupancy_profile
+                - scheduled_events
+                - availability
+              value:
+                type:
+                - number
+                - 'null'
+              source:
+                type: string
+    ToolOutPeakHours:
+      description: Salida de peak_hours (campo data de ToolResult).
+      type: object
+      required:
+      - space_id
+      - peaks
+      properties:
+        space_id:
+          type: string
+          format: uuid
+        peaks:
+          type: array
+          items:
+            type: object
+            required:
+            - weekday
+            - hour
+            - mean_occupancy
+            - n
+            properties:
+              weekday:
+                type: integer
+                minimum: 1
+                maximum: 7
+              hour:
+                type: integer
+                minimum: 0
+                maximum: 23
+              mean_occupancy:
+                type:
+                - number
+                - 'null'
+              n:
+                type: integer
+                minimum: 0
+    ToolOutListEventsAndClosures:
+      description: Salida de list_events_and_closures (campo data de ToolResult).
+      type: object
+      required:
+      - events
+      - closures
+      properties:
+        events:
+          type: array
+          items:
+            $ref: '#/components/schemas/SpaceEvent'
+        closures:
+          type: array
+          items:
+            $ref: '#/components/schemas/Closure'
+    ToolOutSummarizeVariable:
+      description: Salida de summarize_variable (campo data de ToolResult).
+      type: object
+      required:
+      - space_id
+      - variable
+      - from
+      - to
+      - mean
+      - min
+      - max
+      - p50
+      - p90
+      - p95
+      - n
+      properties:
+        space_id:
+          type: string
+          format: uuid
+        variable:
+          type: string
+        from:
+          type: string
+          format: date-time
+        to:
+          type: string
+          format: date-time
+        mean:
+          type:
+          - number
+          - 'null'
+        min:
+          type:
+          - number
+          - 'null'
+        max:
+          type:
+          - number
+          - 'null'
+        p50:
+          type:
+          - number
+          - 'null'
+        p90:
+          type:
+          - number
+          - 'null'
+        p95:
+          type:
+          - number
+          - 'null'
+        n:
+          type: integer
+          minimum: 0
+          description: Minutos con dato; 0 implica estadísticos null (INV-03).
+    ToolOutFindIntervals:
+      description: Salida de find_intervals (campo data de ToolResult).
+      type: object
+      required:
+      - space_id
+      - variable
+      - intervals
+      properties:
+        space_id:
+          type: string
+          format: uuid
+        variable:
+          type: string
+        intervals:
+          type: array
+          items:
+            type: object
+            required:
+            - start
+            - end
+            - duration_minutes
+            properties:
+              start:
+                type: string
+                format: date-time
+              end:
+                type: string
+                format: date-time
+              duration_minutes:
+                type: integer
+                minimum: 1
+    ToolOutComparePeriods:
+      description: Salida de compare_periods (campo data de ToolResult).
+      type: object
+      required:
+      - space_id
+      - variable
+      - a
+      - b
+      - diff_abs
+      - diff_rel
+      properties:
+        space_id:
+          type: string
+          format: uuid
+        variable:
+          type: string
+        a:
+          $ref: '#/components/schemas/ToolOutPeriodStat'
+        b:
+          $ref: '#/components/schemas/ToolOutPeriodStat'
+        diff_abs:
+          type:
+          - number
+          - 'null'
+        diff_rel:
+          type:
+          - number
+          - 'null'
+          description: null si la media del periodo a es 0 o null.
+    ToolOutHourlyProfile:
+      description: Salida de hourly_profile (campo data de ToolResult).
+      type: object
+      required:
+      - space_id
+      - variable
+      - hours
+      properties:
+        space_id:
+          type: string
+          format: uuid
+        variable:
+          type: string
+        hours:
+          type: array
+          maxItems: 24
+          items:
+            type: object
+            required:
+            - hour
+            - p10
+            - p50
+            - p90
+            - n
+            properties:
+              hour:
+                type: integer
+                minimum: 0
+                maximum: 23
+              p10:
+                type:
+                - number
+                - 'null'
+              p50:
+                type:
+                - number
+                - 'null'
+              p90:
+                type:
+                - number
+                - 'null'
+              n:
+                type: integer
+                minimum: 0
+    ToolOutGetIndicator:
+      description: Salida de get_indicator (campo data de ToolResult).
+      allOf:
+      - $ref: '#/components/schemas/IndicatorValue'
+    ToolOutListAlerts:
+      description: Salida de list_alerts (campo data de ToolResult).
+      type: object
+      required:
+      - alerts
+      properties:
+        alerts:
+          type: array
+          items:
+            $ref: '#/components/schemas/Alert'
+    ToolOutReservationStats:
+      description: Salida de reservation_stats (campo data de ToolResult).
+      type: object
+      required:
+      - space_id
+      - group_by
+      - groups
+      properties:
+        space_id:
+          type: string
+          format: uuid
+        group_by:
+          type: string
+        groups:
+          type: array
+          items:
+            type: object
+            required:
+            - key
+            - indicators
+            properties:
+              key:
+                type: string
+              indicators:
+                type: array
+                items:
+                  $ref: '#/components/schemas/IndicatorValue'
+                description: IND-13 a IND-18.
+    ToolOutDataQuality:
+      description: Salida de data_quality (campo data de ToolResult).
+      type: object
+      required:
+      - space_id
+      - from
+      - to
+      - completeness
+      - age_p95_s
+      - node_availability
+      properties:
+        space_id:
+          type: string
+          format: uuid
+        from:
+          type: string
+          format: date-time
+        to:
+          type: string
+          format: date-time
+        completeness:
+          type:
+          - number
+          - 'null'
+          minimum: 0
+          maximum: 1
+        age_p95_s:
+          type:
+          - number
+          - 'null'
+          minimum: 0
+        node_availability:
+          type:
+          - number
+          - 'null'
+          minimum: 0
+          maximum: 1
+    ToolOutNodeStatus:
+      description: Salida de node_status (campo data de ToolResult).
+      type: object
+      required:
+      - node
+      - last_heartbeat
+      - recent_events
+      properties:
+        node:
+          $ref: '#/components/schemas/Node'
+        last_heartbeat:
+          anyOf:
+          - $ref: '#/components/schemas/NodeHeartbeat'
+          - type: 'null'
+        recent_events:
+          type: array
+          items:
+            $ref: '#/components/schemas/NodeEvent'
+    ToolOutFindAnomalies:
+      description: Salida de find_anomalies (campo data de ToolResult).
+      type: object
+      required:
+      - space_id
+      - variable
+      - anomalies
+      properties:
+        space_id:
+          type: string
+          format: uuid
+        variable:
+          type: string
+        anomalies:
+          type: array
+          items:
+            type: object
+            required:
+            - ts
+            - value
+            - rule
+            - explanation
+            properties:
+              ts:
+                type: string
+                format: date-time
+              value:
+                type:
+                - number
+                - 'null'
+              rule:
+                type: string
+              explanation:
+                type: string
+    ToolOutRelateVariables:
+      description: Salida de relate_variables (campo data de ToolResult).
+      type: object
+      required:
+      - space_id
+      - variables
+      - method
+      - rho
+      - n
+      - exploratory
+      properties:
+        space_id:
+          type: string
+          format: uuid
+        variables:
+          type: array
+          minItems: 2
+          maxItems: 2
+          items:
+            type: string
+        method:
+          const: spearman
+        rho:
+          type:
+          - number
+          - 'null'
+          minimum: -1
+          maximum: 1
+        p_value:
+          type:
+          - number
+          - 'null'
+          minimum: 0
+          maximum: 1
+        n:
+          type: integer
+          minimum: 0
+        exploratory:
+          const: true
+          description: Relación exploratoria; no implica causalidad.
+    ToolOutRenderChart:
+      description: Salida de render_chart (campo data de ToolResult).
+      allOf:
+      - $ref: '#/components/schemas/ChartSpec'
+    ToolOutDraftAnnouncement:
+      description: Salida de draft_announcement (campo data de ToolResult).
+      type: object
+      required:
+      - title
+      - body
+      - audience
+      - sent
+      properties:
+        title:
+          type: string
+          maxLength: 120
+        body:
+          type: string
+          maxLength: 2000
+        audience:
+          type: string
+        sent:
+          const: false
+          description: Borrador; la herramienta nunca envía.
+    ToolOutProposeAction:
+      description: Salida de propose_action (campo data de ToolResult).
+      type: object
+      required:
+      - pending_action_id
+      - type
+      - params
+      - status
+      - expires_at
+      properties:
+        pending_action_id:
+          type: string
+          format: uuid
+        type:
+          type: string
+        params:
+          type: object
+        status:
+          const: pending_confirmation
+          description: La persona confirma en la interfaz (INV-09).
+        expires_at:
+          type: string
+          format: date-time
+    RecommendationText:
+      type: object
+      required:
+      - recommendation_code
+      - text
+      - updated_at
+      description: Texto editable de una recomendación del espacio [SUPUESTO de campos; la tabla llega con su fase].
+      properties:
+        recommendation_code:
+          type: string
+          pattern: ^[a-z][a-z0-9_]{0,39}$
+        text:
+          type: string
+          minLength: 1
+          maxLength: 280
+        updated_at:
+          type: string
+          format: date-time
+    AppLogEntry:
+      type: object
+      required:
+      - app_log_id
+      - ts
+      - level
+      - module
+      - message
+      - correlation_id
+      properties:
+        app_log_id:
+          type: string
+          format: uuid
+        ts:
+          type: string
+          format: date-time
+        level:
+          enum:
+          - debug
+          - info
+          - warn
+          - error
+        module:
+          type: string
+        message:
+          type: string
+        correlation_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+        msg_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+        traceparent:
+          type:
+          - string
+          - 'null'
+        space_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+    CostSummary:
+      type: object
+      required:
+      - month
+      - items
+      - total_usd
+      - budget_usd
+      description: Costos del mes por servicio [SUPUESTO de campos].
+      properties:
+        month:
+          type: string
+          pattern: ^[0-9]{4}-[0-9]{2}$
+        items:
+          type: array
+          items:
+            type: object
+            required:
+            - service
+            - amount_usd
+            - basis
+            properties:
+              service:
+                type: string
+              amount_usd:
+                type:
+                - number
+                - 'null'
+                minimum: 0
+              basis:
+                enum:
+                - measured
+                - estimated
+        total_usd:
+          type:
+          - number
+          - 'null'
+          minimum: 0
+        budget_usd:
+          type: number
+          minimum: 0
+    AssistantSettings:
+      type: object
+      required:
+      - enabled
+      - daily_questions
+      - monthly_budget_usd
+      - max_cost_per_question_usd
+      description: Configuración y topes de la IA (03 D-10, RNF-19) [SUPUESTO de campos].
+      properties:
+        enabled:
+          type: boolean
+        daily_questions:
+          type: object
+          required:
+          - user
+          - operator
+          - admin
+          properties:
+            user:
+              type: integer
+              minimum: 0
+            operator:
+              type: integer
+              minimum: 0
+            admin:
+              type: integer
+              minimum: 0
+        monthly_budget_usd:
+          type: number
+          minimum: 0
+        max_cost_per_question_usd:
+          type: number
+          minimum: 0
+    AllowedDomain:
+      type: object
+      required:
+      - domain
+      - created_at
+      properties:
+        domain:
+          type: string
+          pattern: ^[a-z0-9.-]{3,253}$
+        created_at:
+          type: string
+          format: date-time
+    AgentDeployment:
+      type: object
+      required:
+      - agent_deployment_id
+      - version
+      - stages
+      - abort_failure_ratio
+      - state
+      description: Trabajo de flota para actualizar el agente por etapas (FE-57, 03 D-07); el documento al nodo es job-document
+        v1.
+      properties:
+        agent_deployment_id:
+          type: string
+          format: uuid
+        version:
+          type: string
+        stages:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            required:
+            - stage
+            - node_ids
+            properties:
+              stage:
+                type: integer
+                minimum: 1
+              node_ids:
+                type: array
+                items:
+                  type: string
+                  format: uuid
+        abort_failure_ratio:
+          type: number
+          const: 0.1
+          description: Aborto automático si falla ≥ 10 % del grupo (FE-57).
+        state:
+          enum:
+          - created
+          - in_progress
+          - succeeded
+          - aborted
+          - failed
+    CloudEvent:
+      type: object
+      required:
+      - specversion
+      - id
+      - source
+      - type
+      - time
+      - datacontenttype
+      - data
+      description: Evento CloudEvents 1.0 en modo estructurado; id es la clave de idempotencia del receptor.
+      properties:
+        specversion:
+          const: '1.0'
+        id:
+          type: string
+          format: uuid
+        source:
+          type: string
+          description: URI del espacio emisor.
+        type:
+          type: string
+          pattern: ^pe\.spazia\.[a-z_]+\.[a-z_]+\.v1$
+        time:
+          type: string
+          format: date-time
+        datacontenttype:
+          const: application/json
+        data:
+          type: object
+webhooks:
+  spaceEvent:
+    post:
+      operationId: deliverWebhook
+      tags:
+      - integration
+      summary: Entrega firmada a un tercero
+      description: 'Entrega desde la tabla de salida con reintentos de espera creciente (03 D-16, D-23). El receptor verifica
+        la firma HMAC-SHA256 con el secreto del webhook sobre «webhook-id.webhook-timestamp.cuerpo» y rechaza marcas de tiempo
+        con más de 5 min de desfase [SUPUESTO de cabeceras y ventana: convención Standard Webhooks].'
+      x-roles:
+      - service
+      parameters:
+      - name: webhook-id
+        in: header
+        required: true
+        description: Igual al id del CloudEvent.
+        schema:
+          type: string
+      - name: webhook-timestamp
+        in: header
+        required: true
+        description: Segundos desde la época Unix.
+        schema:
+          type: string
+          pattern: ^[0-9]{10}$
+      - name: webhook-signature
+        in: header
+        required: true
+        description: v1,<HMAC-SHA256 en base64>.
+        schema:
+          type: string
+          pattern: ^v1,[A-Za-z0-9+/=]{44}$
+      requestBody:
+        required: true
+        content:
+          application/cloudevents+json:
+            schema:
+              $ref: '#/components/schemas/CloudEvent'
+      responses:
+        2XX:
+          description: Recibido; cualquier otra respuesta se reintenta.

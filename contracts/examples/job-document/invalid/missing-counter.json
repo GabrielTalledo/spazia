@@ -1,0 +1,17 @@
+{
+  "v": 1,
+  "operation": "update_agent",
+  "stage": 1,
+  "artifact": {
+    "kind": "agent",
+    "name": "spazia_node",
+    "version": "1.3.0",
+    "size_bytes": 2400000,
+    "sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+    "signature": "MEUCIQDk3x0examplesignaturebase64AAAAAA==",
+    "min_agent_version": "1.0.0",
+    "url": "${aws:iot:s3-presigned-url:https://example-bucket.s3.amazonaws.com/agent/spazia_node-1.3.0.tar}",
+    "format": "agent_bundle",
+    "target": "fleet:canary"
+  }
+}

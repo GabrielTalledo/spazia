@@ -1,0 +1,11 @@
+{
+  "v": 1,
+  "command_id": "0193a5c3-0000-7000-a000-00000000000b",
+  "type": "capture_snapshot",
+  "issued_at": "2026-11-14T15:10:00Z",
+  "expires_at": "2026-11-14T15:11:00Z",
+  "attempt": 1,
+  "params": {
+    "max_width_px": 320
+  }
+}

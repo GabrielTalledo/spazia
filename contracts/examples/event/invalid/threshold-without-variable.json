@@ -1,0 +1,15 @@
+{
+  "v": 1,
+  "msg_id": "0193a5b8-7c1e-7d3a-9f2b-4e6a8c0d1f23",
+  "sent_at": "2026-11-14T15:04:01Z",
+  "config_version": 7,
+  "reason": "periodic",
+  "code": "threshold_crossed",
+  "ts": "2026-11-14T15:03:40Z",
+  "detail": {
+    "value": 8.6,
+    "threshold": 8,
+    "direction": "above",
+    "reading_ts": "2026-11-14T15:03:40Z"
+  }
+}

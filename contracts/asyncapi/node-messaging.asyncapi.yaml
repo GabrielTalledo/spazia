@@ -1,0 +1,291 @@
+# Contrato de mensajería nodo ↔ nube v1 (03 D-05, D-07, D-27; SPEC-002). Perspectiva: el agente del nodo.
+asyncapi: 3.0.0
+info:
+  title: Mensajería del nodo Spazia
+  version: 1.0.0
+  description: |
+    Tres vías hacia el nodo, una por semántica: estado deseado y reportado por el Shadow `config`
+    (node-config/2, ≤ 8 KB), órdenes cortas por tópico con vencimiento, y archivos por Jobs con URL prefirmada.
+    Del nodo a la nube, cinco tipos de mensaje por Basic Ingest, sin space_id en el cuerpo (INV-06):
+    la regla `tesis_spazia_<entorno>_ingest` ejecuta
+    `SELECT *, topic(2) AS node_id, topic(3) AS kind, timestamp() AS received_at WHERE clientid() = topic(2)`
+    sobre el tópico sin el prefijo `$aws/rules/<regla>/`. El segmento {node_id} es el nombre del Thing, igual al
+    identificador de cliente MQTT; el núcleo lo traduce al nodo y al espacio vigente.
+    msg_id (UUIDv7) es el id de correlación de cada mensaje (RNF-20). Correspondencia con CloudEvents, solo
+    documental: id = msg_id, source = node/{node_id}, type = pe.spazia.node.{kind}.v1, time = sent_at.
+    Carga máxima por mensaje: 128 KB (límite de IoT Core).
+defaultContentType: application/json
+servers:
+  iot:
+    host: "{endpoint}-ats.iot.{region}.amazonaws.com:8883"
+    protocol: mqtt
+    protocolVersion: "5"
+    description: Punto de conexión de datos de IoT Core; autenticación por certificado X.509 del nodo.
+    variables:
+      endpoint:
+        description: Prefijo del punto de conexión de la cuenta.
+      region:
+        default: us-east-1
+        description: Región del despliegue.
+    security:
+      - $ref: "#/components/securitySchemes/nodeCertificate"
+channels:
+  ingestReadings:
+    address: "$aws/rules/tesis_spazia_{env}_ingest/v1/{node_id}/readings"
+    parameters: &ingestParams
+      env:
+        $ref: "#/components/parameters/env"
+      node_id:
+        $ref: "#/components/parameters/node_id"
+    messages:
+      readings:
+        $ref: "#/components/messages/readings"
+  ingestOccupancy:
+    address: "$aws/rules/tesis_spazia_{env}_ingest/v1/{node_id}/occupancy"
+    parameters: *ingestParams
+    messages:
+      occupancy:
+        $ref: "#/components/messages/occupancy"
+  ingestHeartbeat:
+    address: "$aws/rules/tesis_spazia_{env}_ingest/v1/{node_id}/heartbeat"
+    parameters: *ingestParams
+    messages:
+      heartbeat:
+        $ref: "#/components/messages/heartbeat"
+  ingestEvent:
+    address: "$aws/rules/tesis_spazia_{env}_ingest/v1/{node_id}/event"
+    parameters: *ingestParams
+    messages:
+      event:
+        $ref: "#/components/messages/event"
+  ingestAck:
+    address: "$aws/rules/tesis_spazia_{env}_ingest/v1/{node_id}/ack"
+    parameters: *ingestParams
+    messages:
+      ack:
+        $ref: "#/components/messages/ack"
+  commands:
+    address: "tesis-spazia/{env}/v1/{node_id}/commands"
+    description: Órdenes del núcleo al nodo, QoS 1, sin retención. Vigencia según la clase (DLT-016).
+    parameters: *ingestParams
+    messages:
+      command:
+        $ref: "#/components/messages/command"
+  snapshotResponse:
+    address: "tesis-spazia/{env}/v1/{node_id}/snapshots/{command_id}"
+    description: |
+      Canal efímero de la vista instantánea y de la imagen de configuración (03 D-27): la réplica que atiende la
+      petición HTTP se suscribe solo a este tópico durante ≤ 30 s; sin retención ni regla de ingesta; nada se guarda.
+    parameters:
+      env:
+        $ref: "#/components/parameters/env"
+      node_id:
+        $ref: "#/components/parameters/node_id"
+      command_id:
+        description: command_id de la orden capture_snapshot o capture_config_image.
+    messages:
+      snapshot:
+        $ref: "#/components/messages/snapshot"
+  shadowUpdate:
+    address: "$aws/things/{node_id}/shadow/name/config/update"
+    parameters:
+      node_id:
+        $ref: "#/components/parameters/node_id"
+    messages:
+      shadowReported:
+        $ref: "#/components/messages/shadowReported"
+  shadowDelta:
+    address: "$aws/things/{node_id}/shadow/name/config/update/delta"
+    parameters:
+      node_id:
+        $ref: "#/components/parameters/node_id"
+    messages:
+      shadowDelta:
+        $ref: "#/components/messages/shadowDelta"
+  shadowGetAccepted:
+    address: "$aws/things/{node_id}/shadow/name/config/get/accepted"
+    parameters:
+      node_id:
+        $ref: "#/components/parameters/node_id"
+    messages:
+      shadowDocument:
+        $ref: "#/components/messages/shadowDocument"
+  jobsNotifyNext:
+    address: "$aws/things/{node_id}/jobs/notify-next"
+    parameters:
+      node_id:
+        $ref: "#/components/parameters/node_id"
+    messages:
+      jobDocument:
+        $ref: "#/components/messages/jobDocument"
+operations:
+  sendReadings:
+    action: send
+    channel:
+      $ref: "#/channels/ingestReadings"
+  sendOccupancy:
+    action: send
+    channel:
+      $ref: "#/channels/ingestOccupancy"
+  sendHeartbeat:
+    action: send
+    channel:
+      $ref: "#/channels/ingestHeartbeat"
+  sendEvent:
+    action: send
+    channel:
+      $ref: "#/channels/ingestEvent"
+  sendAck:
+    action: send
+    channel:
+      $ref: "#/channels/ingestAck"
+  receiveCommand:
+    action: receive
+    channel:
+      $ref: "#/channels/commands"
+  sendSnapshot:
+    action: send
+    channel:
+      $ref: "#/channels/snapshotResponse"
+  reportShadow:
+    action: send
+    channel:
+      $ref: "#/channels/shadowUpdate"
+  receiveShadowDelta:
+    action: receive
+    channel:
+      $ref: "#/channels/shadowDelta"
+  receiveShadowDocument:
+    action: receive
+    channel:
+      $ref: "#/channels/shadowGetAccepted"
+  receiveJob:
+    action: receive
+    channel:
+      $ref: "#/channels/jobsNotifyNext"
+components:
+  parameters:
+    env:
+      enum: [dev, prod]
+      description: Entorno del despliegue.
+    node_id:
+      description: Nombre del Thing del nodo (identificador de cliente MQTT).
+  securitySchemes:
+    nodeCertificate:
+      type: X509
+      description: Certificado del dispositivo; la política limita publicar y suscribirse a su propio prefijo.
+  messages:
+    readings:
+      name: readings
+      title: Agregados por minuto
+      correlationId:
+        location: "$message.payload#/msg_id"
+      payload:
+        schemaFormat: application/schema+json;version=draft-2020-12
+        schema:
+          $ref: "../schemas/readings.v1.schema.json"
+      examples:
+        - name: periodico
+          payload:
+            v: 1
+            msg_id: 0193a5b8-7c1e-7d3a-9f2b-4e6a8c0d1f23
+            sent_at: "2026-11-14T15:04:01Z"
+            config_version: 7
+            reason: periodic
+            readings:
+              - ts: "2026-11-14T15:03:00Z"
+                values:
+                  temperature: { mean: 24.6, min: 24.4, max: 24.9, n: 6 }
+                  uv_index: { mean: null, min: null, max: null, n: 0 }
+    occupancy:
+      name: occupancy
+      title: Conteo por zona
+      correlationId:
+        location: "$message.payload#/msg_id"
+      payload:
+        schemaFormat: application/schema+json;version=draft-2020-12
+        schema:
+          $ref: "../schemas/occupancy.v1.schema.json"
+    heartbeat:
+      name: heartbeat
+      title: Latido del nodo
+      correlationId:
+        location: "$message.payload#/msg_id"
+      payload:
+        schemaFormat: application/schema+json;version=draft-2020-12
+        schema:
+          $ref: "../schemas/heartbeat.v1.schema.json"
+    event:
+      name: event
+      title: Evento del nodo
+      correlationId:
+        location: "$message.payload#/msg_id"
+      payload:
+        schemaFormat: application/schema+json;version=draft-2020-12
+        schema:
+          $ref: "../schemas/event.v1.schema.json"
+    ack:
+      name: ack
+      title: Acuse de orden
+      correlationId:
+        location: "$message.payload#/command_id"
+      payload:
+        schemaFormat: application/schema+json;version=draft-2020-12
+        schema:
+          $ref: "../schemas/ack.v1.schema.json"
+    command:
+      name: command
+      title: Orden al nodo
+      correlationId:
+        location: "$message.payload#/command_id"
+      payload:
+        schemaFormat: application/schema+json;version=draft-2020-12
+        schema:
+          $ref: "../schemas/command.v1.schema.json"
+      examples:
+        - name: aviso-en-pantalla
+          payload:
+            v: 1
+            command_id: 0193a5c1-2f4e-7b10-8a55-0c9d3e7f1a42
+            type: display_message
+            issued_at: "2026-11-14T15:10:00Z"
+            expires_at: "2026-11-14T15:11:00Z"
+            attempt: 1
+            params: { text: "Cierre por mantenimiento 16:00", severity: info, ttl_s: 600 }
+    snapshot:
+      name: snapshot
+      title: Imagen censurada efímera
+      contentType: image/jpeg
+      description: JPEG de ≤ 320 px de ancho y ≤ 100 KB, desenfocado y con personas cubiertas (03 D-27).
+    shadowReported:
+      name: shadowReported
+      title: Estado reportado del Shadow config
+      payload:
+        schemaFormat: application/schema+json;version=draft-2020-12
+        schema:
+          $ref: "../schemas/shadow-config.v1.schema.json"
+    shadowDelta:
+      name: shadowDelta
+      title: Diferencia entre deseado y reportado
+      description: El servicio publica solo los campos de state.desired que difieren; el nodo aplica y reporta.
+      payload:
+        schemaFormat: application/schema+json;version=draft-2020-12
+        schema:
+          $ref: "../schemas/shadow-config.v1.schema.json"
+    shadowDocument:
+      name: shadowDocument
+      title: Documento completo del Shadow config
+      payload:
+        schemaFormat: application/schema+json;version=draft-2020-12
+        schema:
+          $ref: "../schemas/shadow-config.v1.schema.json"
+    jobDocument:
+      name: jobDocument
+      title: Documento de Job (modelo o agente)
+      description: |
+        El servicio envuelve el documento en `execution.jobDocument` del mensaje notify-next y sustituye el
+        marcador de URL prefirmada; el esquema describe el documento que define el núcleo (≤ 32 768 B).
+      payload:
+        schemaFormat: application/schema+json;version=draft-2020-12
+        schema:
+          $ref: "../schemas/job-document.v1.schema.json"

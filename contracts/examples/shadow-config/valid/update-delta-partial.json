@@ -1,0 +1,20 @@
+{
+  "version": 43,
+  "timestamp": 1763133000,
+  "state": {
+    "version": 9,
+    "publishing": {
+      "every_s": 120
+    }
+  },
+  "metadata": {
+    "version": {
+      "timestamp": 1763133000
+    },
+    "publishing": {
+      "every_s": {
+        "timestamp": 1763133000
+      }
+    }
+  }
+}

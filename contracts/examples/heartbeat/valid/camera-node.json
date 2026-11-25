@@ -1,0 +1,21 @@
+{
+  "v": 1,
+  "msg_id": "0193a5bc-0000-7000-a000-000000000005",
+  "sent_at": "2026-11-14T15:04:01Z",
+  "config_version": 7,
+  "reason": "periodic",
+  "ts": "2026-11-14T15:05:00Z",
+  "uptime_s": 86400,
+  "cpu_pct": 37.5,
+  "mem_pct": 52.0,
+  "disk_pct": 41.2,
+  "soc_temp_c": 58.3,
+  "throttled": false,
+  "queue_depth": 0,
+  "link_type": "wifi",
+  "rssi_dbm": -61,
+  "agent_version": "1.0.0",
+  "model_version": "people@1.2.0",
+  "inference_p95_ms": 182.0,
+  "valid_capture_ratio": 0.97
+}

@@ -1,0 +1,13 @@
+{
+  "v": 1,
+  "msg_id": "0193a5bd-0000-7000-a000-000000000007",
+  "sent_at": "2026-11-14T15:04:01Z",
+  "config_version": 7,
+  "reason": "on_change",
+  "code": "sensor_fault",
+  "ts": "2026-11-14T15:03:40Z",
+  "detail": {
+    "sensor": "ltr390",
+    "error": "i2c_timeout"
+  }
+}

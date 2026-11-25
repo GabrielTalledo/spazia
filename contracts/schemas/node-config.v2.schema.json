@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:spazia:schema:node-config:2",
+  "title": "node-config/2",
+  "description": "Estado deseado del nodo en el Shadow con nombre config (02 §8.2, 03 D-07). Documento ≤ 8 KB (límite del Shadow). Esquema abierto: los campos conocidos se tipan y los desconocidos se toleran, porque un esquema cerrado rechazó documentos reales del Shadow en el antecedente (X-02). El bloque vision lo valida además el módulo de conteo.",
+  "type": "object",
+  "required": ["schema", "version"],
+  "properties": {
+    "schema": { "const": "node-config/2" },
+    "version": { "type": "integer", "minimum": 1, "description": "Versión monótona; el nodo la informa como config_version." },
+    "sampling": {
+      "type": "object",
+      "properties": {
+        "read_every_s": { "type": "integer", "minimum": 1, "maximum": 60, "default": 10 }
+      }
+    },
+    "publishing": {
+      "type": "object",
+      "properties": {
+        "every_s": { "type": "integer", "minimum": 30, "maximum": 3600, "default": 60, "description": "Periodo de readings en el horario activo (03 D-05); OC-01 y PV-11 evalúan 30, 45, 60, 120 y 300 s sin cambiar código." },
+        "idle_every_s": { "type": "integer", "minimum": 30, "maximum": 3600, "default": 300, "description": "Periodo fuera del horario activo (03 D-05: 300 s) [SUPUESTO de nombre]." },
+        "on_change": { "type": "boolean", "default": true },
+        "heartbeat_every_s": { "type": "integer", "minimum": 30, "maximum": 3600, "default": 300 }
+      }
+    },
+    "schedule": {
+      "type": "object",
+      "properties": {
+        "active": { "type": "string", "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]-([01][0-9]|2[0-4]):[0-5][0-9]$", "default": "07:00-22:00" },
+        "tz": { "type": "string", "minLength": 3, "maxLength": 64, "default": "America/Lima" }
+      }
+    },
+    "variables": {
+      "type": "array",
+      "uniqueItems": true,
+      "maxItems": 32,
+      "items": { "$ref": "urn:spazia:schema:envelope:1#/$defs/variable_code" }
+    },
+    "alarms": {
+      "type": "object",
+      "properties": {
+        "local_display": { "type": "boolean", "default": true },
+        "local_sound": { "type": "boolean", "default": true },
+        "offline_rules": {
+          "type": "array",
+          "maxItems": 16,
+          "items": {
+            "type": "object",
+            "required": ["var"],
+            "minProperties": 2,
+            "properties": {
+              "var": { "$ref": "urn:spazia:schema:envelope:1#/$defs/variable_code" },
+              "gte": { "type": "number" },
+              "lte": { "type": "number" }
+            }
+          }
+        }
+      }
+    },
+    "display": {
+      "type": "object",
+      "properties": {
+        "pages": { "type": "array", "uniqueItems": true, "maxItems": 8, "items": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,23}$" } },
+        "page_every_s": { "type": "integer", "minimum": 2, "maximum": 120, "default": 8 }
+      }
+    },
+    "vision": {
+      "type": "object",
+      "description": "Bloque del módulo de conteo; abierto para sus campos propios.",
+      "properties": {
+        "enabled": { "type": "boolean", "default": false },
+        "every_s": { "type": "integer", "minimum": 5, "maximum": 3600, "default": 60 },
+        "model": { "type": "string", "pattern": "^[a-z0-9_-]+@[0-9]+\\.[0-9]+\\.[0-9]+$" },
+        "zones_version": { "type": "integer", "minimum": 1 }
+      }
+    }
+  }
+}

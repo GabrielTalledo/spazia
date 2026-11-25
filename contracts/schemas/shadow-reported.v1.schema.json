@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:spazia:schema:shadow-reported:1",
+  "title": "Estado reportado del Shadow config v1",
+  "description": "Lo que el nodo reporta en state.reported del Shadow config: versión aplicada, capabilities (variables y módulos operativos) y mount (posición del cabezal y la cámara) (03 D-07, D-28). Abierto (X-02).",
+  "type": "object",
+  "required": ["config_version", "agent_version", "capabilities"],
+  "properties": {
+    "config_version": { "type": "integer", "minimum": 0 },
+    "agent_version": { "$ref": "urn:spazia:schema:envelope:1#/$defs/semver" },
+    "config_error": { "type": ["string", "null"], "maxLength": 280, "description": "Motivo por el que no se aplicó la última versión deseada; nulo si se aplicó." },
+    "capabilities": {
+      "type": "object",
+      "required": ["variables", "modules"],
+      "properties": {
+        "variables": { "type": "array", "uniqueItems": true, "items": { "$ref": "urn:spazia:schema:envelope:1#/$defs/variable_code" } },
+        "modules": {
+          "type": "object",
+          "description": "Módulo → operativo (true) o no (false).",
+          "propertyNames": { "pattern": "^[a-z][a-z0-9_]{0,23}$" },
+          "additionalProperties": { "type": "boolean" }
+        }
+      }
+    },
+    "mount": {
+      "type": "object",
+      "properties": {
+        "sensor_head": { "$ref": "#/$defs/placement" },
+        "camera": { "$ref": "#/$defs/placement" },
+        "uv_diffuser_factor": { "type": ["number", "null"], "exclusiveMinimum": 0, "description": "Factor del difusor de PTFE (03 D-28), ajuste orientativo; nulo si no se ha medido." }
+      }
+    }
+  },
+  "$defs": {
+    "placement": {
+      "type": "object",
+      "properties": {
+        "location": { "enum": ["facade", "indoor", "in_space", "other"] },
+        "distance_m": { "type": ["number", "null"], "minimum": 0 },
+        "floor": { "type": ["integer", "null"] }
+      }
+    }
+  }
+}

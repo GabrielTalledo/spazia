@@ -1,0 +1,14 @@
+{
+  "v": 1,
+  "command_id": "0193a5c1-2f4e-7b10-8a55-0c9d3e7f1a43",
+  "type": "update_config",
+  "issued_at": "2026-11-14T15:10:00Z",
+  "expires_at": "2026-11-14T15:15:00Z",
+  "attempt": 1,
+  "params": {
+    "version": 8,
+    "publishing": {
+      "every_s": 120
+    }
+  }
+}

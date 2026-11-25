@@ -1,0 +1,31 @@
+{
+  "v": 1,
+  "msg_id": "0193a5ba-0000-7000-a000-000000000001",
+  "sent_at": "2026-11-14T18:00:05Z",
+  "config_version": 7,
+  "reason": "backfill",
+  "readings": [
+    {
+      "ts": "2026-11-14T15:05:00Z",
+      "values": {
+        "temperature": {
+          "mean": 24.8,
+          "min": 24.6,
+          "max": 25.0,
+          "n": 6
+        }
+      }
+    },
+    {
+      "ts": "2026-11-14T15:06:00Z",
+      "values": {
+        "temperature": {
+          "mean": 24.9,
+          "min": 24.7,
+          "max": 25.1,
+          "n": 5
+        }
+      }
+    }
+  ]
+}

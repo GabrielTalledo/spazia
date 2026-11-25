@@ -1,0 +1,12 @@
+{
+  "v": 1,
+  "msg_id": "0193a5c2-0000-7000-a000-000000000008",
+  "sent_at": "2026-11-14T15:04:01Z",
+  "config_version": 7,
+  "reason": "on_demand",
+  "command_id": "0193a5c1-2f4e-7b10-8a55-0c9d3e7f1a42",
+  "attempt": 1,
+  "state": "sent",
+  "code": null,
+  "detail": null
+}

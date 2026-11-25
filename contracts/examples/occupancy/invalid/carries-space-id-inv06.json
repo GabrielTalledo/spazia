@@ -1,0 +1,23 @@
+{
+  "v": 1,
+  "msg_id": "0193a5b8-7c1e-7d3a-9f2b-4e6a8c0d1f23",
+  "sent_at": "2026-11-14T15:04:01Z",
+  "config_version": 7,
+  "reason": "periodic",
+  "space_id": "5f0c1d2e-3a4b-4c5d-9e6f-7a8b9c0d1e2f",
+  "counts": [
+    {
+      "seq": 1201,
+      "zone_id": "2b7e1516-28ae-4d2a-abf7-158809cf4f3c",
+      "zone_version": 3,
+      "ts": "2026-11-14T15:03:00Z",
+      "count": 14,
+      "count_low": 12,
+      "count_high": 16,
+      "quality": "ok",
+      "skip_reason": null,
+      "age_s": 2,
+      "model_version": "people@1.2.0"
+    }
+  ]
+}

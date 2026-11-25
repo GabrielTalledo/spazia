@@ -9,3 +9,4 @@ actualiza sus ejemplos y las pruebas que los validan.
 | `asyncapi/` | AsyncAPI de los tópicos MQTT y de los mensajes entre el nodo y la nube |
 | `schemas/` | JSON Schema de mensajes, configuración y órdenes |
 | `examples/` | Ejemplos de cada mensaje y respuesta, validados contra sus esquemas |
+| `harness/` | Arnés CP-01 y de compatibilidad: `python -X utf8 contracts/harness/run.py` (código ≠ 0 ante cualquier hallazgo) |

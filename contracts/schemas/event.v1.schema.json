@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:spazia:schema:event:1",
+  "title": "event v1",
+  "description": "Un evento por mensaje; msg_id es su clave de deduplicación (INV-02). Códigos de 02 §8.3 y threshold_crossed de 03 D-05.",
+  "allOf": [{ "$ref": "urn:spazia:schema:envelope:1" }],
+  "type": "object",
+  "required": ["code", "ts", "detail"],
+  "properties": {
+    "code": {
+      "enum": ["node_started", "sensor_fault", "camera_fault", "queue_high", "storage_low", "temperature_high", "throttling", "time_unsynced", "deploy_failed", "threshold_crossed"]
+    },
+    "ts": { "$ref": "urn:spazia:schema:envelope:1#/$defs/utc_timestamp" },
+    "detail": { "type": "object", "maxProperties": 16 }
+  },
+  "if": { "properties": { "code": { "const": "threshold_crossed" } } },
+  "then": {
+    "properties": {
+      "detail": {
+        "type": "object",
+        "required": ["variable", "value", "threshold", "direction", "reading_ts"],
+        "properties": {
+          "variable": { "$ref": "urn:spazia:schema:envelope:1#/$defs/variable_code" },
+          "value": { "type": "number" },
+          "threshold": { "type": "number" },
+          "direction": { "enum": ["above", "below"] },
+          "reading_ts": { "$ref": "urn:spazia:schema:envelope:1#/$defs/utc_timestamp" }
+        }
+      }
+    }
+  }
+}

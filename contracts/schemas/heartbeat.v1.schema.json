@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:spazia:schema:heartbeat:1",
+  "title": "heartbeat v1",
+  "description": "Latido del nodo (02 §8.3; tabla node_heartbeat). Los campos de visión son nulos en un nodo sin cámara.",
+  "allOf": [{ "$ref": "urn:spazia:schema:envelope:1" }],
+  "type": "object",
+  "required": ["ts", "uptime_s", "cpu_pct", "mem_pct", "disk_pct", "soc_temp_c", "throttled", "queue_depth", "link_type", "rssi_dbm", "agent_version", "model_version", "inference_p95_ms", "valid_capture_ratio"],
+  "properties": {
+    "ts": { "$ref": "urn:spazia:schema:envelope:1#/$defs/utc_timestamp" },
+    "uptime_s": { "type": "integer", "minimum": 0 },
+    "cpu_pct": { "type": "number", "minimum": 0, "maximum": 100 },
+    "mem_pct": { "type": "number", "minimum": 0, "maximum": 100 },
+    "disk_pct": { "type": "number", "minimum": 0, "maximum": 100 },
+    "soc_temp_c": { "type": "number", "minimum": -40, "maximum": 125 },
+    "throttled": { "type": "boolean" },
+    "queue_depth": { "type": "integer", "minimum": 0 },
+    "link_type": { "enum": ["wifi", "ethernet", "cellular"] },
+    "rssi_dbm": { "type": ["integer", "null"], "minimum": -120, "maximum": 0 },
+    "agent_version": { "$ref": "urn:spazia:schema:envelope:1#/$defs/semver" },
+    "model_version": { "type": ["string", "null"], "pattern": "^[a-z0-9_-]+@[0-9]+\\.[0-9]+\\.[0-9]+$" },
+    "inference_p95_ms": { "type": ["number", "null"], "minimum": 0 },
+    "valid_capture_ratio": { "type": ["number", "null"], "minimum": 0, "maximum": 1 }
+  }
+}

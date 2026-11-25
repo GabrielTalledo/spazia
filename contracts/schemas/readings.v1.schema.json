@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:spazia:schema:readings:1",
+  "title": "readings v1",
+  "description": "Agregados por minuto de las variables ambientales (03 D-05). Una variable sin muestras válidas lleva n = 0 y mean/min/max nulos: «sin dato», nunca 0 (INV-03).",
+  "allOf": [{ "$ref": "urn:spazia:schema:envelope:1" }],
+  "type": "object",
+  "required": ["readings"],
+  "properties": {
+    "readings": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 1440,
+      "items": { "$ref": "#/$defs/minute" }
+    }
+  },
+  "$defs": {
+    "minute": {
+      "type": "object",
+      "required": ["ts", "values"],
+      "properties": {
+        "ts": { "$ref": "urn:spazia:schema:envelope:1#/$defs/minute_timestamp" },
+        "values": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": { "$ref": "urn:spazia:schema:envelope:1#/$defs/variable_code" },
+          "additionalProperties": { "$ref": "#/$defs/stat" }
+        }
+      }
+    },
+    "stat": {
+      "type": "object",
+      "required": ["mean", "min", "max", "n"],
+      "properties": {
+        "n": { "type": "integer", "minimum": 0, "maximum": 600 }
+      },
+      "oneOf": [
+        {
+          "title": "sin dato",
+          "properties": {
+            "n": { "const": 0 },
+            "mean": { "type": "null" },
+            "min": { "type": "null" },
+            "max": { "type": "null" }
+          }
+        },
+        {
+          "title": "con muestras",
+          "properties": {
+            "n": { "minimum": 1 },
+            "mean": { "type": "number" },
+            "min": { "type": "number" },
+            "max": { "type": "number" }
+          }
+        }
+      ]
+    }
+  }
+}

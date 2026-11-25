@@ -1,0 +1,22 @@
+{
+  "v": 1,
+  "msg_id": "0193a5bb-0000-7000-a000-000000000004",
+  "sent_at": "2026-11-14T15:04:01Z",
+  "config_version": 7,
+  "reason": "periodic",
+  "counts": [
+    {
+      "seq": 1203,
+      "zone_id": "2b7e1516-28ae-4d2a-abf7-158809cf4f3c",
+      "zone_version": 3,
+      "ts": "2026-11-14T15:05:00Z",
+      "count": 14,
+      "count_low": 12,
+      "count_high": 16,
+      "quality": "fallback",
+      "skip_reason": null,
+      "age_s": 2,
+      "model_version": null
+    }
+  ]
+}
