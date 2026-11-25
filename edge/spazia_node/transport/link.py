@@ -12,12 +12,13 @@ from collections.abc import Awaitable, Callable
 
 from ..hal.base import Clock
 from ..publisher import Publisher
-from .base import ALPN_MQTT, FALLBACK_PORT, MQTT_PORT, ConnectParams, Transport
+from .base import ALPN_MQTT, FALLBACK_PORT, MQTT_PORT, ConnectParams, PublishRejectedError, Transport
 
 MIN_DELAY_S = 1.0
 MAX_DELAY_S = 120.0
 FAILS_BEFORE_FALLBACK = 3
 MAX_IN_FLIGHT = 10
+PUBLISH_TIMEOUT_S = 30.0  # plazo del PUBACK: una publicación colgada no detiene el bucle del agente
 
 MessageHandler = Callable[[str, bytes], Awaitable[None]]
 
@@ -38,6 +39,7 @@ class Link(Publisher):
         env: str = "dev",
         extra_topics: tuple[str, ...] = (),
         on_message: MessageHandler | None = None,
+        publish_timeout_s: float = PUBLISH_TIMEOUT_S,
     ) -> None:
         self.transport = transport
         self.clock = clock
@@ -47,6 +49,7 @@ class Link(Publisher):
         self.env = env
         self.extra_topics = extra_topics
         self.handler = on_message
+        self.publish_timeout_s = publish_timeout_s
         self.connected = False
         self.port = MQTT_PORT
         self.failures_on_port = 0
@@ -100,6 +103,7 @@ class Link(Publisher):
         while not self._stopped:
             if await self._connect_once():
                 await self._lost.wait()
+                await self._close_transport()  # el cliente caído se detiene antes de crear otro
                 if self._stopped:
                     return
                 await self.clock.sleep(MIN_DELAY_S + self.rng.random())  # evita el bucle cerrado si el enlace oscila
@@ -117,8 +121,10 @@ class Link(Publisher):
         body = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
         async with self._slots:
             try:
-                await self.transport.publish(topic, body, 1)
-            except Exception:
+                await asyncio.wait_for(self.transport.publish(topic, body, 1), self.publish_timeout_s)
+            except PublishRejectedError:
+                return False  # el broker respondió: el enlace sigue y el mensaje queda pendiente (INV-01)
+            except Exception:  # incluye el plazo vencido: se trata como enlace caído
                 self.connected = False
                 self._lost.set()
                 return False
@@ -127,11 +133,14 @@ class Link(Publisher):
     async def disconnect(self) -> None:
         """Corta el enlace; `run()` lo restablece."""
         self.connected = False
+        await self._close_transport()
+        self._lost.set()
+
+    async def _close_transport(self) -> None:
         try:
             await self.transport.disconnect()
         except Exception:  # noqa: S110 - un fallo al cerrar no debe impedir la reconexión
             pass
-        self._lost.set()
 
     async def stop(self) -> None:
         self._stopped = True

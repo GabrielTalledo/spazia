@@ -64,8 +64,9 @@ def check_command(cmd: dict) -> str | None:
         return "attempt fuera de rango"
     if not isinstance(params, dict):
         return "params debe ser un objeto"
-    if _parse_ts(cmd.get("issued_at")) is None or _parse_ts(cmd.get("expires_at")) is None:
-        return "issued_at o expires_at no son fechas válidas"
+    stamps = (_parse_ts(cmd.get("issued_at")), _parse_ts(cmd.get("expires_at")))
+    if any(ts is None or ts.tzinfo is None for ts in stamps):  # sin zona no se puede comparar con la hora UTC
+        return "issued_at o expires_at no son fechas válidas con zona horaria"
     missing = [name for name in REQUIRED_PARAMS[cmd["type"]] if name not in params]
     if missing or (cmd["type"] in _NO_PARAMS and params):
         return f"parámetros inválidos para {cmd['type']}"
