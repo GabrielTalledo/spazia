@@ -4,7 +4,7 @@
 // Intención: una orden interactiva vence a los 60 s y una de mantenimiento a los 300 s; se publica en el tópico del nodo con su
 // command_id; los acuses received → executing → succeeded la llevan a succeeded y uno posterior no la retrocede; el flujo en vivo
 // emite un evento command. Una orden sin acuse vence (expired) y un acuse tardío no la cambia pero queda en node_event.
-// La 11.ª orden de un usuario en el mismo minuto recibe 429 con Retry-After.
+// La 11.ª orden de un usuario en el mismo minuto recibe 429 con Retry-After; la 31.ª al mismo nodo también, sea quien sea.
 // Ejecución: node --experimental-strip-types --test --test-concurrency=1 tools/acceptance/backend/INV-08_orden-ciclo-de-vida.spec.ts
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
@@ -76,4 +76,15 @@ test("INV-08 · DLT-028 · la 11.ª orden de un usuario en el mismo minuto recib
   assert.equal(codes[10], 429);
   assert.ok(Number(last!.headers.get("retry-after")) > 0, "Retry-After en segundos");
   assert.match(last!.headers.get("content-type") ?? "", /application\/problem\+json/);
+});
+
+test("INV-08 · DLT-028 · la orden 31 al mismo nodo en el minuto recibe 429 aunque la envíe otro usuario", { timeout: 180_000 }, async () => {
+  const s = seedSite({ status: "active" });
+  const ops = [1, 2, 3, 4].map(() => actor("operator", [s.spaceId]));
+  const codes: number[] = [];
+  for (const who of ops.slice(0, 3)) for (let i = 0; i < 10; i++) codes.push((await order(s, who, "clear_display", {})).status);
+  assert.deepEqual(codes, Array(30).fill(202), `30 órdenes de 3 usuarios (10 c/u) se aceptan (${codes.join(",")})`);
+  const over = await order(s, ops[3], "clear_display", {});
+  assert.equal(over.status, 429, "la 31.ª al mismo nodo, de un usuario sin consumo propio");
+  assert.ok(Number(over.headers.get("retry-after")) > 0, "Retry-After en segundos");
 });

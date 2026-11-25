@@ -2,7 +2,7 @@
 // Escenario protegido: lo escribe y mantiene el rol de aseguramiento de calidad a partir de la especificación.
 // Intención: un admin con TOTP reciente pone un nodo en cuarentena manual: el núcleo desactiva (INACTIVE) una sola vez el
 // certificado que devuelve ListThingPrincipals, el nodo queda cortado y hay 1 fila de auditoría. La reactivación sin TOTP
-// reciente da 403 sin tocar el certificado; con TOTP lo activa (ACTIVE), retira la cuarentena y deja otra fila. Un operator: 403.
+// reciente da 403 sin tocar el certificado; con TOTP lo activa (ACTIVE), retira la cuarentena y deja otra fila. Un operator: 403 y el corte sin TOTP también.
 // Escribe audit_log: CP-39 (precondición de una hora sin auditoría) debe correr antes o sobre una base nueva.
 // Ejecución: node --experimental-strip-types --test --test-concurrency=1 tools/acceptance/backend/INV-15_corte-real-y-reactivacion.spec.ts
 import { test, before, after } from "node:test";
@@ -25,6 +25,9 @@ test("INV-15 · R27 · corte manual INACTIVE una vez con auditoría; reactivaci�
   const path = `/api/v1/nodes/${s.nodeId}/quarantine`;
 
   assert.equal((await api(core, "POST", path, op, {})).status, 403, "operator no puede cortar");
+  assert.equal((await api(core, "POST", path, admNoMfa, {})).status, 403, "el corte manual también exige TOTP reciente (DLT-028)");
+  assert.equal(certCalls("INACTIVE"), 0, "sin TOTP no se toca el certificado");
+  assert.equal(audits(), 0, "un corte rechazado no deja auditoría");
   const r = await api(core, "POST", path, admMfa, {});
   assert.ok(r.status >= 200 && r.status < 300, `corte -> ${r.status}`);
   assert.equal(certCalls("INACTIVE"), 1, "una sola desactivación del certificado del Thing");
