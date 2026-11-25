@@ -90,9 +90,15 @@ jobs:
         run: node --experimental-strip-types --test tools/acceptance/infra/PV-07_RNF-13_cdn-security-headers.spec.ts
 
   plan:
-    name: plan (${{ matrix.stack }})
-    # Solo PR del mismo repositorio: los de bifurcaciones no reciben secretos ni la identidad federada.
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    # Plan en PR del mismo repositorio (los de bifurcaciones no reciben secretos ni la identidad federada) y deriva
+    # diaria o a pedido desde main (la confianza de -ci-plan acepta ref:refs/heads/main y pull_request). La deriva
+    # falla con exit 2 si la infraestructura real difiere del código (MEDIA-1).
+    name: ${{ github.event_name == 'pull_request' && 'plan' || 'deriva' }} (${{ matrix.stack }})
+    # !failure(): en la deriva programada «static» se omite y no debe bloquear este trabajo.
+    if: >-
+      !failure() && !cancelled() && (
+      (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) ||
+      ((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'))
     needs: static
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -117,86 +123,25 @@ jobs:
       - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
         with:
           role-to-assume: ${{ secrets.AWS_CI_PLAN_ROLE_ARN }}
-          role-session-name: tesis-spazia-ci-plan-pr
+          role-session-name: tesis-spazia-ci-plan-${{ github.event_name == 'pull_request' && 'pr' || 'drift' }}
           aws-region: ${{ vars.AWS_REGION }}
           mask-aws-account-id: true
 
       - name: Inicializar con el estado remoto
+        # bootstrap fija su clave en backend.tf; persistent la recibe por entorno.
         env:
           STACK: ${{ matrix.stack }}
           STATE_BUCKET_SUFFIX: ${{ vars.TF_STATE_BUCKET_SUFFIX }}
           REGION: ${{ vars.AWS_REGION }}
         run: |
-          key="bootstrap/terraform.tfstate"
-          if [ "${STACK}" = "persistent" ]; then key="persistent/prod/terraform.tfstate"; fi
-          tofu init -no-color \
-            -backend-config="bucket=tesis-spazia-shared-tfstate-${STATE_BUCKET_SUFFIX}" \
-            -backend-config="region=${REGION}" \
-            -backend-config="key=${key}"
+          key=""
+          if [ "${STACK}" = "persistent" ]; then key="-backend-config=key=persistent/prod/terraform.tfstate"; fi
+          tofu init -no-color             -backend-config="bucket=tesis-spazia-shared-tfstate-${STATE_BUCKET_SUFFIX}"             -backend-config="region=${REGION}" ${key}
 
       - name: Plan sin bloqueo (rol de solo lectura)
         env:
           STACK: ${{ matrix.stack }}
-          TF_VAR_state_bucket_suffix: ${{ vars.TF_STATE_BUCKET_SUFFIX }}
-          TF_VAR_ci_repository: ${{ github.repository }}
-          TF_VAR_ci_repository_owner_id: ${{ vars.CI_REPOSITORY_OWNER_ID }}
-          TF_VAR_ci_repository_id: ${{ vars.CI_REPOSITORY_ID }}
-          BUDGET_EMAILS: ${{ secrets.TF_VAR_BUDGET_NOTIFICATION_EMAILS }}
-        run: |
-          if [ "${STACK}" = "persistent" ]; then
-            if [ -n "${BUDGET_EMAILS}" ]; then export TF_VAR_budget_notification_emails="${BUDGET_EMAILS}"; fi
-            tofu plan -no-color -concise -lock=false -var="environment=prod"
-          else
-            tofu plan -no-color -concise -lock=false
-          fi
-
-  drift:
-    name: deriva (${{ matrix.stack }})
-    # Diaria y a pedido, solo desde main: la confianza de -ci-plan acepta ref:refs/heads/main y pull_request.
-    if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    permissions:
-      contents: read
-      id-token: write
-    strategy:
-      fail-fast: false
-      matrix:
-        stack: [bootstrap, persistent]
-    defaults:
-      run:
-        working-directory: infra/tofu/${{ matrix.stack }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2.0.2
-        with:
-          tofu_version: ${{ env.TOFU_VERSION }}
-          tofu_wrapper: false
-
-      - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
-        with:
-          role-to-assume: ${{ secrets.AWS_CI_PLAN_ROLE_ARN }}
-          role-session-name: tesis-spazia-ci-plan-drift
-          aws-region: ${{ vars.AWS_REGION }}
-          mask-aws-account-id: true
-
-      - name: Inicializar con el estado remoto
-        env:
-          STACK: ${{ matrix.stack }}
-          STATE_BUCKET_SUFFIX: ${{ vars.TF_STATE_BUCKET_SUFFIX }}
-          REGION: ${{ vars.AWS_REGION }}
-        run: |
-          key="bootstrap/terraform.tfstate"
-          if [ "${STACK}" = "persistent" ]; then key="persistent/prod/terraform.tfstate"; fi
-          tofu init -no-color \
-            -backend-config="bucket=tesis-spazia-shared-tfstate-${STATE_BUCKET_SUFFIX}" \
-            -backend-config="region=${REGION}" \
-            -backend-config="key=${key}"
-
-      - name: Deriva (falla si el plan no está vacío)
-        env:
-          STACK: ${{ matrix.stack }}
+          DRIFT: ${{ github.event_name != 'pull_request' }}
           TF_VAR_state_bucket_suffix: ${{ vars.TF_STATE_BUCKET_SUFFIX }}
           TF_VAR_ci_repository: ${{ github.repository }}
           TF_VAR_ci_repository_owner_id: ${{ vars.CI_REPOSITORY_OWNER_ID }}
@@ -205,8 +150,13 @@ jobs:
         run: |
           extra=""
           if [ "${STACK}" = "persistent" ]; then
+            # Vacío no se exporta: la variable vale [] por defecto y una cadena vacía no es una lista válida.
             if [ -n "${BUDGET_EMAILS}" ]; then export TF_VAR_budget_notification_emails="${BUDGET_EMAILS}"; fi
             extra="-var=environment=prod"
+          fi
+          if [ "${DRIFT}" != "true" ]; then
+            tofu plan -no-color -concise -lock=false ${extra}
+            exit 0
           fi
           set +e
           tofu plan -no-color -concise -lock=false -detailed-exitcode ${extra}

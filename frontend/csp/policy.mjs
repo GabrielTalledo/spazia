@@ -1,13 +1,13 @@
 // Política de seguridad de contenido de la web (SPEC-003 §2.6, R35): lectura del archivo único, hash del guion previo al pintado y cabecera.
 // La usan vite.config.ts (construcción y vista previa), csp/hash.mjs (npm run csp:hash) y la prueba de deriva; la CDN lee el mismo JSON.
 import { createHash } from "node:crypto";
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const DIR = dirname(fileURLToPath(import.meta.url));
 export const POLICY_PATH = join(DIR, "content-security-policy.json");
-export const PREPAINT_PATH = join(DIR, "..", "src", "theme", "prepaint.js");
+const PREPAINT_PATH = join(DIR, "..", "src", "theme", "prepaint.js");
 
 /** Lee la política versionada. */
 export function readPolicy(ruta = POLICY_PATH) {
@@ -36,7 +36,7 @@ export function serialize(policy) {
 }
 
 /** Cuerpos de los guiones en línea (sin src) de un HTML. */
-export function inlineScripts(html) {
+function inlineScripts(html) {
   const re = /<script\b(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi;
   return [...html.matchAll(re)].map((m) => m[1]);
 }
@@ -56,12 +56,11 @@ export function checkHtml(html, policy) {
   return fallas;
 }
 
-/** Reescribe el hash de script-src con el del guion actual; devuelve el hash. */
+/** Política con el hash de script-src recalculado desde el guion actual; no escribe en disco. */
 export function updatePolicyHash(ruta = POLICY_PATH, rutaGuion = PREPAINT_PATH) {
   const policy = readPolicy(ruta);
   const hash = hashSource(prepaintSource(rutaGuion));
   const script = policy.directives.find((d) => d.name === "script-src");
   script.sources = [...script.sources.filter((s) => !s.startsWith("'sha256-")), hash];
-  writeFileSync(ruta, `${JSON.stringify(policy, null, 2)}\n`);
-  return hash;
+  return { hash, policy };
 }
