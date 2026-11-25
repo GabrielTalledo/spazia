@@ -30,7 +30,7 @@ class LiveListener implements SmartLifecycle {
     private final LiveHub hub;
     private final JsonMapper mapper;
     private volatile boolean running;
-    private Thread thread;
+    private volatile Thread thread;
 
     LiveListener(DataSourceProperties datasource, LiveProperties props, LiveHub hub, JsonMapper mapper) {
         this.datasource = datasource;
@@ -42,22 +42,24 @@ class LiveListener implements SmartLifecycle {
     @Override
     public void start() {
         running = true;
-        thread = new Thread(this::run, "spazia-live-listener");
-        thread.setDaemon(true);
-        thread.start();
+        Thread t = Thread.ofPlatform().name("spazia-live-listener").daemon(true).unstarted(this::run);
+        thread = t;
+        t.start();
     }
 
     @Override
     public void stop() {
         running = false;
-        if (thread != null) {
-            thread.interrupt();
+        Thread t = thread;
+        thread = null;
+        if (t != null) {
+            t.interrupt();
         }
     }
 
     @Override
     public boolean isRunning() {
-        return running;
+        return running && thread != null;
     }
 
     private void run() {
