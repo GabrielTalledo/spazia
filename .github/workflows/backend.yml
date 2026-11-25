@@ -71,6 +71,9 @@ jobs:
 
       - name: Escenario del esqueleto del núcleo (CP-02)
         if: ${{ hashFiles('backend/pom.xml') != '' }}
+        # El escenario prueba solo el esqueleto HTTP y arranca el núcleo sin base: sin migrar, sin conectarse.
+        env:
+          SPAZIA_FLYWAY_ENABLED: "false"
         run: |
           python -m pip install --require-hashes -r contracts/harness/requirements.txt
           node --experimental-strip-types --test tools/acceptance/backend/CP-02_skeleton-problem.spec.ts
