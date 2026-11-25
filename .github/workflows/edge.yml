@@ -40,11 +40,13 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-          cache-dependency-path: edge/pyproject.toml
+          cache-dependency-path: edge/requirements-dev.txt
 
-      - name: Instalar el paquete con sus herramientas de desarrollo
+      - name: Instalar herramientas con hash y el paquete
         if: ${{ hashFiles('edge/pyproject.toml') != '' }}
-        run: python -m pip install -e ".[dev]"
+        run: |
+          python -m pip install --require-hashes -r requirements-dev.txt
+          python -m pip install --no-deps -e .
 
       - name: Formato y lint
         if: ${{ hashFiles('edge/pyproject.toml') != '' }}
