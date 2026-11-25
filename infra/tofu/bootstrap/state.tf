@@ -20,6 +20,31 @@ resource "aws_s3_bucket_versioning" "state" {
   }
 }
 
+# Las versiones antiguas del estado expiran a los 90 días, pero siempre quedan las
+# 20 más recientes para recuperar un estado dañado; las cargas a medias se limpian.
+resource "aws_s3_bucket_lifecycle_configuration" "state" {
+  bucket = aws_s3_bucket.state.id
+
+  rule {
+    id     = "versiones-antiguas-del-estado"
+    status = "Enabled"
+
+    filter {}
+
+    noncurrent_version_expiration {
+      noncurrent_days           = 90
+      newer_noncurrent_versions = 20
+    }
+
+    abort_incomplete_multipart_upload {
+      days_after_initiation = 7
+    }
+  }
+
+  # Sin versiones habilitadas la regla no tendría efecto.
+  depends_on = [aws_s3_bucket_versioning.state]
+}
+
 resource "aws_s3_bucket_server_side_encryption_configuration" "state" {
   bucket = aws_s3_bucket.state.id
 
