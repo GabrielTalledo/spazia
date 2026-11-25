@@ -4,8 +4,8 @@ import { cva, type VariantProps } from "class-variance-authority";
 import type { ButtonHTMLAttributes } from "react";
 import { cn } from "../../lib/cn";
 
-const variantes = cva(
-  "inline-flex min-w-6 shrink-0 items-center justify-center gap-2 rounded-control px-3 text-base font-medium whitespace-nowrap transition-colors duration-(--dur-fast) ease-spazia disabled:pointer-events-none disabled:opacity-50",
+export const variantes = cva(
+  "inline-flex min-w-6 shrink-0 items-center justify-center gap-2 rounded-control text-base font-medium whitespace-nowrap transition-colors duration-(--dur-fast) ease-spazia disabled:pointer-events-none disabled:opacity-50",
   {
     variants: {
       variant: {
@@ -13,7 +13,7 @@ const variantes = cva(
         outline: "border border-border-strong bg-surface text-fg hover:bg-hover",
         ghost: "text-fg-2 hover:bg-hover hover:text-fg",
       },
-      size: { default: "h-(--control-h)", icon: "h-(--control-h) w-(--control-h) px-0" },
+      size: { default: "h-(--control-h) px-3", icon: "h-(--control-h) w-(--control-h) px-0" },
     },
     defaultVariants: { variant: "default", size: "default" },
   },
