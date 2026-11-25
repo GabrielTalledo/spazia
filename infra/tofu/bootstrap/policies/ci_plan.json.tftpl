@@ -1,0 +1,63 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "LeerEstado",
+      "Effect": "Allow",
+      "Action": "s3:GetObject",
+      "Resource": "${state_bucket_arn}/*/terraform.tfstate"
+    },
+    {
+      "Sid": "ListarEstado",
+      "Effect": "Allow",
+      "Action": "s3:ListBucket",
+      "Resource": "${state_bucket_arn}"
+    },
+    {
+      "Sid": "RefrescarDepositoDelEstado",
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetBucket*",
+        "s3:GetAccelerateConfiguration",
+        "s3:GetEncryptionConfiguration",
+        "s3:GetLifecycleConfiguration",
+        "s3:GetReplicationConfiguration"
+      ],
+      "Resource": "${state_bucket_arn}"
+    },
+    {
+      "Sid": "RefrescarIamDeSpazia",
+      "Effect": "Allow",
+      "Action": [
+        "iam:GetRole",
+        "iam:GetPolicy",
+        "iam:GetPolicyVersion",
+        "iam:ListPolicyVersions",
+        "iam:ListRolePolicies",
+        "iam:ListAttachedRolePolicies",
+        "iam:GetOpenIDConnectProvider",
+        "iam:GetUser"
+      ],
+      "Resource": [
+        "arn:aws:iam::${account_id}:role/tesis-spazia-*",
+        "arn:aws:iam::${account_id}:policy/tesis-spazia-*",
+        "arn:aws:iam::${account_id}:oidc-provider/token.actions.githubusercontent.com",
+        "arn:aws:iam::${account_id}:user/${operator_user_name}"
+      ]
+    },
+    {
+      "Sid": "SinEscrituraDelEstado",
+      "Effect": "Deny",
+      "Action": [
+        "s3:Put*",
+        "s3:Delete*",
+        "s3:Restore*",
+        "s3:Replicate*"
+      ],
+      "Resource": [
+        "${state_bucket_arn}",
+        "${state_bucket_arn}/*"
+      ]
+    }
+  ]
+}

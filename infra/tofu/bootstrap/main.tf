@@ -1,8 +1,7 @@
 # Conjunto bootstrap (06 §10, D-20), acción del tesista AA-18.
-# Crea el límite de permisos, las políticas y los tres roles de Spazia, y el
-# proveedor de identidad federada de la CI. El depósito del estado remoto sigue
-# previsto para F1; mientras tanto el estado de este conjunto es local y no se
-# versiona (*.tfstate está en .gitignore).
+# Crea el límite de permisos, las políticas, los roles de Spazia y el proveedor
+# de identidad federada de la CI (SPEC-003 R36, R37). El depósito del estado
+# remoto está en state.tf (LOTE-F0-07); el límite niega borrarlo.
 
 data "aws_caller_identity" "actual" {}
 
@@ -22,7 +21,10 @@ locals {
 resource "aws_iam_policy" "boundary" {
   name        = "tesis-spazia-boundary"
   description = "Límite de permisos de los roles de Spazia: fija el máximo y no concede nada por sí mismo."
-  policy      = templatefile("${path.module}/policies/boundary.json.tftpl", { account_id = local.account_id })
+  policy = templatefile("${path.module}/policies/boundary.json.tftpl", {
+    account_id       = local.account_id
+    state_bucket_arn = local.state_bucket_arn
+  })
 }
 
 resource "aws_iam_policy" "deploy" {
@@ -102,11 +104,12 @@ data "aws_iam_policy_document" "confianza_ci" {
     condition {
       test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = [for ref in var.ci_allowed_refs : "repo:${var.ci_repository}:ref:${ref}"]
+      values   = [for ref in var.ci_allowed_refs : "${local.ci_subject_prefix}:ref:${ref}"]
     }
   }
 }
 
+# El rol de la CI ejecuta apply: solo desde las ramas permitidas, nunca desde un PR.
 resource "aws_iam_role" "ci" {
   name                 = "tesis-spazia-ci"
   description          = "Rol de la CI de GitHub Actions por identidad federada, acotado al repositorio y a las ramas permitidas."
@@ -118,4 +121,61 @@ resource "aws_iam_role" "ci" {
 resource "aws_iam_role_policy_attachment" "ci" {
   role       = aws_iam_role.ci.name
   policy_arn = aws_iam_policy.deploy.arn
+}
+
+# --- Rol de solo lectura para plan en PR y la deriva diaria (R30, R37) --------
+# Lee el estado sin escribirlo: el plan y la deriva corren con -lock=false, así
+# que no necesita *.tflock. Un PR nunca obtiene el rol que aplica.
+
+resource "aws_iam_policy" "ci_plan" {
+  name        = "tesis-spazia-ci-plan-policy"
+  description = "Lectura del estado remoto y de lo que bootstrap refresca; sin escritura."
+  policy = templatefile("${path.module}/policies/ci_plan.json.tftpl", {
+    account_id         = local.account_id
+    state_bucket_arn   = local.state_bucket_arn
+    operator_user_name = var.operator_user_name
+  })
+}
+
+data "aws_iam_policy_document" "confianza_ci_plan" {
+  statement {
+    actions = ["sts:AssumeRoleWithWebIdentity"]
+    principals {
+      type        = "Federated"
+      identifiers = [aws_iam_openid_connect_provider.github.arn]
+    }
+    condition {
+      test     = "StringEquals"
+      variable = "token.actions.githubusercontent.com:aud"
+      values   = ["sts.amazonaws.com"]
+    }
+    condition {
+      test     = "StringEquals"
+      variable = "token.actions.githubusercontent.com:sub"
+      values   = [for suffix in var.ci_plan_subjects : "${local.ci_subject_prefix}:${suffix}"]
+    }
+  }
+}
+
+resource "aws_iam_role" "ci_plan" {
+  name                 = "tesis-spazia-ci-plan"
+  description          = "Plan en PR y deriva diaria por identidad federada; solo lectura."
+  assume_role_policy   = data.aws_iam_policy_document.confianza_ci_plan.json
+  permissions_boundary = local.boundary_arn
+  max_session_duration = 3600
+}
+
+resource "aws_iam_role_policy_attachment" "ci_plan_view_only" {
+  role       = aws_iam_role.ci_plan.name
+  policy_arn = "arn:aws:iam::aws:policy/job-function/ViewOnlyAccess"
+}
+
+resource "aws_iam_role_policy_attachment" "ci_plan_dev_read" {
+  role       = aws_iam_role.ci_plan.name
+  policy_arn = aws_iam_policy.dev_read.arn
+}
+
+resource "aws_iam_role_policy_attachment" "ci_plan" {
+  role       = aws_iam_role.ci_plan.name
+  policy_arn = aws_iam_policy.ci_plan.arn
 }

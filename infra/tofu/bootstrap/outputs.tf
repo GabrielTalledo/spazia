@@ -1,14 +1,20 @@
 output "state_bucket_name" {
-  description = "Nombre previsto del depósito del estado remoto."
-  value       = local.state_bucket_name
+  description = "Depósito del estado remoto; se pasa a los tres conjuntos con -backend-config."
+  value       = aws_s3_bucket.state.bucket
+}
+
+output "state_bucket_arn" {
+  description = "ARN del depósito del estado remoto, para el límite de permisos y el rol de plan."
+  value       = local.state_bucket_arn
 }
 
 output "role_arns" {
-  description = "ARN de los tres roles de Spazia, para los perfiles de AWS y la CI."
+  description = "ARN de los cuatro roles de Spazia, para los perfiles de AWS y la CI."
   value = {
-    read   = aws_iam_role.read.arn
-    deploy = aws_iam_role.deploy.arn
-    ci     = aws_iam_role.ci.arn
+    read    = aws_iam_role.read.arn
+    deploy  = aws_iam_role.deploy.arn
+    ci      = aws_iam_role.ci.arn
+    ci_plan = aws_iam_role.ci_plan.arn
   }
 }
 

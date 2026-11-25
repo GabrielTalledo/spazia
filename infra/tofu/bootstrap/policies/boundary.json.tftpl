@@ -29,7 +29,8 @@
         "ce:Get*",
         "tag:*",
         "iam:Get*",
-        "iam:List*"
+        "iam:List*",
+        "iam:SimulatePrincipalPolicy"
       ],
       "Resource": "*"
     },
@@ -131,7 +132,8 @@
       "Resource": [
         "arn:aws:iam::${account_id}:policy/tesis-spazia-boundary",
         "arn:aws:iam::${account_id}:policy/tesis-spazia-deploy-policy",
-        "arn:aws:iam::${account_id}:policy/tesis-spazia-dev-read"
+        "arn:aws:iam::${account_id}:policy/tesis-spazia-dev-read",
+        "arn:aws:iam::${account_id}:policy/tesis-spazia-ci-plan-policy"
       ]
     },
     {
@@ -143,7 +145,12 @@
         "iam:AttachRolePolicy",
         "iam:DeleteRole"
       ],
-      "Resource": "arn:aws:iam::${account_id}:role/tesis-spazia-deploy"
+      "Resource": [
+        "arn:aws:iam::${account_id}:role/tesis-spazia-deploy",
+        "arn:aws:iam::${account_id}:role/tesis-spazia-ci",
+        "arn:aws:iam::${account_id}:role/tesis-spazia-ci-plan",
+        "arn:aws:iam::${account_id}:role/tesis-spazia-read"
+      ]
     },
     {
       "Sid": "NoQuitarLimiteDeRoles",
@@ -182,9 +189,37 @@
       ],
       "Resource": [
         "arn:aws:s3:::tesis-spazia-prod-data*",
-        "arn:aws:s3:::tesis-spazia-prod-backup*",
-        "arn:aws:s3:::tesis-spazia-tfstate*"
+        "arn:aws:s3:::tesis-spazia-prod-backup*"
       ]
+    },
+    {
+      "Sid": "NoBorrarDepositoDelEstado",
+      "Effect": "Deny",
+      "Action": [
+        "s3:DeleteBucket",
+        "s3:DeleteBucketPolicy",
+        "s3:PutBucketVersioning",
+        "s3:PutLifecycleConfiguration",
+        "s3:PutBucketPolicy",
+        "s3:PutBucketPublicAccessBlock",
+        "s3:PutEncryptionConfiguration",
+        "s3:PutBucketOwnershipControls",
+        "s3:PutBucketAcl",
+        "s3:PutReplicationConfiguration"
+      ],
+      "Resource": "${state_bucket_arn}"
+    },
+    {
+      "Sid": "NoBorrarVersionesDelEstado",
+      "Effect": "Deny",
+      "Action": "s3:DeleteObjectVersion",
+      "Resource": "${state_bucket_arn}/*"
+    },
+    {
+      "Sid": "NoBorrarArchivosDeEstado",
+      "Effect": "Deny",
+      "Action": "s3:DeleteObject",
+      "Resource": "${state_bucket_arn}/*.tfstate"
     },
     {
       "Sid": "SinBorradosPorMcp",
