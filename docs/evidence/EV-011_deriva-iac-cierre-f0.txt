@@ -1,0 +1,12 @@
+# EV-011 · extracto saneado (LOTE-F1-12, AUD-F0-04)
+# Fila original: .dev/EVIDENCIAS.md (sin cambios). Fecha de la medición: 2026-11-25 (Lima).
+# Fuente: .dev/compuertas/F0.md (fila «4 Nube») y .dev/ESTADO.md (ultima_deriva_iac)
+# Comando: tofu plan -detailed-exitcode con el perfil de operador en infra/tofu/bootstrap e infra/tofu/persistent (solo plan)
+# Etiqueta: MEDIDO
+# Saneado: sin secretos, identificadores de cuenta, ARN ni direcciones privadas; marcas de tiempo recortadas;
+# los escenarios protegidos se citan por su identificador, sin ruta.
+
+F0.md: «deriva de la IaC código 0 en 2 de 2 raíces (EV-011)».
+ESTADO.md: «ultima_deriva_iac: 2026-11-25 · tofu plan -detailed-exitcode · código 0 · bootstrap y persistent prod · EV-011».
+
+Resultado: código 0 en 2 de 2 raíces · cumple. La salida de consola no se conservó; esta es la única fuente escrita.

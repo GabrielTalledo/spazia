@@ -7,6 +7,7 @@ Núcleo transversal: errores RFC 9457, correlación, cabeceras seguras, verifica
 
 ## 2. API
 - Pública (`shared/web/`): `ProblemFactory` (arma y escribe un `Problem` con título en español del componente del contrato, `correlation_id` y sin trazas), `Problem` y `FieldIssue`.
+- Pública (paquete raíz, LOTE-F1-04): `SpaceAccessPolicy.check(spaceId, allowedRoles)` → `ALLOWED`, `FORBIDDEN` (403) o `NOT_VISIBLE` (404), la pregunta «¿puede este actor tocar este espacio?» que usan los controladores (primero FE-82 en `space`). Su implementación provisional `shared/internal/RoleOnlySpaceAccessPolicy` falla cerrada: solo admite al administrador con un rol permitido, hasta que `identity` resuelva el alcance real por espacio.
 - Interna (`shared/internal/`): `ChainFilters` (los filtros), `SecurityConfig` (los registra), `ContractRegistry` (qué operaciones declara el OpenAPI), `GlobalExceptionHandler`, `HealthController` y `SecurityProperties`.
 - Única operación servida: `GET /api/v1/health` (`getHealth`) → 200, `Cache-Control: no-store`, `{"status":"ok"}`, sin sesión y sin datos de la plataforma.
 

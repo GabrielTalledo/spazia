@@ -7,7 +7,16 @@
 // SPAZIA_QA_OUTAGE_S fija la duración de la caída (600 s por defecto, criterio de R14; solo ese valor sirve como evidencia).
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { createQueues, startCore, seedSite, send, waitFor, queueTotal, readingsMsg, stat, minuteFloor, sleep, minuteRows, dbContainer, uuidv7, type Queues, type Core } from "./SPEC-006_ingest-support.spec.ts";
+import { createQueues, startCore, seedSite, send, waitFor, queueTotal, readingsMsg, stat, minuteFloor, sleep, minuteRows, dbContainer, uuidv7, iso, type Queues, type Core } from "./SPEC-006_ingest-support.spec.ts";
+
+
+// El arnés simula received_at: una ráfaga con el mismo instante sería un nodo desbocado (R46). Se separa a 4 msg/s por nodo (250 ms).
+const respace = <T extends { node_id: string; received_at: number; sent_at: string }>(msgs: T[], endMs = Date.now()): T[] => {
+  const idx = new Map<string, number>(); const total = new Map<string, number>();
+  msgs.forEach((m) => total.set(m.node_id, (total.get(m.node_id) ?? 0) + 1));
+  return msgs.map((m) => { const i = idx.get(m.node_id) ?? 0; idx.set(m.node_id, i + 1);
+    const at = endMs - ((total.get(m.node_id) as number) - i) * 250; return { ...m, received_at: at, sent_at: iso(at) }; });
+};
 
 let q: Queues, core: Core;
 before(async () => { q = await createQueues(); core = await startCore(q.url); });
@@ -23,7 +32,8 @@ test("INV-01 · R14/R47 · el inválido se rechaza con motivo, no reaparece y no
   const wrongReason = readingsMsg(rule, { reason: "on_change", minutes: [[ts + 120000, stat(20)]] });   // readings solo admite periodic y backfill
   const notJson = "esto no es json";
   const good = readingsMsg(rule, { minutes: [[ts + 180000, stat(24, 5)]] });
-  await send(q.url, [badN, noMsgId, wrongReason, notJson, good]);
+  const sp = respace([badN, wrongReason, good]);   // mismo nodo: 4 msg/s; noMsgId y notJson no se espacian
+  await send(q.url, [sp[0], noMsgId, sp[1], notJson, sp[2]]);
   await waitFor("el válido se guarda", () => minuteRows(s), (n) => n === 1, 90_000);
   await waitFor("cola vacía", () => queueTotal(q.url), (n) => n === 0, 90_000);
   await sleep(75_000);                                              // más que la visibilidad (60 s): lo rechazado no vuelve
@@ -44,7 +54,7 @@ test("INV-01 · R14 · base caída: el circuito suspende el sondeo y al volver n
   const msgs = Array.from({ length: N }, (_, i) => readingsMsg(rule, { msgId: uuidv7(t + i), minutes: [[first + i * 60000, stat(20 + (i % 5), 2)]] }));
   dbContainer("pause");
   try {
-    await send(q.url, msgs);
+    await send(q.url, respace(msgs));
     await sleep(outageS * 1000);
     assert.equal(await queueTotal(q.dlqUrl), 0, "con la base caída ningún mensaje se agotó hacia fallidos (circuito abierto)");
     assert.equal(await queueTotal(q.url), N, "ningún mensaje se borró mientras la base estuvo caída");

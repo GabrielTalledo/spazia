@@ -1,0 +1,16 @@
+# EV-005 · extracto saneado (LOTE-F1-12, AUD-F0-04)
+# Fila original: .dev/EVIDENCIAS.md (sin cambios). Fecha de la medición: 2026-11-25 (Lima).
+# Fuente: retorno qa-02 de LOTE-F0-06
+# Comando: node --experimental-strip-types --test <escenario CP-01 de salida del emulador> (emulador: python -m spazia_node.emulator)
+# Etiqueta: MEDIDO
+# Saneado: sin secretos, identificadores de cuenta, ARN ni direcciones privadas; marcas de tiempo recortadas;
+# los escenarios protegidos se citan por su identificador, sin ruta.
+
+Fuente de EV-002 a EV-005: retorno .dev/lotes/LOTE-F0-06/retornos/qa-02.md (equipo local, Windows,
+JAVA_HOME = JDK 21). El registro de consola no se conservó; el extracto reproduce las líneas del retorno.
+
+- CP-01 emulador (6): 6 pasan. 3 archivos, 100 % válidos contra esquema v1, 0 campos prohibidos (INV-06),
+  nulos con n=0 (INV-03), msg_id únicos.
+- R15–R18: cumple (pytest edge 11/11; CP-01 6/6).
+
+Resultado: 6 de 6 casos · cumple. Solo en el equipo local.

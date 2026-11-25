@@ -1,12 +1,12 @@
 # Módulo `audit`
 
-**Estado.** Esqueleto: solo existen el paquete y su declaración de fronteras. Sin lógica ni tablas todavía (SPEC-005; el contenido llega en F1).
+**Estado.** Puerta de escritura `AuditTrail` mínima (LOTE-F1-04, para `node.cut`); consulta y traductor de `42501` llegan en lotes posteriores.
 
 ## 1. Responsabilidad
 Registro de auditoría solo inserción y su consulta; los demás módulos escriben aquí. Fuente: 06 §3, D-18. Qué no hace: no lee tablas de otro módulo ni usa clases de `internal` ajenas.
 
 ## 2. API
-API pública vacía por ahora (el paquete raíz `pe.edu.pucp.tesis.spazia.audit` solo contiene `package-info.java`; la implementación irá en `audit/internal/`). Dependencias permitidas, declaradas con `@ApplicationModule(allowedDependencies = …)`: `shared`. La prueba de módulos (CP-03) falla ante una dependencia fuera de esa lista, un ciclo o un acceso a `internal` ajeno.
+`AuditTrail.system(action, entityType, entityId, spaceId, detail)` inserta una fila `actor_kind = system` en `audit_log` dentro de la transacción del llamador (`audit/internal/JdbcAuditTrail`). Primer uso: `node.cut` de `devices` (INV-15). Dependencias permitidas, declaradas con `@ApplicationModule(allowedDependencies = …)`: `shared`. La prueba de módulos (CP-03) falla ante una dependencia fuera de esa lista, un ciclo o un acceso a `internal` ajeno.
 
 ## 3. Tablas
 Sin tablas todavía. El modelo de datos está en `docs/specs/SPEC-001-modelo-datos.md`; las migraciones entran con el módulo en F1.

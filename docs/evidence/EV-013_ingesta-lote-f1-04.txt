@@ -1,0 +1,42 @@
+✔ CP-04 · R16/INV-03 · un minuto sin lecturas de humedad se guarda con n = 0 y nulos, y los demás datos del mensaje no se pierden (11704.031ms)
+✔ CP-04 · R16/INV-03 · una hora cuyos minutos no tienen datos nunca muestra media 0 (880.4325ms)
+✔ CP-39 · R46 · 600 mensajes de atraso con ts cada 60 s, recibidos a 4 msg/s, no disparan nada: el nodo sigue active (24592.0286ms)
+✖ CP-39 · R46/R47 · 6 msg/s durante 5 s dejan al nodo en quarantined y el exceso se descarta sin telemetría (120515.8934ms)
+✔ CP-39 · R46/INV-15 · 120 msg/s durante 10 s cortan el nodo con 1 fila de auditoría; un segundo nodo en la misma hora solo queda en quarantined (38968.0976ms)
+✔ INV-01 · R11 · si la transacción falla el mensaje no se borra, reaparece y se guarda al cesar el fallo (69935.4155ms)
+✔ INV-01 · R11/R14 · con fallo permanente el mensaje agota 5 recibos, pasa a fallidos y no deja filas (302121.9381ms)
+✔ INV-01 · R14/R47 · el inválido se rechaza con motivo, no reaparece y no frena al válido siguiente (83522.1735ms)
+✔ INV-01 · R14 · base caída: el circuito suspende el sondeo y al volver no hay mensajes perdidos ni en fallidos (616781.2369ms)
+✔ INV-02 · R12/RNF-06 · 1000 mensajes enviados 3 veces dejan 1000 filas y agregados sin doble conteo (89443.5733ms)
+✔ INV-02 · R12 · un event repetido 5 veces deja 1 fila, y el mismo msg_id de otro nodo es otra fila (949.8498ms)
+✔ INV-02 · R12 · el mismo msg_id de otro nodo en otro espacio no se descarta como duplicado (1146.4985ms)
+✔ INV-06 · R18 · un space_id ajeno en el cuerpo se ignora y la fila queda en el espacio de la asignación (8911.0888ms)
+✔ INV-06 · R18/AP-08 · el espacio sale de la asignación vigente en el instante del mensaje, también tras un traslado (735.0878ms)
+✔ INV-06 · R18/R47 · nodo inexistente, retirado o sin asignación: rechazo con motivo, sin telemetría y sin frenar al válido (76428.5727ms)
+✖ SPEC-006 · R13/X-01 · 119 s y 120 s exactos no marcan; 121 s sí, en ambos sentidos y por ts futuro (127465.3381ms)
+✔ SPEC-006 · R12/R13 · la fila corregida reemplaza a la marcada, y la marcada no reemplaza a la corregida (4063.217ms)
+✔ SPEC-006 · R12/INV-18 · tras reemplazar, hora y día reflejan el valor corregido y n no se duplica (889.8573ms)
+ℹ tests 18
+ℹ suites 0
+ℹ pass 16
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1585794.0383
+✖ failing tests:
+test at tools\acceptance\backend\CP-39_cuarentena-y-corte.spec.ts:37:1
+✖ CP-39 · R46/R47 · 6 msg/s durante 5 s dejan al nodo en quarantined y el exceso se descarta sin telemetría (120515.8934ms)
+  AssertionError [ERR_ASSERTION]: tiempo agotado esperando: nodo en cuarentena (último valor: "none|active")
+test at tools\acceptance\backend\SPEC-006_ts-skewed-sustitucion.spec.ts:18:1
+✖ SPEC-006 · R13/X-01 · 119 s y 120 s exactos no marcan; 121 s sí, en ambos sentidos y por ts futuro (127465.3381ms)
+  AssertionError [ERR_ASSERTION]: tiempo agotado esperando: fila guardada (último valor: "")
+EXIT=1
+
+# EV-014 · corrida aislada INV-01 fallo permanente (base nueva)
+ok 1 - INV-01 · R11/R14 · con fallo permanente el mensaje agota 5 recibos, pasa a fallidos y no deja filas
+# tests 1
+# pass 1
+# fail 0
+
+[exited with code 0]

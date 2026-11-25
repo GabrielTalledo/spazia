@@ -42,15 +42,17 @@ class IngestPipeline implements MessageProcessor {
     private final TransactionTemplate transaction;
     private final Map<String, NodeMessageHandler> handlers = new HashMap<>();
     private final IngestMetrics metrics;
+    private final RateGuard rateGuard;
     private final Clock clock;
 
     IngestPipeline(JsonMapper mapper, NodeSchemaValidator validator, NodeDirectory directory, TransactionTemplate transaction,
-                   List<NodeMessageHandler> handlers, IngestMetrics metrics, Clock clock) {
+                   List<NodeMessageHandler> handlers, IngestMetrics metrics, RateGuard rateGuard, Clock clock) {
         this.mapper = mapper;
         this.validator = validator;
         this.directory = directory;
         this.transaction = transaction;
         this.metrics = metrics;
+        this.rateGuard = rateGuard;
         this.clock = clock;
         handlers.forEach(h -> this.handlers.put(h.kind(), h));
     }
@@ -61,6 +63,10 @@ class IngestPipeline implements MessageProcessor {
             Parsed parsed = parse(body, attributes, sentToQueueAt);
             MDC.put("msg_id", parsed.body.path("msg_id").asString(""));
             MDC.put("traceparent", parsed.body.path("traceparent").asString(""));
+            // La presencia la emite IoT Core, no el nodo: no cuenta para su tasa (INV-15).
+            if (!parsed.kind.equals("presence") && !rateGuard.admit(parsed.nodeId, parsed.receivedAt)) {
+                throw new RejectedMessageException(RejectReason.RATE_LIMITED, "nodo " + parsed.nodeId + " sobre su tasa");
+            }
             HandlerResult result = transaction.execute(status -> deliver(parsed));
             metrics.duplicates(result.duplicates());
             for (RejectReason reason : result.rejected()) {
@@ -135,6 +141,8 @@ class IngestPipeline implements MessageProcessor {
         if (!(root instanceof ObjectNode object)) {
             throw new RejectedMessageException(RejectReason.SCHEMA_INVALID, "el cuerpo no es un objeto");
         }
+        // Antes de validar, para que el registro del rechazo por esquema lleve el msg_id (decisión 15).
+        MDC.put("msg_id", object.path("msg_id").asString(""));
         String kind = text(object, attributes, "kind");
         UUID nodeId = uuid(text(object, attributes, "node_id"));
         if (kind == null || !KINDS.contains(kind) || nodeId == null) {

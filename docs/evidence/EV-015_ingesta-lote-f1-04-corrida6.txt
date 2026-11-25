@@ -1,0 +1,38 @@
+# EV-015 · corrida 6 LOTE-F1-04 (base nueva; 7 escenarios, node --test --test-concurrency=1)
+# EV-016 · previa: CP-39 + SPEC-006 con base nueva
+## EV-016
+ok 1 - CP-39 · R46 · 600 mensajes de atraso con ts cada 60 s, recibidos a 4 msg/s, no disparan nada: el nodo sigue active
+ok 2 - CP-39 · R46/R47 · 6 msg/s durante 5 s dejan al nodo en quarantined y el exceso se descarta sin telemetría
+ok 3 - CP-39 · R46/INV-15 · 120 msg/s durante 10 s cortan el nodo con 1 fila de auditoría; un segundo nodo en la misma hora solo queda en quarantined
+ok 4 - SPEC-006 · R13/X-01 · 119 s y 120 s exactos no marcan; 121 s sí, en ambos sentidos y por ts futuro
+ok 5 - SPEC-006 · R12/R13 · la fila corregida reemplaza a la marcada, y la marcada no reemplaza a la corregida
+ok 6 - SPEC-006 · R12/INV-18 · tras reemplazar, hora y día reflejan el valor corregido y n no se duplica
+# tests 6
+# pass 6
+# fail 0
+# duration_ms 86661.9524
+EXIT=0
+## EV-015
+ok 1 - CP-04 · R16/INV-03 · un minuto sin lecturas de humedad se guarda con n = 0 y nulos, y los demás datos del mensaje no se pierden
+ok 2 - CP-04 · R16/INV-03 · una hora cuyos minutos no tienen datos nunca muestra media 0
+ok 3 - CP-39 · R46 · 600 mensajes de atraso con ts cada 60 s, recibidos a 4 msg/s, no disparan nada: el nodo sigue active
+ok 4 - CP-39 · R46/R47 · 6 msg/s durante 5 s dejan al nodo en quarantined y el exceso se descarta sin telemetría
+ok 5 - CP-39 · R46/INV-15 · 120 msg/s durante 10 s cortan el nodo con 1 fila de auditoría; un segundo nodo en la misma hora solo queda en quarantined
+ok 6 - INV-01 · R11 · si la transacción falla el mensaje no se borra, reaparece y se guarda al cesar el fallo
+ok 7 - INV-01 · R11/R14 · con fallo permanente el mensaje agota 5 recibos, pasa a fallidos y no deja filas
+ok 8 - INV-01 · R14/R47 · el inválido se rechaza con motivo, no reaparece y no frena al válido siguiente
+ok 9 - INV-01 · R14 · base caída: el circuito suspende el sondeo y al volver no hay mensajes perdidos ni en fallidos
+ok 10 - INV-02 · R12/RNF-06 · 1000 mensajes enviados 3 veces dejan 1000 filas y agregados sin doble conteo
+ok 11 - INV-02 · R12 · un event repetido 5 veces deja 1 fila, y el mismo msg_id de otro nodo es otra fila
+ok 12 - INV-02 · R12 · el mismo msg_id de otro nodo en otro espacio no se descarta como duplicado
+ok 13 - INV-06 · R18 · un space_id ajeno en el cuerpo se ignora y la fila queda en el espacio de la asignación
+ok 14 - INV-06 · R18/AP-08 · el espacio sale de la asignación vigente en el instante del mensaje, también tras un traslado
+ok 15 - INV-06 · R18/R47 · nodo inexistente, retirado o sin asignación: rechazo con motivo, sin telemetría y sin frenar al válido
+ok 16 - SPEC-006 · R13/X-01 · 119 s y 120 s exactos no marcan; 121 s sí, en ambos sentidos y por ts futuro
+ok 17 - SPEC-006 · R12/R13 · la fila corregida reemplaza a la marcada, y la marcada no reemplaza a la corregida
+ok 18 - SPEC-006 · R12/INV-18 · tras reemplazar, hora y día reflejan el valor corregido y n no se duplica
+# tests 18
+# pass 18
+# fail 0
+# duration_ms 1330459.1946
+EXIT=0

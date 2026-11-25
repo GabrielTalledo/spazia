@@ -55,7 +55,7 @@ test("INV-01 · R11/R14 · con fallo permanente el mensaje agota 5 recibos, pasa
   const fault = induceFailures(s, 1_000_000);
   try {
     const t = Date.now();
-    await send(q.url, [readingsMsg({ nodeId: s.nodeId, receivedAtMs: t }, { minutes: [[minuteFloor(t) - 700000, stat(23, 2)]] })]);
+    await send(q.url, [readingsMsg({ nodeId: s.nodeId, receivedAtMs: t }, { minutes: [[minuteFloor(t) - 720000, stat(23, 2)]] })]);
     await waitFor("mensaje en la cola de fallidos", () => queueTotal(q.dlqUrl), (n) => n === 1, 600_000, 5000);
     assert.equal(await queueTotal(q.url), 0, "la cola principal quedó vacía");
     assert.equal(minuteRows(s), 0, "nunca se guardó");

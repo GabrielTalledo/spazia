@@ -1,12 +1,12 @@
 # Módulo `space`
 
-**Estado.** Esquema y semilla implementados (LOTE-F1-02, SPEC-006); la lógica de dominio y la API llegan en lotes posteriores de F1.
+**Estado.** Esquema y semilla (LOTE-F1-02); variables por espacio FE-82 y `SpaceDirectory` (LOTE-F1-04). El resto del dominio llega en lotes posteriores de F1.
 
 ## 1. Responsabilidad
 Espacios, zonas, variables habilitadas, geografía y fotos. Fuente: 06 §3, D-22. Qué no hace: no lee tablas de otro módulo ni usa clases de `internal` ajenas.
 
 ## 2. API
-Pública: `SlugGenerator` (paquete raíz `pe.edu.pucp.tesis.spazia.space`), que genera el `slug` opaco de un espacio: 10 caracteres base32 en minúscula (`^[a-z2-7]{10}$`) con `SecureRandom`, sin relación con el nombre del lugar. Sirve de ruta pública y QR sin exponer el nombre (cierra la deuda técnica n.º 2). La implementación de dominio irá en `space/internal/`. Dependencias permitidas, declaradas con `@ApplicationModule(allowedDependencies = …)`: `shared`. La prueba de módulos (CP-03) falla ante una dependencia fuera de esa lista, un ciclo o un acceso a `internal` ajeno.
+Pública: `SlugGenerator` (paquete raíz `pe.edu.pucp.tesis.spazia.space`), que genera el `slug` opaco de un espacio: 10 caracteres base32 en minúscula (`^[a-z2-7]{10}$`) con `SecureRandom`, sin relación con el nombre del lugar. Sirve de ruta pública y QR sin exponer el nombre (cierra la deuda técnica n.º 2). `SpaceDirectory` (variables habilitadas con su rango válido, zona horaria y pertenencia de una zona) y `EnabledVariable`, que usa la ingesta. REST FE-82: `GET /api/v1/spaces/{space_id}/variables` (usuario, operador, administrador) y `PUT /api/v1/spaces/{space_id}/variables/{variable_code}` (solo administrador, DLT-037), en `SpaceVariableController`, con errores RFC 9457 y umbrales validados contra el rango del catálogo. Dependencias permitidas, declaradas con `@ApplicationModule(allowedDependencies = …)`: `shared`. La prueba de módulos (CP-03) falla ante una dependencia fuera de esa lista, un ciclo o un acceso a `internal` ajeno.
 
 ## 3. Tablas
 Migración `backend/src/main/resources/db/migration/space/V1_02__space_init.sql`: `space`, `zone`, `variable_catalog`, `space_variable` y `space_photo` (columnas en `docs/architecture/data-model.md`; modelo en `docs/specs/SPEC-001-modelo-datos.md`). La semilla repetible `R__space_variable_catalog.sql` carga con *upsert* por `code` las 4 variables del catálogo (entre ellas `temperature`); las plantillas por tipo de espacio esperan `space_template` (F5).
@@ -18,7 +18,7 @@ Ninguno publicado ni consumido todavía. Las relaciones previstas están en `doc
 Es la raíz de datos: todo lo operativo cuelga de un `space_id`. Protege (con pruebas de esquema de `shared/schema/`) que ninguna tabla operativa exista sin `space_id` y que el alcance por espacio se respete.
 
 ## 6. Pruebas
-`ModuleBoundariesTest` (CP-03, fronteras) y `SlugGeneratorTest` (1000 *slugs* con el formato esperado y sin colisión), más las pruebas de esquema de `shared/schema/` sobre estas tablas. `./mvnw -B -ntp verify` → 51 pruebas, 0 fallas (MEDIDO en el lote; sin fila EV).
+`SpaceVariablesTest` (R17: habilitar y deshabilitar cambia lo que acepta la ingesta; el operador recibe 403), `ModuleBoundariesTest` (CP-03, fronteras) y `SlugGeneratorTest` (1000 *slugs* con el formato esperado y sin colisión), más las pruebas de esquema de `shared/schema/` sobre estas tablas. `./mvnw -B -ntp verify` → 51 pruebas, 0 fallas (MEDIDO en el lote; sin fila EV).
 
 ## 7. Decisiones
 D-02 (monolito modular), RNF-22 (fronteras verificadas); D-22; `slug` opaco de 10 caracteres base32 [SUPUESTO] sin delta (LOTE-F1-01). Dibujo de las dependencias: `docs/architecture/c4-components.md`.

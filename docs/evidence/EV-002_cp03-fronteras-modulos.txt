@@ -1,0 +1,16 @@
+# EV-002 · extracto saneado (LOTE-F1-12, AUD-F0-04)
+# Fila original: .dev/EVIDENCIAS.md (sin cambios). Fecha de la medición: 2026-11-25 (Lima).
+# Fuente: retorno qa-02 de LOTE-F0-06
+# Comando: node --experimental-strip-types --test <escenario CP-03> y ./mvnw verify (ApplicationModules.verify())
+# Etiqueta: MEDIDO
+# Saneado: sin secretos, identificadores de cuenta, ARN ni direcciones privadas; marcas de tiempo recortadas;
+# los escenarios protegidos se citan por su identificador, sin ruta.
+
+Fuente de EV-002 a EV-005: retorno .dev/lotes/LOTE-F0-06/retornos/qa-02.md (equipo local, Windows,
+JAVA_HOME = JDK 21). El registro de consola no se conservó; el extracto reproduce las líneas del retorno.
+
+- CP-03 (7 pruebas): 7 pasan. `mvnw verify` limpio; las 3 violaciones provocadas (internal ajeno,
+  dependencia no declarada, ciclo) hacen fallar el build nombrando el módulo.
+- R1, R2: cumple (CP-03 7/7).
+
+Resultado: 7 de 7 casos · cumple. La corrida en la CI está en EV-008.
