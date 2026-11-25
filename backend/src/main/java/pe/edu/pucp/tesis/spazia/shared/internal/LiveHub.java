@@ -12,6 +12,9 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.TimeUnit;
+import java.time.Duration;
+import com.github.benmanes.caffeine.cache.Cache;
+import com.github.benmanes.caffeine.cache.Caffeine;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.DisposableBean;
@@ -44,6 +47,12 @@ class LiveHub implements LiveStreams, DisposableBean {
         long latest;
     }
 
+    /** Decisión de acceso por (usuario o conexión, espacio): evita una consulta SQL por conexión y evento (TTL corto, INV-05). */
+    private record Decision(Object who, UUID space) {
+    }
+
+    private final Cache<Decision, Boolean> decisions = Caffeine.newBuilder().expireAfterWrite(Duration.ofSeconds(5)).maximumSize(10_000)
+            .build();
     private final LiveProperties props;
     private final JdbcClient jdbc;
     private final ObjectProvider<SpaceAccessPolicy> policy;
@@ -173,6 +182,10 @@ class LiveHub implements LiveStreams, DisposableBean {
     }
 
     private boolean allowed(LiveConnection c, UUID space) {
+        return decisions.get(new Decision(c.userId() != null ? c.userId() : c, space), k -> evaluate(c, space));
+    }
+
+    private boolean evaluate(LiveConnection c, UUID space) {
         SpaceAccessPolicy p = policy.getIfAvailable();
         if (p == null) {
             return false;
@@ -214,6 +227,7 @@ class LiveHub implements LiveStreams, DisposableBean {
 
     @Override
     public void closeUser(UUID userId) {
+        decisions.asMap().keySet().removeIf(k -> userId.equals(k.who()));
         for (LiveConnection c : connections) {
             if (userId.equals(c.userId())) {
                 connections.remove(c);
@@ -224,8 +238,9 @@ class LiveHub implements LiveStreams, DisposableBean {
 
     @Override
     public void closeSpace(UUID spaceId) {
+        decisions.asMap().keySet().removeIf(k -> spaceId.equals(k.space()));
         for (LiveConnection c : connections) {
-            if (!c.isAdmin() && c.wants(spaceId)) {
+            if (!c.isAdmin() && c.wants(spaceId) && !allowed(c, spaceId)) {
                 connections.remove(c);
                 c.close();
             }

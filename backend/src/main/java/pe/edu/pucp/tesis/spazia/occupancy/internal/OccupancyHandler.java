@@ -18,6 +18,7 @@ import pe.edu.pucp.tesis.spazia.devices.ModelCatalog;
 import pe.edu.pucp.tesis.spazia.devices.NodeMessage;
 import pe.edu.pucp.tesis.spazia.devices.NodeMessageHandler;
 import pe.edu.pucp.tesis.spazia.devices.RejectReason;
+import pe.edu.pucp.tesis.spazia.shared.LiveStateNotifier;
 import pe.edu.pucp.tesis.spazia.shared.SeriesCache;
 import pe.edu.pucp.tesis.spazia.space.SpaceDirectory;
 import pe.edu.pucp.tesis.spazia.space.SpaceProfile;
@@ -27,7 +28,7 @@ import tools.jackson.databind.JsonNode;
  * Entrega de {@code occupancy} (modules.md §4, 02 §8.5): cada conteo de una zona del espacio se guarda con AP-06 y la regla de 120 s
  * (INV-02, DLT-023) y, si la fila se creó o reemplazó, se recalculan su hora y su día con {@code n_valid}/{@code n_expected} (INV-18).
  * Un conteo nulo solo llega con {@code skipped} o {@code error} (el esquema lo exige) y nunca se guarda como 0 (INV-03); su nivel
- * queda nulo. El nivel de los demás se calcula con histéresis (RF-14, R23) y su cambio se publica como {@code OccupancyLevelChanged}.
+ * queda nulo. El nivel de los demás se calcula con histéresis (RF-14, R23) y su cambio, solo en mensajes en vivo, se publica como {@code OccupancyLevelChanged}; todo conteo en vivo avisa a los clientes SSE.
  */
 @Component
 class OccupancyHandler implements NodeMessageHandler {
@@ -38,9 +39,11 @@ class OccupancyHandler implements NodeMessageHandler {
     private final Clock clock;
     private final ApplicationEventPublisher events;
     private final SeriesCache cache;
+    private final LiveStateNotifier notifier;
 
     OccupancyHandler(OccupancyStore store, SpaceDirectory spaces, ModelCatalog models, Clock clock, ApplicationEventPublisher events,
-                     SeriesCache cache) {
+                     SeriesCache cache, LiveStateNotifier notifier) {
+        this.notifier = notifier;
         this.cache = cache;
         this.events = events;
         this.store = store;
@@ -65,6 +68,7 @@ class OccupancyHandler implements NodeMessageHandler {
         int replaced = 0;
         int duplicates = 0;
         Instant newest = null;
+        boolean changedLive = false;
         for (JsonNode c : m.body().path("counts")) {
             UUID zoneId = UUID.fromString(c.path("zone_id").asString());
             if (!spaces.zoneBelongs(m.spaceId(), zoneId)) {
@@ -92,7 +96,9 @@ class OccupancyHandler implements NodeMessageHandler {
                     continue;
                 }
             }
-            if (previous != null && !previous.equals(level)) {
+            boolean live = m.live(ts);
+            changedLive |= live;
+            if (live && previous != null && !previous.equals(level)) {
                 events.publishEvent(new OccupancyLevelChanged(m.spaceId(), zoneId, ts, previous, level));
             }
             touched.add(new OccupancyStore.Bucket(zoneId, ts.truncatedTo(ChronoUnit.HOURS), LocalDate.ofInstant(ts, zone)));
@@ -106,6 +112,9 @@ class OccupancyHandler implements NodeMessageHandler {
             store.recomputeDay(m.spaceId(), b.zoneId(), b.day(), zone, now);
         }
         cache.invalidate(m.spaceId());
+        if (changedLive) {
+            notifier.stateChanged(m.spaceId(), now);
+        }
         return new HandlerResult(created, replaced, duplicates, newest != null && m.live(newest), rejected);
     }
 

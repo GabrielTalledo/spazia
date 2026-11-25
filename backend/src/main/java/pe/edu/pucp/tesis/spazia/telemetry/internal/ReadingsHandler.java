@@ -15,6 +15,7 @@ import pe.edu.pucp.tesis.spazia.devices.HandlerResult;
 import pe.edu.pucp.tesis.spazia.devices.NodeMessage;
 import pe.edu.pucp.tesis.spazia.devices.NodeMessageHandler;
 import pe.edu.pucp.tesis.spazia.devices.RejectReason;
+import pe.edu.pucp.tesis.spazia.shared.LiveStateNotifier;
 import pe.edu.pucp.tesis.spazia.shared.SeriesCache;
 import pe.edu.pucp.tesis.spazia.space.EnabledVariable;
 import pe.edu.pucp.tesis.spazia.space.SpaceDirectory;
@@ -31,12 +32,12 @@ class ReadingsHandler implements NodeMessageHandler {
 
     private final ReadingStore store;
     private final SpaceStateStore states;
-    private final LiveNotifier notifier;
+    private final LiveStateNotifier notifier;
     private final SpaceDirectory spaces;
     private final Clock clock;
     private final SeriesCache cache;
 
-    ReadingsHandler(ReadingStore store, SpaceStateStore states, LiveNotifier notifier, SpaceDirectory spaces, Clock clock,
+    ReadingsHandler(ReadingStore store, SpaceStateStore states, LiveStateNotifier notifier, SpaceDirectory spaces, Clock clock,
                     SeriesCache cache) {
         this.cache = cache;
         this.store = store;

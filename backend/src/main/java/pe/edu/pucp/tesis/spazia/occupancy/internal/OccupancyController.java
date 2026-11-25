@@ -34,6 +34,7 @@ import pe.edu.pucp.tesis.spazia.shared.web.ProblemFactory;
 class OccupancyController {
 
     private static final Set<String> READ_ROLES = Set.of("user", "operator", "admin");
+    private static final Duration MAX_RANGE = Duration.ofDays(5 * 366L);
 
     private final OccupancyQuery query;
     private final SpaceAccessPolicy access;
@@ -76,6 +77,9 @@ class OccupancyController {
         OccupancyQuery.Granularity g = granularity(granularity, issues);
         if (!start.isBefore(end)) {
             issues.add(new FieldIssue("from", "El inicio debe ser anterior al fin."));
+        }
+        if (issues.isEmpty() && start.isBefore(end.minus(MAX_RANGE))) {
+            issues.add(new FieldIssue("from", "El rango no puede superar 5 años."));
         }
         if (!issues.isEmpty()) {
             return problems.response(request, 400, issues);
