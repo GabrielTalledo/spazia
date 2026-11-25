@@ -1,0 +1,195 @@
+package pe.edu.pucp.tesis.spazia.devices.internal;
+
+import com.networknt.schema.Error;
+import java.time.Clock;
+import java.time.Instant;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.slf4j.MDC;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.support.TransactionTemplate;
+import pe.edu.pucp.tesis.spazia.devices.HandlerResult;
+import pe.edu.pucp.tesis.spazia.devices.NodeMessage;
+import pe.edu.pucp.tesis.spazia.devices.NodeMessageHandler;
+import pe.edu.pucp.tesis.spazia.devices.RejectReason;
+import pe.edu.pucp.tesis.spazia.devices.RejectedMessageException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ObjectNode;
+
+/**
+ * Procesa un mensaje de la cola en una sola transacción (decisión 2 del lote, INV-01, INV-02): valida el cuerpo, resuelve nodo y
+ * espacio en el servidor (INV-06, R18) y lo entrega al manejador de su tipo. Si algo falla, la transacción se deshace.
+ */
+@Component
+class IngestPipeline implements MessageProcessor {
+
+    private static final Logger LOG = LoggerFactory.getLogger(IngestPipeline.class);
+    private static final List<String> RULE_FIELDS = List.of("space_id", "node_id", "kind", "received_at");
+    private static final Set<String> KINDS = Set.of("readings", "occupancy", "heartbeat", "event", "ack", "presence");
+    private static final String CHECK_VIOLATION = "23514";
+
+    private final JsonMapper mapper;
+    private final NodeSchemaValidator validator;
+    private final NodeDirectory directory;
+    private final TransactionTemplate transaction;
+    private final Map<String, NodeMessageHandler> handlers = new HashMap<>();
+    private final IngestMetrics metrics;
+    private final Clock clock;
+
+    IngestPipeline(JsonMapper mapper, NodeSchemaValidator validator, NodeDirectory directory, TransactionTemplate transaction,
+                   List<NodeMessageHandler> handlers, IngestMetrics metrics, Clock clock) {
+        this.mapper = mapper;
+        this.validator = validator;
+        this.directory = directory;
+        this.transaction = transaction;
+        this.metrics = metrics;
+        this.clock = clock;
+        handlers.forEach(h -> this.handlers.put(h.kind(), h));
+    }
+
+    @Override
+    public Result process(String body, Map<String, String> attributes, Instant sentToQueueAt) {
+        try {
+            Parsed parsed = parse(body, attributes, sentToQueueAt);
+            MDC.put("msg_id", parsed.body.path("msg_id").asString(""));
+            MDC.put("traceparent", parsed.body.path("traceparent").asString(""));
+            HandlerResult result = transaction.execute(status -> deliver(parsed));
+            metrics.duplicates(result.duplicates());
+            for (RejectReason reason : result.rejected()) {
+                metrics.rejected(reason);
+                LOG.warn("Variable rechazada: motivo={}", reason.code());
+            }
+            metrics.outcome("accepted");
+            return new Result(true, null);
+        } catch (RejectedMessageException e) {
+            return rejected(e.reason(), e.getMessage());
+        } catch (DataIntegrityViolationException e) {
+            if (isMissingPartition(e)) {
+                return rejected(RejectReason.PARTITION_OUT_OF_RANGE, "sin partición para la marca de tiempo");
+            }
+            throw e;
+        } finally {
+            MDC.remove("msg_id");
+            MDC.remove("traceparent");
+        }
+    }
+
+    private Result rejected(RejectReason reason, String detail) {
+        metrics.rejected(reason);
+        metrics.outcome("rejected");
+        LOG.warn("Mensaje rechazado: motivo={} detalle={}", reason.code(), detail);
+        return new Result(false, reason);
+    }
+
+    private static boolean isMissingPartition(Throwable e) {
+        for (Throwable t = e; t != null; t = t.getCause()) {
+            if (t instanceof java.sql.SQLException sql && CHECK_VIOLATION.equals(sql.getSQLState())
+                    && String.valueOf(sql.getMessage()).contains("no partition")) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private HandlerResult deliver(Parsed p) {
+        Optional<NodeDirectory.Resolved> node = directory.resolve(p.nodeId, p.receivedAt);
+        if (node.isEmpty()) {
+            throw new RejectedMessageException(RejectReason.UNKNOWN_NODE, "nodo " + p.nodeId + " inexistente o retirado");
+        }
+        UUID space = node.get().spaceId();
+        boolean presence = p.kind.equals("presence");
+        if (space == null && !presence) {
+            throw new RejectedMessageException(RejectReason.UNASSIGNED_NODE, "nodo " + p.nodeId + " sin asignación vigente");
+        }
+        NodeMessageHandler handler = handlers.get(p.kind);
+        if (handler == null) {
+            // Sin manejador el mensaje no puede perderse: se reintenta y, agotados los recibos, pasa a la cola de fallidos.
+            throw new IllegalStateException("sin manejador para el tipo " + p.kind);
+        }
+        JsonNode b = p.body;
+        JsonNode trace = b.get("traceparent");
+        NodeMessage message = new NodeMessage(p.nodeId, space, p.kind, p.receivedAt,
+                presence ? null : UUID.fromString(b.path("msg_id").asString()),
+                presence ? null : Instant.parse(b.path("sent_at").asString()),
+                presence ? null : b.path("reason").asString(),
+                presence ? 0 : b.path("config_version").asInt(),
+                trace == null ? null : trace.asString(), b);
+        return handler.handle(message);
+    }
+
+    private Parsed parse(String raw, Map<String, String> attributes, Instant sentToQueueAt) {
+        JsonNode root;
+        try {
+            root = mapper.readTree(raw);
+        } catch (RuntimeException e) {
+            throw new RejectedMessageException(RejectReason.SCHEMA_INVALID, "el cuerpo no es JSON");
+        }
+        if (!(root instanceof ObjectNode object)) {
+            throw new RejectedMessageException(RejectReason.SCHEMA_INVALID, "el cuerpo no es un objeto");
+        }
+        String kind = text(object, attributes, "kind");
+        UUID nodeId = uuid(text(object, attributes, "node_id"));
+        if (kind == null || !KINDS.contains(kind) || nodeId == null) {
+            throw new RejectedMessageException(RejectReason.SCHEMA_INVALID, "faltan node_id o kind válidos");
+        }
+        Instant receivedAt = receivedAt(object, attributes, sentToQueueAt);
+        if (kind.equals("presence")) {
+            // La presencia la emite IoT Core: su esquema incluye los campos que agrega la regla.
+            object.put("node_id", nodeId.toString());
+            object.put("kind", kind);
+        } else {
+            for (String field : RULE_FIELDS) {
+                object.remove(field);
+            }
+        }
+        List<Error> errors = validator.validate(kind, object);
+        if (!errors.isEmpty()) {
+            throw new RejectedMessageException(RejectReason.SCHEMA_INVALID, errors.get(0).getMessage());
+        }
+        return new Parsed(nodeId, kind, receivedAt, object);
+    }
+
+    private static String text(ObjectNode body, Map<String, String> attributes, String field) {
+        JsonNode node = body.get(field);
+        if (node != null && node.isString()) {
+            return node.asString();
+        }
+        return attributes.get(field);
+    }
+
+    private static UUID uuid(String value) {
+        try {
+            return value == null ? null : UUID.fromString(value);
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+
+    /** {@code received_at} lo fija la regla (timestamp() en milisegundos); si falta, el instante en que la cola recibió el mensaje. */
+    private Instant receivedAt(ObjectNode body, Map<String, String> attributes, Instant sentToQueueAt) {
+        JsonNode node = body.get("received_at");
+        try {
+            if (node != null && node.isNumber()) {
+                return Instant.ofEpochMilli(node.asLong());
+            }
+            String text = node != null && node.isString() ? node.asString() : attributes.get("received_at");
+            if (text != null) {
+                return text.chars().allMatch(Character::isDigit) ? Instant.ofEpochMilli(Long.parseLong(text)) : Instant.parse(text);
+            }
+        } catch (RuntimeException e) {
+            throw new RejectedMessageException(RejectReason.SCHEMA_INVALID, "received_at ilegible");
+        }
+        return sentToQueueAt != null ? sentToQueueAt : clock.instant();
+    }
+
+    private record Parsed(UUID nodeId, String kind, Instant receivedAt, JsonNode body) {
+    }
+}

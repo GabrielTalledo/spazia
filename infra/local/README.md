@@ -1,7 +1,7 @@
 # Entorno local
 
 Servicios para desarrollar sin la nube (RNF-21). Hoy: PostgreSQL 18 con `pg_partman`, `pg_cron` y `btree_gist`
-(imagen propia en `postgres/`, base fijada por *digest*). El bróker MQTT local se agrega con el lote del nodo.
+(imagen propia en `postgres/`, base fijada por *digest*). Desde LOTE-F1-04, un emulador de SQS (ElasticMQ 1.7.1, puerto 9324) con la cola `tesis-spazia-local-ingest` y su cola de fallidos (`maxReceiveCount` 5). El bróker MQTT local se agrega con el lote del nodo.
 
 ## Uso
 ```text

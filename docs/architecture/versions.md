@@ -105,6 +105,18 @@ Versiones resueltas por Spring Boot 4.1.2 en `backend/pom.xml` (MEDIDO con `./mv
 | `pg_partman` en RDS PostgreSQL 18 | 5.4.3 según `data-model.md` §1; la disponibilidad en RDS y su versión exacta [NO VERIFICADO] hasta LOTE-F1-03 | [Documentación de RDS](https://docs.aws.amazon.com/AmazonRDS/latest/PostgreSQLReleaseNotes/) | pendiente |
 | Compatibilidad de `partman.create_parent` con 5.4.3 y 5.5.1 | Las migraciones usan `p_parent_table`, `p_control`, `p_interval`, `p_type`, `p_premake`, `p_start_partition` y `p_default_table`, parámetros presentes en la serie 5.x; con 5.5.1 MEDIDO (47 tablas, 326 particiones); con 5.4.3 [NO VERIFICADO] | [GitHub: pgpartman/pg_partman](https://github.com/pgpartman/pg_partman/blob/development/doc/pg_partman.md) | 2026-11-25 |
 
+## Ingesta del nodo (LOTE-F1-04)
+Versiones fijadas en `backend/pom.xml` y en la Compose local. Fuente: metadatos de Maven Central (`maven-metadata.xml`) y Docker Hub consultados el 2026-11-25; API consultada con context7 el mismo día.
+| Componente | Versión | Fuente oficial | Verificación |
+|---|---|---|---|
+| SDK de AWS para Java 2.x (`software.amazon.awssdk:bom`, módulo `sqs`) | 2.59.9 (BOM; ADR-0004 opción A) | [Maven Central](https://repo.maven.apache.org/maven2/software/amazon/awssdk/bom/maven-metadata.xml) | 2026-11-25; MEDIDO en la resolución de Maven |
+| Resilience4j (`resilience4j-circuitbreaker`, solo el núcleo, sin arrancador) | 2.4.0. El arrancador `resilience4j-spring-boot3` también está en 2.4.0, pero su compatibilidad con Spring Boot 4.1.2 es [NO VERIFICADO]; por eso se usa la biblioteca sin autoconfiguración | [Maven Central](https://repo.maven.apache.org/maven2/io/github/resilience4j/resilience4j-circuitbreaker/maven-metadata.xml); [documentación](https://resilience4j.readme.io/docs/circuitbreaker) | 2026-11-25; MEDIDO en la resolución de Maven |
+| Validador JSON Schema 2020-12 (`com.networknt:json-schema-validator`) | 3.0.9 (usa Jackson 3, `tools.jackson`, igual que Spring Boot 4) | [GitHub: networknt/json-schema-validator](https://github.com/networknt/json-schema-validator) | 2026-11-25; API consultada con context7 |
+| Micrometer (`micrometer-core`) | gestionada por Spring Boot 4.1.2 | [Maven Central](https://central.sonatype.com/) | 2026-11-25 |
+| Awaitility (pruebas) | gestionada por Spring Boot 4.1.2 (última publicada 4.3.0) | [Maven Central](https://repo.maven.apache.org/maven2/org/awaitility/awaitility/maven-metadata.xml) | 2026-11-25 |
+| Emulador de SQS ElasticMQ, imagen `softwaremill/elasticmq-native` | 1.7.1 (estable); 2.0.0-rc1 es candidata y no se fija | [Docker Hub](https://hub.docker.com/r/softwaremill/elasticmq-native); [GitHub](https://github.com/softwaremill/elasticmq) | 2026-11-25; digest [NO VERIFICADO] |
+| Testcontainers para el emulador | `GenericContainer` del módulo `testcontainers` 2.0.5 (gestionada por Boot); no existe módulo específico de ElasticMQ | [Testcontainers](https://java.testcontainers.org/) | 2026-11-25 |
+
 ## Observaciones para decidir
 - Spring Boot 4.1.2 con Spring Modulith 2.1.1: compatibilidad comprobada en F0-06 (`mvnw verify`, 5 pruebas en verde); no hace falta subir a 2.2.0.
 - Node 22 deja de recibir soporte el 2027-04-30; se propone fijar 24 LTS, que cumple «22 LTS o superior» (02 §13). Requiere ADR si el tesista lo acepta.

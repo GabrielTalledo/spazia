@@ -200,7 +200,13 @@ Metadatos de la galería (D-22); el archivo vive en S3 con miniatura y versión 
 | model_version_id | uuid | sí | FK `model_version`; modelo vigente (ER `deployed_on`); nulo si no tiene cámara |
 | agent_version, config_version | text, integer | — | últimos informados |
 | last_seen_at | timestamptz | sí | nulo hasta el primer latido |
+| presence_event | text | sí | último evento de presencia de IoT Core (`ck_node_presence_event`: `connected`, `disconnected`); solo indicio, no cambia el estado de enlace (SPEC-006 R45) |
+| presence_at | timestamptz | sí | instante de ese evento; monótono: un evento más antiguo no lo reemplaza |
+| quarantine_state | text | sí | `ck_node_quarantine_state`: `quarantined` (más de 5 msg/s) o `cut` (100 msg/s durante 10 s, certificado desactivado); nulo = sin restricción (INV-15, DLT-028) |
+| quarantined_at | timestamptz | sí | instante (`received_at`) en que entró en cuarentena |
 | created_at, updated_at | timestamptz | — | |
+
+Las cuatro columnas de presencia y cuarentena las agrega la migración aditiva `V202611251200__devices_ingest_state.sql` (LOTE-F1-04).
 
 Índice: `ix_node_last_seen (last_seen_at) WHERE status = 'active'` (AP-25).
 
@@ -825,7 +831,7 @@ Cubo de fichas por sujeto (RNF-13). Tabla `UNLOGGED` [SUPUESTO]: perderla en una
 
 | Columna | Tipo | Nulo | Regla |
 |---|---|---|---|
-| scope | text | — | PK; `ck_rate_bucket_scope`: `api_client`, `ip`, `login`, `ai` |
+| scope | text | — | PK; `ck_rate_bucket_scope`: `api_client`, `ip`, `login`, `ai`, y desde LOTE-F1-04 (`V202611251201__shared_rate_scopes.sql`) `node_msg` y `node_burst` (tasa por nodo en la ingesta, INV-15) y `command_user` y `command_node` (órdenes, LOTE-F1-06) |
 | subject_key | text | — | PK; id del cliente, IP truncada o usuario |
 | tokens | real | — | |
 | refilled_at | timestamptz | — | |

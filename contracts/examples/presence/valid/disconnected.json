@@ -1,0 +1,9 @@
+{
+  "node_id": "0193a5bc-0000-7000-a000-0000000000a1",
+  "kind": "presence",
+  "presence_event": "disconnected",
+  "received_at": 1794150901250,
+  "timestamp": 1794150901100,
+  "client_initiated_disconnect": false,
+  "disconnect_reason": "CONNECTION_LOST"
+}

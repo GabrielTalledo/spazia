@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:spazia:schema:presence:1",
+  "title": "presence v1",
+  "description": "Evento de presencia del ciclo de vida de IoT Core que la regla de ingesta reenvía a la cola (03 D-06, SPEC-006 R45). Es solo un indicio: no cambia el estado de enlace del nodo. A diferencia de los mensajes del nodo, no lleva sobre: lo emite IoT Core y la regla agrega node_id, kind y received_at.",
+  "type": "object",
+  "required": ["node_id", "kind", "presence_event", "received_at", "timestamp"],
+  "properties": {
+    "node_id": { "$ref": "urn:spazia:schema:envelope:1#/$defs/uuid", "description": "Nombre del Thing (topic(2) de la regla)." },
+    "kind": { "const": "presence" },
+    "presence_event": { "enum": ["connected", "disconnected"], "description": "eventType del evento de IoT Core." },
+    "received_at": { "type": "integer", "minimum": 0, "description": "Marca de la regla (timestamp()), en milisegundos desde la época." },
+    "timestamp": { "type": "integer", "minimum": 0, "description": "Instante del evento según IoT Core, en milisegundos desde la época." },
+    "client_id": { "type": "string", "maxLength": 128, "description": "clientId del evento; debe coincidir con node_id (lo exige la regla)." },
+    "session_identifier": { "type": "string", "maxLength": 64 },
+    "client_initiated_disconnect": { "type": "boolean" },
+    "disconnect_reason": { "type": "string", "maxLength": 64 }
+  },
+  "additionalProperties": true
+}

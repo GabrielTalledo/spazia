@@ -30,6 +30,12 @@ jobs:
   build:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    # Emulador de SQS para los escenarios de ingesta (LOTE-F1-04, ADR-0004); las pruebas del núcleo levantan el suyo con Testcontainers.
+    services:
+      sqs:
+        image: softwaremill/elasticmq-native:1.7.1
+        ports:
+          - 9324:9324
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
