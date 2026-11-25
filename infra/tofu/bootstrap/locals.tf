@@ -15,6 +15,8 @@ locals {
   protected_tags = merge(local.common_tags, { "spazia:protected" = "true" })
 
   state_bucket_name = "${local.name_prefix}-tfstate-${var.state_bucket_suffix}"
+  # El ARN se arma desde el nombre para que la política sea conocida en el plan.
+  state_bucket_arn = "arn:aws:s3:::${local.state_bucket_name}"
 
   # Formato numérico de sub para repositorios creados desde el 2026-07-15 (06
   # apoyo paso 15, R-M24): repo:<dueño>@<id>/<repo>@<id>. [SUPUESTO] el sufijo

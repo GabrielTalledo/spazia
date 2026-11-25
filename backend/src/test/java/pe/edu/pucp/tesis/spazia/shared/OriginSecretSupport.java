@@ -2,6 +2,8 @@ package pe.edu.pucp.tesis.spazia.shared;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 
+import java.security.SecureRandom;
+import java.util.HexFormat;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
@@ -21,5 +23,12 @@ final class OriginSecretSupport {
       req = req.header(HEADER, headerValue);
     }
     return mvc.perform(req).andReturn().getResponse().getStatus();
+  }
+
+  /** Valor aleatorio de 24 bytes en hexadecimal; se genera al vuelo y nunca se imprime. */
+  static String randomValue() {
+    byte[] bytes = new byte[24];
+    new SecureRandom().nextBytes(bytes);
+    return HexFormat.of().formatHex(bytes);
   }
 }

@@ -2,8 +2,6 @@ package pe.edu.pucp.tesis.spazia.shared;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.security.SecureRandom;
-import java.util.HexFormat;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -21,8 +19,8 @@ import org.springframework.test.web.servlet.MockMvc;
 @AutoConfigureMockMvc
 class OriginSecretEnabledTest {
 
-  private static final String CURRENT = randomValue();
-  private static final String PREVIOUS = randomValue();
+  private static final String CURRENT = OriginSecretSupport.randomValue();
+  private static final String PREVIOUS = OriginSecretSupport.randomValue();
 
   @DynamicPropertySource
   static void secrets(DynamicPropertyRegistry registry) {
@@ -36,15 +34,9 @@ class OriginSecretEnabledTest {
   @Test
   void healthRequiresCurrentOrPreviousOriginValue() throws Exception {
     assertThat(OriginSecretSupport.status(mvc, null)).isEqualTo(403);
-    assertThat(OriginSecretSupport.status(mvc, randomValue())).isEqualTo(403);
+    assertThat(OriginSecretSupport.status(mvc, OriginSecretSupport.randomValue())).isEqualTo(403);
     assertThat(OriginSecretSupport.status(mvc, "")).isEqualTo(403);
     assertThat(OriginSecretSupport.status(mvc, CURRENT)).isEqualTo(200);
     assertThat(OriginSecretSupport.status(mvc, PREVIOUS)).isEqualTo(200);
-  }
-
-  static String randomValue() {
-    byte[] bytes = new byte[24];
-    new SecureRandom().nextBytes(bytes);
-    return HexFormat.of().formatHex(bytes);
   }
 }

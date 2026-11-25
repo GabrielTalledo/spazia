@@ -47,11 +47,6 @@ resource "aws_s3_bucket_ownership_controls" "state" {
   }
 }
 
-# El ARN se arma desde el nombre para que la política sea conocida en el plan.
-locals {
-  state_bucket_arn = "arn:aws:s3:::${local.state_bucket_name}"
-}
-
 resource "aws_s3_bucket_policy" "state" {
   bucket = aws_s3_bucket.state.id
 

@@ -28,7 +28,6 @@ class OriginSecretFailClosedTest {
     assertThat(OriginSecretSupport.status(mvc, null)).isEqualTo(403);
     assertThat(OriginSecretSupport.status(mvc, "")).isEqualTo(403);
     assertThat(OriginSecretSupport.status(mvc, "   ")).isEqualTo(403);
-    assertThat(OriginSecretSupport.status(mvc, OriginSecretEnabledTest.randomValue()))
-        .isEqualTo(403);
+    assertThat(OriginSecretSupport.status(mvc, OriginSecretSupport.randomValue())).isEqualTo(403);
   }
 }

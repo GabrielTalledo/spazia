@@ -19,9 +19,10 @@ function prepaint(): Plugin {
       // Tras el HTML final de Vite: se comprueba el contenido exacto que se publica.
       order: "post",
       handler(_opciones, bundle) {
+        const policy = readPolicy();
         for (const archivo of Object.values(bundle)) {
           if (archivo.type !== "asset" || !archivo.fileName.endsWith(".html")) continue;
-          const fallas = checkHtml(String(archivo.source), readPolicy());
+          const fallas = checkHtml(String(archivo.source), policy);
           if (fallas.length > 0) this.error(fallas.join("\n"));
         }
       },
