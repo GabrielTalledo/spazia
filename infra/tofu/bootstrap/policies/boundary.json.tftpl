@@ -1,0 +1,218 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ServiciosDeSpazia",
+      "Effect": "Allow",
+      "Action": [
+        "iot:*",
+        "sqs:*",
+        "s3:*",
+        "ec2:*",
+        "autoscaling:*",
+        "rds:*",
+        "cloudfront:*",
+        "wafv2:*",
+        "route53:*",
+        "acm:*",
+        "ssm:*",
+        "ecr:*",
+        "logs:*",
+        "cloudwatch:*",
+        "sns:*",
+        "lambda:*",
+        "events:*",
+        "scheduler:*",
+        "kms:*",
+        "sts:GetCallerIdentity",
+        "budgets:View*",
+        "ce:Get*",
+        "tag:*",
+        "iam:Get*",
+        "iam:List*"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "IamSoloDeSpazia",
+      "Effect": "Allow",
+      "Action": [
+        "iam:CreateRole",
+        "iam:DeleteRole",
+        "iam:UpdateRole",
+        "iam:TagRole",
+        "iam:UntagRole",
+        "iam:UpdateAssumeRolePolicy",
+        "iam:PutRolePolicy",
+        "iam:DeleteRolePolicy",
+        "iam:AttachRolePolicy",
+        "iam:DetachRolePolicy",
+        "iam:PutRolePermissionsBoundary",
+        "iam:PassRole",
+        "iam:CreateInstanceProfile",
+        "iam:DeleteInstanceProfile",
+        "iam:AddRoleToInstanceProfile",
+        "iam:RemoveRoleFromInstanceProfile",
+        "iam:TagInstanceProfile",
+        "iam:CreatePolicy",
+        "iam:CreatePolicyVersion",
+        "iam:DeletePolicyVersion",
+        "iam:DeletePolicy",
+        "iam:TagPolicy",
+        "iam:CreateOpenIDConnectProvider",
+        "iam:TagOpenIDConnectProvider",
+        "iam:UpdateOpenIDConnectProviderThumbprint"
+      ],
+      "Resource": [
+        "arn:aws:iam::${account_id}:role/tesis-spazia-*",
+        "arn:aws:iam::${account_id}:instance-profile/tesis-spazia-*",
+        "arn:aws:iam::${account_id}:policy/tesis-spazia-*",
+        "arn:aws:iam::${account_id}:oidc-provider/token.actions.githubusercontent.com"
+      ]
+    },
+    {
+      "Sid": "SoloUsEast1",
+      "Effect": "Deny",
+      "Action": "*",
+      "Resource": "*",
+      "Condition": {
+        "StringNotEquals": {
+          "aws:RequestedRegion": "us-east-1"
+        }
+      }
+    },
+    {
+      "Sid": "SinIdentidadesNiFactura",
+      "Effect": "Deny",
+      "Action": [
+        "iam:CreateUser",
+        "iam:DeleteUser",
+        "iam:UpdateUser",
+        "iam:CreateAccessKey",
+        "iam:CreateLoginProfile",
+        "iam:UpdateLoginProfile",
+        "iam:AttachUserPolicy",
+        "iam:PutUserPolicy",
+        "iam:AddUserToGroup",
+        "iam:CreateGroup",
+        "iam:AttachGroupPolicy",
+        "iam:PutGroupPolicy",
+        "organizations:*",
+        "account:*",
+        "billing:*",
+        "aws-portal:*",
+        "sso:*"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "RolesSoloConLimite",
+      "Effect": "Deny",
+      "Action": [
+        "iam:CreateRole",
+        "iam:PutRolePermissionsBoundary"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "StringNotEquals": {
+          "iam:PermissionsBoundary": "arn:aws:iam::${account_id}:policy/tesis-spazia-boundary"
+        }
+      }
+    },
+    {
+      "Sid": "NoTocarPoliticasBase",
+      "Effect": "Deny",
+      "Action": [
+        "iam:CreatePolicyVersion",
+        "iam:DeletePolicy",
+        "iam:DeletePolicyVersion",
+        "iam:SetDefaultPolicyVersion"
+      ],
+      "Resource": [
+        "arn:aws:iam::${account_id}:policy/tesis-spazia-boundary",
+        "arn:aws:iam::${account_id}:policy/tesis-spazia-deploy-policy",
+        "arn:aws:iam::${account_id}:policy/tesis-spazia-dev-read"
+      ]
+    },
+    {
+      "Sid": "NoTocarRolDeDespliegue",
+      "Effect": "Deny",
+      "Action": [
+        "iam:UpdateAssumeRolePolicy",
+        "iam:PutRolePolicy",
+        "iam:AttachRolePolicy",
+        "iam:DeleteRole"
+      ],
+      "Resource": "arn:aws:iam::${account_id}:role/tesis-spazia-deploy"
+    },
+    {
+      "Sid": "NoQuitarLimiteDeRoles",
+      "Effect": "Deny",
+      "Action": "iam:DeleteRolePermissionsBoundary",
+      "Resource": "*"
+    },
+    {
+      "Sid": "NoBorrarProtegidos",
+      "Effect": "Deny",
+      "Action": [
+        "rds:DeleteDBInstance",
+        "rds:DeleteDBCluster",
+        "rds:DeleteDBSnapshot",
+        "s3:DeleteBucket",
+        "iot:DeleteThing",
+        "iot:DeleteTopicRule",
+        "sqs:DeleteQueue",
+        "ecr:DeleteRepository",
+        "kms:ScheduleKeyDeletion"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "aws:ResourceTag/spazia:protected": "true"
+        }
+      }
+    },
+    {
+      "Sid": "NoBorrarDatosPersistentes",
+      "Effect": "Deny",
+      "Action": [
+        "s3:DeleteBucket",
+        "s3:DeleteObject",
+        "s3:DeleteObjectVersion"
+      ],
+      "Resource": [
+        "arn:aws:s3:::tesis-spazia-prod-data*",
+        "arn:aws:s3:::tesis-spazia-prod-backup*",
+        "arn:aws:s3:::tesis-spazia-tfstate*"
+      ]
+    },
+    {
+      "Sid": "SinBorradosPorMcp",
+      "Effect": "Deny",
+      "Action": [
+        "rds:Delete*",
+        "s3:Delete*",
+        "iot:Delete*",
+        "ec2:Delete*",
+        "ec2:TerminateInstances",
+        "sqs:Delete*",
+        "ecr:Delete*",
+        "cloudfront:Delete*",
+        "route53:Delete*",
+        "acm:Delete*",
+        "ssm:Delete*",
+        "lambda:Delete*",
+        "autoscaling:Delete*",
+        "iam:Delete*",
+        "logs:Delete*",
+        "kms:ScheduleKeyDeletion"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "aws:CalledViaAWSMCP": "aws-mcp.amazonaws.com"
+        }
+      }
+    }
+  ]
+}
