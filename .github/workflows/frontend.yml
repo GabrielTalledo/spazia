@@ -1,4 +1,4 @@
-# Instala, revisa, prueba y construye la interfaz cuando cambia el módulo o los contratos que consume.
+# Instala, revisa, prueba y construye la interfaz cuando cambian el módulo, los contratos que consume o sus escenarios.
 name: frontend
 
 on:
@@ -6,12 +6,14 @@ on:
     paths:
       - "frontend/**"
       - "contracts/**"
+      - "tools/acceptance/frontend/**"
       - ".github/workflows/frontend.yml"
   push:
     branches: [main]
     paths:
       - "frontend/**"
       - "contracts/**"
+      - "tools/acceptance/frontend/**"
       - ".github/workflows/frontend.yml"
 
 permissions:
@@ -24,7 +26,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: frontend
@@ -69,6 +71,22 @@ jobs:
       - name: Humo de interfaz
         if: ${{ hashFiles('frontend/package.json') != '' }}
         run: npm run e2e
+
+      # Escenarios protegidos (se ejecutan desde la raíz con las dependencias y el navegador ya instalados).
+      - name: Escenario del catálogo de textos (FE-96)
+        if: ${{ hashFiles('frontend/package.json') != '' }}
+        working-directory: .
+        run: node --experimental-strip-types --test tools/acceptance/frontend/FE-96_text-catalog.spec.ts
+
+      - name: Escenario del presupuesto de paquete (PV-11)
+        if: ${{ hashFiles('frontend/package.json') != '' }}
+        working-directory: .
+        run: node --experimental-strip-types --test tools/acceptance/frontend/PV-11_RNF-17_bundle-budget.spec.ts
+
+      - name: Escenario de la CSP con hash del guion previo al pintado (PV-07)
+        if: ${{ hashFiles('frontend/package.json') != '' }}
+        working-directory: .
+        run: node --experimental-strip-types --test tools/acceptance/frontend/PV-07_RNF-13_csp-prepaint-hash.spec.ts
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ failure() && hashFiles('frontend/package.json') != '' }}
