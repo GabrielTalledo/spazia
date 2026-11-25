@@ -9,8 +9,60 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 const DIR = join(import.meta.dirname, "..", "..", "..", "infra", "tofu", "persistent");
-const SRC = readdirSync(DIR).filter((f) => f.endsWith(".tf")).map((f) => readFileSync(join(DIR, f), "utf-8")).join("\n")
-  .replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*(#|\/\/).*$/gm, "");
+// Las locales de una línea (`local.a` o `local.mapa.clave`) se sustituyen por su valor para que el escenario
+// reconozca la misma intención aunque la IaC la declare mediante `locals` (cambio de forma, no de criterio).
+function expandLocals(src: string): string {
+  const defs = new Map<string, string>();
+  for (const lm of src.matchAll(/^\s*locals\s*\{/gm)) {
+    const open = src.indexOf("{", lm.index);
+    let d = 0, end = src.length - 1;
+    for (let i = open; i < src.length; i++) { if (src[i] === "{") d++; else if (src[i] === "}" && --d === 0) { end = i; break; } }
+    const stack: (string | null)[] = [];
+    for (const line of src.slice(open + 1, end).split("\n")) {
+      const bare = line.replace(/"(?:[^"\\]|\\.)*"/g, '""');
+      const km = /^\s*(\w+)\s*=\s*\{\s*$/.exec(bare);
+      const sm = /^\s*(\w+)\s*=\s*(.+?)\s*$/.exec(line);
+      if (sm && !stack.includes(null)) {
+        const n = (c: RegExp) => (bare.match(c) ?? []).length;
+        const q = /^"(.*)"$/.exec(sm[2]);
+        const oneLine = n(/\(/g) === n(/\)/g) && n(/\[/g) === n(/\]/g) && n(/\{/g) === n(/\}/g) && !/^[\[{(]/.test(sm[2]);
+        if (q) defs.set([...stack, sm[1]].join("."), q[1]);
+        else if (oneLine) defs.set([...stack, sm[1]].join("."), sm[2]);
+      }
+      const opens = (bare.match(/\{/g) ?? []).length, closes = (bare.match(/\}/g) ?? []).length;
+      const net = opens - closes;
+      for (let i = 0; i < -net; i++) stack.pop();
+      for (let i = 0; i < net; i++) stack.push(i === net - 1 && km ? km[1] : null);
+    }
+  }
+  let out = src;
+  for (let pass = 0; pass < 6; pass++) {
+    for (const [k, v] of [...defs].sort((a, b) => b[0].length - a[0].length)) {
+      const e = k.replace(/\./g, "\\.");
+      out = out.replace(new RegExp(`\\$\\{local\\.${e}\\}`, "g"), () => v).replace(new RegExp(`local\\.${e}(?![\\w])`, "g"), () => v);
+    }
+  }
+  return out;
+}
+const SRC = expandLocals(readdirSync(DIR).filter((f) => f.endsWith(".tf")).map((f) => readFileSync(join(DIR, f), "utf-8")).join("\n")
+  .replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*(#|\/\/).*$/gm, ""));
+// Un recurso con `for_each = local.mapa` declara una instancia por clave del mapa: se cuentan como los bloques literales.
+function expandForEach(list: Blk[]): Blk[] {
+  return list.flatMap((b) => {
+    const fe = /for_each\s*=\s*local\.(\w+)\s*$/m.exec(b.body);
+    const mp = fe && new RegExp(`^\\s*${fe[1]}\\s*=\\s*\\{`, "m").exec(SRC);
+    if (!mp) return [b];
+    const open = SRC.indexOf("{", mp.index + mp[0].length - 1);
+    const inner = SRC.slice(open + 1, balanced(SRC, open));
+    let d = 0; const keys: string[] = [];
+    for (const line of inner.split("\n")) {
+      const k = d === 0 ? /^\s*(\w+)\s*=\s*\{/.exec(line) : null;
+      if (k) keys.push(k[1]);
+      d += (line.match(/\{/g) ?? []).length - (line.match(/\}/g) ?? []).length;
+    }
+    return keys.map((k) => ({ ...b, name: k }));
+  });
+}
 
 type Blk = { type: string; name: string; body: string };
 function balanced(s: string, open: number): number {
@@ -54,7 +106,7 @@ test("INV-06 · R1 · la política IoT se acota con el nombre de la cosa, sin `*
     assert.ok(["iot:Connect", "iot:Publish", "iot:Subscribe", "iot:Receive"].includes(a[1]), `acción IoT no prevista: ${a[1]}`);
   }
   assert.ok(/clientid|client\/\$\{iot:Connection\.Thing\.ThingName\}|client\/\$\$\{iot:Connection\.Thing\.ThingName\}/.test(text), "Connect no se acota al cliente = nombre de la cosa");
-  assert.match(SRC, /tesis-spazia-prod-node|\$\{local\.name_prefix\}-node/, "no se declara el tipo de cosa tesis-spazia-prod-node");
+  assert.match(SRC, /tesis-spazia-prod-node|tesis-spazia-\$\{var\.environment\}-node|\$\{local\.name_prefix\}-node/, "no se declara el tipo de cosa tesis-spazia-prod-node");
 });
 
 test("INV-06 · R2/R3 · reglas de ingesta y presencia hacia la cola, con acción de error a la DLQ", () => {
@@ -63,9 +115,10 @@ test("INV-06 · R2/R3 · reglas de ingesta y presencia hacia la cola, con acció
   const ingest = rules.find((r) => /clientid\(\)\s*=\s*topic\(\s*\d\s*\)/.test(r.body));
   assert.ok(ingest, "ninguna regla filtra con clientid() = topic(n) (INV-06)");
   assert.match(ingest.body, /2016-03-23/, "la regla de ingesta no usa SQL 2016-03-23");
-  const presence = rules.find((r) => /\$aws\/events\/presence\/(connected|disconnected)/.test(r.body));
+  // El comodín `presence/+/+` o `presence/#` cubre conexión y desconexión; el evento sale del tópico (topic(4)).
+  const presence = rules.find((r) => /\$aws\/events\/presence\/(connected|disconnected|\+|#)/.test(r.body));
   assert.ok(presence, "ninguna regla consume los eventos de presencia");
-  assert.match(presence.body, /connected/, "falta el evento de conexión");
+  assert.match(presence.body, /presence\/(connected|\+|#)/, "falta el evento de conexión");
   assert.match(SRC, /\$aws\/events\/presence\/disconnected|presence\/#|presence\/\+/, "falta el evento de desconexión");
   for (const r of [ingest, presence]) {
     assert.match(r.body, /\bsqs\s*\{/, `${r.name}: sin acción hacia la cola de ingesta`);
@@ -87,9 +140,9 @@ test("INV-15 · R4 · colas: retención de 14 días, maxReceiveCount 5, cifrado,
 });
 
 test("R5/R6 · depósitos protegidos y cerrados al público; repositorio de imágenes inmutable", () => {
-  const b = one("aws_s3_bucket");
+  const b = expandForEach(one("aws_s3_bucket"));
   assert.ok(b.length >= 4, `se esperan 4 depósitos (web, artefactos, respaldos, fotos); hay ${b.length}`);
-  const pab = res("aws_s3_bucket_public_access_block");
+  const pab = expandForEach(res("aws_s3_bucket_public_access_block"));
   assert.ok(pab.length >= b.length, "cada depósito requiere su bloqueo de acceso público");
   for (const p of pab) for (const k of ["block_public_acls", "block_public_policy", "ignore_public_acls", "restrict_public_buckets"]) {
     assert.match(attr(p.body, k) ?? "", /true/, `${p.name}: ${k} no es true`);

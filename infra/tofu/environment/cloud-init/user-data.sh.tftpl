@@ -1,0 +1,153 @@
+#!/bin/bash
+# Arranque de la instancia del núcleo (SPEC-007 R17; D-03, D-14, SD-13): asocia la IP
+# elástica, baja la imagen por resumen y la ejecuta con reinicio y reversión por systemd
+# (SPEC-003 §2.8). Sin estado local: todo sale de Parameter Store y del repositorio.
+set -euo pipefail
+exec > >(tee -a /var/log/spazia-boot.log) 2>&1
+
+export AWS_DEFAULT_REGION="${region}"
+
+dnf install -y docker jq
+echo 'net.ipv4.ip_unprivileged_port_start=80' > /etc/sysctl.d/90-spazia.conf
+sysctl --system
+systemctl enable --now docker
+
+TOKEN=$(curl -fsS -X PUT http://169.254.169.254/latest/api/token -H 'X-aws-ec2-metadata-token-ttl-seconds: 300')
+INSTANCE_ID=$(curl -fsS -H "X-aws-ec2-metadata-token: $TOKEN" http://169.254.169.254/latest/meta-data/instance-id)
+
+# La IP elástica del entorno es el origen de la CDN; la instancia nueva se la queda.
+aws ec2 associate-address --allocation-id "${allocation_id}" --instance-id "$INSTANCE_ID" --allow-reassociation
+
+mkdir -p /usr/local/lib/spazia /var/lib/spazia /etc/spazia
+
+cat > /etc/spazia/core.conf <<'CONF'
+REGION="${region}"
+PARAMETER_PATH="${parameter_path}"
+REPOSITORY_URL="${repository_url}"
+REGISTRY_HOST="${registry_host}"
+QUEUE_URL="${queue_url}"
+LOG_GROUP="${log_group}"
+ALLOWED_ORIGIN="${allowed_origin}"
+HEALTH_SECONDS="${health_seconds}"
+MEMORY_LIMIT_MB="${memory_limit_mb}"
+CONF
+
+cat > /usr/local/lib/spazia/start-core.sh <<'SCRIPT'
+#!/bin/bash
+# Lanza el contenedor del núcleo en primer plano (lo supervisa systemd).
+set -euo pipefail
+. /etc/spazia/core.conf
+export AWS_DEFAULT_REGION="$REGION"
+TOKEN=$(curl -fsS -X PUT http://169.254.169.254/latest/api/token -H 'X-aws-ec2-metadata-token-ttl-seconds: 300')
+INSTANCE_ID=$(curl -fsS -H "X-aws-ec2-metadata-token: $TOKEN" http://169.254.169.254/latest/meta-data/instance-id)
+
+PARAM=current
+if [ -f /var/lib/spazia/use-previous ]; then PARAM=previous; fi
+DIGEST=$(aws ssm get-parameter --name "$PARAMETER_PATH/core/image/$PARAM" --query Parameter.Value --output text)
+if [ -z "$DIGEST" ] || [ "$DIGEST" = "unset" ]; then
+  echo "sin resumen de imagen en core/image/$PARAM" >&2
+  exit 1
+fi
+
+aws ecr get-login-password | docker login --username AWS --password-stdin "$REGISTRY_HOST" >/dev/null
+docker pull "$REPOSITORY_URL@$DIGEST"
+
+# El secreto de la cabecera (vigente y siguiente) viaja por un archivo en memoria, no por la línea de comandos.
+install -d -m 700 /run/spazia
+SECRET=$(aws ssm get-parameter --name "$PARAMETER_PATH/edge/origin-verify" --with-decryption --query Parameter.Value --output text)
+umask 077
+{
+  echo "SPAZIA_ORIGIN_SECRET_ENABLED=true"
+  echo "SPAZIA_ORIGIN_SECRET=$(echo "$SECRET" | jq -r .current)"
+  echo "SPAZIA_ORIGIN_SECRET_PREVIOUS=$(echo "$SECRET" | jq -r .next)"
+  echo "SPAZIA_ALLOWED_ORIGIN=$ALLOWED_ORIGIN"
+  echo "SPAZIA_PARAMETER_PATH=$PARAMETER_PATH"
+  echo "SPAZIA_INGEST_QUEUE_URL=$QUEUE_URL"
+  echo "SERVER_PORT=80"
+  echo "AWS_REGION=$REGION"
+} > /run/spazia/core.env
+
+date +%s > /run/spazia/started-at
+docker rm --force spazia-core >/dev/null 2>&1 || true
+# Red del anfitrión: el contenedor llega a IMDS con el límite de saltos 1 (D-13).
+exec docker run --rm --name spazia-core --network host \
+  --memory "$${MEMORY_LIMIT_MB}m" --memory-swap "$${MEMORY_LIMIT_MB}m" \
+  --env-file /run/spazia/core.env \
+  --log-driver awslogs --log-opt "awslogs-region=$REGION" --log-opt "awslogs-group=$LOG_GROUP" \
+  --log-opt "awslogs-stream=core-$INSTANCE_ID" \
+  "$REPOSITORY_URL@$DIGEST"
+SCRIPT
+
+cat > /usr/local/lib/spazia/watchdog.sh <<'SCRIPT'
+#!/bin/bash
+# Vigilante (cada 30 s): reinicia el núcleo no sano y, si no llega a sano en el plazo,
+# vuelve a la imagen anterior (SPEC-003 R32, SPEC-007 R18).
+set -uo pipefail
+. /etc/spazia/core.conf
+STARTED=$(cat /run/spazia/started-at 2>/dev/null || echo 0)
+NOW=$(date +%s)
+STATUS=$(docker inspect -f '{{.State.Health.Status}}' spazia-core 2>/dev/null || echo missing)
+BAD=/run/spazia/bad-count
+
+if [ "$STATUS" = healthy ]; then
+  rm --force "$BAD"
+  exit 0
+fi
+if [ "$STARTED" -eq 0 ] || [ $((NOW - STARTED)) -lt 60 ]; then exit 0; fi
+
+if [ $((NOW - STARTED)) -ge "$HEALTH_SECONDS" ] && [ ! -f /var/lib/spazia/use-previous ]; then
+  echo "sin salud tras $HEALTH_SECONDS s: se vuelve a la imagen anterior"
+  touch /var/lib/spazia/use-previous
+  systemctl restart spazia-core
+  exit 0
+fi
+
+COUNT=$(( $(cat "$BAD" 2>/dev/null || echo 0) + 1 ))
+echo "$COUNT" > "$BAD"
+if [ "$COUNT" -ge 2 ]; then
+  rm --force "$BAD"
+  systemctl restart spazia-core
+fi
+SCRIPT
+chmod 755 /usr/local/lib/spazia/start-core.sh /usr/local/lib/spazia/watchdog.sh
+
+cat > /etc/systemd/system/spazia-core.service <<'UNIT'
+[Unit]
+Description=Nucleo de Spazia
+After=docker.service network-online.target
+Requires=docker.service
+
+[Service]
+ExecStart=/usr/local/lib/spazia/start-core.sh
+ExecStop=/usr/bin/docker stop spazia-core
+Restart=always
+RestartSec=15
+TimeoutStartSec=600
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+
+cat > /etc/systemd/system/spazia-watchdog.service <<'UNIT'
+[Unit]
+Description=Vigilante de salud del nucleo
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/spazia/watchdog.sh
+UNIT
+
+cat > /etc/systemd/system/spazia-watchdog.timer <<'UNIT'
+[Unit]
+Description=Vigilante de salud del nucleo cada 30 s
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=30s
+
+[Install]
+WantedBy=timers.target
+UNIT
+
+systemctl daemon-reload
+systemctl enable --now spazia-core.service spazia-watchdog.timer

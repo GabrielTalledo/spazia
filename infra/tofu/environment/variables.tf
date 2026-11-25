@@ -21,9 +21,9 @@ variable "environment" {
 
 # Encendido por fases (D-14): apagar es destruir el conjunto efímero y recrearlo.
 variable "power_on" {
-  description = "Enciende cómputo, base y CDN del entorno. false = modo local: solo queda el conjunto persistent."
+  description = "Enciende cómputo, base y CDN del entorno. false = ventana cerrada: solo queda la red y el conjunto persistent. Por defecto apagado: un apply olvidado no enciende costo (ADR-0006)."
   type        = bool
-  default     = true
+  default     = false
 }
 
 variable "db_mode" {
@@ -155,9 +155,9 @@ variable "cdn_pricing_mode" {
 }
 
 variable "waf_enabled" {
-  description = "Activa la regla de filtrado en la CDN (D-13). Con la opción B de DLT-003 se mantiene solo si el presupuesto lo admite: +10,13 USD/mes con pago por uso [CALCULADO]."
+  description = "Activa la regla de filtrado en la CDN (D-13). Con la opción B de DLT-003 se mantiene solo si el presupuesto lo admite: +10,13 USD/mes con pago por uso [CALCULADO]. Por defecto apagado: activarlo requiere el «sí» del tesista (SPEC-007 R22)."
   type        = bool
-  default     = true
+  default     = false
 }
 
 variable "waf_rate_limit_general" {
@@ -192,4 +192,33 @@ variable "alarm_queue_oldest_age_seconds" {
 variable "alarm_cpu_credit_balance_min" {
   description = "Saldo mínimo de créditos de CPU antes de alarmar. Los maestros no fijan la cifra: sin valor por defecto hasta medirla en PV-03 y PV-06 (DLT-020); se pasa al aplicar."
   type        = number
+}
+
+variable "max_window_hours" {
+  description = "Horas de encendido tras las que persistent avisa al tesista (SPEC-007 R27); aquí solo se publica en el parámetro de estado."
+  type        = number
+  default     = 12
+}
+
+variable "db_final_snapshot_stamp" {
+  description = "Sello AAAAMMDDhhmm del identificador de la instantánea final (spazia-<env>-final-<sello>, SPEC-007 H8). Se aplica con power_on aún en true, justo antes de cerrar la ventana: la destrucción usa el valor guardado en el estado."
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.db_final_snapshot_stamp == null || can(regex("^[0-9]{12}$", coalesce(var.db_final_snapshot_stamp, "x")))
+    error_message = "El sello debe tener 12 dígitos AAAAMMDDhhmm."
+  }
+}
+
+variable "db_restore_source_automated_backups_arn" {
+  description = "ARN de los respaldos automáticos conservados de la base retirada, para restaurar a un punto en el tiempo con db_restore_time (SPEC-007 R19)."
+  type        = string
+  default     = null
+}
+
+variable "log_retention_days" {
+  description = "Retención de los registros del contenedor del núcleo (03 §9: observabilidad de bajo costo)."
+  type        = number
+  default     = 7
 }

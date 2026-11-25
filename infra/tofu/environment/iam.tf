@@ -1,0 +1,134 @@
+# Rol de la instancia del núcleo (SPEC-007 R16; SD-12, D-13, INV-13). Todo acotado por ARN;
+# solo cuatro acciones llevan «*» porque la API no admite recurso (H3, lista cerrada):
+# ecr:GetAuthorizationToken, cloudwatch:PutMetricData (acotada por espacio de nombres),
+# ec2:DescribeAddresses y ec2:DescribeInstances. Con AA-04 se agregará solo el registro
+# del origen y _acme-challenge (R33).
+
+data "aws_iam_policy_document" "core_assume" {
+  statement {
+    actions = ["sts:AssumeRole"]
+    principals {
+      type        = "Service"
+      identifiers = ["ec2.amazonaws.com"]
+    }
+  }
+}
+
+resource "aws_iam_role" "core" {
+  count = local.cdn_enabled ? 1 : 0
+
+  name                 = local.names.core_role
+  permissions_boundary = local.boundary_arn
+  assume_role_policy   = data.aws_iam_policy_document.core_assume.json
+}
+
+resource "aws_iam_instance_profile" "core" {
+  count = local.cdn_enabled ? 1 : 0
+
+  name = local.names.core_role
+  role = aws_iam_role.core[0].name
+}
+
+# Session Manager sin SSH (R18 de SPEC-003). La política administrada es de AWS, no de la cuenta.
+resource "aws_iam_role_policy_attachment" "core_ssm" {
+  count = local.cdn_enabled ? 1 : 0
+
+  role       = aws_iam_role.core[0].name
+  policy_arn = "arn:${local.partition}:iam::aws:policy/AmazonSSMManagedInstanceCore"
+}
+
+data "aws_iam_policy_document" "core" {
+  statement {
+    sid       = "ReadEnvironmentParameters"
+    actions   = ["ssm:GetParameter", "ssm:GetParameters", "ssm:GetParametersByPath"]
+    resources = [local.parameter_arn_prefix, "${local.parameter_arn_prefix}/*"]
+  }
+
+  statement {
+    sid       = "PullCoreImage"
+    actions   = ["ecr:BatchGetImage", "ecr:GetDownloadUrlForLayer", "ecr:BatchCheckLayerAvailability"]
+    resources = [local.persistent.repository_arn]
+  }
+
+  statement {
+    sid       = "ConsumeIngestQueue"
+    actions   = ["sqs:ReceiveMessage", "sqs:DeleteMessage", "sqs:ChangeMessageVisibility", "sqs:GetQueueAttributes", "sqs:GetQueueUrl"]
+    resources = [local.persistent.ingest_queue_arn]
+  }
+
+  statement {
+    sid       = "InspectDeadLetterQueue"
+    actions   = ["sqs:GetQueueAttributes", "sqs:GetQueueUrl"]
+    resources = [local.persistent.ingest_dlq_arn]
+  }
+
+  statement {
+    sid     = "WriteOwnBuckets"
+    actions = ["s3:GetObject", "s3:PutObject"]
+    resources = [
+      for b in values(local.persistent.buckets) : "arn:${local.partition}:s3:::${b}/*"
+    ]
+  }
+
+  statement {
+    sid     = "ListOwnBuckets"
+    actions = ["s3:ListBucket"]
+    resources = [
+      for b in values(local.persistent.buckets) : "arn:${local.partition}:s3:::${b}"
+    ]
+  }
+
+  statement {
+    sid       = "AssociateOwnAddress"
+    actions   = ["ec2:AssociateAddress"]
+    resources = ["arn:${local.partition}:ec2:${var.region}:${local.account_id}:elastic-ip/*", "arn:${local.partition}:ec2:${var.region}:${local.account_id}:instance/*"]
+    condition {
+      test     = "StringEquals"
+      variable = "aws:ResourceTag/project"
+      values   = [local.project]
+    }
+  }
+
+  statement {
+    sid       = "WriteContainerLogs"
+    actions   = ["logs:CreateLogStream", "logs:PutLogEvents"]
+    resources = ["${aws_cloudwatch_log_group.core.arn}:*"]
+  }
+
+  # Acciones sin recurso (H3, lista cerrada).
+  statement {
+    sid       = "EcrLoginToken"
+    actions   = ["ecr:GetAuthorizationToken"]
+    resources = ["*"]
+  }
+
+  statement {
+    sid       = "DescribeForBoot"
+    actions   = ["ec2:DescribeAddresses", "ec2:DescribeInstances"]
+    resources = ["*"]
+  }
+
+  statement {
+    sid       = "PublishCoreMetrics"
+    actions   = ["cloudwatch:PutMetricData"]
+    resources = ["*"]
+    condition {
+      test     = "StringEquals"
+      variable = "cloudwatch:namespace"
+      values   = ["Spazia/Core"]
+    }
+  }
+}
+
+resource "aws_iam_role_policy" "core" {
+  count = local.cdn_enabled ? 1 : 0
+
+  name   = "${local.names.core_role}-policy"
+  role   = aws_iam_role.core[0].id
+  policy = data.aws_iam_policy_document.core.json
+}
+
+resource "aws_cloudwatch_log_group" "core" {
+  name              = "/${local.project}/${var.environment}/core"
+  retention_in_days = var.log_retention_days
+}

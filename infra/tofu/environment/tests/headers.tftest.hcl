@@ -2,7 +2,17 @@
 # proveedor simulado: no llaman a AWS. Los valores esperados se escriben aquí desde
 # §2.6; el hash se toma del archivo único de la CSP, no de la configuración.
 
-mock_provider "aws" {}
+mock_provider "aws" {
+  mock_data "aws_caller_identity" {
+    defaults = { account_id = "111111111111" }
+  }
+  mock_data "aws_partition" {
+    defaults = { partition = "aws" }
+  }
+  mock_data "aws_iam_policy_document" {
+    defaults = { json = "{\"Version\":\"2012-10-17\",\"Statement\":[]}" }
+  }
+}
 
 mock_provider "aws" {
   alias = "us_east_1"

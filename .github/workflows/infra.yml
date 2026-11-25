@@ -108,7 +108,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        stack: [bootstrap, persistent]
+        stack: [bootstrap, persistent, environment]
     defaults:
       run:
         working-directory: infra/tofu/${{ matrix.stack }}
@@ -128,15 +128,30 @@ jobs:
           mask-aws-account-id: true
 
       - name: Inicializar con el estado remoto
-        # bootstrap fija su clave en backend.tf; persistent la recibe por entorno.
+        # bootstrap fija su clave en backend.tf; persistent y environment la reciben por entorno.
         env:
           STACK: ${{ matrix.stack }}
           STATE_BUCKET_SUFFIX: ${{ vars.TF_STATE_BUCKET_SUFFIX }}
           REGION: ${{ vars.AWS_REGION }}
         run: |
           key=""
-          if [ "${STACK}" = "persistent" ]; then key="-backend-config=key=persistent/prod/terraform.tfstate"; fi
+          if [ "${STACK}" != "bootstrap" ]; then key="-backend-config=key=${STACK}/prod/terraform.tfstate"; fi
           tofu init -no-color             -backend-config="bucket=tesis-spazia-shared-tfstate-${STATE_BUCKET_SUFFIX}"             -backend-config="region=${REGION}" ${key}
+
+      - name: Estado de la ventana (SPEC-007 R24)
+        # environment se planea con el encendido real: el plan lee el parámetro de estado, no un valor fijo.
+        if: matrix.stack == 'environment'
+        id: window
+        env:
+          AWS_DEFAULT_REGION: ${{ vars.AWS_REGION }}
+        run: |
+          raw=$(aws ssm get-parameter --name /tesis-spazia/prod/environment/state --query Parameter.Value --output text 2>/dev/null || echo '{}')
+          {
+            echo "power_on=$(echo "${raw}" | jq -r '.power_on // false')"
+            echo "waf_enabled=$(echo "${raw}" | jq -r '.waf_enabled // false')"
+            echo "restore_snapshot=$(echo "${raw}" | jq -r '.db_restore_snapshot_identifier // empty')"
+            echo "final_stamp=$(echo "${raw}" | jq -r '.db_final_snapshot_stamp // empty')"
+          } >> "${GITHUB_OUTPUT}"
 
       - name: Plan sin bloqueo (rol de solo lectura)
         env:
@@ -147,8 +162,23 @@ jobs:
           TF_VAR_ci_repository_owner_id: ${{ vars.CI_REPOSITORY_OWNER_ID }}
           TF_VAR_ci_repository_id: ${{ vars.CI_REPOSITORY_ID }}
           BUDGET_EMAILS: ${{ secrets.TF_VAR_BUDGET_NOTIFICATION_EMAILS }}
+          CPU_CREDIT_MIN: ${{ vars.ALARM_CPU_CREDIT_BALANCE_MIN }}
+          POWER_ON: ${{ steps.window.outputs.power_on }}
+          WAF_ENABLED: ${{ steps.window.outputs.waf_enabled }}
+          RESTORE_SNAPSHOT: ${{ steps.window.outputs.restore_snapshot }}
+          FINAL_STAMP: ${{ steps.window.outputs.final_stamp }}
         run: |
           extra=""
+          if [ "${STACK}" = "environment" ]; then
+            if [ -z "${CPU_CREDIT_MIN}" ]; then
+              echo "::error title=Falta ALARM_CPU_CREDIT_BALANCE_MIN::Defínela como variable del repositorio (umbral medido en PV-03 y PV-06)."
+              exit 1
+            fi
+            export TF_VAR_alarm_cpu_credit_balance_min="${CPU_CREDIT_MIN}"
+            extra="-var=environment=prod -var=power_on=${POWER_ON} -var=waf_enabled=${WAF_ENABLED}"
+            if [ -n "${RESTORE_SNAPSHOT}" ]; then export TF_VAR_db_restore_snapshot_identifier="${RESTORE_SNAPSHOT}"; fi
+            if [ -n "${FINAL_STAMP}" ]; then export TF_VAR_db_final_snapshot_stamp="${FINAL_STAMP}"; fi
+          fi
           if [ "${STACK}" = "persistent" ]; then
             # Vacío no se exporta: la variable vale [] por defecto y una cadena vacía no es una lista válida.
             if [ -n "${BUDGET_EMAILS}" ]; then export TF_VAR_budget_notification_emails="${BUDGET_EMAILS}"; fi
