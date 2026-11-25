@@ -5084,9 +5084,13 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    thing_name: string;
                     hardware_model: string;
                     has_camera: boolean;
+                    /**
+                     * @description Marca un nodo emulado. El núcleo genera node_id y thing_name = node_id.
+                     * @default false
+                     */
+                    is_emulated?: boolean;
                 };
             };
         };

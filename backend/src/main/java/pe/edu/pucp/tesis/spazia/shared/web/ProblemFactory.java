@@ -62,6 +62,9 @@ public class ProblemFactory {
       case 401 -> "Inicia sesión para continuar";
       case 403 -> "No tienes permiso para esta acción";
       case 404 -> "No encontramos lo que buscas";
+      case 409 -> "La acción entra en conflicto con el estado actual";
+      case 422 -> "Los datos no son aceptables";
+      case 429 -> "Has superado el límite de solicitudes; intenta más tarde";
       default -> "Ocurrió un error inesperado. Inténtalo de nuevo";
     };
   }

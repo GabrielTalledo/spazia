@@ -53,3 +53,9 @@ spazia:
       minimum-calls: 1
       failure-rate-percent: 50
       open-wait-seconds: 15
+  # Adaptador de AWS IoT (LOTE-F1-06, D-07): Shadow config, órdenes y estado del certificado. Sin punto de datos rige el doble en memoria.
+  iot:
+    data-endpoint: ${SPAZIA_IOT_DATA_ENDPOINT:}
+    control-endpoint: ${SPAZIA_IOT_CONTROL_ENDPOINT:}
+    environment: ${SPAZIA_IOT_ENVIRONMENT:dev}
+    region: ${SPAZIA_IOT_REGION:${SPAZIA_INGEST_REGION:us-east-1}}
