@@ -1,0 +1,48 @@
+{
+  "description": "Política de seguridad de contenido de la web (SPEC-003 §2.6, R35). Archivo único: lo leen vite.config.ts (construcción y vista previa) y la CDN (environment). El hash de script-src lo actualiza npm run csp:hash.",
+  "open_questions": [
+    "img-src: los orígenes de las teselas del mapa siguen como pregunta abierta (SPEC-003 §2.6); no se agregan, ni con comodines, hasta fijarlos."
+  ],
+  "directives": [
+    {
+      "name": "default-src",
+      "sources": ["'self'"]
+    },
+    {
+      "name": "script-src",
+      "sources": ["'self'", "'sha256-2DRXnv3pAgPEouHVbAB4g6X7iR0ar8BKkO2f5OFnB7o='"]
+    },
+    {
+      "name": "style-src",
+      "sources": ["'self'"]
+    },
+    {
+      "name": "img-src",
+      "sources": ["'self'", "data:", "blob:"]
+    },
+    {
+      "name": "connect-src",
+      "sources": ["'self'"]
+    },
+    {
+      "name": "font-src",
+      "sources": ["'self'"]
+    },
+    {
+      "name": "frame-ancestors",
+      "sources": ["'none'"]
+    },
+    {
+      "name": "base-uri",
+      "sources": ["'none'"]
+    },
+    {
+      "name": "form-action",
+      "sources": ["'self'"]
+    },
+    {
+      "name": "object-src",
+      "sources": ["'none'"]
+    }
+  ]
+}
