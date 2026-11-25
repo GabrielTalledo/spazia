@@ -8,8 +8,8 @@
 | **RF** | RF-06 (telemetría consultable 30 días), RF-12 (estados de la alerta) |
 | **RNF** | RNF-14 (retención y respaldo), RNF-20 (correlación en registros) |
 | **D** | D-04, D-05 (vocabulario de `node_event.kind`), D-07, D-09, D-10, D-11, D-16, D-18, D-22, D-23, D-24, D-25 |
-| **INV** | INV-02, INV-03, INV-08, INV-10, INV-18 |
-| **PV/CP** | CP-04 (agregados, INV-18 según DLT-013); PV-05 (restauración del volcado); prueba de esquema de F1 |
+| **INV** | INV-02, INV-03, INV-06 (`ck_node_thing_name`), INV-08, INV-10, INV-18 |
+| **PV/CP** | CP-04 (agregados, INV-18 según DLT-013); PV-05 (restauración del volcado); PV-07 (b) (caso de `thing_name`); prueba de esquema de F1 |
 | **SD** | SD-04, SD-07, SD-09; SD-11 (`allowed_email`, solo como tabla prevista de data-model §9) |
 | **Deltas activos** | DLT-007, DLT-008, DLT-013, DLT-015, DLT-016, DLT-019, DLT-020 (aceptados); propuestos: DLT-023 (AP-06 con `DO UPDATE` condicional), DLT-024 (AP-19 a AP-30), DLT-025 (`node_event` y tablas de bajo volumen sin particionar), DLT-027 (`allowed_email` de data-model §9) |
 | **Fuentes leídas íntegras** | 03 §1; 03 §4 (D-04: capas, ER, AP-01 a AP-18, respaldos); 03 D-11 y D-18; 03 §8 (datos personales); SD-07 en `SUPLEMENTOS_DOC.md`; 02 RF-06, RF-12, RNF-14, RNF-20, FE-61, FE-94; DLT-007 a DLT-020; CFL-021, CFL-024; 03 D-05 (sobre y `threshold_crossed`); 06 §3 (módulos); 02 §5.6 (FE-38); SD-11; DLT-027 |
@@ -41,6 +41,7 @@ Marcas: [SUPUESTO] sin respaldo del diseño; «Pregunta abierta:» para el respo
 - **R14.** Cuando se consulta el estado actual, el sistema debe leer `space_state`, que solo avanza con un `ts` más nuevo.
 - **R15.** Cuando una orden cambia de estado, el sistema debe impedir que retroceda y debe guardar su vencimiento según la clase (INV-08, DLT-016); cuando vence `expires_at` en un estado no terminal (`created`, `sent`, `received` o `executing`), el sistema debe marcarla `expired`.
 - **R16.** Cuando una notificación o una entrega de webhook se encola, el sistema debe guardarla en su *outbox* con unicidad por destinatario o evento, estado `pending_budget` cuando se agote el presupuesto y como máximo 3 reintentos (INV-10, D-16, DLT-015, SD-09); cuando una alerta escala, el sistema debe notificar solo los pares (destinatario, canal) que aún no recibieron esa alerta.
+- **R17.** Cuando se registra o modifica un nodo, la base debe exigir `thing_name = node_id::text` (`ck_node_thing_name`), de modo que el nombre del *Thing* que usa la política IoT coincide con el segmento `{node_id}` del tópico y del *Shadow* (INV-06, 03 §1; AUD-F0-21).
 
 **Criterios de aceptación.**
 - **R1.** Dado `data-model.md`, cuando se ejecuta el control de cobertura de los maestros, entonces informa «ER/AP sin tabla o índice: 0», y la tabla de dueños suma 47.
@@ -59,8 +60,7 @@ Marcas: [SUPUESTO] sin respaldo del diseño; «Pregunta abierta:» para el respo
 - **R14.** Dado `space_state` con `ts` T, cuando llega un valor con `ts` < T, entonces no cambia.
 - **R15.** Dada una orden `succeeded`, cuando llega un acuse `received`, entonces el estado sigue `succeeded`; una orden interactiva tiene `expires_at` = creación + 60 s y una de mantenimiento, + 300 s; dadas órdenes en `created`, `sent`, `received` y `executing` con `expires_at` vencido, cuando corre el barrido (AP-26), entonces las cuatro quedan `expired`, y un acuse `succeeded` posterior se guarda en `node_event` sin cambiar el estado.
 - **R16.** Dada una alerta notificada a un destinatario por correo, cuando se intenta encolar otra notificación de esa alerta, destinatario y canal, entonces la base la rechaza; dada una alerta sin reconocer notificada a un `operator` por la plataforma, cuando vence `escalation_minutes` y las reglas de escalamiento apuntan a `admin` por la plataforma y a `operator` por correo, entonces se crean exactamente esas dos notificaciones con `stage = 'escalation'` y ninguna repetida.
-
-**Fuera de alcance.** El SQL de las migraciones y su aplicación (F1, con la prueba de esquema); los esquemas de mensajes y la API (SPEC-002, LOTE-F0-03); la API pública de cada módulo, los eventos y la matriz de roles (SPEC-003, LOTE-F0-04); las tablas que agregan las fases (data-model §9), que especifica cada fase; entre ellas `survey` y `survey_response` de FE-38, en `notification` porque 06 §3 prevalece, y `allowed_email` de SD-11 en `identity` (F2), que depende de DLT-027 (propuesto).
+- **R17.** Dado un nodo, cuando se inserta o actualiza con `thing_name` distinto de `node_id::text`, entonces la base lo rechaza con SQLSTATE 23514 (`ck_node_thing_name`); la prueba de esquema de F1 lo ejecuta y PV-07 (b) lo incluye como caso. El SQL de las migraciones y su aplicación (F1, con la prueba de esquema); los esquemas de mensajes y la API (SPEC-002, LOTE-F0-03); la API pública de cada módulo, los eventos y la matriz de roles (SPEC-003, LOTE-F0-04); las tablas que agregan las fases (data-model §9), que especifica cada fase; entre ellas `survey` y `survey_response` de FE-38, en `notification` porque 06 §3 prevalece, y `allowed_email` de SD-11 en `identity` (F2), que depende de DLT-027 (propuesto).
 
 ## 2. Diseño
 
@@ -77,7 +77,7 @@ Marcas: [SUPUESTO] sin respaldo del diseño; «Pregunta abierta:» para el respo
 |---|---|---|---|
 | T1 | Columnas, tipos, nulos y dueño de las 35 tablas del ER | R1, R2, R13 | control de cobertura de maestros: «ER/AP sin tabla o índice: 0» |
 | T2 | Columnas de las 12 tablas de SD-07 y AP-19 a AP-30 | R1, R10 | revisión del `qa`: 47 encabezados y 12 AP nuevos con índice; en F1, `EXPLAIN` sobre el juego sintético de R10 |
-| T3 | FK compuestas, UNIQUE de idempotencia y EXCLUDE | R3, R4, R5, R7, R8, R16 | revisión del `qa`; prueba de esquema y de concurrencia en F1 |
+| T3 | FK compuestas, UNIQUE de idempotencia, EXCLUDE y `ck_node_thing_name` | R3, R4, R5, R7, R8, R16, R17 | revisión del `qa`; prueba de esquema y de concurrencia en F1 |
 | T4 | Agregados, monotonía de `space_state` y de `command` | R6, R14, R15 | CP-04 en F1 (recálculo = guardado) |
 | T5 | Particiones, retención y excepciones de purga | R9 | prueba de mantenimiento de particiones y de purga por lotes en F1 |
 | T6 | Roles de base y guardián de `audit_log` | R11 | prueba de rechazo de UPDATE, DELETE y TRUNCATE y de privilegios en F1 |
@@ -87,7 +87,7 @@ Marcas: [SUPUESTO] sin respaldo del diseño; «Pregunta abierta:» para el respo
 ## 4. Verificación
 
 - **Comandos.** En F0: la comprobación de cobertura de los maestros (herramienta de la fábrica; sin destino ni tabla faltante). En F1: las pruebas de esquema del núcleo sobre la base con datos semilla (la CI aplica todas las migraciones, ADR-0002) y `EXPLAIN` de cada AP.
-- **Resultado esperado.** F0: «sin destino: 0» y «ER/AP sin tabla o índice: 0». F1: las pruebas de R2 a R16 en verde.
+- **Resultado esperado.** F0: «sin destino: 0» y «ER/AP sin tabla o índice: 0». F1: las pruebas de R2 a R17 en verde.
 - **Filas de evidencia previstas.** EV de F1 para: 0 duplicados con 5 reenvíos (R4, R5); una sola franja con 20 solicitudes simultáneas (R7); agregados iguales a su recálculo (R6, CP-04); latencia de AP-01 y AP-04 frente a la consulta sobre crudos (MEDIDO en F1); restauración del volcado con conteos iguales (PV-05, DLT-013).
 - **Capturas previstas.** Ninguna: la especificación no tiene vista.
 

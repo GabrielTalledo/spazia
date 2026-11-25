@@ -189,7 +189,7 @@ Metadatos de la galería (D-22); el archivo vive en S3 con miniatura y versión 
 | Columna | Tipo | Nulo | Regla |
 |---|---|---|---|
 | node_id | uuid | — | PK |
-| thing_name | text | — | `uq_node_thing_name`; nombre en IoT Core (D-01) |
+| thing_name | text | — | `uq_node_thing_name`; nombre en IoT Core (D-01); `ck_node_thing_name CHECK (thing_name = node_id::text)`: el *Thing*, el `clientid` y el segmento `{node_id}` del tópico y del *Shadow* son el mismo valor (INV-06, AUD-F0-21) |
 | hardware_model | text | — | |
 | has_camera | boolean | — | |
 | is_emulated | boolean | — | rótulo «Nodo emulado» solo en la consola del administrador |
