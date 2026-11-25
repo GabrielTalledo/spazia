@@ -36,6 +36,7 @@ class TelemetryController {
 
     private static final Set<String> READ_ROLES = Set.of("user", "operator", "admin");
     private static final long CURRENT_WINDOW_S = 30;
+    private static final Duration MAX_RANGE = Duration.ofDays(5 * 366L);
 
     private final TelemetryQuery query;
     private final SpaceAccessPolicy access;
@@ -68,6 +69,8 @@ class TelemetryController {
         List<String> parts = new ArrayList<>(List.of(String.valueOf(c.version()),
                 String.valueOf(clock.instant().getEpochSecond() / CURRENT_WINDOW_S)));
         c.states().forEach(s -> parts.add(s.code() + ":" + s.stale()));
+        TelemetryQuery.Occupancy o = c.occupancy();
+        parts.add("occ:" + o.count() + ":" + o.countLow() + ":" + o.countHigh() + ":" + o.level() + ":" + o.ts());
         String etag = ETags.of(parts.toArray(String[]::new));
         return ETags.respond(ETags.matches(ifNoneMatch, etag) ? null : json.writeValueAsString(currentView(c)), etag, ifNoneMatch);
     }
@@ -96,6 +99,9 @@ class TelemetryController {
         }
         if (!start.isBefore(end)) {
             issues.add(new FieldIssue("from", "El inicio debe ser anterior al fin."));
+        }
+        if (issues.isEmpty() && start.isBefore(end.minus(MAX_RANGE))) {
+            issues.add(new FieldIssue("from", "El rango no puede superar 5 años."));
         }
         if (!issues.isEmpty()) {
             return problems.response(request, 400, issues);

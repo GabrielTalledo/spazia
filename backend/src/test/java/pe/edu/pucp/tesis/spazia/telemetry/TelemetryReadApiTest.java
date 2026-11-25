@@ -54,6 +54,16 @@ class TelemetryReadApiTest {
     }
 
     @Test
+    @DisplayName("Un rango de más de 5 años responde 400 antes de construir la cuadrícula, en ambas series")
+    void rangeOverFiveYearsIsRejected() throws Exception {
+        UUID space = new IngestFixture(jdbc).space(1);
+        String operator = session("operator", space);
+        String range = "from=2000-01-01T00:00:00Z&to=2010-01-01T00:00:00Z";
+        assertThat(call("/api/v1/spaces/" + space + "/series?variable=temperature&" + range, operator, null).getStatus()).isEqualTo(400);
+        assertThat(call("/api/v1/spaces/" + space + "/occupancy/series?" + range, operator, null).getStatus()).isEqualTo(400);
+    }
+
+    @Test
     @DisplayName("R22: la segunda petición con If-None-Match da 304; DLT-037: fuera de alcance 403 y no visible 404")
     void etagGivesNotModifiedAndScopeIsEnforced() throws Exception {
         IngestFixture fx = new IngestFixture(jdbc);
