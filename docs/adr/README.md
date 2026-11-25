@@ -19,5 +19,7 @@ Cada decisión que afecta a módulos, contratos, datos, nube o seguridad se regi
 | [ADR-0003](ADR-0003-cadena-de-herramientas-web.md) | Cadena de herramientas de la web con TypeScript 7 (analizador propio y tipos por `npx`) | accepted |
 | [ADR-0004](ADR-0004-consumidor-de-cola-y-circuito.md) | Cliente de la cola de ingesta y circuito ante fallas de dependencias | proposed |
 | [ADR-0005](ADR-0005-cliente-mqtt5-del-agente.md) | Cliente MQTT 5 del agente `spazia_node` | proposed |
+| [ADR-0006](ADR-0006-encendido-de-prod-por-ventanas.md) | Encendido de `prod` por ventanas de prueba | proposed |
+| [ADR-0007](ADR-0007-origen-del-nucleo-sin-dominio.md) | Origen del núcleo por IP elástica y HTTP restringido mientras falte el dominio | proposed |
 
 **Estado.** Registro iniciado; las ADR de cada fase se añaden a la tabla al crearlas.
