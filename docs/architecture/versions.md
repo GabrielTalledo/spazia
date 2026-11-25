@@ -127,6 +127,33 @@ API consultada con context7 el 2026-11-25 (documentación oficial); versión de 
 | `SseEmitter` de Spring MVC (Spring Framework gestionado por Boot 4.1.2) | Hereda de `ResponseBodyEmitter`; el plazo del emisor se convierte en el plazo de la petición asíncrona (`DeferredResult`); `onTimeout`, `onCompletion` y `onError` se invocan desde hilo del contenedor y cubren cierre por plazo, error o red caída (hook definitivo para liberar recursos). Desde 6.2 se admiten varios callbacks `onTimeout` | [Spring Framework: peticiones asíncronas](https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-ann-async.html); [javadoc de `ResponseBodyEmitter`](https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/web/servlet/mvc/method/annotation/ResponseBodyEmitter.html) | 2026-11-25; versión exacta de Spring Framework en 4.1.2 [NO VERIFICADO] |
 | Hilos virtuales con Spring Boot y Tomcat | Requieren Java 21 o superior (se recomienda 24+); se activan con `spring.threads.virtual.enabled=true`, que configura Tomcat y `applicationTaskExecutor` (`SimpleAsyncTaskExecutor`) con hilos virtuales. Los hilos virtuales son demonio (conviene `spring.main.keep-alive=true`) y pueden anclarse («pinned»); con ellos los parámetros de pools de hilos dejan de aplicar. Con Java 21.0.13 el anclaje por `synchronized` es posible [NO VERIFICADO en este núcleo] | [Spring Boot: SpringApplication, hilos virtuales](https://docs.spring.io/spring-boot/reference/features/spring-application.html#features.spring-application.virtual-threads) | 2026-11-25; comportamiento en este núcleo no medido |
 
+## Dispositivos: clientes de IoT y registro de publicaciones (LOTE-F1-06)
+API y esquema consultados con context7 el 2026-11-25; versiones de los metadatos de Maven Central el mismo día.
+| Componente | Versión y hecho verificado | Fuente oficial | Verificación |
+|---|---|---|---|
+| Cliente IoT del SDK de Java 2.x (`software.amazon.awssdk:iot`, clase `IotClient`) | Última publicada 2.59.10; el proyecto fija el BOM en 2.59.9 (ADR-0004), que gestiona la versión del módulo, sin versión propia en el `pom.xml`. Se usa para `ListThingPrincipals`, `UpdateCertificate` y `DescribeEndpoint` | [Maven Central](https://repo.maven.apache.org/maven2/software/amazon/awssdk/iot/maven-metadata.xml); [GitHub: aws/aws-sdk-java-v2](https://github.com/aws/aws-sdk-java-v2) | 2026-11-25; versión MEDIDA en Maven Central; firmas de las operaciones [NO VERIFICADO] hasta compilar |
+| Cliente IoT Data Plane (`software.amazon.awssdk:iotdataplane`, clase `IotDataPlaneClient`) | Última publicada 2.59.10; mismo BOM. Se usa para `UpdateThingShadow`, `GetThingShadow` (con `shadowName`) y `Publish` (QoS 1). Requiere `endpointOverride` con el endpoint de datos de la cuenta | [Maven Central](https://repo.maven.apache.org/maven2/software/amazon/awssdk/iotdataplane/maven-metadata.xml); [GitHub: aws/aws-sdk-java-v2](https://github.com/aws/aws-sdk-java-v2) | 2026-11-25; versión MEDIDA; operaciones [NO VERIFICADO] hasta compilar |
+| Registro de publicaciones JDBC de Spring Modulith (`spring-modulith-events-jdbc`) | Última publicada 2.2.0; el proyecto usa 2.1.1 (R-920). Esquema v2 (`use-legacy-structure=false`, por defecto) con `status`, `completion_attempts` y `last_resubmission_date`. Si la tabla ya existe, la creación automática se omite; con Flyway se desactiva con `spring.modulith.events.jdbc.schema-initialization.enabled=false` | [schema-postgresql.sql v2](https://github.com/spring-projects/spring-modulith/blob/main/spring-modulith-events/spring-modulith-events-jdbc/src/main/resources/org/springframework/modulith/events/jdbc/schemas/v2/schema-postgresql.sql); [apéndice](https://github.com/spring-projects/spring-modulith/blob/main/src/docs/antora/modules/ROOT/pages/appendix.adoc) | 2026-11-25; DDL idéntico en la rama `2.1.x` MEDIDO |
+
+DDL propuesto para `V<AAAAMMDDHHMM>__shared_event_publication.sql` (copia del esquema v2 oficial; sin `space_id` porque es infraestructura del marco, no tabla operativa):
+```sql
+CREATE TABLE IF NOT EXISTS event_publication
+(
+  id                     UUID NOT NULL,
+  listener_id            TEXT NOT NULL,
+  event_type             TEXT NOT NULL,
+  serialized_event       TEXT NOT NULL,
+  publication_date       TIMESTAMP WITH TIME ZONE NOT NULL,
+  completion_date        TIMESTAMP WITH TIME ZONE,
+  status                 TEXT,
+  completion_attempts    INT,
+  last_resubmission_date TIMESTAMP WITH TIME ZONE,
+  PRIMARY KEY (id)
+);
+CREATE INDEX IF NOT EXISTS event_publication_serialized_event_hash_idx ON event_publication USING hash(serialized_event);
+CREATE INDEX IF NOT EXISTS event_publication_by_completion_date_idx ON event_publication (completion_date);
+```
+
 ## Observaciones para decidir
 - Spring Boot 4.1.2 con Spring Modulith 2.1.1: compatibilidad comprobada en F0-06 (`mvnw verify`, 5 pruebas en verde); no hace falta subir a 2.2.0.
 - Node 22 deja de recibir soporte el 2027-04-30; se propone fijar 24 LTS, que cumple «22 LTS o superior» (02 §13). Requiere ADR si el tesista lo acepta.
