@@ -134,6 +134,9 @@ for (const [nombre, preset] of [
     await page.goto("/panel");
     await expect(page.getByRole("heading", { name: t("route.panel") })).toBeVisible();
     await expect(page.locator("html")).toHaveAttribute("data-radius", preset.radius);
+    const caja = await page.getByRole("button", { name: t("shell.openMenu") }).boundingBox();
+    expect(caja?.width).toBeGreaterThanOrEqual(24);
+    expect(caja?.height).toBeGreaterThanOrEqual(24);
     await page.screenshot({ path: `e2e/.resultados/panel-${nombre}-390.png` });
   });
 }
