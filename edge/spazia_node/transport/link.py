@@ -1,0 +1,138 @@
+"""Enlace del agente (R30, X-09): conecta, suscribe órdenes, publica con QoS 1 y reconecta sin dejar el bucle muerto.
+
+Toda espera pasa por `clock.sleep`; la espera de reconexión es exponencial de 1 a 120 s con jitter completo (03 L585).
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import random
+from collections.abc import Awaitable, Callable
+
+from ..hal.base import Clock
+from ..publisher import Publisher
+from .base import ALPN_MQTT, FALLBACK_PORT, MQTT_PORT, ConnectParams, Transport
+
+MIN_DELAY_S = 1.0
+MAX_DELAY_S = 120.0
+FAILS_BEFORE_FALLBACK = 3
+MAX_IN_FLIGHT = 10
+
+MessageHandler = Callable[[str, bytes], Awaitable[None]]
+
+
+def commands_topic(env: str, thing_name: str) -> str:
+    return f"tesis-spazia/{env}/v1/{thing_name}/commands"
+
+
+class Link(Publisher):
+    def __init__(
+        self,
+        transport: Transport,
+        clock: Clock,
+        rng: random.Random,
+        host: str,
+        thing_name: str,
+        *,
+        env: str = "dev",
+        extra_topics: tuple[str, ...] = (),
+        on_message: MessageHandler | None = None,
+    ) -> None:
+        self.transport = transport
+        self.clock = clock
+        self.rng = rng
+        self.host = host
+        self.thing_name = thing_name
+        self.env = env
+        self.extra_topics = extra_topics
+        self.handler = on_message
+        self.connected = False
+        self.port = MQTT_PORT
+        self.failures_on_port = 0
+        self.attempts = 0
+        self.delays: list[float] = []
+        self._stopped = False
+        self._lost = asyncio.Event()
+        self._slots = asyncio.Semaphore(MAX_IN_FLIGHT)
+        transport.on_disconnect = self._on_disconnect
+        transport.on_message = self._on_message
+
+    def _params(self) -> ConnectParams:
+        alpn = ALPN_MQTT if self.port == FALLBACK_PORT else None
+        return ConnectParams(self.host, self.port, alpn, self.thing_name)
+
+    def _on_disconnect(self, *_cause: object) -> None:
+        self.connected = False
+        self._lost.set()
+
+    async def _on_message(self, topic: str, payload: bytes) -> None:
+        if self.handler is not None:
+            await self.handler(topic, payload)
+
+    def _next_delay(self) -> float:
+        cap = min(MAX_DELAY_S, MIN_DELAY_S * 2 ** min(self.attempts, 10))
+        return MIN_DELAY_S + self.rng.random() * (cap - MIN_DELAY_S)
+
+    def _register_failure(self) -> None:
+        self.attempts += 1
+        self.failures_on_port += 1
+        if self.failures_on_port >= FAILS_BEFORE_FALLBACK:
+            self.port = FALLBACK_PORT if self.port == MQTT_PORT else MQTT_PORT
+            self.failures_on_port = 0
+
+    async def _connect_once(self) -> bool:
+        try:
+            await self.transport.connect(self._params())
+            for topic in (commands_topic(self.env, self.thing_name), *self.extra_topics):
+                await self.transport.subscribe(topic, 1)
+        except Exception:
+            self._register_failure()
+            return False
+        self.attempts = 0
+        self.failures_on_port = 0
+        self.connected = True
+        self._lost.clear()
+        return True
+
+    async def run(self) -> None:
+        """Mantiene el enlace hasta `stop()`; tras cualquier caída o `disconnect()` vuelve a conectar (X-09)."""
+        while not self._stopped:
+            if await self._connect_once():
+                await self._lost.wait()
+                if self._stopped:
+                    return
+                await self.clock.sleep(MIN_DELAY_S + self.rng.random())  # evita el bucle cerrado si el enlace oscila
+                await asyncio.sleep(0)
+                continue
+            delay = self._next_delay()
+            self.delays.append(delay)
+            await self.clock.sleep(delay)
+            await asyncio.sleep(0)
+
+    async def publish(self, topic: str, payload: dict) -> bool:
+        """True solo con PUBACK; False sin enlace o ante cualquier error. Nunca lanza."""
+        if not self.connected:
+            return False
+        body = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+        async with self._slots:
+            try:
+                await self.transport.publish(topic, body, 1)
+            except Exception:
+                self.connected = False
+                self._lost.set()
+                return False
+        return True
+
+    async def disconnect(self) -> None:
+        """Corta el enlace; `run()` lo restablece."""
+        self.connected = False
+        try:
+            await self.transport.disconnect()
+        except Exception:  # noqa: S110 - un fallo al cerrar no debe impedir la reconexión
+            pass
+        self._lost.set()
+
+    async def stop(self) -> None:
+        self._stopped = True
+        await self.disconnect()
