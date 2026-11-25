@@ -6,4 +6,4 @@ Agente que corre en el nodo de campo y su emulador.
 - Controladores reales para el nodo físico y controladores simulados para el emulador, con la misma lógica de agente.
 - Emulador con interfaz web: flotas de 1 a 50 nodos, escenarios, fallas, reloj acelerado y reenvío de histórico.
 
-**Estado.** Agente con cola local, controladores simulados y emulador por línea de comandos (F0); MQTT y flotas web llegan en F1.
+**Estado.** Agente con MQTT 5, cola local, *Shadow* `config`, órdenes, HAL de cinco interfaces, latido y servicio systemd (LOTE-F1-07); emulador por línea de comandos. Aprovisionamiento por nodo y flotas web, después.

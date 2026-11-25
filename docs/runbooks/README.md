@@ -7,3 +7,5 @@ pasos verificables, comprobación final y cómo deshacer.
 |---|---|
 | [`main-protection.md`](main-protection.md): protección de `main` (SD-17) | escrito; se aplica tras el primer PR en verde |
 | [`remote-state.md`](remote-state.md): operación del estado remoto de la IaC, `plan` y `apply` en local y deriva diaria (SPEC-003 R30, R36) | escrito (LOTE-F0-07) |
+| [`node-install.md`](node-install.md): instalación idempotente del agente en el nodo, unidad systemd, cortafuegos, NTP y certificado (D-06, AA-10) | escrito (LOTE-F1-07); ensayado en contenedor |
+| [`node-network.md`](node-network.md): Wi-Fi de respaldo y MQTT por 443 con ALPN (D-28, RS-03, RG-01, RG-11) | escrito (LOTE-F1-07); PV-01 pendiente |

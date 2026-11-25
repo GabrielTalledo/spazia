@@ -1,34 +1,98 @@
-# Nodo y emulador (esqueleto)
+# Nodo de borde y emulador
 
-**Estado.** Esqueleto de SPEC-005 §2.4 (LOTE-F0-06). El enlace MQTT real, el aprovisionamiento y las flotas desde la web llegan en F1. Código: `edge/spazia_node/`.
+**Estado.** Agente del nodo con enlace MQTT 5, cola local, reloj vigilado, *Shadow* `config`, órdenes con ciclo de
+vida, HAL de cinco interfaces, latido y servicio systemd (LOTE-F1-07). Aprovisionamiento por nodo en LOTE-F1-08;
+flotas desde la web, después. Código: `edge/spazia_node/`; pruebas: `edge/tests/`; despliegue: `edge/deploy/`.
 
 ## 1. Qué hace
-El agente `spazia_node` es Python `asyncio`. Cada minuto lee los sensores por una capa de abstracción (`hal/`: sensor ambiental, pantalla, zumbador, fuente de conteo y reloj; controlador real y simulado elegido por un archivo local), agrega con `MinuteAggregator`, arma el sobre v1 y guarda el mensaje en la cola local antes de publicar. El emulador ejecuta ese mismo agente con controladores simulados para N nodos.
+El agente `spazia_node` (Python 3.13, `asyncio`) lee los sensores por la capa de abstracción `hal/`, agrega por minuto,
+arma el sobre v1, guarda cada mensaje en la cola SQLite **antes** de publicarlo y lo envía por MQTT 5 con TLS mutuo.
+Recibe la configuración por el *Shadow* con nombre `config` y órdenes por su tópico propio. El mismo agente corre con
+controladores reales (nodo físico) o simulados (emulador, `node.kind = emulated`) (D-06).
 
-## 2. Cómo fluye
-```mermaid
-flowchart LR
-  HAL["hal: sensores"] --> AG[aggregator por minuto]
-  AG --> EV["envelope: sobre v1"]
-  EV --> Q[("queue.py<br/>SQLite WAL")]
-  Q -->|pending| PUB["Publisher<br/>(FilePublisher en F0)"]
-  PUB -->|acuse| Q
-```
-- El mensaje se guarda primero; solo se borra tras el acuse del publicador. Con el publicador caído los mensajes quedan en la cola y salen en orden al volver.
-- `queue.py`: tabla `outbox(id, topic, payload, created_at, acked)`, WAL, un único escritor; purga lo confirmado y lo de más de 7 días; `queue_high` se emite al superar el umbral.
-- El sobre lleva `v`, `msg_id` (UUIDv7 propio, RFC 9562), `sent_at`, `config_version`, `reason` y `traceparent` opcional; `node_id` y `kind` van solo en el tópico (INV-06).
-- Minutos sin muestras: valores nulos y `n=0`, nunca ceros inventados (INV-03).
-- Emulador: `python -m spazia_node.emulator --nodes N --minutes M --seed S --out DIR` con reloj acelerado; escribe `DIR/<node_id>.jsonl` con `{"topic", "payload"}` por mensaje. Tipos: `readings`, `occupancy`, `heartbeat`, `event`.
+| Módulo | Responsabilidad |
+|---|---|
+| `agent.py` | Ciclo principal: muestreo, cadencia de publicación, latido, estados y enrutamiento de mensajes entrantes |
+| `queue.py`, `publisher.py` | Cola WAL de un único escritor; `OutboxSender` envía en orden, marca la reposición y limita con un balde de fichas |
+| `transport/` | `Link`: conexión, reconexión con *jitter* y paso 8883 → 443 ALPN; `AwsIotTransport` real y `FakeTransport` de prueba |
+| `clock_schedule.py` | Cadencias por horario y validez del reloj |
+| `shadow.py` | Validación de `node-config/2`, aplicación atómica y reporte de `capabilities` y `mount` |
+| `commands.py` | Órdenes: registro de 7 días, idempotencia, caducidad, exclusión y acuses |
+| `hal/` | Cinco interfaces con controlador real y simulado; `available()` dice si el equipo opera |
+| `telemetry.py` | Salud del proceso para el latido (CPU, RSS, temperatura, disco) |
+| `service.py` | Entrada del servicio: espera hora válida, conecta y avisa a systemd (`READY`, `WATCHDOG`, `STOPPING`) |
 
-## 3. Pruebas
-`python -m ruff check . && python -m ruff format --check . && python -m pytest -q` en `edge/`. `test_queue_and_envelope.py` cubre la cola y el sobre; `test_emulator_contracts.py` valida los mensajes contra `contracts/schemas`. Escenario protegido CP-01 del emulador 6/6 (MEDIDO). Donde se muestre al administrador, el emulador se rotula «Nodo emulado».
+## 2. Estados del nodo
+- **Operativo**: reloj válido; publica lecturas, ocupación y latido según la configuración.
+- **Degradado: reloj**: sin hora confiable (SD-05) no publica datos con sello falso; la pantalla muestra
+  «Degradado: reloj» y las órdenes se ignoran (el núcleo las reenvía o caducan). Vuelve a operativo cuando el reloj
+  se sincroniza.
+- El servicio no conecta hasta que `time-sync.target` y el propio agente confirman la hora.
 
-## 4. Decisiones
-D-06 (agente con cola local), CP-01, SPEC-005 R15 a R18. La cola usa SQLite porque un único escritor y WAL bastan para un nodo.
+## 3. Cola y envío
+- Todo mensaje entra a la cola antes de publicarse y se borra solo con el acuse (INV-01); con el enlace caído se
+  acumula y sale en orden al volver. Lo que se envía con más de 120 s de antigüedad lleva `reason = backfill`.
+- El cubo de fichas (capacidad 1, relleno 4/s) limita todo envío, incluidos acuses y *Shadow*: en ningún segundo salen
+  más de 5 mensajes (umbral de R27 en el núcleo). La profundidad de la cola va en el latido.
+- Los manejadores de órdenes y del *Shadow* vuelven de inmediato: acuses (persistidos y prioritarios) y `reported`
+  quedan pendientes y el bucle los envía antes que los datos, sin esperar nunca dentro de un manejador.
+- `node_id` y `kind` van solo en el tópico (INV-06); minutos sin muestras van con nulos y `n = 0` (INV-03).
+
+## 4. *Shadow* `config`
+- Al arrancar y tras cada corte, el propio agente pide `get` y publica `reported`, aunque nadie conteste; cada
+  `update/delta` se fusiona sobre lo deseado vigente (un nulo borra la clave).
+- El documento se valida contra `node-config/2` antes de aplicarse; uno inválido **no** se aplica y se reporta
+  `config_error`. El válido se persiste de forma atómica (`.tmp`, `fsync`, `os.replace`) y sobrevive al reinicio.
+- `reported` lleva `config_version`, `agent_version`, `capabilities` (variables y módulos operativos según
+  `available()`) y `mount`. Si el enlace está caído, el reporte queda pendiente y el ciclo lo reintenta (R34).
+
+## 5. Órdenes
+- Ciclo de acuses `received` → `executing` → `succeeded` | `failed` | `expired`, con `command_id` y `attempt`.
+- Una orden repetida (también tras reiniciar el agente) no se ejecuta otra vez: se reenvía el acuse guardado
+  (INV-08). Una orden vencida recibe `expired`; una exclusiva (reinicio, vaciado de cola, capturas) con otra en curso
+  recibe `failed` con `busy`. Se ejecutan en serie; una interrumpida por reinicio queda `failed` y no se repite (R32).
+- Las capturas de imagen responden `unsupported`: el nodo no produce imágenes (INV-07, R33).
+
+## 6. HAL, latido y recursos
+- Interfaces: `Clock`, `EnvironmentSensor`, `Display`, `Buzzer`, `CountSource`. Cada una tiene controlador real y
+  simulado; el real sin equipo responde `available() = False` y el módulo no figura como operativo.
+  Un controlador que solo implementa la interfaz original (por ejemplo, `read()`) se toma como operativo y con las
+  variables del catálogo (`is_available`, `variables_of`).
+- El latido lleva salud del proceso y del enlace, cola, versiones y métricas de conteo (inferencia, capturas
+  válidas); sin cámara, las del conteo van nulas.
+- RNF-15 (≤ 10 % de CPU y ≤ 150 MB de RSS): 30 min simulados, CPU 0,002 % y RSS 56,6 MB, MEDIDO en Windows con
+  controladores simulados; [SUPUESTO hasta PV-09] en el equipo real. La unidad systemd fija `CPUQuota=40%` y
+  `MemoryHigh=150M`.
+
+## 7. Servicio y red
+Unidad `Type=notify` con *watchdog*, usuario sin privilegios, cortafuegos que bloquea toda entrada y NTP. Instalación:
+[`node-install.md`](../runbooks/node-install.md); red de respaldo y 443: [`node-network.md`](../runbooks/node-network.md).
+`restart_service` termina el agente con código 75 y systemd lo vuelve a levantar.
+
+## 8. Frontera simulado/real
+| Comprobado con dobles (S) | Pendiente en equipo real (R) |
+|---|---|
+| Cola, reposición, reconexión y paso a 443 con `FakeTransport` | Conexión con IoT Core y 8883 bloqueado [POR MEDIR en D1] |
+| *Shadow*, órdenes e idempotencia tras reinicio | Sensores, pantalla, zumbador y cámara reales (controladores reales aún sin equipo) |
+| Cero imágenes en disco y tópicos en una jornada simulada | RNF-15 en la Raspberry Pi (PV-09) |
+| Instalación idempotente en contenedor `debian:trixie` (`cambios: 0`) | Enlace Wi-Fi y respaldo (PV-01) |
+
+## 9. Pruebas
+`python -m ruff check . && python -m ruff format --check . && python -m pytest -q` en `edge/`. Cada prueba lleva en su
+nombre el requisito (R32, R33, R34, D-06, RNF-15). Los esperados salen de `contracts/schemas` y de sus ejemplos.
+Emulador: `python -m spazia_node.emulator --nodes N --minutes M --seed S --out DIR`; en la consola del administrador se
+rotula «Nodo emulado».
 
 ## Preguntas de defensa
-1. **¿Qué pasa si se corta la red?** Los mensajes ya están en la cola SQLite; se reenvían en orden al volver el publicador y solo entonces se borran (prueba C10).
-2. **¿Por qué `node_id` y `kind` no van en el cuerpo?** Se derivan del tópico; así el cuerpo no puede contradecir a quien lo publica (INV-06).
-3. **¿Cómo se distingue «sin muestras» de «cero personas»?** Con nulos y `n=0`; el cero solo existe si hubo conteo (INV-03).
-4. **¿Cómo se sabe que el emulador no inventa un formato?** Sus mensajes se validan contra `contracts/schemas` con `jsonschema` (CP-01).
-5. **¿Por qué se implementa el UUIDv7 a mano?** Python 3.12 no trae `uuid7`; se sigue RFC 9562 para tener identificadores únicos y ordenables por tiempo.
+1. **¿Qué pasa si se corta la red?** Los mensajes ya están en la cola; salen en orden al volver, marcados como
+   reposición, y solo se borran con el acuse.
+2. **¿Y si llega dos veces la misma orden?** El registro de 7 días guarda el resultado por `command_id`; se reenvía el
+   acuse sin ejecutar, aun tras reiniciar el agente.
+3. **¿Qué impide aplicar una configuración rota?** Se valida contra `node-config/2` antes de aplicarse; si falla, se
+   conserva la anterior y se reporta `config_error`.
+4. **¿Cómo se garantiza que el nodo no guarda imágenes?** El conteo trabaja en memoria, las capturas responden
+   `unsupported` y una prueba revisa disco y tópicos tras una jornada.
+5. **¿Por qué no publica sin hora válida?** Un sello falso corrompe series y caducidades; el nodo pasa a
+   «Degradado: reloj» hasta sincronizar.
+6. **¿Por qué el mismo agente para real y emulado?** La lógica probada con el emulador es la que corre en campo; solo
+   cambian los controladores (D-06).

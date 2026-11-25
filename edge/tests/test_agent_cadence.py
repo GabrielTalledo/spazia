@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 from datetime import timedelta
 
-from sim import START, RecordingPublisher, StopClock, minutes, run_sim, validators
+from sim import NODE_KINDS, START, RecordingPublisher, StopClock, contract_examples, minutes, run_sim, validators
 
 from spazia_node.agent import Agent, Controllers
 from spazia_node.config import NodeConfig
@@ -52,9 +52,14 @@ def test_r31_day_has_at_most_20_percent_of_per_reading_messages_and_all_valid(tm
     assert len(readings) <= 0.2 * per_reading_baseline
     assert 1000 <= len(readings) <= 1020  # D-05: 900 activos + 108 en reposo
     assert all(m["reason"] in ("periodic", "backfill") for m in readings)
-    checks = validators()
+    checks = validators((*NODE_KINDS, "shadow-reported"))
     for _, topic, payload in pub.sent:
         kind = topic.rsplit("/", 1)[1]
+        if topic.startswith("$aws/things/"):  # Shadow `config`: `get` vacío y `reported` validado contra su esquema
+            assert kind == "update" or payload == {}, topic
+            kind, payload = ("shadow-reported", payload["state"]["reported"]) if kind == "update" else (None, None)
+            if kind is None:
+                continue
         errors = list(checks[kind].iter_errors(payload))
         assert not errors, (kind, errors[:1])
 
@@ -185,13 +190,23 @@ def test_r29_24h_outage_is_delivered_in_full_without_exceeding_the_bucket(tmp_pa
     clock = StopClock(end=START + timedelta(hours=24, minutes=30))
     agent, pub, queue = build(tmp_path, clock)
     pub.up = False
+    desired = next(d for n, d, _ in contract_examples("shadow-config") if n == "get-accepted-in-sync.json")
+    arrival = outage_end + timedelta(seconds=30)  # el documento del Shadow llega en pleno vaciado
+    tasks = []
 
     def hook(c):
         pub.up = c.now() >= outage_end
+        if c.now() >= arrival and not tasks:
+            tasks.append(asyncio.ensure_future(agent.handle_shadow_get({"state": desired["state"]})))
 
     clock.hook = hook
     run_sim(agent.run())
-    ids = [p["msg_id"] for _, _, p in pub.sent]
+    assert tasks and agent.config.config_version == desired["state"]["desired"]["version"]
+    drained_after = [t for t, topic, _ in pub.sent if not topic.startswith("$aws/things/") and t > arrival]
+    assert len(drained_after) > 100  # el vaciado seguía en curso cuando llegó el documento
+    reported_at = [t for t, topic, _ in pub.sent if topic.endswith("/shadow/name/config/update") and t >= arrival]
+    assert reported_at  # la respuesta al documento también salió, y la ventana de abajo la cuenta
+    ids = [p["msg_id"] for _, topic, p in pub.sent if not topic.startswith("$aws/things/")]  # el Shadow no lleva sobre
     assert len(ids) == len(set(ids))
     assert queue.depth() <= 12  # lo recién encolado y aún sin publicar
     stamps = [m["ts"] for p in pub.of_kind("readings") for m in p["readings"]]
@@ -200,7 +215,7 @@ def test_r29_24h_outage_is_delivered_in_full_without_exceeding_the_bucket(tmp_pa
     times = [t for t, _, _ in pub.sent]
     for index, moment in enumerate(times):
         window = sum(1 for other in times[index : index + 40] if other - moment <= timedelta(seconds=1))
-        assert window <= 14  # capacidad 10 más 4 fichas por segundo
+        assert window <= 5  # capacidad 1 más 4 fichas por segundo, incluido el Shadow (umbral de R27)
     assert [p for p in pub.of_kind("readings") if p["reason"] == "backfill"]
     assert not [p for p in pub.of_kind("readings") if p["reason"] == "on_change"]
     assert any(e["code"] == "queue_high" for e in pub.of_kind("event"))

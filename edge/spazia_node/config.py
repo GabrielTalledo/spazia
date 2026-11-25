@@ -1,6 +1,6 @@
 """Configuración del nodo (D-06, node-config/2): selección de controladores y parámetros de cadencia y alarmas.
 
-El archivo local elige controlador real o simulado de cada interfaz; el resto lo aplica el Shadow `config` (tarea 7).
+El archivo local elige controlador real o simulado de cada interfaz; el resto lo aplica el Shadow `config` (R34).
 """
 
 from __future__ import annotations
@@ -35,7 +35,11 @@ class NodeConfig:
 
     @classmethod
     def load(cls, path: Path) -> NodeConfig:
-        raw = json.loads(path.read_text(encoding="utf-8"))
+        return cls.from_dict(json.loads(path.read_text(encoding="utf-8")))
+
+    @classmethod
+    def from_dict(cls, raw: dict) -> NodeConfig:
+        """Archivo local del nodo: entorno, controladores y `mount`; lo demás llega por el Shadow `config`."""
         controllers = {name: "simulated" for name in INTERFACES}
         controllers.update(raw.get("controllers", {}))
         unknown = set(controllers) - set(INTERFACES)

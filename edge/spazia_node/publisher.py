@@ -5,17 +5,19 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 from abc import ABC, abstractmethod
-from datetime import datetime
+from collections import deque
+from datetime import datetime, timedelta
 from pathlib import Path
 
 from .clock_schedule import on_grid
 from .hal.base import Clock
 from .queue import OutboxQueue
 
-BUCKET_CAPACITY = 10  # [SUPUESTO hasta medir en PV-01]; el pico queda por debajo de los 5 msg/s de R27
-BUCKET_RATE = 4.0
+BUCKET_CAPACITY = 1  # capacidad + relleno por segundo ≤ 5: el pico nunca supera el umbral de R27 (decisión 4)
+BUCKET_RATE = 4.0  # [SUPUESTO hasta medir en PV-01]
 
 
 class Publisher(ABC):
@@ -39,7 +41,7 @@ class FilePublisher(Publisher):
 
 
 class TokenBucket:
-    """Cubo de fichas de las publicaciones (03 L576, INV-15): capacidad 10 y relleno de 4 fichas por segundo."""
+    """Cubo de fichas de las publicaciones (03 L576, INV-15): capacidad 1 y relleno de 4 fichas por segundo."""
 
     def __init__(self, clock: Clock, capacity: int = BUCKET_CAPACITY, rate: float = BUCKET_RATE) -> None:
         self._clock = clock
@@ -99,3 +101,75 @@ def occupancy_level(count: int | None, levels: tuple[int, int]) -> int | None:
     if count is None:
         return None
     return sum(count >= limit for limit in levels)
+
+
+class OutboxSender:
+    """Vaciado de la cola local (R29, INV-01): en orden, solo marca enviado tras el acuse, un vaciado a la vez.
+
+    `drain` respeta el cubo de fichas (operación); `flush` no (emulador por línea de comandos y orden `flush_queue`).
+    El reenvío de lecturas y conteos atrasados se marca `reason = backfill` (03 L573).
+    """
+
+    def __init__(self, queue: OutboxQueue, publisher: Publisher, clock: Clock, backfill_age: timedelta) -> None:
+        self.queue = queue
+        self.publisher = publisher
+        self.clock = clock
+        self.backfill_age = backfill_age
+        self.bucket = TokenBucket(clock)
+        self.backlog = False
+        self.link_lost = False  # alguna publicación falló: el Shadow se vuelve a sincronizar al reconectar
+        self.urgent: deque[tuple[int, str, dict, datetime, int]] = deque()  # acuses: salen antes que los datos
+        self._lock = asyncio.Lock()
+
+    async def send(self, row: tuple[int, str, dict, datetime, int]) -> bool:
+        message_id, topic, payload, created, attempts = row
+        kind = topic.rsplit("/", 1)[1]
+        late = attempts > 0 or self.clock.now() - created > self.backfill_age
+        if kind in ("readings", "occupancy") and late and payload.get("reason") != "backfill":
+            payload = {**payload, "reason": "backfill"}
+        if await self.publisher.publish(topic, payload):
+            self.queue.ack(message_id)
+            return True
+        self.queue.mark_failed(message_id)
+        self.link_lost = True
+        return False
+
+    def enqueue_urgent(self, topic: str, payload: dict, now: datetime) -> None:
+        """Persiste el mensaje (sobrevive al reinicio) y lo marca prioritario para el próximo envío."""
+        message_id = self.queue.enqueue(topic, payload, now)
+        self.urgent.append((message_id, topic, payload, now, 0))
+
+    async def drain(self) -> int:
+        """Se detiene si falta ficha (deja `backlog`) o cae el enlace; si otro vaciado está en curso, no hace nada."""
+        if self._lock.locked():
+            return 0
+        async with self._lock:
+            sent, self.backlog = 0, False
+            while self.urgent:
+                if not self.bucket.try_take():
+                    self.backlog = True
+                    return sent
+                if not await self.send(self.urgent[0]):
+                    self.urgent.clear()  # siguen en la cola persistente y salen en orden al reconectar
+                    return sent
+                self.urgent.popleft()
+                sent += 1
+            while rows := self.queue.pending_rows(10):
+                for row in rows:
+                    if not self.bucket.try_take():
+                        self.backlog = True
+                        return sent
+                    if not await self.send(row):
+                        return sent
+                    sent += 1
+            return sent
+
+    async def flush(self) -> int:
+        async with self._lock:
+            sent = 0
+            while rows := self.queue.pending_rows(100):
+                for row in rows:
+                    if not await self.send(row):
+                        return sent
+                    sent += 1
+            return sent

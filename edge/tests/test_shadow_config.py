@@ -1,0 +1,219 @@
+"""Pruebas del Shadow `config` (R34, D-28). Frontera S: controladores simulados (y reales sin hardware en una)."""
+
+from __future__ import annotations
+
+import asyncio
+import copy
+import json
+from datetime import timedelta
+from pathlib import Path
+
+import pytest
+from sim import START, RecordingPublisher, StopClock, contract_examples, run_sim, settle, validators
+
+from spazia_node.agent import Agent, Controllers
+from spazia_node.config import NodeConfig
+from spazia_node.hal.real import RealBuzzer, RealCountSource, RealDisplay, RealEnvironmentSensor
+from spazia_node.hal.simulated import (
+    SimulatedBuzzer,
+    SimulatedCountSource,
+    SimulatedDisplay,
+    SimulatedEnvironmentSensor,
+)
+from spazia_node.queue import OutboxQueue
+from spazia_node.shadow import validate_node_config
+
+THING = "node-0001"
+MOUNT = {"sensor_head": {"location": "facade", "distance_m": 20, "floor": 2}, "uv_diffuser_factor": None}
+UPDATE = f"$aws/things/{THING}/shadow/name/config/update"
+
+
+def _desired() -> dict:
+    """Deseado completo del ejemplo `get-accepted-in-sync` del contrato (versión 7)."""
+    docs = {name: doc for name, doc, _ in contract_examples("shadow-config")}
+    return copy.deepcopy(docs["get-accepted-in-sync.json"]["state"]["desired"])
+
+
+def _agent(tmp_path: Path, clock: StopClock, publisher: RecordingPublisher, real: bool = False) -> Agent:
+    if real:
+        parts = (RealEnvironmentSensor(), RealDisplay(), RealBuzzer(), RealCountSource())
+    else:
+        parts = (SimulatedEnvironmentSensor(clock), SimulatedDisplay(), SimulatedBuzzer(), SimulatedCountSource())
+    ctl = Controllers(clock, *parts)
+    queue = OutboxQueue(str(tmp_path / "queue.sqlite"))
+    return Agent(THING, NodeConfig(mount=MOUNT), ctl, queue, publisher, state_dir=tmp_path / "state")
+
+
+def _reported(publisher: RecordingPublisher) -> list[dict]:
+    return [p["state"]["reported"] for _, t, p in publisher.sent if t == UPDATE]
+
+
+def _close(agent: Agent) -> None:
+    agent.commands.close()
+    agent.queue.close()
+
+
+def test_r34_validator_agrees_with_node_config_contract_examples():
+    examples = contract_examples("node-config")
+    assert examples
+    for name, doc, valid in examples:
+        assert (validate_node_config(doc) is None) == valid, name
+
+
+@pytest.mark.parametrize(
+    ("path", "value"),
+    [
+        (("sampling", "read_every_s"), 61),
+        (("publishing", "heartbeat_every_s"), 29),
+        (("publishing", "on_change"), "yes"),
+        (("schedule", "active"), "7-22"),
+        (("variables",), ["uv_index", "uv_index"]),
+        (("alarms", "offline_rules"), [{"var": "uv_index"}]),
+        (("display", "pages"), ["Now"]),
+        (("vision", "model"), "people"),
+        (("version",), 0),
+    ],
+)
+def test_r34_validator_rejects_what_the_schema_rejects(path, value):
+    schema = validators(("node-config",))["node-config"]
+    doc = _desired()
+    target = doc
+    for key in path[:-1]:
+        target = target[key]
+    target[path[-1]] = value
+    assert list(schema.iter_errors(doc))
+    assert validate_node_config(doc) is not None
+
+
+def test_r34_get_applies_persists_atomically_and_reports_capabilities_and_mount(tmp_path):
+    clock, schema = StopClock(), validators(("shadow-reported",))["shadow-reported"]
+    publisher = RecordingPublisher(clock)
+    agent = _agent(tmp_path, clock, publisher)
+    asyncio.run(agent.handle_shadow_get({"state": {"desired": _desired()}, "version": 12}))
+    settle(agent, clock)
+    (reported,) = _reported(publisher)
+    assert not list(schema.iter_errors(reported))
+    assert reported["config_version"] == 7 and reported["config_error"] is None
+    assert reported["capabilities"]["variables"] == ["temperature", "relative_humidity", "uv_index"]
+    assert all(reported["capabilities"]["modules"].values())
+    assert reported["mount"] == MOUNT
+    assert agent.config.offline_rules == [{"var": "uv_index", "gte": 8}]
+    state = tmp_path / "state"
+    assert (state / "config.json").exists() and not list(state.glob("*.tmp"))
+    _close(agent)
+    restarted = _agent(tmp_path, clock, RecordingPublisher(clock))
+    assert restarted.config.config_version == 7
+    assert restarted.config.offline_rules == [{"var": "uv_index", "gte": 8}]
+    _close(restarted)
+
+
+def test_r34_invalid_delta_is_not_applied_and_error_is_reported(tmp_path):
+    clock = StopClock()
+    publisher = RecordingPublisher(clock)
+    agent = _agent(tmp_path, clock, publisher)
+    asyncio.run(agent.handle_shadow_get({"state": {"desired": _desired()}}))
+    asyncio.run(agent.handle_shadow_delta({"version": 13, "state": {"version": 8, "publishing": {"every_s": 10}}}))
+    settle(agent, clock)
+    last = _reported(publisher)[-1]
+    assert last["config_version"] == 7
+    assert "publishing.every_s" in last["config_error"]
+    assert agent.config.publish_every_s == 60
+    saved = json.loads((tmp_path / "state" / "config.json").read_text(encoding="utf-8"))
+    assert saved["version"] == 7
+    _close(agent)
+
+
+def test_r34_delta_merges_over_applied_document(tmp_path):
+    clock = StopClock()
+    publisher = RecordingPublisher(clock)
+    agent = _agent(tmp_path, clock, publisher)
+    asyncio.run(agent.handle_shadow_get({"state": {"desired": _desired()}}))
+    asyncio.run(agent.handle_shadow_delta({"state": {"version": 8, "publishing": {"every_s": 120}}}))
+    settle(agent, clock)
+    assert agent.config.config_version == 8
+    assert agent.config.publish_every_s == 120
+    assert agent.config.heartbeat_every_s == 300 and agent.config.active == "07:00-22:00"
+    assert _reported(publisher)[-1]["config_error"] is None
+    _close(agent)
+
+
+def test_r34_real_controllers_without_hardware_report_modules_not_operational(tmp_path):
+    clock, schema = StopClock(), validators(("shadow-reported",))["shadow-reported"]
+    publisher = RecordingPublisher(clock)
+    agent = _agent(tmp_path, clock, publisher, real=True)
+    asyncio.run(agent.handle_shadow_get({"state": {"desired": _desired()}}))
+    settle(agent, clock)
+    (reported,) = _reported(publisher)
+    assert not list(schema.iter_errors(reported))
+    assert reported["capabilities"] == {
+        "variables": [],
+        "modules": {"environment": False, "display": False, "buzzer": False, "vision": False},
+    }
+    _close(agent)
+
+
+def test_r34_report_is_retried_by_the_loop_when_the_link_was_down(tmp_path):
+    clock = StopClock(end=START + timedelta(seconds=30))
+    publisher = RecordingPublisher(clock)
+    publisher.up = False
+    agent = _agent(tmp_path, clock, publisher)
+    asyncio.run(agent.handle_shadow_get({"state": {"desired": _desired()}}))
+    assert not _reported(publisher)
+    publisher.up = True
+    run_sim(agent.run())
+    assert [r["config_version"] for r in _reported(publisher)] == [7]
+    _close(agent)
+
+
+GET = f"$aws/things/{THING}/shadow/name/config/get"
+
+
+def test_r34_agent_alone_requests_get_and_reports_after_restart_and_after_reconnect(tmp_path):
+    first = _agent(tmp_path, StopClock(), RecordingPublisher(StopClock()))
+    asyncio.run(first.handle_shadow_get({"state": {"desired": _desired()}}))
+    _close(first)
+    outage = (START + timedelta(minutes=3), START + timedelta(minutes=6))
+    clock = StopClock(end=START + timedelta(minutes=10))
+    publisher = RecordingPublisher(clock)
+
+    def hook(c):
+        publisher.up = not outage[0] <= c.now() < outage[1]
+
+    clock.hook = hook
+    agent = _agent(tmp_path, clock, publisher)
+    run_sim(agent.run())  # nadie contesta `get`: el agente reporta por su cuenta lo que tiene aplicado
+    gets = [t for t, topic, _ in publisher.sent if topic == GET]
+    reports = [(t, p["state"]["reported"]) for t, topic, p in publisher.sent if topic == UPDATE]
+    assert gets[0] < outage[0] and any(t >= outage[1] for t in gets)
+    assert reports[0][0] < outage[0] and any(t >= outage[1] for t, _ in reports)
+    schema = validators(("shadow-reported",))["shadow-reported"]
+    for _, body in reports:
+        assert not list(schema.iter_errors(body))
+        assert body["config_version"] == 7 and body["mount"] == MOUNT
+        assert body["capabilities"]["variables"] == ["temperature", "relative_humidity", "uv_index"]
+    _close(agent)
+
+
+class ReadOnlySensor:
+    """Sensor con solo la interfaz original (`read`), sin `available` ni `variables` (CP-04)."""
+
+    def read(self) -> dict[str, float | None]:
+        return {"temperature": None, "relative_humidity": None, "uv_index": None}
+
+
+def test_cp04_sensor_with_only_read_applies_shadow_and_seals_nulls_with_n_zero(tmp_path):
+    clock = StopClock(end=START + timedelta(minutes=5))
+    publisher = RecordingPublisher(clock)
+    parts = (ReadOnlySensor(), SimulatedDisplay(), SimulatedBuzzer(), SimulatedCountSource())
+    queue = OutboxQueue(str(tmp_path / "queue.sqlite"))
+    agent = Agent(THING, NodeConfig(mount=MOUNT), Controllers(clock, *parts), queue, publisher, state_dir=tmp_path)
+    asyncio.run(agent.handle_shadow_get({"state": {"desired": _desired()}}))
+    settle(agent, clock)
+    assert agent.config.config_version == 7
+    assert _reported(publisher)[-1]["capabilities"]["modules"]["environment"] is True
+    run_sim(agent.run())
+    minutes = [m for p in publisher.of_kind("readings") for m in p["readings"]]
+    assert minutes and all(
+        v == {"mean": None, "min": None, "max": None, "n": 0} for m in minutes for v in m["values"].values()
+    )
+    _close(agent)

@@ -1,0 +1,21 @@
+{
+  "thing_name": "CAMBIAR-nombre-del-thing",
+  "endpoint": "CAMBIAR-endpoint-ats.iot.us-east-1.amazonaws.com",
+  "env": "dev",
+  "state_dir": "/var/lib/spazia-node",
+  "cert": "/etc/spazia-node/certs/device.pem.crt",
+  "key": "/etc/spazia-node/certs/private.pem.key",
+  "ca": "/etc/spazia-node/certs/AmazonRootCA1.pem",
+  "controllers": {
+    "environment_sensor": "real",
+    "display": "real",
+    "buzzer": "real",
+    "count_source": "real",
+    "clock": "real"
+  },
+  "mount": {
+    "sensor_head": { "location": "facade", "distance_m": 20, "floor": null },
+    "camera": { "location": "indoor", "distance_m": 20, "floor": null },
+    "uv_diffuser_factor": null
+  }
+}

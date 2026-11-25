@@ -1,0 +1,49 @@
+# Agente del nodo de Spazia (D-06 L818, 03 L2135): Type=notify con watchdog, usuario sin privilegios, límites de
+# recursos (RNF-15) y sin puertos a la escucha. La instala edge/deploy/install.sh.
+[Unit]
+Description=Agente del nodo de Spazia
+Documentation=file:///opt/spazia-node/docs/node-install.md
+Wants=network-online.target time-sync.target
+After=network-online.target time-sync.target nftables.service
+StartLimitIntervalSec=0
+
+[Service]
+Type=notify
+NotifyAccess=main
+ExecStart=/opt/spazia-node/venv/bin/python -m spazia_node.service --config /etc/spazia-node/node.json
+User=spazia
+Group=spazia
+StateDirectory=spazia-node
+StateDirectoryMode=0700
+WorkingDirectory=/var/lib/spazia-node
+WatchdogSec=60
+Restart=on-failure
+RestartSec=5
+RestartSteps=6
+RestartMaxDelaySec=300
+TimeoutStartSec=120
+# RNF-15: 10 % de CPU del equipo (40 % de un núcleo de cuatro) y 150 MB de RSS; el tope duro deja margen.
+CPUQuota=40%
+MemoryHigh=150M
+MemoryMax=200M
+TasksMax=64
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=no
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RestrictNamespaces=yes
+RestrictRealtime=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target
