@@ -1,43 +1,192 @@
-# Revisa el formato y valida la infraestructura como código (sin credenciales ni backend remoto).
+# Infraestructura como código (06 §10, SPEC-003 R30 y R37): revisión estática por conjunto, plan en PR con el
+# rol de solo lectura por OIDC y deriva diaria; ningún trabajo aplica cambios ni escribe el estado (-lock=false).
 name: infra
 
 on:
   pull_request:
     paths:
       - "infra/**"
+      - "frontend/csp/**"
       - ".github/workflows/infra.yml"
   push:
     branches: [main]
     paths:
       - "infra/**"
+      - "frontend/csp/**"
       - ".github/workflows/infra.yml"
+  schedule:
+    - cron: "17 11 * * *"
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: infra-${{ github.ref }}
-  cancel-in-progress: true
+  group: infra-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  TOFU_VERSION: "1.13.9"
+  TF_IN_AUTOMATION: "true"
+  TF_INPUT: "false"
 
 jobs:
-  validate:
+  static:
+    name: estático (${{ matrix.stack }})
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        stack: [bootstrap, persistent, environment]
+    defaults:
+      run:
+        working-directory: infra/tofu/${{ matrix.stack }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2.0.2
+        with:
+          tofu_version: ${{ env.TOFU_VERSION }}
+          tofu_wrapper: false
 
       - name: Formato
-        run: tofu fmt -check -recursive infra
+        run: tofu fmt -check -recursive -no-color
 
-      - name: Validar cada raíz de OpenTofu que tenga código
+      - name: Inicializar sin estado remoto
+        run: tofu init -backend=false -no-color
+
+      - name: Validar
+        run: tofu validate -no-color
+
+      - name: Pruebas con proveedor simulado
+        run: tofu test -no-color
+
+  plan:
+    name: plan (${{ matrix.stack }})
+    # Solo PR del mismo repositorio: los de bifurcaciones no reciben secretos ni la identidad federada.
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    needs: static
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
+    strategy:
+      fail-fast: false
+      matrix:
+        stack: [bootstrap, persistent]
+    defaults:
+      run:
+        working-directory: infra/tofu/${{ matrix.stack }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2.0.2
+        with:
+          tofu_version: ${{ env.TOFU_VERSION }}
+          tofu_wrapper: false
+
+      - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        with:
+          role-to-assume: ${{ secrets.AWS_CI_PLAN_ROLE_ARN }}
+          role-session-name: tesis-spazia-ci-plan-pr
+          aws-region: ${{ vars.AWS_REGION }}
+          mask-aws-account-id: true
+
+      - name: Inicializar con el estado remoto
+        env:
+          STACK: ${{ matrix.stack }}
+          STATE_BUCKET_SUFFIX: ${{ vars.TF_STATE_BUCKET_SUFFIX }}
+          REGION: ${{ vars.AWS_REGION }}
         run: |
-          for dir in infra/tofu/*/; do
-            if ls "${dir}"*.tf >/dev/null 2>&1; then
-              echo "validando ${dir}"
-              (cd "${dir}" && tofu init -backend=false -input=false && tofu validate)
-            else
-              echo "${dir} sin código todavía"
-            fi
-          done
+          key="bootstrap/terraform.tfstate"
+          if [ "${STACK}" = "persistent" ]; then key="persistent/prod/terraform.tfstate"; fi
+          tofu init -no-color \
+            -backend-config="bucket=tesis-spazia-shared-tfstate-${STATE_BUCKET_SUFFIX}" \
+            -backend-config="region=${REGION}" \
+            -backend-config="key=${key}"
+
+      - name: Plan sin bloqueo (rol de solo lectura)
+        env:
+          STACK: ${{ matrix.stack }}
+          TF_VAR_state_bucket_suffix: ${{ vars.TF_STATE_BUCKET_SUFFIX }}
+          TF_VAR_ci_repository: ${{ github.repository }}
+          TF_VAR_ci_repository_owner_id: ${{ vars.CI_REPOSITORY_OWNER_ID }}
+          TF_VAR_ci_repository_id: ${{ vars.CI_REPOSITORY_ID }}
+          BUDGET_EMAILS: ${{ secrets.TF_VAR_BUDGET_NOTIFICATION_EMAILS }}
+        run: |
+          if [ "${STACK}" = "persistent" ]; then
+            if [ -n "${BUDGET_EMAILS}" ]; then export TF_VAR_budget_notification_emails="${BUDGET_EMAILS}"; fi
+            tofu plan -no-color -concise -lock=false -var="environment=prod"
+          else
+            tofu plan -no-color -concise -lock=false
+          fi
+
+  drift:
+    name: deriva (${{ matrix.stack }})
+    # Diaria y a pedido, solo desde main: la confianza de -ci-plan acepta ref:refs/heads/main y pull_request.
+    if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
+    strategy:
+      fail-fast: false
+      matrix:
+        stack: [bootstrap, persistent]
+    defaults:
+      run:
+        working-directory: infra/tofu/${{ matrix.stack }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2.0.2
+        with:
+          tofu_version: ${{ env.TOFU_VERSION }}
+          tofu_wrapper: false
+
+      - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        with:
+          role-to-assume: ${{ secrets.AWS_CI_PLAN_ROLE_ARN }}
+          role-session-name: tesis-spazia-ci-plan-drift
+          aws-region: ${{ vars.AWS_REGION }}
+          mask-aws-account-id: true
+
+      - name: Inicializar con el estado remoto
+        env:
+          STACK: ${{ matrix.stack }}
+          STATE_BUCKET_SUFFIX: ${{ vars.TF_STATE_BUCKET_SUFFIX }}
+          REGION: ${{ vars.AWS_REGION }}
+        run: |
+          key="bootstrap/terraform.tfstate"
+          if [ "${STACK}" = "persistent" ]; then key="persistent/prod/terraform.tfstate"; fi
+          tofu init -no-color \
+            -backend-config="bucket=tesis-spazia-shared-tfstate-${STATE_BUCKET_SUFFIX}" \
+            -backend-config="region=${REGION}" \
+            -backend-config="key=${key}"
+
+      - name: Deriva (falla si el plan no está vacío)
+        env:
+          STACK: ${{ matrix.stack }}
+          TF_VAR_state_bucket_suffix: ${{ vars.TF_STATE_BUCKET_SUFFIX }}
+          TF_VAR_ci_repository: ${{ github.repository }}
+          TF_VAR_ci_repository_owner_id: ${{ vars.CI_REPOSITORY_OWNER_ID }}
+          TF_VAR_ci_repository_id: ${{ vars.CI_REPOSITORY_ID }}
+          BUDGET_EMAILS: ${{ secrets.TF_VAR_BUDGET_NOTIFICATION_EMAILS }}
+        run: |
+          extra=""
+          if [ "${STACK}" = "persistent" ]; then
+            if [ -n "${BUDGET_EMAILS}" ]; then export TF_VAR_budget_notification_emails="${BUDGET_EMAILS}"; fi
+            extra="-var=environment=prod"
+          fi
+          set +e
+          tofu plan -no-color -concise -lock=false -detailed-exitcode ${extra}
+          code=$?
+          set -e
+          if [ "${code}" -eq 2 ]; then
+            echo "::error title=Deriva en ${STACK}::La infraestructura real difiere del código; revisa el plan."
+          fi
+          exit "${code}"
