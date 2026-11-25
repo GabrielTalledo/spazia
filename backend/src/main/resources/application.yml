@@ -1,0 +1,23 @@
+spring:
+  application:
+    name: spazia-core
+  main:
+    banner-mode: "off"
+
+server:
+  port: 8080
+  error:
+    whitelabel:
+      enabled: false
+
+logging:
+  structured:
+    format:
+      console: logstash
+
+spazia:
+  security:
+    allowed-origin: ${SPAZIA_ALLOWED_ORIGIN:http://localhost:5173}
+    origin-secret-enabled: ${SPAZIA_ORIGIN_SECRET_ENABLED:false}
+    origin-secret: ${SPAZIA_ORIGIN_SECRET:}
+    origin-secret-previous: ${SPAZIA_ORIGIN_SECRET_PREVIOUS:}
