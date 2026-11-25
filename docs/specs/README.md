@@ -29,3 +29,4 @@ Cada funcionalidad se especifica antes de implementarse, en un archivo `SPEC-###
 | SPEC-003 | Mapa de módulos y puertos, identidad y autorización, perímetro y límites de tasa, reversión y restauración, estructura de la IaC | borrador |
 | SPEC-004 | Sistema de diseño, preferencias de apariencia y mapa de navegación | borrador |
 | SPEC-005 | Esqueletos del núcleo, la web, el nodo y el emulador | borrador |
+| SPEC-006 | Cadena de datos del nodo al navegador: contratos, esquema, ingesta, tiempo real, órdenes, agente y emulador (F1) | borrador |
