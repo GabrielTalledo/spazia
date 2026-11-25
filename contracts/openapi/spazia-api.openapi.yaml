@@ -2,7 +2,7 @@
 openapi: 3.1.0
 info:
   title: API de Spazia
-  version: 1.2.0
+  version: 1.3.0
   description: 'API del núcleo bajo /api/v1 (SPEC-002), más el ingreso OIDC en /auth/login y /auth/callback. Rutas en plural
     y kebab-case; errores RFC 9457 en español claro con correlation_id. x-roles indica los roles admitidos; toda ruta de datos
     exige sesión (INV-05, 03 D-09): public solo aparece en /auth/login, /auth/callback y /api/v1/health, que no devuelven
@@ -2283,6 +2283,58 @@ paths:
           $ref: '#/components/responses/NotFound'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/v1/nodes/{node_id}/quarantine:
+    post:
+      operationId: quarantineNode
+      tags:
+      - devices
+      summary: Poner el nodo en cuarentena
+      description: Desactiva el certificado del nodo (INV-15). Exige verificación TOTP reciente y deja una fila de auditoría.
+      x-roles:
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/node_id'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Node'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/v1/nodes/{node_id}/quarantine/release:
+    post:
+      operationId: releaseNodeQuarantine
+      tags:
+      - devices
+      summary: Reactivar el nodo en cuarentena
+      description: Reactiva el certificado del nodo. Exige verificación TOTP reciente y deja una fila de auditoría.
+      x-roles:
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/node_id'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Node'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
   /api/v1/nodes/{node_id}/heartbeats:
