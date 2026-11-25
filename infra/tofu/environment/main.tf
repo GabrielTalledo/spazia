@@ -27,7 +27,8 @@
 #
 # CDN (D-13, DLT-003): si local.cdn_enabled, distribución con
 # var.cdn_pricing_mode, TLS 1.2 mínimo, política de cabeceras de respuesta
-# (SPEC-003 §2.6), cabecera secreta hacia el origen, sin caché en
+# de headers.tf solo en el comportamiento por defecto de la web (SPEC-003 R35,
+# §2.6; local.web_response_headers_policy_id), cabecera secreta hacia el origen, sin caché en
 # local.no_cache_paths, certificado en us-east-1 (proveedor aws.us_east_1) y
 # registro del origen con TTL var.origin_dns_ttl. Si local.waf_enabled, regla
 # de filtrado con local.waf_rules (la regla estricta aplica a
@@ -37,5 +38,6 @@
 # (var.alarm_queue_oldest_age_seconds), cola de fallidos no vacía,
 # IncomingBytes de los registros y CPUCreditBalance
 # (var.alarm_cpu_credit_balance_min). El silencio de la sonda externa vive en
-# persistent; los presupuestos los crea el tesista fuera de la IaC (06 §10).
-# La cola de fallidos alarma con un mensaje (03 D-05).
+# persistent, igual que el presupuesto de la cuenta (R31, DLT-020): persistent
+# lo declara e importa en prod, sin crearlo ni cambiarlo. La cola de fallidos
+# alarma con un mensaje (03 D-05).
