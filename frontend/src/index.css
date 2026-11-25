@@ -1,0 +1,92 @@
+/* Entrada de estilos: Tailwind 4 sobre los tokens de SPEC-004; los componentes solo usan estas utilidades. */
+@import "tailwindcss";
+@import "./theme/tokens.css";
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
+  --color-raised: var(--raised);
+  --color-hover: var(--hover);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-fg: var(--fg);
+  --color-fg-2: var(--fg-2);
+  --color-fg-3: var(--fg-3);
+  --color-placeholder: var(--placeholder);
+  --color-focus: var(--focus);
+  --color-scrim: var(--scrim);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-hover: var(--accent-hover);
+  --color-on-accent: var(--on-accent);
+  --color-ok: var(--ok);
+  --color-ok-fg: var(--ok-fg);
+  --color-ok-bg: var(--ok-bg);
+  --color-warn: var(--warn);
+  --color-warn-fg: var(--warn-fg);
+  --color-warn-bg: var(--warn-bg);
+  --color-critical: var(--critical);
+  --color-critical-fg: var(--critical-fg);
+  --color-critical-bg: var(--critical-bg);
+  --color-nodata: var(--nodata);
+  --color-nodata-fg: var(--nodata-fg);
+  --color-nodata-bg: var(--nodata-bg);
+  --radius-card: var(--radius-card);
+  --radius-control: var(--radius-control);
+  --radius-inner: var(--radius-inner);
+  --radius-overlay: var(--radius-overlay);
+  --radius-chip: var(--radius-chip);
+  --shadow-card: var(--shadow-card);
+  --shadow-overlay: var(--shadow-overlay);
+  --text-xs: var(--fs-xs);
+  --text-sm: var(--fs-sm);
+  --text-base: var(--fs-base);
+  --text-title: var(--fs-view-title);
+  --text-figure: var(--fs-figure);
+  --font-sans: var(--font-body);
+  --font-display: var(--font-display);
+  --ease-spazia: var(--ease);
+}
+
+@layer base {
+  html {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-body);
+    font-size: 100%;
+    line-height: var(--lh-body);
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    margin: 0;
+    font-size: var(--fs-base);
+    min-width: 0;
+  }
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-weight: var(--fw-semibold);
+  }
+}
+
+/* Solo se animan opacity y transform (SPEC-004 §2.5.10). */
+.motion-fade {
+  transition:
+    opacity var(--dur-base) var(--ease),
+    transform var(--dur-base) var(--ease);
+}
+
+/* Fondo sutil del preajuste «Clásico»: degradado suave con los tokens de acento (SPEC-004 §2.5). */
+html[data-backdrop="subtle"] body {
+  background-image: linear-gradient(180deg, var(--accent-soft), transparent 240px);
+  background-repeat: no-repeat;
+}

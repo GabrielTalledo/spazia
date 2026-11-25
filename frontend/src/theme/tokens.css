@@ -1,0 +1,488 @@
+/* Hoja de tokens de Spazia (SPEC-004 §2.2 a §2.8, DLT-021, R10): única que nombra colores, radios y duraciones.
+   Capa 1 primitivos (--p-*), capa 2 semánticos (cambian con los atributos de <html>), capa 3 de componente. */
+
+@font-face {
+  font-family: "Public Sans";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("./fonts/public-sans-latin-wght-normal.woff2") format("woff2-variations");
+}
+
+/* Sustituto de métricas para mantener CLS <= 0,1 mientras llega la fuente [ESTIMADO: se ajusta al medir]. */
+@font-face {
+  font-family: "Public Sans Fallback";
+  src: local("Arial");
+  size-adjust: 103%;
+  ascent-override: 92%;
+  descent-override: 22%;
+  line-gap-override: 0%;
+}
+
+:root {
+  /* Capa 1 · acentos (claro, tinta de selección, oscuro, tinta oscura): SPEC-004 §2.5.2 */
+  --p-accent-spazia: #1f5fbf;
+  --p-accent-spazia-soft: #e9eff9;
+  --p-accent-spazia-d: #7da2da;
+  --p-accent-spazia-soft-d: #2d343e;
+  --p-accent-oceano: #0a72a8;
+  --p-accent-oceano-soft: #e6f1f6;
+  --p-accent-oceano-d: #60a9cf;
+  --p-accent-oceano-soft-d: #29353d;
+  --p-accent-verde-azulado: #0f5c63;
+  --p-accent-verde-azulado-soft: #e7efef;
+  --p-accent-verde-azulado-d: #80a9ac;
+  --p-accent-verde-azulado-soft-d: #2d3538;
+  --p-accent-tinta: #2c4a8a;
+  --p-accent-tinta-soft: #eaedf3;
+  --p-accent-tinta-d: #91a1c2;
+  --p-accent-tinta-soft-d: #30343b;
+  --p-accent-arena: #7a5a14;
+  --p-accent-arena-soft: #f2eee8;
+  --p-accent-arena-d: #b19e74;
+  --p-accent-arena-soft-d: #343330;
+  --p-accent-esmeralda: #0b6b3a;
+  --p-accent-esmeralda-soft: #e7f0eb;
+  --p-accent-esmeralda-d: #76ac91;
+  --p-accent-esmeralda-soft-d: #2c3534;
+  --p-accent-indigo: #4338ca;
+  --p-accent-indigo-soft: #ecebfa;
+  --p-accent-indigo-d: #9f9ae4;
+  --p-accent-indigo-soft-d: #323340;
+  --p-accent-terracota: #a8441f;
+  --p-accent-terracota-soft: #f6ece9;
+  --p-accent-terracota-d: #cd937d;
+  --p-accent-terracota-soft-d: #383231;
+  --p-accent-violeta: #7e22a3;
+  --p-accent-violeta-soft: #f2e9f6;
+  --p-accent-violeta-d: #be90d1;
+  --p-accent-violeta-soft-d: #36313d;
+  --p-accent-lima: #4d6b0a;
+  --p-accent-lima-soft: #edf0e6;
+  --p-accent-lima-d: #96a86e;
+  --p-accent-lima-soft-d: #31352f;
+
+  /* Capa 1 · categorías oficiales, fijas (§2.5.4): relleno y texto */
+  --cat-iuv-low: #299501;
+  --cat-iuv-low-fg: #000000;
+  --cat-iuv-moderate: #f7e400;
+  --cat-iuv-moderate-fg: #000000;
+  --cat-iuv-high: #f85900;
+  --cat-iuv-high-fg: #000000;
+  --cat-iuv-very-high: #d8001d;
+  --cat-iuv-very-high-fg: #ffffff;
+  --cat-iuv-extreme: #6b49c8;
+  --cat-iuv-extreme-fg: #ffffff;
+  --cat-heat-caution: #ffe100;
+  --cat-heat-caution-fg: #000000;
+  --cat-heat-extreme-caution: #ffa500;
+  --cat-heat-extreme-caution-fg: #000000;
+  --cat-heat-danger: #ff5a00;
+  --cat-heat-danger-fg: #000000;
+  --cat-heat-extreme-danger: #c00000;
+  --cat-heat-extreme-danger-fg: #ffffff;
+
+  /* Capa 2 · neutros y estados, modo claro (valor por defecto) */
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --sunken: #f4f5f7;
+  --raised: #ffffff;
+  --hover: #eef0f3;
+  --border: #e3e6ea;
+  --border-strong: #7f858f;
+  --fg: #16181d;
+  --fg-2: #4a515b;
+  --fg-3: #5c636e;
+  --placeholder: #666c76;
+  --disabled-fg: #9aa0aa;
+  --focus: #16181d;
+  --cat-edge: #4a515b;
+  --scrim: rgb(10 11 13 / 0.5);
+  --grid: #d5d9de;
+  --on-accent: #ffffff;
+  --ok: #1e7a3c;
+  --ok-fg: #16662f;
+  --ok-bg: #e9f6ee;
+  --warn: #b26b00;
+  --warn-fg: #7a4a00;
+  --warn-bg: #fff3db;
+  --critical: #d0312d;
+  --critical-fg: #af1f1b;
+  --critical-bg: #fdeceb;
+  --nodata: #7b828d;
+  --nodata-fg: #555c66;
+  --nodata-bg: #f1f2f4;
+  --series-1: #1f5fbf;
+  --series-2: #c2570c;
+  --series-3: #0e7c5a;
+  --series-4: #8a3fb5;
+  --series-5: #b3304f;
+  --series-6: #5c636e;
+  --accent: var(--p-accent-spazia);
+  --accent-soft: var(--p-accent-spazia-soft);
+  --accent-hover: color-mix(in srgb, var(--accent) 85%, black);
+  --tint-backdrop: 5%;
+
+  /* Capa 3 · valores por defecto del preajuste «Spazia» */
+  --text-scale: 1;
+  --font-body: "Public Sans", "Public Sans Fallback", system-ui, sans-serif;
+  --font-display: var(--font-body);
+  --radius-card: 6px;
+  --radius-control: 6px;
+  --radius-inner: 4px;
+  --radius-overlay: 8px;
+  --radius-chip: 4px;
+  --gap: 8px;
+  --pad-card: 12px;
+  --row-h: 28px;
+  --control-h: 28px;
+  --tile-h: 96px;
+  --header-h: 48px;
+  --chip-h: 24px;
+  --sidebar-w: 224px;
+  --content-max: none;
+  --shadow-card: none;
+  --shadow-overlay: 0 4px 12px rgb(0 0 0 / 0.12);
+  --dur-fast: 80ms;
+  --dur-base: 120ms;
+  --dur-slow: 150ms;
+  --ease: cubic-bezier(0, 0, 0.2, 1);
+  --stagger: 0ms;
+  --flash: 0s;
+  --lift: 0px;
+  --fs-xs: calc(0.75rem * var(--text-scale));
+  --fs-sm: calc(0.8125rem * var(--text-scale));
+  --fs-base: calc(0.875rem * var(--text-scale));
+  --fs-view-title: calc(1.25rem * var(--text-scale));
+  --fs-figure: calc(1.375rem * var(--text-scale));
+  --fs-figure-lg: calc(1.5rem * var(--text-scale));
+  --lh-body: 1.4;
+  --lh-row: 1.25;
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-semibold: 600;
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 20px;
+  --s-6: 24px;
+  --s-8: 32px;
+
+  /* Correspondencia con shadcn/ui (§2.2) */
+  --background: var(--bg);
+  --foreground: var(--fg);
+  --card: var(--surface);
+  --card-foreground: var(--fg);
+  --popover: var(--raised);
+  --popover-foreground: var(--fg);
+  --primary: var(--accent);
+  --primary-foreground: var(--on-accent);
+  --secondary: var(--sunken);
+  --secondary-foreground: var(--fg);
+  --muted: var(--sunken);
+  --muted-foreground: var(--fg-3);
+  --destructive: var(--critical);
+  --input: var(--border-strong);
+  --ring: var(--focus);
+  --radius: var(--radius-card);
+}
+
+[data-mode="dark"] {
+  color-scheme: dark;
+  --bg: #1a1b1e;
+  --surface: #202225;
+  --sunken: #151618;
+  --raised: #26282c;
+  --hover: #2c2e33;
+  --border: #34373c;
+  --border-strong: #7c828c;
+  --fg: #ecedef;
+  --fg-2: #bdc1c8;
+  --fg-3: #a2a7b0;
+  --placeholder: #9298a2;
+  --disabled-fg: #6a6f78;
+  --focus: #ecedef;
+  --cat-edge: #bdc1c8;
+  --scrim: rgb(0 0 0 / 0.6);
+  --grid: #3a3d43;
+  --on-accent: #111214;
+  --ok: #4cc17a;
+  --ok-fg: #6fd99a;
+  --ok-bg: #183425;
+  --warn: #e0a030;
+  --warn-fg: #f2be5c;
+  --warn-bg: #3a2d12;
+  --critical: #f0605c;
+  --critical-fg: #ff8c88;
+  --critical-bg: #3f1d1d;
+  --nodata: #8e949e;
+  --nodata-fg: #a9aeb7;
+  --nodata-bg: #2b2d31;
+  --series-1: #6fa0f0;
+  --series-2: #f08a47;
+  --series-3: #3fc196;
+  --series-4: #c390e6;
+  --series-5: #f27a96;
+  --series-6: #b4bac4;
+  --accent: var(--p-accent-spazia-d);
+  --accent-soft: var(--p-accent-spazia-soft-d);
+  --accent-hover: color-mix(in srgb, var(--accent) 88%, white);
+  --tint-backdrop: 8%;
+  --shadow-overlay: 0 2px 6px rgb(0 0 0 / 0.3);
+}
+
+/* Acento: un bloque por modo; no toca los semánticos (§2.5.2) */
+[data-accent="oceano"] {
+  --accent: var(--p-accent-oceano);
+  --accent-soft: var(--p-accent-oceano-soft);
+}
+[data-accent="verde-azulado"] {
+  --accent: var(--p-accent-verde-azulado);
+  --accent-soft: var(--p-accent-verde-azulado-soft);
+}
+[data-accent="tinta"] {
+  --accent: var(--p-accent-tinta);
+  --accent-soft: var(--p-accent-tinta-soft);
+}
+[data-accent="arena"] {
+  --accent: var(--p-accent-arena);
+  --accent-soft: var(--p-accent-arena-soft);
+}
+[data-accent="esmeralda"] {
+  --accent: var(--p-accent-esmeralda);
+  --accent-soft: var(--p-accent-esmeralda-soft);
+}
+[data-accent="indigo"] {
+  --accent: var(--p-accent-indigo);
+  --accent-soft: var(--p-accent-indigo-soft);
+}
+[data-accent="terracota"] {
+  --accent: var(--p-accent-terracota);
+  --accent-soft: var(--p-accent-terracota-soft);
+}
+[data-accent="violeta"] {
+  --accent: var(--p-accent-violeta);
+  --accent-soft: var(--p-accent-violeta-soft);
+}
+[data-accent="lima"] {
+  --accent: var(--p-accent-lima);
+  --accent-soft: var(--p-accent-lima-soft);
+}
+[data-mode="dark"][data-accent="oceano"] {
+  --accent: var(--p-accent-oceano-d);
+  --accent-soft: var(--p-accent-oceano-soft-d);
+}
+[data-mode="dark"][data-accent="verde-azulado"] {
+  --accent: var(--p-accent-verde-azulado-d);
+  --accent-soft: var(--p-accent-verde-azulado-soft-d);
+}
+[data-mode="dark"][data-accent="tinta"] {
+  --accent: var(--p-accent-tinta-d);
+  --accent-soft: var(--p-accent-tinta-soft-d);
+}
+[data-mode="dark"][data-accent="arena"] {
+  --accent: var(--p-accent-arena-d);
+  --accent-soft: var(--p-accent-arena-soft-d);
+}
+[data-mode="dark"][data-accent="esmeralda"] {
+  --accent: var(--p-accent-esmeralda-d);
+  --accent-soft: var(--p-accent-esmeralda-soft-d);
+}
+[data-mode="dark"][data-accent="indigo"] {
+  --accent: var(--p-accent-indigo-d);
+  --accent-soft: var(--p-accent-indigo-soft-d);
+}
+[data-mode="dark"][data-accent="terracota"] {
+  --accent: var(--p-accent-terracota-d);
+  --accent-soft: var(--p-accent-terracota-soft-d);
+}
+[data-mode="dark"][data-accent="violeta"] {
+  --accent: var(--p-accent-violeta-d);
+  --accent-soft: var(--p-accent-violeta-soft-d);
+}
+[data-mode="dark"][data-accent="lima"] {
+  --accent: var(--p-accent-lima-d);
+  --accent-soft: var(--p-accent-lima-soft-d);
+}
+
+/* Tamaño de texto */
+[data-text="large"] {
+  --text-scale: 1.143;
+}
+[data-text="xlarge"] {
+  --text-scale: 1.286;
+}
+
+/* Densidad */
+[data-density="comfortable"] {
+  --gap: 12px;
+  --pad-card: 16px;
+  --row-h: 36px;
+  --control-h: 32px;
+  --tile-h: 112px;
+  --header-h: 56px;
+  --chip-h: 28px;
+}
+[data-density="roomy"] {
+  --gap: 16px;
+  --pad-card: 20px;
+  --row-h: 44px;
+  --control-h: 40px;
+  --tile-h: 128px;
+  --header-h: 64px;
+  --chip-h: 32px;
+}
+
+/* Radio */
+[data-radius="sharp"] {
+  --radius-card: 2px;
+  --radius-control: 2px;
+  --radius-inner: 2px;
+  --radius-overlay: 4px;
+  --radius-chip: 2px;
+}
+[data-radius="round"] {
+  --radius-card: 20px;
+  --radius-control: 10px;
+  --radius-inner: 10px;
+  --radius-overlay: 20px;
+  --radius-chip: 999px;
+}
+
+/* Tipo de esquina: con respaldo circular si el navegador no lo admite */
+@supports (corner-shape: squircle) {
+  [data-corner="continuous"] * {
+    corner-shape: squircle;
+  }
+}
+
+/* Profundidad: en oscuro se expresa por nivel de superficie y borde, no por sombra */
+[data-depth="soft"] {
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.06);
+  --shadow-overlay: 0 8px 24px rgb(0 0 0 / 0.14);
+}
+[data-depth="raised"] {
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.08), 0 4px 12px rgb(0 0 0 / 0.08);
+  --shadow-overlay: 0 12px 32px rgb(0 0 0 / 0.2);
+}
+[data-mode="dark"][data-depth="soft"] {
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.03);
+  --shadow-overlay: 0 4px 12px rgb(0 0 0 / 0.07);
+}
+[data-mode="dark"][data-depth="raised"] {
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.04), 0 2px 6px rgb(0 0 0 / 0.04);
+  --surface: var(--raised);
+  --shadow-overlay: 0 6px 16px rgb(0 0 0 / 0.1);
+}
+
+/* Movimiento: solo opacity y transform se animan */
+[data-motion="reduced"] {
+  --dur-fast: 0ms;
+  --dur-base: 0ms;
+  --dur-slow: 0ms;
+  --ease: linear;
+  --stagger: 0ms;
+  --flash: 0s;
+  --lift: 0px;
+}
+[data-motion="expressive"] {
+  --dur-fast: 120ms;
+  --dur-base: 240ms;
+  --dur-slow: 420ms;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --stagger: 45ms;
+  --flash: 1s;
+  --lift: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root,
+  [data-motion] {
+    --dur-fast: 0ms;
+    --dur-base: 0ms;
+    --dur-slow: 0ms;
+    --ease: linear;
+    --stagger: 0ms;
+    --flash: 0s;
+    --lift: 0px;
+  }
+}
+
+/* Barra lateral y ancho */
+[data-sidebar-state="collapsed"] {
+  --sidebar-w: 56px;
+}
+[data-width="centered"] {
+  --content-max: 1440px;
+}
+
+/* Fuentes alternativas: se cargan al elegirlas (R6); mientras llegan, rige la del sistema */
+[data-font="inter"] {
+  --font-body: "Inter Variable", system-ui, sans-serif;
+}
+[data-font="geist"] {
+  --font-body: "Geist Variable", system-ui, sans-serif;
+}
+[data-font="manrope"] {
+  --font-body: "Manrope Variable", system-ui, sans-serif;
+}
+[data-font="jakarta"] {
+  --font-body: "Plus Jakarta Sans Variable", system-ui, sans-serif;
+}
+[data-font="dm-sans"] {
+  --font-body: "DM Sans Variable", system-ui, sans-serif;
+}
+[data-font="ibm-plex"] {
+  --font-body: "IBM Plex Sans", system-ui, sans-serif;
+}
+[data-font="source-sans"] {
+  --font-body: "Source Sans 3 Variable", system-ui, sans-serif;
+}
+[data-font="work-sans"] {
+  --font-body: "Work Sans Variable", system-ui, sans-serif;
+}
+[data-font="lexend"] {
+  --font-body: "Lexend Variable", system-ui, sans-serif;
+}
+[data-font="atkinson"] {
+  --font-body: "Atkinson Hyperlegible", system-ui, sans-serif;
+}
+[data-font="system"] {
+  --font-body: system-ui, sans-serif;
+}
+[data-font-display="inter"] {
+  --font-display: "Inter Variable", system-ui, sans-serif;
+}
+[data-font-display="geist"] {
+  --font-display: "Geist Variable", system-ui, sans-serif;
+}
+[data-font-display="manrope"] {
+  --font-display: "Manrope Variable", system-ui, sans-serif;
+}
+[data-font-display="jakarta"] {
+  --font-display: "Plus Jakarta Sans Variable", system-ui, sans-serif;
+}
+[data-font-display="dm-sans"] {
+  --font-display: "DM Sans Variable", system-ui, sans-serif;
+}
+[data-font-display="ibm-plex"] {
+  --font-display: "IBM Plex Sans", system-ui, sans-serif;
+}
+[data-font-display="source-sans"] {
+  --font-display: "Source Sans 3 Variable", system-ui, sans-serif;
+}
+[data-font-display="work-sans"] {
+  --font-display: "Work Sans Variable", system-ui, sans-serif;
+}
+[data-font-display="lexend"] {
+  --font-display: "Lexend Variable", system-ui, sans-serif;
+}
+[data-font-display="atkinson"] {
+  --font-display: "Atkinson Hyperlegible", system-ui, sans-serif;
+}
+[data-font-display="public-sans"] {
+  --font-display: "Public Sans", "Public Sans Fallback", system-ui, sans-serif;
+}
+[data-font-display="system"] {
+  --font-display: system-ui, sans-serif;
+}
