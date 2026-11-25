@@ -1,13 +1,23 @@
 package pe.edu.pucp.tesis.spazia.space.internal;
 
+import java.time.DayOfWeek;
+import java.time.LocalTime;
 import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.List;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 import pe.edu.pucp.tesis.spazia.space.EnabledVariable;
+import pe.edu.pucp.tesis.spazia.space.OpeningHours;
 import pe.edu.pucp.tesis.spazia.space.SpaceDirectory;
+import pe.edu.pucp.tesis.spazia.space.SpaceProfile;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 /** Lee {@code space_variable}, {@code variable_catalog}, {@code space} y {@code zone} por la clave primaria (D-11, R17). */
 @Component
@@ -44,5 +54,40 @@ class JdbcSpaceDirectory implements SpaceDirectory {
     public boolean zoneBelongs(UUID spaceId, UUID zoneId) {
         return jdbc.sql("SELECT count(*) FROM zone WHERE space_id = ? AND zone_id = ?").param(spaceId).param(zoneId)
                 .query(Long.class).single() > 0;
+    }
+
+    @Override
+    public Optional<SpaceProfile> profile(UUID spaceId) {
+        return jdbc.sql("SELECT capacity, occupancy_low, occupancy_high, occupancy_hysteresis, timezone, opening_hours::text "
+                        + "FROM space WHERE space_id = ?")
+                .param(spaceId)
+                .query((rs, i) -> new SpaceProfile(rs.getInt(1), rs.getDouble(2), rs.getDouble(3), rs.getDouble(4),
+                        ZoneId.of(rs.getString(5)), hours(rs.getString(6))))
+                .optional();
+    }
+
+    @Override
+    public String variableUnit(short variableId) {
+        return jdbc.sql("SELECT unit FROM variable_catalog WHERE variable_id = ?").param(variableId).query(String.class).single();
+    }
+
+    private static final String[] DAY_KEYS = {"mon", "tue", "wed", "thu", "fri", "sat", "sun"};
+
+    /** {@code {"mon":[["08:00","22:00"]],…}}; un día sin clave está cerrado y {@code {}} es siempre cerrado. */
+    static OpeningHours hours(String json) {
+        JsonNode root = new JsonMapper().readTree(json);
+        EnumMap<DayOfWeek, List<OpeningHours.Interval>> days = new EnumMap<>(DayOfWeek.class);
+        for (int d = 0; d < 7; d++) {
+            List<OpeningHours.Interval> intervals = new ArrayList<>();
+            for (JsonNode pair : root.path(DAY_KEYS[d])) {
+                intervals.add(new OpeningHours.Interval(time(pair.path(0).asString()), time(pair.path(1).asString())));
+            }
+            days.put(DayOfWeek.of(d + 1), intervals);
+        }
+        return new OpeningHours(days);
+    }
+
+    private static LocalTime time(String text) {
+        return "24:00".equals(text) ? LocalTime.MAX : LocalTime.parse(text);
     }
 }

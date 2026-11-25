@@ -2,7 +2,7 @@
 openapi: 3.1.0
 info:
   title: API de Spazia
-  version: 1.1.0
+  version: 1.2.0
   description: 'API del núcleo bajo /api/v1 (SPEC-002), más el ingreso OIDC en /auth/login y /auth/callback. Rutas en plural
     y kebab-case; errores RFC 9457 en español claro con correlation_id. x-roles indica los roles admitidos; toda ruta de datos
     exige sesión (INV-05, 03 D-09): public solo aparece en /auth/login, /auth/callback y /api/v1/health, que no devuelven
@@ -2428,6 +2428,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '409':
           $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
   /api/v1/nodes/{node_id}/commands:
     post:
       operationId: sendCommand
@@ -2843,6 +2845,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '409':
           $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
   /api/v1/spaces/{space_id}/nodes/{node_id}/commands:
     post:
       operationId: sendSpaceNodeCommand
@@ -3395,7 +3399,8 @@ paths:
       responses:
         '200':
           description: 'Flujo SSE único (D-08): state, alert, command, heartbeat (cada 15 s) y resync. id = versión de fila;
-            retry aleatorio de 2 a 5 s; current agrupado cada 5 s por espacio.'
+            retry aleatorio de 2 a 5 s; el primer cambio de un espacio sale de inmediato y los siguientes se agrupan en ventanas
+            de 1 s por espacio (SD-03, más estricta que los 5 s de 03 D-08).'
           headers:
             Cache-Control:
               schema:
@@ -4202,7 +4207,7 @@ components:
     q_variable:
       name: variable
       in: query
-      required: false
+      required: true
       schema:
         type: string
         pattern: ^[a-z][a-z0-9_]{1,39}$
@@ -4645,6 +4650,11 @@ components:
         stale:
           type: boolean
           description: El dato superó su edad máxima.
+        age_s:
+          type: integer
+          minimum: 0
+          description: Edad del dato en segundos, calculada por el servidor (INV-03). Con más de 2 periodos de publicación el valor es
+            nulo y age_s lo informa.
       description: value nulo = «sin dato», nunca 0 (INV-03).
     OccupancyState:
       type: object

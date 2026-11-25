@@ -396,6 +396,7 @@ Particionada por mes en `ts` (D-18). Mensaje de conteo de 02 §8.5.
 | node_id, msg_id | uuid | — | origen |
 | ts_skewed | boolean | — | misma regla que `reading_minute` |
 | ingested_at | timestamptz | — | |
+| level | text | sí | nivel de ocupación con histéresis (RF-14, R23): `ck_occupancy_count_level` admite `low`, `medium`, `high` y exige `count` no nulo; nulo si el conteo es nulo y en filas previas a la migración `V202611251210`. Lo calcula la ingesta sobre `count / space.capacity` con `space.occupancy_low/high/hysteresis`, partiendo del nivel anterior de la zona |
 
 Índices: PK (AP-06 idempotente, AP-18 unión por PK).
 
@@ -955,7 +956,7 @@ Las tablas de bajo volumen no se particionan y las purga un procedimiento por ta
 | `app_user` inactivo | ⟦por confirmar⟧ | se anonimiza, no se borra |
 | `report` | 2 años [SUPUESTO] | archivo en S3 con la misma regla |
 
-Granularidad de consulta: minuto ≤ 48 h, hora ≤ 31 días, día para rangos mayores; el servicio agrupa para no superar 500 puntos por serie. La telemetría es consultable 30 días en la interfaz (RF-06). Las colas SQS retienen 14 días ambas (SD-07, CFL-021).
+Granularidad de consulta (LOTE-F1-05): minuto si el rango cabe en 500 minutos, hora si cabe en 500 horas, día en otro caso; sobre 500 puntos el servicio aplica LTTB y conserva los extremos. La telemetría es consultable 30 días en la interfaz (RF-06). Las colas SQS retienen 14 días ambas (SD-07, CFL-021).
 
 ## 6. Columnas que admiten nulo
 

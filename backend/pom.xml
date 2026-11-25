@@ -75,12 +75,16 @@
     <dependency>
       <groupId>org.postgresql</groupId>
       <artifactId>postgresql</artifactId>
-      <scope>runtime</scope>
+      <!-- Compilación: el oyente de LISTEN/NOTIFY usa PGConnection (shared, D-02 L250). -->
     </dependency>
     <!-- Cola de ingesta (ADR-0004 opción A): cliente SQS, circuito, validación de esquemas y métricas. -->
     <dependency>
       <groupId>software.amazon.awssdk</groupId>
       <artifactId>sqs</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.github.ben-manes.caffeine</groupId>
+      <artifactId>caffeine</artifactId>
     </dependency>
     <dependency>
       <groupId>io.github.resilience4j</groupId>

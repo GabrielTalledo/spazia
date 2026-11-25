@@ -14,6 +14,8 @@ Migración `backend/src/main/resources/db/migration/space/V1_02__space_init.sql`
 ## 4. Eventos
 Ninguno publicado ni consumido todavía. Las relaciones previstas están en `docs/architecture/c4-components.md`.
 
+`SpaceDirectory` (LOTE-F1-05) suma `profile(spaceId)` (`SpaceProfile`: capacidad, umbrales de ocupación, zona horaria y `OpeningHours`) y `variableUnit`, para que otros módulos no lean la tabla `space`.
+
 ## 5. Invariantes que protege
 Es la raíz de datos: todo lo operativo cuelga de un `space_id`. Protege (con pruebas de esquema de `shared/schema/`) que ninguna tabla operativa exista sin `space_id` y que el alcance por espacio se respete.
 

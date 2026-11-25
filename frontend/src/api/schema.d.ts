@@ -1780,6 +1780,8 @@ export interface components {
             ts: string;
             /** @description El dato superó su edad máxima. */
             stale?: boolean;
+            /** @description Edad del dato en segundos, calculada por el servidor (INV-03). Con más de 2 periodos de publicación el valor es nulo y age_s lo informa. */
+            age_s?: number;
         };
         OccupancyState: {
             count: number | null;
@@ -3692,9 +3694,9 @@ export interface operations {
     };
     getSeries: {
         parameters: {
-            query?: {
+            query: {
                 /** @description Código de variable. */
-                variable?: components["parameters"]["q_variable"];
+                variable: components["parameters"]["q_variable"];
                 /** @description Inicio del intervalo [from, to). */
                 from?: components["parameters"]["q_from"];
                 /** @description Fin del intervalo. */
@@ -5286,6 +5288,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
         };
     };
     listCommands: {
@@ -5656,6 +5659,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
         };
     };
     sendSpaceNodeCommand: {
@@ -6125,7 +6129,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Flujo SSE único (D-08): state, alert, command, heartbeat (cada 15 s) y resync. id = versión de fila; retry aleatorio de 2 a 5 s; current agrupado cada 5 s por espacio. */
+            /** @description Flujo SSE único (D-08): state, alert, command, heartbeat (cada 15 s) y resync. id = versión de fila; retry aleatorio de 2 a 5 s; el primer cambio de un espacio sale de inmediato y los siguientes se agrupan en ventanas de 1 s por espacio (SD-03, más estricta que los 5 s de 03 D-08). */
             200: {
                 headers: {
                     "Cache-Control"?: "no-store";
