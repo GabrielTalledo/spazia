@@ -1,7 +1,11 @@
 package pe.edu.pucp.tesis.spazia.shared;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Set;
+import java.util.function.Function;
 import java.util.function.ToDoubleFunction;
 
 /**
@@ -53,6 +57,52 @@ public final class Lttb {
             a = chosen;
         }
         out.add(data.get(n - 1));
+        return out;
+    }
+
+    /**
+     * Reduce a {@code max} puntos conservando extremos (OC-02): el primero, el último, el de menor {@code low}, el de mayor
+     * {@code high} y el inicio de cada hueco (media nula, hasta {@code max/5}); el resto lo reparte LTTB sobre la media.
+     */
+    public static <T> List<T> reduceKeepingExtremes(List<T> grid, int max, ToDoubleFunction<T> x, Function<T, Double> mean,
+            Function<T, Double> low, Function<T, Double> high) {
+        if (grid.size() <= max) {
+            return grid;
+        }
+        Set<T> forced = Collections.newSetFromMap(new IdentityHashMap<>());
+        forced.add(grid.get(0));
+        forced.add(grid.get(grid.size() - 1));
+        T lo = null;
+        T hi = null;
+        int gaps = 0;
+        boolean inGap = false;
+        for (T p : grid) {
+            Double l = low.apply(p);
+            Double h = high.apply(p);
+            if (l != null && (lo == null || l < low.apply(lo))) {
+                lo = p;
+            }
+            if (h != null && (hi == null || h > high.apply(hi))) {
+                hi = p;
+            }
+            boolean gap = mean.apply(p) == null;
+            if (gap && !inGap && gaps < max / 5) {
+                forced.add(p);
+                gaps++;
+            }
+            inGap = gap;
+        }
+        if (lo != null) {
+            forced.add(lo);
+        }
+        if (hi != null) {
+            forced.add(hi);
+        }
+        List<T> valid = grid.stream().filter(p -> mean.apply(p) != null && !forced.contains(p)).toList();
+        int budget = max - forced.size();
+        List<T> out = new ArrayList<>(budget >= 3 ? downsample(valid, budget, x, p -> mean.apply(p)) : List.of());
+        out.addAll(forced);
+        out.sort((a, b) -> Double.compare(x.applyAsDouble(a), x.applyAsDouble(b)));
         return out;
     }
 }

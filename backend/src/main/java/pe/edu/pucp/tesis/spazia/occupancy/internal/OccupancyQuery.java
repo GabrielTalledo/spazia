@@ -72,18 +72,8 @@ class OccupancyQuery {
 
     /** Sobre 500 puntos: LTTB sobre la media de los puntos con dato, más el primero y el último del rango. */
     private static List<Point> reduce(List<Point> grid) {
-        if (grid.size() <= MAX_POINTS) {
-            return grid;
-        }
-        List<Point> valid = grid.stream().filter(p -> p.mean() != null).toList();
-        List<Point> kept = new ArrayList<>(Lttb.downsample(valid, MAX_POINTS - 2, p -> p.ts().toEpochMilli(), Point::mean));
-        for (Point edge : List.of(grid.get(0), grid.get(grid.size() - 1))) {
-            if (!kept.contains(edge)) {
-                kept.add(edge);
-            }
-        }
-        kept.sort((a, b) -> a.ts().compareTo(b.ts()));
-        return kept;
+        return Lttb.reduceKeepingExtremes(grid, MAX_POINTS, p -> p.ts().toEpochMilli(), Point::mean, Point::mean,
+                p -> p.max() == null ? null : p.max().doubleValue());
     }
 
     private static List<Instant> buckets(Instant from, Instant to, Granularity g, ZoneId tz) {

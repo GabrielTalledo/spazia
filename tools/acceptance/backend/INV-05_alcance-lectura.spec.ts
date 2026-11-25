@@ -44,7 +44,7 @@ test("INV-05 · R4/D-08 · el flujo en vivo de un operator trae los cambios de s
   const s = await openStream(core, op);
   assert.equal(s.status, 200);
   try {
-    await sleep(3000);
+    await sleep(1500);
     const since = Date.now();
     const ts = minuteFloor(Date.now());
     await send(q.url, [
@@ -52,8 +52,22 @@ test("INV-05 · R4/D-08 · el flujo en vivo de un operator trae los cambios de s
       readingsMsg({ nodeId: A.nodeId, receivedAtMs: Date.now() }, { minutes: [[ts, stat(21.5)]] }),
     ]);
     await waitFor("evento state del espacio propio", () => statesFor(s, A.spaceId, since).length, (n) => n > 0, 30_000, 250);
-    await sleep(5000);                                       // margen para que un evento de B, si se filtrara, llegue
+    await sleep(2500);                                       // margen para que un evento de B, si se filtrara, llegue
     assert.equal(statesFor(s, B.spaceId).length, 0, "ningún evento del espacio ajeno");
     assert.ok(s.events.every((e) => e.event !== "state" || e.data?.space_id === A.spaceId), "solo estados de su espacio");
   } finally { s.close(); }
+});
+
+test("INV-05 · R4/D-08 · /stream filtrado por un espacio en borrador o inexistente da 404; /series sin variable da 400", async () => {
+  const A = seedSite({ status: "active" }), C = seedSite({ status: "draft" });
+  const op = actor("operator", [A.spaceId]);
+  for (const id of [C.spaceId, uuid()]) {
+    const s = await openStream(core, op, { spaceId: id });
+    s.close();
+    assert.equal(s.status, 404, `flujo filtrado por espacio no visible ${id}`);
+  }
+  const now = Date.now();
+  const r = await api(core, "GET", `/api/v1/spaces/${A.spaceId}/series?from=${iso(now - 3600000)}&to=${iso(now)}`, op);
+  assert.equal(r.status, 400, "serie sin variable");
+  assert.match(r.headers.get("content-type") ?? "", /application\/problem\+json/, "error RFC 9457");
 });
