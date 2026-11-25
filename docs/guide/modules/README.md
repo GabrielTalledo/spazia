@@ -16,21 +16,21 @@ Una página por módulo del núcleo (Spring Modulith, paquete `pe.edu.pucp.tesis
 
 | Módulo | Página | Estado |
 |---|---|---|
-| `space` | `space.md` | pendiente |
-| `devices` | `devices.md` | pendiente |
-| `telemetry` | `telemetry.md` | pendiente |
-| `occupancy` | `occupancy.md` | pendiente |
-| `alerting` | `alerting.md` | pendiente |
-| `recommendation` | `recommendation.md` | pendiente |
-| `booking` | `booking.md` | pendiente |
-| `notification` | `notification.md` | pendiente |
-| `reporting` | `reporting.md` | pendiente |
-| `scheduling` | `scheduling.md` | pendiente |
-| `assistant` | `assistant.md` | pendiente |
-| `operations` | `operations.md` | pendiente |
-| `integration` | `integration.md` | pendiente |
-| `identity` | `identity.md` | pendiente |
-| `audit` | `audit.md` | pendiente |
-| `shared` | `shared.md` | pendiente |
+| `space` | `space.md` | esqueleto (sin lógica ni tablas) |
+| `devices` | `devices.md` | esqueleto (sin lógica ni tablas) |
+| `telemetry` | `telemetry.md` | esqueleto (sin lógica ni tablas) |
+| `occupancy` | `occupancy.md` | esqueleto (sin lógica ni tablas) |
+| `alerting` | `alerting.md` | esqueleto (sin lógica ni tablas) |
+| `recommendation` | `recommendation.md` | esqueleto (sin lógica ni tablas) |
+| `booking` | `booking.md` | esqueleto (sin lógica ni tablas) |
+| `notification` | `notification.md` | esqueleto (sin lógica ni tablas) |
+| `reporting` | `reporting.md` | esqueleto (sin lógica ni tablas) |
+| `scheduling` | `scheduling.md` | esqueleto (sin lógica ni tablas) |
+| `assistant` | `assistant.md` | esqueleto (sin lógica ni tablas) |
+| `operations` | `operations.md` | esqueleto (sin lógica ni tablas) |
+| `integration` | `integration.md` | esqueleto (sin lógica ni tablas) |
+| `identity` | `identity.md` | esqueleto (sin lógica ni tablas) |
+| `audit` | `audit.md` | esqueleto (sin lógica ni tablas) |
+| `shared` | `shared.md` | implementado en el esqueleto |
 
-**Estado.** Ninguna página escrita todavía. El contenido de `shared` y las dependencias de `integration` están pendientes de F0.
+**Estado.** Páginas escritas para los 16 módulos. `shared` está implementado (cadena de filtros, `Problem`, `getHealth`); los otros 15 son esqueletos con su paquete y sus fronteras verificadas (CP-03), sin API pública, tablas ni eventos hasta F1. Las dependencias de `integration` ya figuran en su declaración; el contenido de `shared` quedó fijado en SPEC-005. Páginas hermanas: `../web.md` (esqueleto web) y `../edge.md` (nodo y emulador).
