@@ -181,3 +181,20 @@ Se toman lecciones, no código: X-01 (deduplicar en destino, no confiar en QoS),
 - **`pg_partman` en RDS** (5.4.3 según D-04, 5.5.1 en local) y `cron.database_name` del grupo de parámetros: la llamada a `create_parent` debe valer en ambas versiones [NO VERIFICADO; LOTE-F1-02 tarea 1 y LOTE-F1-03]. Probabilidad media, impacto alto (el esquema no se aplicaría en `prod`).
 - **Purga por `pg_cron` frente al tipo `purge` de `scheduled_task`** (DLT-017): ambos llaman al mismo procedimiento [SUPUESTO]; se confirma al especificar `scheduling`.
 - Pregunta abierta: ninguna. Sin [NECESITA ACLARACIÓN].
+
+## 7. Adenda (contratos de LOTE-F1-04 a 08, 2026-11-25)
+
+Requisitos que los contratos de lote necesitaron y la SPEC no tenía; no cambian ningún criterio previo.
+
+- **R45.** Cuando llega un mensaje `kind = presence` (tópico de presencia del ciclo de vida de IoT Core) a la cola de ingesta, el núcleo debe guardarlo como indicio monótono en `node.presence_event` y `node.presence_at` sin cambiar el estado de enlace (que decide R48). [03 D-06, RF-06; contrato `presence.v1` en LOTE-F1-04]
+- **R46.** El núcleo debe medir la tasa por nodo con el reloj de `received_at`, de modo que una cola local entregada tras un corte con `ts` espaciados 60 s no dispare la cuarentena; por encima de 5 msg/s el nodo pasa a `quarantined` y el exceso se descarta con motivo `rate_limited`; con 100 msg/s sostenidos 10 s pasa a `cut` (certificado desactivado) con una fila de auditoría, como máximo una por hora. [INV-15, DLT-028, CP-39]
+- **R47.** Cuando el núcleo rechaza un mensaje, debe usar uno de los motivos cerrados `schema_invalid`, `unknown_node`, `unassigned_node`, `partition_out_of_range`, `variable_not_enabled`, `value_out_of_range`, `rate_limited`, con registro estructurado y métrica por motivo. [RF-05, RNF-13]
+- **R48.** El núcleo debe mantener `node.link_state` (`online`/`offline`) con una sola transición a `offline` cuando pasan 660 s sin mensajes ni latidos, y una sola de vuelta a `online` con el primer mensaje posterior; cada transición emite un evento deduplicado. [RF-06, R35]
+
+Criterios de aceptación de la adenda:
+- **R45.** Dado un `presence` con `ts` anterior al guardado, entonces `node.presence_at` no retrocede y `link_state` no cambia.
+- **R46.** Dados 600 mensajes de backlog con `ts` cada 60 s recibidos a 4 msg/s, entonces el nodo sigue `active`; dados 6 msg/s durante 5 s, entonces pasa a `quarantined`.
+- **R47.** Dado un mensaje de cada motivo, entonces cada uno aparece en la métrica con su motivo y ninguno escribe telemetría.
+- **R48.** Dado un nodo callado 660 s, entonces hay exactamente un evento `offline`; al volver, exactamente uno `online`.
+
+Nota de trazabilidad: R27 y `escenarios.md` citan CP-18 para la cuarentena; el criterio que corresponde a INV-15 es CP-39 (CP-18 es la telemetría del nodo). La corrección del documento de escenarios va por `procesos/cambio.md`.
