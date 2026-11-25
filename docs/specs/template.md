@@ -58,7 +58,7 @@ Cada tarea dura como máximo medio día y nombra su prueba clave.
 
 ## 5. Antecedente en el prototipo
 
-Qué se consultó del prototipo anterior, qué idea se toma y qué se mejora. Si no hay antecedente, «ninguno». No se copia código, estilos ni migraciones: se toman ideas, lecciones y defectos.
+Qué se consultó del prototipo anterior, qué idea se toma y qué se mejora. Si no hay antecedente, «ninguno». Fuera de `frontend/` no se copia código ni migraciones: se toman ideas, lecciones y defectos. Del `frontend/` del MVP pueden importarse archivos (DLT-029): lista aquí cada uno con su ruta de origen, qué se adapta y qué se mejora, y su fila en `.dev/policy/frontend_importados.csv`.
 
 ## 6. Riesgos
 
