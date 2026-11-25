@@ -2,7 +2,7 @@
 openapi: 3.1.0
 info:
   title: API de Spazia
-  version: 1.0.0
+  version: 1.1.0
   description: 'API del núcleo bajo /api/v1 (SPEC-002), más el ingreso OIDC en /auth/login y /auth/callback. Rutas en plural
     y kebab-case; errores RFC 9457 en español claro con correlation_id. x-roles indica los roles admitidos; toda ruta de datos
     exige sesión (INV-05, 03 D-09): public solo aparece en /auth/login, /auth/callback y /api/v1/health, que no devuelven
@@ -422,6 +422,79 @@ paths:
           $ref: '#/components/responses/NotFound'
         '401':
           $ref: '#/components/responses/Unauthorized'
+  /api/v1/spaces/{space_id}/boundary:
+    put:
+      operationId: setSpaceBoundary
+      tags:
+      - space
+      summary: Guardar polígono del espacio
+      x-roles:
+      - operator
+      - admin
+      description: Sube boundary_version en 1 y registra la geometría anterior en la auditoría. 409 si expected_version no coincide; 422 si el polígono se autointersecta (DLT-035).
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SpaceBoundaryWrite'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Space'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+  /api/v1/spaces/{space_id}/nodes/{node_id}/location:
+    put:
+      operationId: setNodeLocation
+      tags:
+      - devices
+      summary: Guardar ubicación del nodo
+      x-roles:
+      - operator
+      - admin
+      description: 404 si el nodo no está asignado al espacio; 422 si la ubicación cae lejos del polígono (DLT-035, DLT-037).
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      - $ref: '#/components/parameters/node_id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NodeLocation'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Node'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
   /api/v1/spaces/{space_id}/variables:
     get:
       operationId: listSpaceVariables
@@ -1848,7 +1921,6 @@ paths:
       - scheduling
       summary: Programar tarea
       x-roles:
-      - operator
       - admin
       requestBody:
         required: true
@@ -1878,7 +1950,6 @@ paths:
       - scheduling
       summary: Editar o pausar tarea
       x-roles:
-      - operator
       - admin
       parameters:
       - $ref: '#/components/parameters/scheduled_task_id'
@@ -2330,7 +2401,6 @@ paths:
       - devices
       summary: Publicar configuración (node-config/2)
       x-roles:
-      - operator
       - admin
       description: version debe ser la vigente + 1; si no, 409. Viaja por el Shadow config (CFL-003).
       parameters:
@@ -2365,7 +2435,6 @@ paths:
       - devices
       summary: Enviar orden
       x-roles:
-      - operator
       - admin
       parameters:
       - $ref: '#/components/parameters/node_id'
@@ -2468,7 +2537,6 @@ paths:
       - devices
       summary: Vista instantánea censurada
       x-roles:
-      - operator
       - admin
       description: Respuesta en la misma petición; 504 si la imagen no llega en 30 s y la orden queda expired (03 D-27). 409
         si el conteo no está operativo.
@@ -2569,7 +2637,6 @@ paths:
       - devices
       summary: Desplegar o revertir modelo por etapas
       x-roles:
-      - operator
       - admin
       requestBody:
         required: true
@@ -2636,6 +2703,267 @@ paths:
           $ref: '#/components/responses/NotFound'
         '401':
           $ref: '#/components/responses/Unauthorized'
+  /api/v1/spaces/{space_id}/scheduled-tasks:
+    get:
+      operationId: listSpaceScheduledTasks
+      tags:
+      - scheduling
+      summary: Tareas programadas
+      x-roles:
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      - $ref: '#/components/parameters/q_cursor'
+      - $ref: '#/components/parameters/q_limit'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                - next_cursor
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ScheduledTask'
+                  next_cursor:
+                    anyOf:
+                    - type: string
+                    - type: 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      operationId: createSpaceScheduledTask
+      tags:
+      - scheduling
+      summary: Programar tarea
+      x-roles:
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScheduledTask'
+      responses:
+        '201':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScheduledTask'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/v1/spaces/{space_id}/scheduled-tasks/{scheduled_task_id}:
+    patch:
+      operationId: updateSpaceScheduledTask
+      tags:
+      - scheduling
+      summary: Editar o pausar tarea
+      x-roles:
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      - $ref: '#/components/parameters/scheduled_task_id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScheduledTask'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScheduledTask'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/v1/spaces/{space_id}/nodes/{node_id}/config:
+    put:
+      operationId: setSpaceNodeConfig
+      tags:
+      - devices
+      summary: Publicar configuración (node-config/2)
+      x-roles:
+      - operator
+      - admin
+      description: version debe ser la vigente + 1; si no, 409. Viaja por el Shadow config (CFL-003).
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      - $ref: '#/components/parameters/node_id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NodeConfig'
+      responses:
+        '202':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NodeConfigView'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/v1/spaces/{space_id}/nodes/{node_id}/commands:
+    post:
+      operationId: sendSpaceNodeCommand
+      tags:
+      - devices
+      summary: Enviar orden
+      x-roles:
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      - $ref: '#/components/parameters/node_id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CommandCreate'
+      responses:
+        '202':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Command'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /api/v1/spaces/{space_id}/nodes/{node_id}/snapshots:
+    post:
+      operationId: captureSpaceNodeSnapshot
+      tags:
+      - devices
+      summary: Vista instantánea censurada
+      x-roles:
+      - operator
+      - admin
+      description: Respuesta en la misma petición; 504 si la imagen no llega en 30 s y la orden queda expired (03 D-27). 409
+        si el conteo no está operativo.
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      - $ref: '#/components/parameters/node_id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SnapshotRequest'
+      responses:
+        '200':
+          description: 'JPEG censurado de ≤ 320 px; no se guarda. Cache-Control: no-store.'
+          headers:
+            Cache-Control:
+              schema:
+                const: no-store
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                contentMediaType: image/jpeg
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '504':
+          $ref: '#/components/responses/GatewayTimeout'
+  /api/v1/spaces/{space_id}/model-deployments:
+    post:
+      operationId: deploySpaceModel
+      tags:
+      - devices
+      summary: Desplegar o revertir modelo por etapas
+      x-roles:
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModelDeploymentCreate'
+      responses:
+        '202':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ModelDeployment'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+      description: Despliega o revierte una versión aprobada, primero al nodo canario (FE-65); operator solo en sus nodos.
+        Registrar y aprobar versiones es solo de admin.
   /api/v1/spaces/{space_id}/webhooks:
     get:
       operationId: listWebhooks
@@ -3981,6 +4309,16 @@ components:
             type: about:blank
             title: La acción entra en conflicto con el estado actual
             status: 409
+    Unprocessable:
+      description: Datos con forma válida pero no aceptables (polígono con autointersección o ubicación lejos del polígono).
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: about:blank
+            title: Los datos no son aceptables
+            status: 422
     TooManyRequests:
       description: Cuota superada.
       content:
@@ -4126,8 +4464,40 @@ components:
             type: number
           occupancy_high:
             type: number
+          boundary_version:
+            type: integer
+            readOnly: true
+            minimum: 0
           public_data_enabled:
             type: boolean
+    SpaceBoundaryWrite:
+      type: object
+      required:
+      - boundary_geojson
+      - expected_version
+      properties:
+        boundary_geojson:
+          type: object
+          description: Polígono GeoJSON sin autointersección.
+        expected_version:
+          type: integer
+          minimum: 0
+          description: Debe igualar boundary_version vigente; si no, 409.
+    NodeLocation:
+      type: object
+      required:
+      - lat
+      - lon
+      properties:
+        lat:
+          type: number
+          minimum: -90
+          maximum: 90
+        lon:
+          type: number
+          minimum: -180
+          maximum: 180
+      description: Ubicación del nodo en grados decimales (6 decimales).
     SpaceWrite:
       type: object
       required:
@@ -5166,6 +5536,10 @@ components:
           anyOf:
           - type: string
             format: date-time
+          - type: 'null'
+        location:
+          anyOf:
+          - $ref: '#/components/schemas/NodeLocation'
           - type: 'null'
     NodeAssignment:
       type: object

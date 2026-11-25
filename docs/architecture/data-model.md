@@ -114,14 +114,15 @@ Capa: catálogo. Alta por servicio copiando la plantilla del tipo en una transac
 |---|---|---|---|
 | space_id | uuid | — | PK |
 | name | text | — | 1–80 caracteres |
-| slug | text | — | `uq_space_slug`; ruta pública y QR (FE-41) |
+| slug | text | — | `uq_space_slug`; ruta pública y QR (FE-41); opaco: 10 caracteres base32 de un generador criptográfico, sin derivar del nombre ni del id (SPEC-006 R6) |
 | kind | text | — | `ck_space_kind`: `court`, `slab`, `park`, `pool`, `other` [SUPUESTO: lista de plantillas de FE-81] |
 | capacity | integer | — | `ck_space_capacity` > 0 (DLT-007) |
 | timezone | text | — | IANA, por defecto `America/Lima` |
 | opening_hours | jsonb | — | horario semanal `{dow: [[hh:mm, hh:mm]]}` |
 | color | text | — | `#RRGGBB` |
 | description | text | sí | texto opcional para la ficha |
-| boundary_geojson | jsonb | sí | polígono WGS84 GeoJSON (sin PostGIS) |
+| boundary_geojson | jsonb | sí | polígono WGS84 GeoJSON (sin PostGIS); la geometría anterior queda en `audit_log` |
+| boundary_version | integer | — | por defecto 0; sube 1 con cada cambio del polígono (DLT-035) |
 | occupancy_low | numeric(3,2) | — | 0,40 por defecto |
 | occupancy_high | numeric(3,2) | — | 0,80; `ck_space_occupancy` low < high |
 | occupancy_hysteresis | numeric(3,2) | — | 0,05 |
@@ -208,9 +209,11 @@ Metadatos de la galería (D-22); el archivo vive en S3 con miniatura y versión 
 | node_id | uuid | — | FK `node` |
 | space_id | uuid | — | FK `space` |
 | valid | tstzrange | — | `[desde, hasta)`; `upper` infinito = vigente; `ck_node_assignment_valid` no vacío |
+| location_lat | numeric(9,6) | sí | ubicación del nodo; nulo = sin ubicar (DLT-035) |
+| location_lon | numeric(9,6) | sí | ídem |
 | created_at | timestamptz | — | |
 
-Restricciones: `ex_node_assignment_node EXCLUDE USING gist (node_id WITH =, valid WITH &&)` y `ex_node_assignment_space EXCLUDE USING gist (space_id WITH =, valid WITH &&)`: un nodo en un solo espacio y un espacio con un solo nodo en cada instante (03 D-04). Índice: `ix_node_assignment_open (node_id) WHERE upper_inf(valid)` (AP-08).
+Restricciones: `ck_node_assignment_location_pair` (ambas coordenadas nulas o ambas presentes), `ck_node_assignment_location_range` (lat −90..90, lon −180..180), `ex_node_assignment_node EXCLUDE USING gist (node_id WITH =, valid WITH &&)` y `ex_node_assignment_space EXCLUDE USING gist (space_id WITH =, valid WITH &&)`: un nodo en un solo espacio y un espacio con un solo nodo en cada instante (03 D-04). Índice: `ix_node_assignment_open (node_id) WHERE upper_inf(valid)` (AP-08).
 
 #### `model_version`
 Catálogo de artefactos del modelo de conteo (CFL-024).
