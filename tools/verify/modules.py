@@ -39,8 +39,9 @@ def module_commands(key: str, kind: str) -> list[list[str]] | None:
     """Comandos de `lint` o `test` del módulo; None si aún no tiene proyecto; los fija F0 con el proyecto real."""
     folder = ROOT / MODULE_DIRS[key]
     if key == "backend" and (folder / "pom.xml").is_file():
-        return [["mvn", "-q", "-B", "-ntp", "-DskipTests", "verify"]] if kind == "lint" \
-            else [["mvn", "-q", "-B", "-ntp", "test"]]
+        mvnw = str(folder / ("mvnw.cmd" if sys.platform == "win32" else "mvnw"))
+        return [[mvnw, "-q", "-B", "-ntp", "-DskipTests", "verify"]] if kind == "lint" \
+            else [[mvnw, "-q", "-B", "-ntp", "test"]]
     if key in ("frontend", "functions") and (folder / "package.json").is_file():
         return _npm_script(folder, kind)
     if key in ("edge", "functions") and (folder / "pyproject.toml").is_file():
