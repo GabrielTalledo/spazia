@@ -53,6 +53,9 @@ Registro de la versión fijada de cada componente, con su fuente oficial y la fe
 | `pyyaml` (CI de contratos) | 6.0.4 | [PyPI](https://pypi.org/project/pyyaml/) | 2026-11-25 |
 | gitleaks | 8.30.1 (SHA-256 del binario de Linux en `secrets.yml`) | [GitHub: gitleaks/gitleaks](https://github.com/gitleaks/gitleaks/releases) | 2026-11-25 |
 | Imagen base de la base local | `postgres:18-trixie`, digest `sha256:c699303802…1f0b6b` | [Docker Hub](https://hub.docker.com/_/postgres) | 2026-11-25 |
+| Imagen de compilación del núcleo | `eclipse-temurin:21-jdk-noble`, digest `sha256:dc333cda…6708de` | [Docker Hub](https://hub.docker.com/_/eclipse-temurin) | 2026-11-25 |
+| Imagen para jlink del núcleo (ARM64) | `eclipse-temurin:21-jdk-alpine`, digest `sha256:c07bb82e…d22f13` | [Docker Hub](https://hub.docker.com/_/eclipse-temurin) | 2026-11-25 |
+| Imagen de ejecución del núcleo | `alpine:3.22` + JRE 21 recortado con jlink, digest `sha256:49340b34…e898f`; imagen arm64 98,7 MB MEDIDO | [Docker Hub](https://hub.docker.com/_/alpine) | 2026-11-25 |
 | `actions/checkout` | v7.0.1 (`3d3c42e5…`) | [GitHub](https://github.com/actions/checkout) | 2026-11-25 |
 | `actions/setup-python` | v7.1.0 (`6d4fd22b…`) | [GitHub](https://github.com/actions/setup-python) | 2026-11-25 |
 | `actions/setup-go` | v7.1.0 (`d8cbb804…`) | [GitHub](https://github.com/actions/setup-go) | 2026-11-25 |

@@ -34,3 +34,6 @@ Anota en la bitácora del lote los comandos y los valores de 4, 6, 7 y 8 (sin el
 
 ## Pruebas
 `tofu init -backend=false && tofu validate && tofu test`: `tests/state.tftest.hcl` usa un proveedor simulado (sin llamadas a AWS) y afirma nombre, etiquetas, versiones, SSE, bloqueo público, TLS, `prevent_destroy` y el *backend* S3 parcial con `use_lockfile` en los tres conjuntos. `tests/iam.tftest.hcl` afirma el límite (negaciones sobre el depósito real, `s3:DeleteObject` solo en `*.tfstate`, roles base protegidos, `iam:SimulatePrincipalPolicy`, tamaño ≤ 6144), el `sub` numérico de ambos roles de la CI y que `tesis-spazia-ci-plan` es de solo lectura.
+
+## Secretos de la CI en GitHub
+Ambos contienen el ARN de `tesis-spazia-ci` (salida `role_arns.ci`); se cargan con `tofu output -json role_arns | ... | gh secret set <nombre>` sin imprimir el valor. `AWS_CI_ROLE_ARN` lo usan los flujos de `main` que aplican la IaC; `AWS_CI_DEPLOY_ROLE_ARN`, el despliegue del núcleo y la web (`deploy.yml`). `AWS_CI_PLAN_ROLE_ARN` apunta a `tesis-spazia-ci-plan`.

@@ -11,3 +11,6 @@ autorreparación, base de datos administrada, CDN y alarmas. Destruir la instanc
 - Cerrar en dos pasos: 1) `db_final_snapshot_stamp=<AAAAMMDDhhmm>` con `power_on=true` (fija el nombre de la instantanea final `spazia-prod-final-<sello>`); 2) `power_on=false`.
 - `waf_enabled` (10,13 USD/mes) y `power_on` valen false por defecto; el estado queda en el parametro `/tesis-spazia/prod/environment/state`, que lee la CI.
 - Despliegue de la imagen y de la web: `.github/workflows/deploy.yml` y `scripts/deploy/`.
+
+## Salud y humo de la ventana
+El núcleo expone `GET /api/v1/health`. La imagen la consulta con su `HEALTHCHECK` (cabecera de origen incluida) y el vigilante de la instancia lee ese estado de Docker; la sonda de `persistent` usa la misma ruta por la CDN. Humo de la PARADA B: `https://<dominio de la CDN>/api/v1/health` → 200; desde la instancia, `curl http://127.0.0.1/api/v1/health` sin cabecera → 403 (R30); la IP elástica sin respuesta desde Internet (R14). La alarma de créditos solo existe si `alarm_cpu_credit_balance_min` tiene valor (DLT-020).

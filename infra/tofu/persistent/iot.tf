@@ -15,29 +15,16 @@ locals {
       "${local.topic_prefix}/${local.thing_name_var}/snapshots/*",
       "$aws/things/${local.thing_name_var}/shadow/name/config/update",
       "$aws/things/${local.thing_name_var}/shadow/name/config/get",
-      "$aws/things/${local.thing_name_var}/jobs/get",
-      "$aws/things/${local.thing_name_var}/jobs/start-next",
-      "$aws/things/${local.thing_name_var}/jobs/*/get",
-      "$aws/things/${local.thing_name_var}/jobs/*/update",
+      "$aws/things/${local.thing_name_var}/jobs/*",
     ],
   )
 
+  # Filtros con comodín, siempre bajo la cosa propia: la política de IoT admite como
+  # máximo 2048 caracteres y la lista explícita de respuestas de sombra y trabajos la excede.
   node_subscribe_topics = [
     "${local.topic_prefix}/${local.thing_name_var}/commands",
-    "$aws/things/${local.thing_name_var}/shadow/name/config/update/accepted",
-    "$aws/things/${local.thing_name_var}/shadow/name/config/update/rejected",
-    "$aws/things/${local.thing_name_var}/shadow/name/config/update/delta",
-    "$aws/things/${local.thing_name_var}/shadow/name/config/get/accepted",
-    "$aws/things/${local.thing_name_var}/shadow/name/config/get/rejected",
-    "$aws/things/${local.thing_name_var}/jobs/notify-next",
-    "$aws/things/${local.thing_name_var}/jobs/get/accepted",
-    "$aws/things/${local.thing_name_var}/jobs/get/rejected",
-    "$aws/things/${local.thing_name_var}/jobs/start-next/accepted",
-    "$aws/things/${local.thing_name_var}/jobs/start-next/rejected",
-    "$aws/things/${local.thing_name_var}/jobs/*/get/accepted",
-    "$aws/things/${local.thing_name_var}/jobs/*/get/rejected",
-    "$aws/things/${local.thing_name_var}/jobs/*/update/accepted",
-    "$aws/things/${local.thing_name_var}/jobs/*/update/rejected",
+    "$aws/things/${local.thing_name_var}/shadow/name/config/*",
+    "$aws/things/${local.thing_name_var}/jobs/*",
   ]
 
   # Ingesta: el nodo y el tipo salen del tópico, nunca del cuerpo (INV-06).
@@ -59,32 +46,28 @@ resource "aws_iot_thing_type" "node" {
 resource "aws_iot_policy" "node" {
   name = local.names.iot_policy
 
+  # Sin Sid y con suscripción y recepción en una sola sentencia: IoT Core admite como
+  # máximo 2048 caracteres por política.
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [
       {
-        Sid      = "ConnectAsOwnThing"
         Effect   = "Allow"
         Action   = ["iot:Connect"]
         Resource = ["${local.iot_arn_base}:client/${local.thing_name_var}"]
       },
       {
-        Sid      = "PublishOwnTopics"
         Effect   = "Allow"
         Action   = ["iot:Publish"]
         Resource = [for t in local.node_publish_topics : "${local.iot_arn_base}:topic/${t}"]
       },
       {
-        Sid      = "SubscribeOwnTopics"
-        Effect   = "Allow"
-        Action   = ["iot:Subscribe"]
-        Resource = [for t in local.node_subscribe_topics : "${local.iot_arn_base}:topicfilter/${t}"]
-      },
-      {
-        Sid      = "ReceiveOwnTopics"
-        Effect   = "Allow"
-        Action   = ["iot:Receive"]
-        Resource = [for t in local.node_subscribe_topics : "${local.iot_arn_base}:topic/${t}"]
+        Effect = "Allow"
+        Action = ["iot:Subscribe", "iot:Receive"]
+        Resource = concat(
+          [for t in local.node_subscribe_topics : "${local.iot_arn_base}:topicfilter/${t}"],
+          [for t in local.node_subscribe_topics : "${local.iot_arn_base}:topic/${t}"],
+        )
       },
     ]
   })

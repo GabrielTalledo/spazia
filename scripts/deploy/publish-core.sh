@@ -16,7 +16,7 @@ if [ ! -f backend/Dockerfile ]; then
 fi
 
 aws ecr get-login-password --region "${AWS_REGION}" | docker login --username AWS --password-stdin "${registry}"
-docker buildx build --platform linux/arm64 --sbom=true --provenance=true \
+docker buildx build --platform linux/arm64 --sbom=true --provenance=true --build-context contracts=contracts \
   --tag "${registry}/${ECR_REPO}:${tag}" --push --metadata-file build-meta.json backend
 
 digest=$(jq -r '."containerimage.digest"' build-meta.json)
@@ -27,7 +27,8 @@ if [ "$((size / 1048576))" -gt "${max_mb}" ]; then
   exit 4
 fi
 
-ref="${registry}/${ECR_REPO}@${digest}"
+# El parámetro guarda solo el resumen (sha256:...); la instancia antepone el repositorio.
+ref="${digest}"
 current=$(aws ssm get-parameter --name "${prefix}/core/image/current" --query Parameter.Value --output text 2>/dev/null || echo "")
 if [ -n "${current}" ] && [ "${current}" != "${ref}" ]; then
   aws ssm put-parameter --name "${prefix}/core/image/previous" --type String --overwrite --value "${current}"
