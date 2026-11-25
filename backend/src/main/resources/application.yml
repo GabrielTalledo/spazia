@@ -10,6 +10,8 @@ spring:
     password: ${SPAZIA_DB_APP_PASSWORD:}
     hikari:
       maximum-pool-size: 10
+      # Con la base caída falla pronto y el circuito de la ingesta se abre (ADR-0004).
+      connection-timeout: 5000
   flyway:
     enabled: ${SPAZIA_FLYWAY_ENABLED:true}
     user: ${SPAZIA_DB_OWNER_USER:spazia_owner}
@@ -35,3 +37,17 @@ spazia:
     origin-secret-enabled: ${SPAZIA_ORIGIN_SECRET_ENABLED:false}
     origin-secret: ${SPAZIA_ORIGIN_SECRET:}
     origin-secret-previous: ${SPAZIA_ORIGIN_SECRET_PREVIOUS:}
+  # Consumidor de la cola de ingesta (ADR-0004, SPEC-006 R11). Sin URL de cola no arranca.
+  ingest:
+    queue-url: ${SPAZIA_INGEST_QUEUE_URL:}
+    sqs-endpoint: ${SPAZIA_INGEST_SQS_ENDPOINT:}
+    region: ${SPAZIA_INGEST_REGION:us-east-1}
+    wait-time-seconds: 20
+    max-messages: 10
+    visibility-timeout-seconds: 60
+    idle-pause-millis: 1000
+    circuit:
+      sliding-window-size: 2
+      minimum-calls: 1
+      failure-rate-percent: 50
+      open-wait-seconds: 15

@@ -32,5 +32,13 @@ services:
       timeout: 3s
       retries: 20
 
+  # Emulador de SQS (ADR-0004): misma API que la cola de ingesta de la nube.
+  sqs:
+    image: softwaremill/elasticmq-native:1.7.1
+    volumes:
+      - ./elasticmq/elasticmq.conf:/opt/elasticmq.conf:ro
+    ports:
+      - "127.0.0.1:${SPAZIA_SQS_PORT:-9324}:9324"
+
 volumes:
   db-data:

@@ -64,6 +64,15 @@ channels:
     messages:
       ack:
         $ref: "#/components/messages/ack"
+  ingestPresence:
+    address: "$aws/events/presence/+/{node_id}"
+    description: |
+      Eventos de presencia del ciclo de vida de IoT Core (connected, disconnected). Los emite la plataforma, no el nodo;
+      una regla propia los entrega a la misma cola de ingesta con kind = presence. Solo son un indicio (03 D-06, SPEC-006 R45).
+    parameters: *ingestParams
+    messages:
+      presence:
+        $ref: "#/components/messages/presence"
   commands:
     address: "tesis-spazia/{env}/v1/{node_id}/commands"
     description: Órdenes del núcleo al nodo, QoS 1, sin retención. Vigencia según la clase (DLT-016).
@@ -139,6 +148,10 @@ operations:
     action: send
     channel:
       $ref: "#/channels/ingestAck"
+  receivePresence:
+    action: receive
+    channel:
+      $ref: "#/channels/ingestPresence"
   receiveCommand:
     action: receive
     channel:
@@ -233,6 +246,13 @@ components:
         schemaFormat: application/schema+json;version=draft-2020-12
         schema:
           $ref: "../schemas/ack.v1.schema.json"
+    presence:
+      name: presence
+      title: Presencia del nodo (indicio)
+      payload:
+        schemaFormat: application/schema+json;version=draft-2020-12
+        schema:
+          $ref: "../schemas/presence.v1.schema.json"
     command:
       name: command
       title: Orden al nodo

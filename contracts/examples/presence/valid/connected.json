@@ -1,0 +1,9 @@
+{
+  "node_id": "0193a5bc-0000-7000-a000-0000000000a1",
+  "kind": "presence",
+  "presence_event": "connected",
+  "received_at": 1794150301250,
+  "timestamp": 1794150301100,
+  "client_id": "0193a5bc-0000-7000-a000-0000000000a1",
+  "session_identifier": "0c1f8f2e-4a7b-4c1e-9d5a-7b0d2f6a1e33"
+}
