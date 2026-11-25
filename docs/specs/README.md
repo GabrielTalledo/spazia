@@ -30,3 +30,4 @@ Cada funcionalidad se especifica antes de implementarse, en un archivo `SPEC-###
 | SPEC-004 | Sistema de diseño, preferencias de apariencia y mapa de navegación | borrador |
 | SPEC-005 | Esqueletos del núcleo, la web, el nodo y el emulador | borrador |
 | SPEC-006 | Cadena de datos del nodo al navegador: contratos, esquema, ingesta, tiempo real, órdenes, agente y emulador (F1) | borrador |
+| SPEC-007 | Nube de `prod`: IaC de `persistent` y `environment`, encendido por ventanas y despliegue por la CI (F1) | borrador |
