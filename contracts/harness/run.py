@@ -19,6 +19,7 @@ from referencing import Registry, Resource
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import api_checks  # noqa: E402  (módulo hermano del arnés)
+import api_extra_checks  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 CONTRACTS = ROOT / "contracts"
@@ -127,7 +128,7 @@ def check_compat(base: str, by_id: dict, registry: Registry) -> tuple[str, list[
             if new is None:
                 errors.append(f"{rel}: esquema {old.get('$id')} retirado sin versión mayor nueva")
                 continue
-            errors += [f"{rel}: {msg}" for msg in api_checks.breaking_changes(old, new)]
+            errors += [f"{rel}: {msg}" for msg in api_extra_checks.breaking_changes(old, new)]
             checked += 1
         elif rel.startswith("contracts/openapi/") and rel.endswith(".yaml"):
             current = ROOT / rel
@@ -135,7 +136,7 @@ def check_compat(base: str, by_id: dict, registry: Registry) -> tuple[str, list[
                 errors.append(f"{rel}: contrato OpenAPI retirado sin versión mayor nueva")
                 continue
             new_api = yaml.safe_load(current.read_text(encoding="utf-8"))
-            errors += [f"{rel}: {msg}" for msg in api_checks.api_breaking(yaml.safe_load(old_text), new_api)]
+            errors += [f"{rel}: {msg}" for msg in api_extra_checks.api_breaking(yaml.safe_load(old_text), new_api)]
             checked += 1
         elif "/valid/" in rel and rel.startswith("contracts/examples/"):
             kind = rel.split("/")[2]

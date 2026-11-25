@@ -5,7 +5,6 @@ webhook firmado (RF-22) y cambios no aditivos entre versiones de esquemas y del 
 """
 from __future__ import annotations
 
-import json
 import pathlib
 import re
 
@@ -13,13 +12,13 @@ import yaml
 from jsonschema import Draft202012Validator
 from referencing import Registry
 
+from api_extra_checks import METHODS, check_asyncapi, check_sse, check_tools
+
 MODULES = {"space", "devices", "telemetry", "occupancy", "alerting", "recommendation", "booking", "notification",
            "reporting", "scheduling", "assistant", "operations", "integration", "identity", "audit"}
 ROLES = {"public", "user", "operator", "admin", "service", "api_client"}
 REQUIRED_ERRORS = ("400", "403", "404")
-METHODS = ("get", "post", "put", "patch", "delete")
 SEGMENT = re.compile(r"^([a-z0-9]+(-[a-z0-9]+)*|\{[a-z_]+\})$")
-KINDS = ("readings", "occupancy", "heartbeat", "event", "ack")
 # Únicas operaciones sin sesión: el ingreso OIDC (03 D-09) y la salud, que no devuelven datos (INV-05).
 ANONYMOUS_ALLOWED = {("get", "/auth/login"), ("get", "/auth/callback"), ("get", "/api/v1/health")}
 
@@ -39,9 +38,8 @@ def _anonymous(op: dict, spec: dict) -> bool:
     return "public" in op.get("x-roles", []) or not security or {} in security
 
 
-def check_openapi(path: pathlib.Path, prefixes: tuple[str, ...]) -> tuple[int, list[str]]:
-    spec = yaml.safe_load(path.read_text(encoding="utf-8"))
-    rel, errors, ops, seen = path.name, [], 0, set()
+def check_openapi(spec: dict, rel: str, prefixes: tuple[str, ...]) -> tuple[int, list[str]]:
+    errors, ops, seen = [], 0, set()
     if not str(spec.get("openapi", "")).startswith("3.1"):
         errors.append(f"{rel}: no es OpenAPI 3.1")
     for name, schema in spec.get("components", {}).get("schemas", {}).items():
@@ -130,13 +128,21 @@ def _non_nullable_numbers(spec: dict, node, where: str, seen: set) -> list[str]:
     return found
 
 
-def check_tool_nulls(path: pathlib.Path) -> list[str]:
+def _mentions(node, text: str) -> bool:
+    """Indica si algún texto dentro del nodo (claves o valores) contiene `text`."""
+    if isinstance(node, dict):
+        return any(_mentions(k, text) or _mentions(v, text) for k, v in node.items())
+    if isinstance(node, list):
+        return any(_mentions(v, text) for v in node)
+    return isinstance(node, str) and text in node
+
+
+def check_tool_nulls(spec: dict, name: str) -> list[str]:
     """Las salidas de T-01..T-21 nunca fuerzan un número: un estadístico sin datos es null, no 0 (INV-03)."""
-    spec = yaml.safe_load(path.read_text(encoding="utf-8"))
     errors = []
-    for name, schema in spec.get("components", {}).get("schemas", {}).items():
-        if name.startswith("ToolOut"):
-            errors += [f"{path.name}: {w} es numérico sin null (INV-03)" for w in _non_nullable_numbers(spec, schema, name, set())]
+    for schema_name, schema in spec.get("components", {}).get("schemas", {}).items():
+        if schema_name.startswith("ToolOut"):
+            errors += [f"{name}: {w} es numérico sin null (INV-03)" for w in _non_nullable_numbers(spec, schema, schema_name, set())]
     return errors
 
 
@@ -147,9 +153,8 @@ SENSITIVE_OPERATIONS = {"createUser", "updateUser", "setSpaceAssignments", "crea
                         "createAgentDeployment"}
 
 
-def check_sensitive(path: pathlib.Path) -> list[str]:
+def check_sensitive(spec: dict, name: str) -> list[str]:
     """Cada acción sensible se marca, responde 403 TotpRequired y es solo de admin; la cookie de sesión usa __Host- (D-09)."""
-    spec = yaml.safe_load(path.read_text(encoding="utf-8"))
     errors, seen = [], set()
     for item in spec.get("paths", {}).values():
         for method in METHODS:
@@ -159,115 +164,33 @@ def check_sensitive(path: pathlib.Path) -> list[str]:
                 continue
             seen.add(op_id)
             if op_id not in SENSITIVE_OPERATIONS:
-                errors.append(f"{path.name}: {op_id} marcada sensible fuera de la lista")
+                errors.append(f"{name}: {op_id} marcada sensible fuera de la lista")
                 continue
             ok = (op.get("x-sensitive") is True and "Acción sensible: exige TOTP vigente" in op.get("description", "")
                   and op.get("responses", {}).get("403", {}).get("$ref") == "#/components/responses/TotpRequired"
                   and op.get("x-roles") == ["admin"])
             if not ok:
-                errors.append(f"{path.name}: {op_id} sin marca de acción sensible, 403 TotpRequired o rol admin")
-    errors += [f"{path.name}: falta la acción sensible {o}" for o in sorted(SENSITIVE_OPERATIONS - seen)]
+                errors.append(f"{name}: {op_id} sin marca de acción sensible, 403 TotpRequired o rol admin")
+    errors += [f"{name}: falta la acción sensible {o}" for o in sorted(SENSITIVE_OPERATIONS - seen)]
     cookie = spec.get("components", {}).get("securitySchemes", {}).get("session", {}).get("name", "")
-    callback = yaml.safe_dump(spec.get("paths", {}).get("/auth/callback", {}), allow_unicode=True)
-    if not cookie.startswith("__Host-") or cookie not in callback:
-        errors.append(f"{path.name}: la cookie de sesión debe llevar __Host- y coincidir con la de /auth/callback")
+    if not cookie.startswith("__Host-") or not _mentions(spec.get("paths", {}).get("/auth/callback", {}), cookie):
+        errors.append(f"{name}: la cookie de sesión debe llevar __Host- y coincidir con la de /auth/callback")
     return errors
 
 
-def check_webhooks(path: pathlib.Path) -> list[str]:
+def check_webhooks(spec: dict, name: str) -> list[str]:
     """RF-22: el webhook hacia terceros es CloudEvents 1.0 con firma HMAC en cabecera."""
-    spec = yaml.safe_load(path.read_text(encoding="utf-8"))
     hooks = spec.get("webhooks", {})
     if not hooks:
-        return [f"{path.name}: falta el contrato del webhook firmado (RF-22)"]
+        return [f"{name}: falta el contrato del webhook firmado (RF-22)"]
     errors = []
-    for name, item in hooks.items():
+    for hook, item in hooks.items():
         op = item.get("post", {})
         headers = {p.get("name") for p in op.get("parameters", []) if p.get("in") == "header"}
         if "webhook-signature" not in headers:
-            errors.append(f"{path.name}: webhook {name} sin cabecera de firma")
+            errors.append(f"{name}: webhook {hook} sin cabecera de firma")
         if "application/cloudevents+json" not in op.get("requestBody", {}).get("content", {}):
-            errors.append(f"{path.name}: webhook {name} no es CloudEvents")
-    return errors
-
-
-def api_breaking(old: dict, new: dict) -> list[str]:
-    """RNF-22 en el OpenAPI: operación quitada, esquema de componente retirado o cambio no aditivo en él."""
-    found = []
-    for route, item in old.get("paths", {}).items():
-        for method in METHODS:
-            if method in item and method not in new.get("paths", {}).get(route, {}):
-                found.append(f"{method.upper()} {route}: operación quitada")
-    old_s, new_s = old.get("components", {}).get("schemas", {}), new.get("components", {}).get("schemas", {})
-    for name, schema in old_s.items():
-        if name not in new_s:
-            found.append(f"esquema {name}: retirado")
-        else:
-            found += breaking_changes(schema, new_s[name], name)
-    return found
-
-
-def check_tools(path: pathlib.Path) -> list[str]:
-    """Cada herramienta T-01..T-21 (02 §7.1) tiene esquema de entrada con x-tool-id y roles, y su salida en x-tool-output."""
-    spec = yaml.safe_load(path.read_text(encoding="utf-8"))
-    schemas = spec.get("components", {}).get("schemas", {})
-    inputs = {s.get("x-tool-id"): s for s in schemas.values() if isinstance(s, dict) and "x-tool-name" in s}
-    errors = []
-    for tool in (f"T-{n:02d}" for n in range(1, 22)):
-        schema = inputs.get(tool)
-        if schema is None:
-            errors.append(f"{path.name}: falta la entrada de {tool}")
-            continue
-        out = schema.get("x-tool-output", "")
-        if not out.startswith("#/components/schemas/") or out.rsplit("/", 1)[1] not in schemas:
-            errors.append(f"{path.name}: {tool} sin esquema de salida (x-tool-output)")
-    return errors
-
-
-SSE_OPERATIONS = {"sendAssistantMessage", "openStream"}
-
-
-def check_sse(path: pathlib.Path) -> list[str]:
-    """El chat responde por SSE y /api/v1/stream es SSE, ambos con eventos declarados y sin caché (SD-03, D-08)."""
-    spec = yaml.safe_load(path.read_text(encoding="utf-8"))
-    found = set()
-    for item in spec.get("paths", {}).values():
-        for method in METHODS:
-            op = item.get(method) or {}
-            if op.get("operationId") in SSE_OPERATIONS:
-                ok = op.get("responses", {}).get("200", {})
-                media = ok.get("content", {}).get("text/event-stream", {})
-                if media.get("x-sse-events") and "Cache-Control" in ok.get("headers", {}):
-                    found.add(op["operationId"])
-    missing = sorted(SSE_OPERATIONS - found)
-    return [f"{path.name}: flujo SSE incompleto en {missing}"] if missing else []
-
-
-def check_asyncapi(path: pathlib.Path, registry: Registry) -> list[str]:
-    spec = yaml.safe_load(path.read_text(encoding="utf-8"))
-    errors = []
-    if not str(spec.get("asyncapi", "")).startswith("3."):
-        errors.append(f"{path.name}: no es AsyncAPI 3")
-    addresses = [c.get("address", "") for c in spec.get("channels", {}).values()]
-    for kind in KINDS:
-        if not any(a.endswith(f"/{kind}") and a.startswith("$aws/rules/") for a in addresses):
-            errors.append(f"{path.name}: falta el canal de Basic Ingest para {kind}")
-    for name, msg in spec.get("components", {}).get("messages", {}).items():
-        payload = msg.get("payload", {})
-        ref = payload.get("schema", {}).get("$ref") if isinstance(payload, dict) else None
-        if ref is None:
-            if msg.get("contentType") != "image/jpeg":
-                errors.append(f"{path.name}: mensaje {name} sin carga con $ref")
-            continue
-        target = (path.parent / ref).resolve()
-        if not target.is_file():
-            errors.append(f"{path.name}: mensaje {name} apunta a {ref}, que no existe")
-            continue
-        schema = json.loads(target.read_text(encoding="utf-8"))
-        validator = Draft202012Validator(schema, registry=registry)
-        for example in msg.get("examples", []):
-            if list(validator.iter_errors(example.get("payload"))):
-                errors.append(f"{path.name}: ejemplo de {name} no valida contra {ref}")
+            errors.append(f"{name}: webhook {hook} no es CloudEvents")
     return errors
 
 
@@ -275,37 +198,21 @@ def check_apis(contracts: pathlib.Path, registry: Registry) -> tuple[str, list[s
     errors, ops = [], 0
     main_api = contracts / "openapi" / "spazia-api.openapi.yaml"
     public_api = contracts / "openapi" / "public-api.openapi.yaml"
+    main_spec = None
     for path, prefix in ((main_api, ("/api/v1/", "/auth/")), (public_api, ("/api/public/v1/",))):
         if not path.is_file():
             errors.append(f"openapi/{path.name}: no existe")
             continue
-        count, found = check_openapi(path, prefix)
+        spec = yaml.safe_load(path.read_text(encoding="utf-8"))
+        if path == main_api:
+            main_spec = spec
+        count, found = check_openapi(spec, path.name, prefix)
         ops += count
         errors += found
-    if main_api.is_file():
-        errors += check_tools(main_api) + check_sse(main_api) + check_tool_nulls(main_api) + check_webhooks(main_api) + check_sensitive(main_api)
+    if main_spec is not None:
+        name = main_api.name
+        errors += (check_tools(main_spec, name) + check_sse(main_spec, name) + check_tool_nulls(main_spec, name)
+                   + check_webhooks(main_spec, name) + check_sensitive(main_spec, name))
     asyncapi = contracts / "asyncapi" / "node-messaging.asyncapi.yaml"
     errors += check_asyncapi(asyncapi, registry) if asyncapi.is_file() else ["asyncapi: no existe"]
     return f"operaciones HTTP: {ops}", errors
-
-
-def breaking_changes(old: dict, new: dict, where: str = "") -> list[str]:
-    """Cambios no aditivos: propiedad quitada, requerido nuevo, valor de enum quitado o const distinto."""
-    found = []
-    if not isinstance(old, dict) or not isinstance(new, dict):
-        return found
-    old_props, new_props = old.get("properties", {}), new.get("properties", {})
-    for name in old_props:
-        if name not in new_props:
-            found.append(f"{where}/{name}: propiedad quitada")
-        else:
-            found += breaking_changes(old_props[name], new_props[name], f"{where}/{name}")
-    for name in set(new.get("required", [])) - set(old.get("required", [])):
-        found.append(f"{where}: requerido nuevo «{name}»")
-    if "enum" in old and "enum" in new and set(old["enum"]) - set(new["enum"]):
-        found.append(f"{where}: valores de enum quitados {sorted(set(old['enum']) - set(new['enum']))}")
-    if "const" in old and old.get("const") != new.get("const"):
-        found.append(f"{where}: const cambiado")
-    for name, sub in old.get("$defs", {}).items():
-        found += breaking_changes(sub, new.get("$defs", {}).get(name, {}), f"{where}/$defs/{name}")
-    return found
