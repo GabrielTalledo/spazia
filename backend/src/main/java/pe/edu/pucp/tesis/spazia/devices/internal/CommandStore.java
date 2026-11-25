@@ -1,0 +1,145 @@
+package pe.edu.pucp.tesis.spazia.devices.internal;
+
+import java.sql.SQLException;
+import java.sql.Types;
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Component;
+import pe.edu.pucp.tesis.spazia.shared.Cursor;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * Acceso a datos de {@code command} (data-model §3.2, R25, INV-08): alta, lectura con alcance, transiciones que nunca retroceden
+ * ({@code UPDATE … WHERE state IN (predecesores)}) y selección de vencidas o por reenviar con {@code FOR UPDATE SKIP LOCKED} (AP-26).
+ */
+@Component
+class CommandStore {
+
+    /** Transiciones válidas del catálogo {@code command-catalog/1}: estado → estados a los que puede pasar. */
+    static final Map<String, List<String>> NEXT = Map.of(
+            "created", List.of("sent", "received", "expired"),
+            "sent", List.of("received", "expired"),
+            "received", List.of("executing", "succeeded", "failed", "expired"),
+            "executing", List.of("succeeded", "failed", "expired"));
+    static final List<String> OPEN = List.of("created", "sent", "received", "executing");
+    static final List<String> FINAL = List.of("succeeded", "failed", "expired");
+
+    record Row(UUID commandId, UUID nodeId, UUID spaceId, String kind, String commandClass, JsonNode params, String state, int attempts,
+               Instant createdAt, Instant expiresAt, Instant sentAt, Instant finishedAt, String resultCode, String resultDetail) {
+    }
+
+    private static final String SELECT = """
+            SELECT command_id, node_id, space_id, kind, class, params::text, state, attempts, created_at, expires_at, sent_at,
+                   finished_at, result_code, result_detail
+            FROM command
+            """;
+
+    private final JdbcClient jdbc;
+    private final JsonMapper json;
+
+    CommandStore(JdbcClient jdbc, JsonMapper json) {
+        this.jdbc = jdbc;
+        this.json = json;
+    }
+
+    void insert(UUID id, UUID nodeId, UUID spaceId, String kind, String commandClass, JsonNode params, UUID origin, Instant now,
+                Instant expires) {
+        jdbc.sql("""
+                INSERT INTO command (command_id, node_id, space_id, kind, class, params, state, origin_kind, origin_id, created_at, expires_at)
+                VALUES (:id, :node, :space, :kind, :class, :params::jsonb, 'created', 'user', :origin, :now, :expires)
+                """)
+                .param("id", id).param("node", nodeId).param("space", spaceId, Types.OTHER).param("kind", kind)
+                .param("class", commandClass).param("params", params.toString()).param("origin", origin)
+                .param("now", utc(now)).param("expires", utc(expires)).update();
+    }
+
+    Optional<Row> find(UUID commandId) {
+        return jdbc.sql(SELECT + " WHERE command_id = ?").param(commandId).query((rs, i) -> row(rs)).optional();
+    }
+
+    /** Página por {@code (created_at, command_id)} descendente de un nodo, con filtro opcional de estado. */
+    List<Row> list(UUID nodeId, String state, Cursor before, int limit) {
+        StringBuilder sql = new StringBuilder(SELECT).append(" WHERE node_id = ?");
+        List<Object> params = new ArrayList<>(List.of(nodeId));
+        if (state != null) {
+            sql.append(" AND state = ?");
+            params.add(state);
+        }
+        if (before != null) {
+            sql.append(" AND (created_at, command_id) < (?, ?)");
+            params.add(utc(before.ts()));
+            params.add(before.id());
+        }
+        sql.append(" ORDER BY created_at DESC, command_id DESC LIMIT ?");
+        params.add(limit);
+        return jdbc.sql(sql.toString()).params(params).query((rs, i) -> row(rs)).list();
+    }
+
+    /** Pasa la orden a {@code target} solo si sigue en un predecesor válido; devuelve si cambió (nunca retrocede). */
+    boolean transition(UUID commandId, String target, Instant now, String code, String detail) {
+        List<String> predecessors = NEXT.entrySet().stream().filter(e -> e.getValue().contains(target)).map(Map.Entry::getKey).toList();
+        boolean finished = FINAL.contains(target);
+        return jdbc.sql("""
+                UPDATE command SET state = :target, finished_at = CASE WHEN :finished THEN CAST(:now AS timestamptz) ELSE finished_at END,
+                    result_code = CASE WHEN :finished THEN :code ELSE result_code END,
+                    result_detail = CASE WHEN :finished THEN :detail ELSE result_detail END
+                WHERE command_id = :id AND state IN (:preds)
+                """)
+                .param("target", target).param("finished", finished).param("now", utc(now)).param("code", code, Types.VARCHAR)
+                .param("detail", detail, Types.VARCHAR).param("id", commandId).param("preds", predecessors).update() > 0;
+    }
+
+    /** Registra el envío: {@code sent_at} es el del último envío y {@code attempts} cuenta los reenvíos (0 a 3, distinto de {@code attempt}). */
+    boolean markSent(UUID commandId, Instant now, boolean resend) {
+        return jdbc.sql("""
+                UPDATE command SET state = CASE WHEN state = 'created' THEN 'sent' ELSE state END, sent_at = :now,
+                    attempts = attempts + CASE WHEN :resend THEN 1 ELSE 0 END
+                WHERE command_id = :id AND state IN ('created', 'sent')
+                """).param("now", utc(now)).param("resend", resend).param("id", commandId).update() > 0;
+    }
+
+    List<Row> lockExpired(Instant now, int limit) {
+        return jdbc.sql(SELECT + " WHERE expires_at <= :now AND state IN (:open) ORDER BY expires_at LIMIT :limit FOR UPDATE SKIP LOCKED")
+                .param("now", utc(now)).param("open", OPEN).param("limit", limit).query((rs, i) -> row(rs)).list();
+    }
+
+    /** Órdenes vigentes sin acuse {@code received}: nunca enviadas, o con la espera del reenvío cumplida (5, 15 y 30 s). */
+    List<Row> lockResendable(Instant now, UUID nodeId, boolean ignoreWait, int limit) {
+        String wait = ignoreWait ? "true" : """
+                (state = 'created' OR sent_at + CASE attempts WHEN 0 THEN interval '5 seconds' WHEN 1 THEN interval '15 seconds'
+                    ELSE interval '30 seconds' END <= :now)""";
+        Map<String, Object> params = new HashMap<>();
+        params.put("now", utc(now));
+        params.put("limit", limit);
+        if (nodeId != null) {
+            params.put("node", nodeId);
+        }
+        return jdbc.sql(SELECT + " WHERE state IN ('created', 'sent') AND expires_at > :now AND (state = 'created' OR attempts < 3) AND "
+                        + wait + (nodeId == null ? "" : " AND node_id = :node") + " ORDER BY created_at LIMIT :limit FOR UPDATE SKIP LOCKED")
+                .params(params).query((rs, i) -> row(rs)).list();
+    }
+
+    private Row row(java.sql.ResultSet rs) throws SQLException {
+        return new Row(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getObject(3, UUID.class), rs.getString(4),
+                rs.getString(5), json.readTree(rs.getString(6)), rs.getString(7), rs.getInt(8), instant(rs, 9), instant(rs, 10),
+                instant(rs, 11), instant(rs, 12), rs.getString(13), rs.getString(14));
+    }
+
+    private static Instant instant(java.sql.ResultSet rs, int col) throws SQLException {
+        OffsetDateTime t = rs.getObject(col, OffsetDateTime.class);
+        return t == null ? null : t.toInstant();
+    }
+
+    private static OffsetDateTime utc(Instant instant) {
+        return OffsetDateTime.ofInstant(instant, ZoneOffset.UTC);
+    }
+}

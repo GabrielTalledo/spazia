@@ -28,4 +28,10 @@ class LiveNotifier implements LiveStateNotifier {
         String payload = "{\"space_id\":\"%s\",\"kind\":\"state\",\"version\":%d}".formatted(space, version);
         jdbc.sql("SELECT pg_notify(:channel, :payload)").param("channel", CHANNEL).param("payload", payload).query().singleRow();
     }
+
+    @Override
+    public void commandChanged(UUID space, String data) {
+        String payload = "{\"space_id\":\"%s\",\"kind\":\"command\",\"data\":%s}".formatted(space, data);
+        jdbc.sql("SELECT pg_notify(:channel, :payload)").param("channel", CHANNEL).param("payload", payload).query().singleRow();
+    }
 }

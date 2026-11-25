@@ -11,4 +11,7 @@ public interface LiveStateNotifier {
 
     /** Emite {@code pg_notify} en el canal {@code spazia_live}; se entrega al confirmar la transacción en curso. */
     void stateChanged(UUID space, Instant updatedAt);
+
+    /** Avisa el estado de una orden a quienes ven el espacio: evento SSE {@code command} con {@code data} ya serializado (D-08 L982). */
+    void commandChanged(UUID space, String data);
 }

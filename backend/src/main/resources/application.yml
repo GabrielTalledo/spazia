@@ -1,4 +1,10 @@
 spring:
+  modulith:
+    events:
+      jdbc:
+        # La tabla event_publication la crea la migración V202611251301 (Flyway), no el marco.
+        schema-initialization:
+          enabled: false
   application:
     name: spazia-core
   main:

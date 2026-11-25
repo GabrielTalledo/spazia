@@ -37,7 +37,7 @@ class NodeSchemaValidator {
             }
         }
         SchemaRegistry registry = SchemaRegistry.withDefaultDialect(SpecificationVersion.DRAFT_2020_12, b -> b.schemas(sources));
-        for (String kind : List.of("readings", "occupancy", "heartbeat", "event", "ack", "presence")) {
+        for (String kind : List.of("readings", "occupancy", "heartbeat", "event", "ack", "presence", "command")) {
             Schema schema = registry.getSchema(SchemaLocation.of("urn:spazia:schema:" + kind + ":1"));
             schema.initializeValidators();
             schemas.put(kind, schema);
