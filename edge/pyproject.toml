@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "spazia-node"
+version = "0.1.0"
+description = "Agente del nodo de campo y emulador de Spazia"
+requires-python = ">=3.12"
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest", "ruff", "jsonschema"]
+
+[tool.setuptools.packages.find]
+include = ["spazia_node*"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["spazia_node"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
