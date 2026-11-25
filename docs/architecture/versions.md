@@ -70,10 +70,29 @@ Registro de la versión fijada de cada componente, con su fuente oficial y la fe
 | GitHub CLI | local 2.105.0 | [GitHub: cli/cli](https://github.com/cli/cli/releases) | 2026-11-25 |
 | `uv` | local 0.13.10 | [GitHub: astral-sh/uv](https://github.com/astral-sh/uv/releases) | 2026-11-25 |
 
+## Esqueletos de F0-06 (núcleo, web y nodo)
+Versiones fijadas en `backend/pom.xml` y `frontend/package-lock.json`; comprobadas con `./mvnw verify` y con `npm ci`, `lint`, `test`, `build` y `budget` (2026-11-25). Fuente: registro del paquete en npm o Maven Central.
+| Componente | Versión | Fuente oficial | Verificación |
+|---|---|---|---|
+| Spring Boot / Spring Modulith | 4.1.2 / 2.1.1 (compatibles: `ApplicationModules.verify()` y 5 pruebas en verde) | [Maven Central](https://central.sonatype.com/) | 2026-11-25 |
+| `react`, `react-dom` | 19.3.1 | [npm](https://www.npmjs.com/package/react) | 2026-11-25 |
+| `react-router` | 8.5.3 | [npm](https://www.npmjs.com/package/react-router) | 2026-11-25 |
+| `vite`, `@vitejs/plugin-react` | 8.3.8, 6.3.0 | [npm](https://www.npmjs.com/package/vite) | 2026-11-25 |
+| `tailwindcss`, `@tailwindcss/vite` | 4.3.5 | [npm](https://www.npmjs.com/package/tailwindcss) | 2026-11-25 |
+| `typescript` | 7.0.2 (sin API de JS; ver ADR de TS 7) | [npm](https://www.npmjs.com/package/typescript) | 2026-11-25 |
+| `eslint`, `@eslint/js`, `eslint-plugin-react-hooks`, `globals`, `oxc-parser` | 10.15.0, 10.0.1, 7.1.1, 17.14.0, 0.160.0 | [npm](https://www.npmjs.com/package/eslint) | 2026-11-25 |
+| `prettier` | 3.10.1 | [npm](https://www.npmjs.com/package/prettier) | 2026-11-25 |
+| `vitest`, `jsdom` | 5.1.1, 29.1.1 | [npm](https://www.npmjs.com/package/vitest) | 2026-11-25 |
+| `@playwright/test`, `@axe-core/playwright` | 1.65.1, 4.14.1 | [npm](https://www.npmjs.com/package/@playwright/test) | 2026-11-25 |
+| `@radix-ui/react-slot`, `class-variance-authority`, `clsx`, `lucide-react` | 1.5.0, 0.7.1, 2.1.1, 1.80.0 | [npm](https://www.npmjs.com/package/lucide-react) | 2026-11-25 |
+| `@fontsource(-variable)/*` (inter, geist, manrope, plus-jakarta-sans, dm-sans, work-sans, lexend, source-sans-3, ibm-plex-sans, atkinson-hyperlegible) | 5.3.0 (source-sans-3: 5.3.1) | [npm](https://www.npmjs.com/package/@fontsource/inter) | 2026-11-25 |
+| `typescript` 5.9.3 y `openapi-typescript` 7.13.0 (solo `npx` en `scripts/gen-api.mjs`) | 5.9.3, 7.13.0 | [npm](https://www.npmjs.com/package/openapi-typescript) | 2026-11-25 |
+| `ruff`, `pytest` (nodo, con hashes en `edge/requirements-dev.txt`) | ver el archivo | [PyPI](https://pypi.org/project/ruff/) | 2026-11-25 |
+
 ## Observaciones para decidir
-- Spring Boot 4.1.2 con Spring Modulith 2.1.1: compatibilidad [NO VERIFICADO]; verificarla en el lote de esqueletos (F0-06) y, si hace falta subir a 2.2.0, registrarlo en una ADR.
+- Spring Boot 4.1.2 con Spring Modulith 2.1.1: compatibilidad comprobada en F0-06 (`mvnw verify`, 5 pruebas en verde); no hace falta subir a 2.2.0.
 - Node 22 deja de recibir soporte el 2027-04-30; se propone fijar 24 LTS, que cumple «22 LTS o superior» (02 §13). Requiere ADR si el tesista lo acepta.
-- TypeScript 7 y Vite 8 son versiones mayores recientes: comprobar con el *build* de F0-06 antes de fijarlas.
+- TypeScript 7 y Vite 8 son versiones mayores recientes: el *build* de F0-06 las comprobó (lint, 44 pruebas, `build` y presupuesto); TS 7 no tiene API de JS, por lo que `typescript-eslint` y `openapi-typescript` usan rutas alternas (ADR pendiente).
 
 ## Reglas
 - Cada fila cita su fuente oficial con enlace y la fecha de la consulta en formato AAAA-MM-DD.
