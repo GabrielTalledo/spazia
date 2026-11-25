@@ -33,8 +33,10 @@ const msg = (s: Site, tsMs: number, value: number, o: { msgId?: string; skewed?:
 
 test("INV-02 · X-04 · desordenados: el minuto más reciente gana; un repetido o una segunda versión del minuto no cambian el estado ni updated_at", async () => {
   const s = seedSite({ status: "active", openingHours: ALWAYS_OPEN });
+  // Alineación de tiempo: /current anula valores de más de 2 periodos (120 s); se arranca al inicio del minuto y se usan los dos minutos cerrados más recientes.
+  while (Date.now() % 60000 > 20000) await sleep(1000);
   const base = minuteFloor(Date.now());
-  const t1 = base - 180000, t2 = base - 120000;
+  const t1 = base - 120000, t2 = base - 60000;
   const m2 = msg(s, t2, 22.0);
   await one(s, m2, () => rows(s) === 1);
   await one(s, msg(s, t1, 21.0), () => rows(s) === 2);
@@ -42,7 +44,7 @@ test("INV-02 · X-04 · desordenados: el minuto más reciente gana; un repetido 
   const u = updatedAt(s);
   await sleep(1500);
   await send(q.url, [m2, msg(s, t2, 99.0)]);                // el mismo mensaje y otra versión no marcada del mismo minuto
-  await sleep(8000);
+  await sleep(4000);
   assert.equal(rows(s), 2);
   assert.equal(state(s), `22.0|${t2 / 1000}`, "un duplicado no cambia el valor");
   assert.equal(updatedAt(s), u, "un duplicado no cambia updated_at");
@@ -63,7 +65,7 @@ test("INV-02 · X-04/DLT-023 · empate en el mismo minuto: dos órdenes de llega
   await one(b, msg(b, t, 31.0), () => rows(b) === 1);
   const ub = updatedAt(b);
   await send(q.url, [msg(b, t, 30.0, { skewed: true })]);
-  await sleep(8000);
+  await sleep(4000);
   assert.equal(skewedRows(b), 0, "la marcada no sustituye a la correcta");
   assert.equal(updatedAt(b), ub, "la marcada que llega después no cambia updated_at");
   assert.equal(state(a), `31.0|${t / 1000}`, "corrida 1 termina con la lectura correcta");

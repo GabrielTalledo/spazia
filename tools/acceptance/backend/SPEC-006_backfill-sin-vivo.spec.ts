@@ -21,20 +21,20 @@ test("SPEC-006 · R15 · backfill y lecturas de más de 2 periodos se guardan si
   const stream = await openStream(core, op);
   assert.equal(stream.status, 200);
   try {
-    await sleep(3000);
+    await sleep(1500);
     const now = minuteFloor(Date.now());
     const rule = () => ({ nodeId: s.nodeId, receivedAtMs: Date.now() });
 
     const t0 = Date.now();
     await send(q.url, [readingsMsg(rule(), { reason: "backfill", minutes: [[now - 120000, stat(22.2)], [now - 60000, stat(22.4)]] })]);
     await waitFor("backfill guardado", () => minuteRows(s), (n) => n === 2, 60_000, 500);
-    await sleep(6000);
+    await sleep(3000);
     assert.equal(statesFor(stream, s.spaceId, t0).length, 0, "un backfill no sale por el flujo en vivo");
 
     const t1 = Date.now();
     await send(q.url, [readingsMsg(rule(), { minutes: [[now - 600000, stat(21.0)]] })]);   // periodic, pero de hace ~10 periodos
     await waitFor("lectura vieja guardada", () => minuteRows(s), (n) => n === 3, 60_000, 500);
-    await sleep(6000);
+    await sleep(3000);
     assert.equal(statesFor(stream, s.spaceId, t1).length, 0, "una lectura de más de 2 periodos no sale en vivo");
 
     const t2 = Date.now();

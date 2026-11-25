@@ -1,0 +1,137 @@
+# EV-017 y EV-018 · LOTE-F1-05 paso 7 (2026-11-25)
+## EV-017 corrida 1 (5 escenarios, base nueva)
+TAP version 13
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: INV-02 · X-04 · desordenados: el minuto más reciente gana; un repetido o una segunda versión del minuto no cambian el estado ni updated_at
+not ok 1 - INV-02 · X-04 · desordenados: el minuto más reciente gana; un repetido o una segunda versión del minuto no cambian el estado ni updated_at
+  ---
+  duration_ms: 17863.3253
+  location: 'C:\\Users\\GabrielTM\\Desktop\\Tesis\\Spazia\\tools\\acceptance\\backend\\INV-02_monotonia-estado.spec.ts:34:1'
+  failureType: 'testCodeFailure'
+  error: '/current muestra el minuto más reciente'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///C:/Users/GabrielTM/Desktop/Tesis/Spazia/tools/acceptance/backend/INV-02_monotonia-estado.spec.ts:52:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    async Test.run (node:internal/test_runner/test:980:9)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: INV-02 · X-04/DLT-023 · empate en el mismo minuto: dos órdenes de llegada (marcada→correcta y correcta→marcada) dejan el mismo estado
+ok 2 - INV-02 · X-04/DLT-023 · empate en el mismo minuto: dos órdenes de llegada (marcada→correcta y correcta→marcada) dejan el mismo estado
+  ---
+  duration_ms: 6547.6847
+  ...
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: INV-03 · R19 · en horario (periodo 60 s): un valor de ~1 periodo se muestra con su edad; uno de ≥ 4 periodos dice «sin dato» y trae la edad
+ok 3 - INV-03 · R19 · en horario (periodo 60 s): un valor de ~1 periodo se muestra con su edad; uno de ≥ 4 periodos dice «sin dato» y trae la edad
+  ---
+  duration_ms: 9848.6934
+  ...
+# Subtest: INV-03 · R19/DLT-034 · fuera de horario (periodo 300 s): un valor de 4 minutos aún se muestra; uno de 12 minutos dice «sin dato»
+ok 4 - INV-03 · R19/DLT-034 · fuera de horario (periodo 300 s): un valor de 4 minutos aún se muestra; uno de 12 minutos dice «sin dato»
+  ---
+  duration_ms: 1660.534
+  ...
+# Subtest: INV-03 · R19/X-19 · una fila marcada ts_skewed mide la edad desde su ingreso, no desde un minuto de reloj desfasado
+ok 5 - INV-03 · R19/X-19 · una fila marcada ts_skewed mide la edad desde su ingreso, no desde un minuto de reloj desfasado
+  ---
+  duration_ms: 45083.1601
+  ...
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: INV-05 · R4/DLT-037 · lecturas: 200 en su espacio, 403 en uno activo ajeno, 404 en borrador o inexistente, 401 sin sesión
+ok 6 - INV-05 · R4/DLT-037 · lecturas: 200 en su espacio, 403 en uno activo ajeno, 404 en borrador o inexistente, 401 sin sesión
+  ---
+  duration_ms: 9178.0341
+  ...
+# Subtest: INV-05 · R4/D-08 · el flujo en vivo de un operator trae los cambios de su espacio y ninguno del ajeno; filtrar por el ajeno da 403
+ok 7 - INV-05 · R4/D-08 · el flujo en vivo de un operator trae los cambios de su espacio y ninguno del ajeno; filtrar por el ajeno da 403
+  ---
+  duration_ms: 4993.8462
+  ...
+# Subtest: INV-05 · R4/D-08 · /stream filtrado por un espacio en borrador o inexistente da 404; /series sin variable da 400
+ok 8 - INV-05 · R4/D-08 · /stream filtrado por un espacio en borrador o inexistente da 404; /series sin variable da 400
+  ---
+  duration_ms: 588.993
+  ...
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: RF-08 · R20/R16 · 1 hora: 60 puntos por minuto, extremos, hueco nulo con n = 0, y la lectura ingerida después aparece
+ok 9 - RF-08 · R20/R16 · 1 hora: 60 puntos por minuto, extremos, hueco nulo con n = 0, y la lectura ingerida después aparece
+  ---
+  duration_ms: 9226.4258
+  ...
+# Subtest: RF-08 · R20 · 1 día: granularidad de hora, ≤ 500 puntos, extremos y hueco nulo
+ok 10 - RF-08 · R20 · 1 día: granularidad de hora, ≤ 500 puntos, extremos y hueco nulo
+  ---
+  duration_ms: 551.6726
+  ...
+# Subtest: RF-08 · R20 · 1 mes: granularidad de día, ≤ 500 puntos, extremos y un hueco nulo
+ok 11 - RF-08 · R20 · 1 mes: granularidad de día, ≤ 500 puntos, extremos y un hueco nulo
+  ---
+  duration_ms: 563.3561
+  ...
+# Subtest: RF-08 · R20 · 1 año: granularidad de día, ≤ 500 puntos, extremos y un hueco nulo
+ok 12 - RF-08 · R20 · 1 año: granularidad de día, ≤ 500 puntos, extremos y un hueco nulo
+  ---
+  duration_ms: 580.5228
+  ...
+# Subtest: RF-08 · R20/OC-02 · 2 años (730 días > 500): la reducción deja ≤ 500 puntos y conserva el máximo y el mínimo
+not ok 13 - RF-08 · R20/OC-02 · 2 años (730 días > 500): la reducción deja ≤ 500 puntos y conserva el máximo y el mínimo
+  ---
+  duration_ms: 574.48
+  location: 'C:\\Users\\GabrielTM\\Desktop\\Tesis\\Spazia\\tools\\acceptance\\backend\\RF-08_serie-acotada.spec.ts:123:1'
+  failureType: 'testCodeFailure'
+  error: '2 años: el mínimo 3.5 se conserva (visto 19.5)'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    checkCommon (file:///C:/Users/GabrielTM/Desktop/Tesis/Spazia/tools/acceptance/backend/RF-08_serie-acotada.spec.ts:44:10)
+    TestContext.<anonymous> (file:///C:/Users/GabrielTM/Desktop/Tesis/Spazia/tools/acceptance/backend/RF-08_serie-acotada.spec.ts:128:3)
+    process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    async Test.run (node:internal/test_runner/test:980:9)
+    async Test.processPendingSubtests (node:internal/test_runner/test:677:7)
+  ...
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: SPEC-006 · R15 · backfill y lecturas de más de 2 periodos se guardan sin evento en vivo; la lectura al día sí sale
+ok 14 - SPEC-006 · R15 · backfill y lecturas de más de 2 periodos se guardan sin evento en vivo; la lectura al día sí sale
+  ---
+  duration_ms: 17041.751
+  ...
+1..14
+# tests 14
+# suites 0
+# pass 12
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 129198.8377
+
+## EV-018 INV-02 tras corregir alineación del arnés
+TAP version 13
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: INV-02 · X-04 · desordenados: el minuto más reciente gana; un repetido o una segunda versión del minuto no cambian el estado ni updated_at
+ok 1 - INV-02 · X-04 · desordenados: el minuto más reciente gana; un repetido o una segunda versión del minuto no cambian el estado ni updated_at
+  ---
+  duration_ms: 47630.4126
+  ...
+# Subtest: INV-02 · X-04/DLT-023 · empate en el mismo minuto: dos órdenes de llegada (marcada→correcta y correcta→marcada) dejan el mismo estado
+ok 2 - INV-02 · X-04/DLT-023 · empate en el mismo minuto: dos órdenes de llegada (marcada→correcta y correcta→marcada) dejan el mismo estado
+  ---
+  duration_ms: 6398.1498
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 55028.6437
