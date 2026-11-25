@@ -91,8 +91,12 @@ if [ ! -x "$PREFIX/venv/bin/python" ]; then
 	changed "entorno virtual"
 fi
 if [ "$(cat "$stamp" 2>/dev/null)" != "$digest" ]; then
-	"$PREFIX/venv/bin/python" -m pip install -q --require-hashes -r "$EDGE_DIR/requirements.txt"
-	"$PREFIX/venv/bin/python" -m pip install -q --no-deps "$EDGE_DIR"
+	"$PREFIX/venv/bin/python" -m pip install -q --require-hashes --only-binary :all: -r "$EDGE_DIR/requirements.txt"
+	# El agente es Python puro: se copia al entorno sin construir paquete, así nada se descarga sin hash.
+	site=$("$PREFIX/venv/bin/python" -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])')
+	rm -rf "$site/spazia_node"
+	cp -R "$EDGE_DIR/spazia_node" "$site/spazia_node"
+	find "$site/spazia_node" -name __pycache__ -prune -exec rm -rf {} +
 	echo "$digest" > "$stamp"
 	changed "agente instalado"
 fi

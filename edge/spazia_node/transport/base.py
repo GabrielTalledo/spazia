@@ -11,6 +11,14 @@ FALLBACK_PORT = 443
 ALPN_MQTT = "x-amzn-mqtt-ca"  # nombre ALPN de IoT Core para MQTT por 443 (D-28, RG-11)
 
 
+class PublishRejectedError(Exception):
+    """El broker respondió el PUBACK con un código de rechazo: el mensaje sigue pendiente en la cola (INV-01)."""
+
+    def __init__(self, reason_code: int) -> None:
+        super().__init__(f"PUBACK rechazado con código {reason_code}")
+        self.reason_code = reason_code
+
+
 @dataclass(frozen=True)
 class ConnectParams:
     """Parámetros de conexión de R30: sesión persistente 1 h, keep-alive 60 s, clientid = Thing (INV-06)."""
@@ -36,7 +44,7 @@ class Transport(ABC):
 
     @abstractmethod
     async def publish(self, topic: str, payload: bytes, qos: int = 1) -> None:
-        """Vuelve cuando llega el PUBACK; lanza si el enlace cae antes."""
+        """Vuelve con un PUBACK de éxito; lanza `PublishRejectedError` si lo rechaza o si el enlace cae."""
 
     @abstractmethod
     async def subscribe(self, topic: str, qos: int = 1) -> None:

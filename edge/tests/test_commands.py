@@ -7,10 +7,11 @@ import json
 from datetime import timedelta
 from pathlib import Path
 
+import pytest
 from sim import START, RecordingPublisher, StopClock, contract_examples, settle, validators
 
 from spazia_node.agent import Agent, Controllers
-from spazia_node.commands import CommandLog
+from spazia_node.commands import CommandLog, check_command
 from spazia_node.config import NodeConfig
 from spazia_node.envelope import UuidV7Generator, utc_iso
 from spazia_node.hal.simulated import (
@@ -222,4 +223,19 @@ def test_r32_r34_handlers_return_at_once_with_empty_bucket_and_a_clock_that_only
     assert reported and reported[-1]["state"]["reported"]["config_version"] == 8
     times = [t for t, _, _ in publisher.sent]
     assert all(sum(1 for o in times if timedelta(0) <= o - m < timedelta(seconds=1)) <= 5 for m in times)
+    _close(agent)
+
+
+@pytest.mark.parametrize("field", ["issued_at", "expires_at"])
+def test_r32_timestamps_without_timezone_are_rejected_as_invalid_command(tmp_path, field):
+    cmd = _command("display_message", _display())
+    cmd[field] = cmd[field].removesuffix("Z")  # misma hora sin zona: no se puede comparar con la hora UTC
+    assert "zona horaria" in check_command(cmd)
+    clock = StopClock()
+    publisher = RecordingPublisher(clock)
+    agent = _agent(tmp_path, clock, publisher, CountingDisplay())
+    asyncio.run(agent.handle_command(_raw(cmd)))
+    settle(agent, clock)
+    (ack,) = _acks(publisher)
+    assert (ack["state"], ack["code"]) == ("failed", "invalid_command")
     _close(agent)

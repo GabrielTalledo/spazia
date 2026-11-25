@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+import asyncio
 from datetime import timedelta
 
 import pytest
-from sim import START, StopClock
+from sim import START, RecordingPublisher, StopClock
 
 from spazia_node.envelope import UuidV7Generator, build_message, check_message
-from spazia_node.publisher import ReadingsBatcher, TokenBucket, occupancy_level
+from spazia_node.publisher import OutboxSender, ReadingsBatcher, TokenBucket, occupancy_level
 from spazia_node.queue import OutboxQueue
 
 
@@ -137,3 +138,39 @@ def test_r29_closed_minutes_waiting_for_their_group_survive_a_restart(tmp_path):
     assert [m["ts"] for m in reopened.peek()] == ["2026-01-05T03:01:00Z"]
     reopened.commit(reopened.peek())
     assert ReadingsBatcher(OutboxQueue(path)).peek() == []
+
+
+class AckDuringFlush(RecordingPublisher):
+    """Al primer envío de datos llega una orden: su acuse se encola como prioritario a mitad del vaciado."""
+
+    def __init__(self, clock, sender_box: list) -> None:
+        super().__init__(clock)
+        self.sender_box = sender_box
+
+    async def publish(self, topic: str, payload: dict) -> bool:
+        if topic.endswith("/readings") and not self.sender_box[1:]:
+            self.sender_box.append("orden recibida")
+            self.sender_box[0].enqueue_urgent("t/ack", {"state": "received"}, self.clock.now())
+        return await super().publish(topic, payload)
+
+
+def test_r29_inv01_ack_is_never_published_twice_by_fifo_and_urgent_paths(tmp_path):
+    clock = StopClock()
+    box: list = []
+    publisher = AckDuringFlush(clock, box)
+    queue = OutboxQueue(str(tmp_path / "q.sqlite"))
+    sender = OutboxSender(queue, publisher, clock, timedelta(seconds=120))
+    box.append(sender)
+    for index in range(3):
+        queue.enqueue("t/readings", {"n": index}, START)
+
+    async def scenario() -> None:
+        await sender.flush()  # el vaciado en orden alcanza la fila del acuse
+        for _ in range(8):  # luego el bucle sigue dando pasos con fichas
+            await sender.drain()
+            await clock.sleep(0.25)
+
+    asyncio.run(scenario())
+    acks = [p for _, t, p in publisher.sent if t == "t/ack"]
+    assert len(acks) == 1 and not sender.urgent and queue.depth() == 0
+    queue.close()

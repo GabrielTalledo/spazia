@@ -129,6 +129,8 @@ class OutboxSender:
             payload = {**payload, "reason": "backfill"}
         if await self.publisher.publish(topic, payload):
             self.queue.ack(message_id)
+            if any(item[0] == message_id for item in self.urgent):  # un acuse confirmado no se vuelve a enviar
+                self.urgent = deque(item for item in self.urgent if item[0] != message_id)
             return True
         self.queue.mark_failed(message_id)
         self.link_lost = True
@@ -152,8 +154,7 @@ class OutboxSender:
                 if not await self.send(self.urgent[0]):
                     self.urgent.clear()  # siguen en la cola persistente y salen en orden al reconectar
                     return sent
-                self.urgent.popleft()
-                sent += 1
+                sent += 1  # `send` ya lo quitó de `urgent`
             while rows := self.queue.pending_rows(10):
                 for row in rows:
                     if not self.bucket.try_take():

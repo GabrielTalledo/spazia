@@ -5,8 +5,9 @@ from __future__ import annotations
 import asyncio
 import json
 from datetime import timedelta
+from types import SimpleNamespace
 
-from sim import START, StopClock, contract_examples
+from sim import START, StopClock, contract_examples, run_sim
 
 from spazia_node import service
 from spazia_node.config import NodeConfig
@@ -61,3 +62,22 @@ def test_d06_service_waits_for_time_then_connects_reports_and_exits_for_restart(
     assert {f"{shadow}/get/accepted", f"{shadow}/update/delta"} <= subscribed
     acks = [json.loads(p)["state"] for t, p, _ in transport.published if t.endswith("/ack")]
     assert acks[-1] == "succeeded"
+
+
+def _watchdog_times(monkeypatch, progress: bool) -> list[float]:
+    """Segundos (desde START) en que se avisó WATCHDOG=1 durante 10 min con el agente avanzando o atascado."""
+    times: list[float] = []
+    clock = StopClock(end=START + timedelta(minutes=10))
+    agent = SimpleNamespace(last_tick=clock.now())
+    if progress:
+        clock.hook = lambda c: setattr(agent, "last_tick", c.now())
+    monkeypatch.setattr(service, "notify", lambda m: times.append((clock.now() - START).total_seconds()))
+    run_sim(service._supervise(agent, clock))
+    return times
+
+
+def test_d06_watchdog_depends_on_agent_loop_progress(monkeypatch):
+    alive = _watchdog_times(monkeypatch, progress=True)
+    stuck = _watchdog_times(monkeypatch, progress=False)
+    assert alive and alive[-1] >= 590  # el bucle avanza: systemd recibe el latido todo el tiempo
+    assert stuck and max(stuck) <= service.STALL_S  # atascado: deja de avisar y systemd reinicia (WatchdogSec)

@@ -217,3 +217,50 @@ def test_cp04_sensor_with_only_read_applies_shadow_and_seals_nulls_with_n_zero(t
         v == {"mean": None, "min": None, "max": None, "n": 0} for m in minutes for v in m["values"].values()
     )
     _close(agent)
+
+
+@pytest.mark.parametrize("deadband", ["2", -1, None, True])
+def test_r34_rule_with_non_numeric_or_negative_deadband_is_rejected(deadband):
+    doc = _desired()
+    doc["alarms"]["offline_rules"] = [{"var": "uv_index", "gte": 8, "deadband": deadband}]
+    assert validate_node_config(doc) is not None
+    doc["alarms"]["offline_rules"][0]["deadband"] = 0.5
+    assert validate_node_config(doc) is None
+
+
+def test_r34_document_that_cannot_be_built_is_neither_saved_nor_applied(tmp_path):
+    clock = StopClock()
+    publisher = RecordingPublisher(clock)
+    agent = _agent(tmp_path, clock, publisher)
+    asyncio.run(agent.handle_shadow_get({"state": {"desired": _desired()}}))
+    broken = _desired() | {"version": 8}
+    broken["schedule"]["tz"] = "Mars/Olympus_Mons"  # forma válida, zona inexistente: falla al construir el horario
+    asyncio.run(agent.handle_shadow_get({"state": {"desired": broken}}))
+    settle(agent, clock)
+    last = _reported(publisher)[-1]
+    assert last["config_version"] == 7 and "no aplicable" in last["config_error"]
+    assert agent.config.tz == "America/Lima"
+    saved = json.loads((tmp_path / "state" / "config.json").read_text(encoding="utf-8"))
+    assert saved["version"] == 7  # lo persistido sigue siendo lo último aplicado
+    _close(agent)
+
+
+@pytest.mark.parametrize("content", ["{no es json", "BROKEN_TZ"])
+def test_r34_restore_with_invalid_saved_config_falls_back_to_base_and_emits_event(tmp_path, content):
+    state = tmp_path / "state"
+    state.mkdir()
+    if content == "BROKEN_TZ":
+        doc = _desired()
+        doc["schedule"]["tz"] = "Mars/Olympus_Mons"
+        content = json.dumps(doc)
+    (state / "config.json").write_text(content, encoding="utf-8")
+    clock = StopClock(end=START + timedelta(seconds=30))
+    publisher = RecordingPublisher(clock)
+    agent = _agent(tmp_path, clock, publisher)
+    assert agent.config.config_version == NodeConfig().config_version and agent.config.tz == "America/Lima"
+    run_sim(agent.run())
+    schema = validators(("event",))["event"]
+    failed = [e for e in publisher.of_kind("event") if e["code"] == "deploy_failed"]
+    assert len(failed) == 1 and not list(schema.iter_errors(failed[0]))
+    assert failed[0]["detail"]["stage"] == "restore_config"
+    _close(agent)

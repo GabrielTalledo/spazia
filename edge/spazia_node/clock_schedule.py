@@ -19,6 +19,15 @@ def resolve_tz(name: str) -> tzinfo:
         return timezone(timedelta(hours=_FIXED_OFFSETS_H.get(name, 0)))
 
 
+def known_tz(name: str) -> bool:
+    """La zona existe en la base IANA del sistema o entre los desfases fijos conocidos (sin base IANA)."""
+    try:
+        ZoneInfo(name)
+    except (ZoneInfoNotFoundError, ValueError):
+        return name in _FIXED_OFFSETS_H
+    return True
+
+
 def floor_minute(moment: datetime) -> datetime:
     return moment.astimezone(UTC).replace(second=0, microsecond=0)
 

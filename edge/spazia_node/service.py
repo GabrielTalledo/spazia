@@ -25,6 +25,7 @@ from .transport import Link, Transport
 
 EXIT_RESTART = 75  # salida no nula: systemd reinicia la unidad (Restart=on-failure) tras `restart_service`
 SYNC_WAIT_S = 5.0
+STALL_S = 120.0  # sin avance del bucle en este lapso (espera máxima 60 s + plazo del PUBACK 30 s) se deja de avisar
 
 
 def notify(message: str) -> None:
@@ -56,12 +57,17 @@ def build_controllers(config: NodeConfig, data_dir: Path, clock: Clock | None = 
     )
 
 
-async def _supervise(clock: Clock) -> None:
-    """Latido a systemd; el Shadow lo sincroniza el propio agente al conectar (`ShadowSync.sync`)."""
+async def _supervise(agent: Agent, clock: Clock) -> None:
+    """Latido a systemd solo si el bucle avanza (`agent.last_tick` cambia); si se atasca, systemd lo reinicia."""
     interval = min(int(os.environ.get("WATCHDOG_USEC", "60000000")) / 2e6, SYNC_WAIT_S)
+    seen, still = agent.last_tick, 0.0
     while True:
-        notify("WATCHDOG=1")
+        if agent.last_tick != seen:  # se compara el cambio, no la diferencia: un salto del reloj no lo confunde
+            seen, still = agent.last_tick, 0.0
+        if still <= STALL_S:
+            notify("WATCHDOG=1")
         await clock.sleep(interval)
+        still += interval
 
 
 async def _connect_when_synced(link: Link, clock: Clock) -> None:
@@ -83,7 +89,7 @@ async def serve(settings: dict, transport: Transport, ctl: Controllers | None = 
     agent = Agent(thing, config, ctl, queue, link, state_dir=data_dir / "state")
     link.handler = agent.handle_message
     notify("READY=1")
-    helpers = [asyncio.ensure_future(c) for c in (_supervise(ctl.clock), _connect_when_synced(link, ctl.clock))]
+    helpers = [asyncio.ensure_future(c) for c in (_supervise(agent, ctl.clock), _connect_when_synced(link, ctl.clock))]
     try:
         await agent.run()
     finally:

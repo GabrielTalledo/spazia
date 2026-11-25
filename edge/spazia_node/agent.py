@@ -21,6 +21,7 @@ from .config import NodeConfig
 from .envelope import UuidV7Generator, build_message, check_message, minute_iso, utc_iso
 from .hal import Controllers
 from .hal.base import NO_COUNT_STATS, VARIABLES, is_available
+from .hal.guard import guard_controllers
 from .publisher import BUCKET_RATE, OutboxSender, Publisher, ReadingsBatcher, occupancy_level
 from .queue import OutboxQueue
 from .shadow import ShadowSync, shadow_topic
@@ -51,7 +52,7 @@ class Agent:
         state_dir: Path | None = None,
     ) -> None:
         self.node_id = node_id
-        self.ctl = ctl
+        self.ctl = ctl = guard_controllers(ctl, self.emit_event)  # una falla del equipo no tumba el agente
         self.queue = queue
         self.publisher = publisher
         if state_dir is not None:
@@ -68,14 +69,13 @@ class Agent:
         self._batch = ReadingsBatcher(queue)
         self._zone_id = str(uuid.uuid5(uuid.NAMESPACE_URL, f"zone:{node_id}"))
         self._seq = 0
-        self._started = ctl.clock.now()
+        self._started = self.last_tick = ctl.clock.now()  # last_tick: progreso del bucle para el watchdog
         self._high_signalled = False
         self._cur_minute: datetime | None = None
         self._hb_slot: int | None = None
         self._last_level: int | None = None
-        self._announced = False
+        self._announced = self._unsynced_sent = False
         self._unsynced_msg: dict | None = None
-        self._unsynced_sent = False
 
     def _configure(self) -> None:
         """Fija reglas, horario y agenda con la configuración vigente (decisión 4: al aplicar la configuración)."""
@@ -191,7 +191,7 @@ class Agent:
         """Bucle del agente hasta cancelarse o hasta un reinicio pedido por orden (systemd lo levanta de nuevo)."""
         clock = self.ctl.clock
         while not self.restart_requested:
-            now = clock.now()
+            now = self.last_tick = clock.now()
             if not clock.is_synchronized():
                 await self._degraded(now)
                 await clock.sleep(UNSYNCED_RETRY_S)
@@ -212,7 +212,8 @@ class Agent:
         minute = floor_minute(now)
         if not self._announced:
             self._announced = True
-            self.emit_event("node_started", {"agent": "spazia_node"})
+            for code, detail in [("node_started", {"agent": "spazia_node"}), *self.shadow.boot_events]:
+                self.emit_event(code, detail)
         if self._cur_minute is None:
             self._cur_minute = minute
         if minute > self._cur_minute:
@@ -262,8 +263,7 @@ class Agent:
         if self.state != "degraded_clock":
             self.state = "degraded_clock"
             self._agg.reset()
-            self._cur_minute = None
-            self._next_sample_at = None
+            self._cur_minute = self._next_sample_at = None
             self.ctl.display.show(["Degradado: reloj"])
             body = {"code": "time_unsynced", "ts": utc_iso(now), "detail": {}}
             self._unsynced_msg = self._build("event", body, "on_change")
@@ -274,9 +274,7 @@ class Agent:
     def _recover_clock(self) -> None:
         """Con hora válida de nuevo se reanuda el muestreo; los minutos sin hora no se reconstruyen."""
         self.state = "operational"
-        self._unsynced_msg = None
-        self._unsynced_sent = False
-        self._hb_slot = None
+        self._unsynced_msg, self._unsynced_sent, self._hb_slot = None, False, None
 
     async def flush(self) -> int:
         """Publica en orden lo pendiente sin cubo; solo marca como enviado tras el acuse y para en el primer fallo."""
