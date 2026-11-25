@@ -40,7 +40,7 @@ La API solo debe alcanzarse a través de la CDN. La CDN agrega a cada petición 
 - El encendido real en `prod` (grupo de seguridad limitado a la CDN y secreto activo) lo verifica PV-07 (h) en F1.
 
 ## 6. Invariantes que protege
-- INV-05: ninguna ruta salvo `/auth/login`, `/auth/callback` y `/api/v1/health` es anónima; CP-02 recorre las operaciones del contrato (111, con el *webhook*) y comprueba que solo esas tres lo son.
+- INV-05: ninguna ruta salvo `/auth/login`, `/auth/callback` y `/api/v1/health` es anónima; CP-02 recorre las operaciones del contrato (120 desde la versión 1.1.0 del contrato, con el *webhook*) y comprueba que solo esas tres lo son.
 - R8: todo error es un `Problem` válido contra el esquema, sin trazas ni nombres de clases.
 - RNF-22: CP-03 verifica las fronteras de los 16 módulos en cada compilación.
 - INV-14: el origen solo atiende peticiones que traen la cabecera secreta de la CDN, sin rutas exentas (§5.1).
