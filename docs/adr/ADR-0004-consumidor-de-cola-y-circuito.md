@@ -1,5 +1,5 @@
 ---
-status: "proposed"
+status: "accepted"
 date: 2026-11-25
 decision-makers: arquitecto del proyecto; acepta el orquestador antes de LOTE-F1-04
 consulted: responsable del núcleo
