@@ -1,7 +1,7 @@
 // CP-01 · Rutas de DLT-035 y DLT-036 y reglas de DLT-037 en la OpenAPI (SPEC-006 R1 a R5; INV-05).
 // Escenario protegido: lo escribe y mantiene el rol de aseguramiento de calidad a partir de la especificación.
 // Ejecución: node --experimental-strip-types --test tools/acceptance/contracts/CP-01_openapi-dlt035-036.spec.ts
-// Requiere Python con PyYAML; PYTHON elige el intérprete. La base de compatibilidad es HEAD (BASE_REF la cambia).
+// Requiere Python con PyYAML; PYTHON elige el intérprete. La base de compatibilidad es el ancestro común con la rama base (BASE_REF la fija).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -28,9 +28,37 @@ function parse(text: string): any {
 
 const current = parse(readFileSync(join(ROOT, FILE), "utf-8"));
 
+// Base de compatibilidad: BASE_REF, o la rama base del PR (GITHUB_BASE_REF) o `main`. Se usa el ancestro común con HEAD
+// para no tomar el propio commit de fusión de la CI; si la rama base no está en el clon, se descarga explícitamente.
+const git = (...args: string[]) => spawnSync("git", args, { cwd: ROOT, encoding: "utf-8", maxBuffer: 64 << 20 });
+function resolveBase(): string | null {
+  const explicit = process.env.BASE_REF;
+  if (explicit) return explicit;
+  const branch = process.env.GITHUB_BASE_REF || "main";
+  const candidates = [`origin/${branch}`, branch];
+  const find = () => candidates.find((c) => git("rev-parse", "--verify", "-q", `${c}^{commit}`).status === 0);
+  let ref = find();
+  if (!ref) {
+    git("fetch", "--no-tags", "--depth=200", "origin", `${branch}:refs/remotes/origin/${branch}`);
+    ref = find();
+  }
+  if (!ref) return null;
+  const mb = git("merge-base", "HEAD", ref);
+  const base = mb.status === 0 ? mb.stdout.trim() : "";
+  const head = git("rev-parse", "HEAD").stdout.trim();
+  // Si HEAD ya es la rama base (empuje a main), la base es su primer padre.
+  if (base && base !== head) return base;
+  if (base === head) {
+    const parent = git("rev-parse", "--verify", "-q", "HEAD^1");
+    if (parent.status === 0) return parent.stdout.trim();
+  }
+  return ref;
+}
+
 function baseline(): any | null {
-  const ref = process.env.BASE_REF ?? "HEAD";
-  const run = spawnSync("git", ["show", `${ref}:${FILE}`], { cwd: ROOT, encoding: "utf-8", maxBuffer: 64 << 20 });
+  const ref = resolveBase();
+  if (!ref) return null;
+  const run = git("show", `${ref}:${FILE}`);
   return run.status === 0 ? parse(run.stdout) : null;
 }
 
@@ -207,11 +235,13 @@ test("R5 · compatibilidad aditiva frente a la base: no se quitan rutas, método
   assert.deepEqual(errors, []);
 });
 
-test("R5 · el cambio sube la versión menor del contrato sin tocar la mayor", () => {
+test("R5 · si el contrato cambia respecto de la base, la versión menor sube sin tocar la mayor", () => {
   const base = baseline();
-  assert.ok(base, "no se pudo leer la base de compatibilidad (git show)");
+  assert.ok(base, "no se pudo resolver la base de compatibilidad (rama base ausente del clon)");
+  const strip = (d: any) => JSON.stringify({ ...d, info: { ...d.info, version: undefined } });
   const [bM, bm] = String(base.info.version).split(".").map(Number);
   const [cM, cm] = String(current.info.version).split(".").map(Number);
   assert.equal(cM, bM, "la versión mayor no debe cambiar dentro de v1");
+  if (strip(base) === strip(current)) return assert.equal(cm, bm, "sin cambios de contenido la versión no debe moverse");
   assert.ok(cm > bm, `la versión menor debe subir (base ${base.info.version}, actual ${current.info.version})`);
 });
