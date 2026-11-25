@@ -33,9 +33,14 @@ for path, item in spec["paths"].items():
         if method in ("get", "put", "post", "patch", "delete"):
             anon = {} in (op.get("security") or [])
             ops.append({"path": path, "method": method.upper(), "id": op["operationId"], "anonymous": anon})
+hooks = []
+for name, item in (spec.get("webhooks") or {}).items():
+    for method, op in item.items():
+        if method in ("get", "put", "post", "patch", "delete"):
+            hooks.append({"path": "webhooks/" + name, "method": method.upper(), "id": op["operationId"], "anonymous": {} in (op.get("security") or [])})
 titles = {k: spec["components"]["responses"][k]["content"]["application/problem+json"]["example"]["title"]
           for k in ("BadRequest", "Unauthorized", "Forbidden", "NotFound")}
-print(json.dumps({"ops": ops, "titles": titles}))
+print(json.dumps({"ops": ops, "hooks": hooks, "titles": titles}))
 `;
 
 const python = () => process.env.PYTHON ?? "python";
@@ -52,7 +57,7 @@ const problemErrors = (bodies: unknown[]): string[][] => py(PROBLEM_VALIDATOR, [
 let server: ChildProcess | undefined;
 let base = "";
 let startLog = "";
-let catalog: { ops: any[]; titles: Record<string, string> };
+let catalog: { ops: any[]; hooks: any[]; titles: Record<string, string> };
 
 function freePort(): Promise<number> {
   return new Promise((resolve, reject) => {
@@ -189,8 +194,11 @@ test("CP-02 · R9 · cabeceras de seguridad en respuestas correctas y de error",
 
 test("CP-02 · R7/INV-05 · las 111 operaciones del contrato: solo 3 anónimas; el resto exige sesión", async () => {
   const ops = catalog.ops;
-  assert.equal(ops.length, 111, "el contrato debe tener 111 operaciones");
-  const anonymous = ops.filter((o) => o.anonymous).map((o) => `${o.method} ${o.path}`).sort();
+  // Las 111 operationId del contrato son las de `paths` más las de `webhooks` (el webhook lo recibe un tercero; el núcleo no lo sirve).
+  const ids = [...ops, ...catalog.hooks].map((o) => o.id);
+  assert.equal(ids.length, 111, "el contrato debe tener 111 operaciones (paths + webhooks)");
+  assert.equal(new Set(ids).size, 111, "los operationId no se repiten");
+  const anonymous = [...ops, ...catalog.hooks].filter((o) => o.anonymous).map((o) => `${o.method} ${o.path}`).sort();
   assert.deepEqual(anonymous, ["GET /api/v1/health", "GET /auth/callback", "GET /auth/login"]);
 
   const offenders: string[] = [];
