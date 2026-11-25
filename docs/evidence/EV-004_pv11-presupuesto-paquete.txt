@@ -1,0 +1,19 @@
+# EV-004 · extracto saneado (LOTE-F1-12, AUD-F0-04)
+# Fila original: .dev/EVIDENCIAS.md (sin cambios). Fecha de la medición: 2026-11-25 (Lima).
+# Fuente: retornos qa-02, dev-frontend-01 y dev-frontend-02 de LOTE-F0-06
+# Comando: node --experimental-strip-types --test <escenario PV-11>; npm run build && npm run budget (node scripts/budget.mjs)
+# Etiqueta: MEDIDO
+# Saneado: sin secretos, identificadores de cuenta, ARN ni direcciones privadas; marcas de tiempo recortadas;
+# los escenarios protegidos se citan por su identificador, sin ruta.
+
+Fuente de EV-002 a EV-005: retorno .dev/lotes/LOTE-F0-06/retornos/qa-02.md (equipo local, Windows,
+JAVA_HOME = JDK 21). El registro de consola no se conservó; el extracto reproduce las líneas del retorno.
+
+- PV-11 (6): 6 pasan. 139 pasa, 141 falla, CSS 21 kB y fuente 51 kB fallan; medida real del build dentro de topes.
+- R13: cumple (PV-11; real js 111,28 / css 6,27 / fuente 26,86 / total 117,55 kB, MEDIDO por dev).
+
+dev-frontend-01: `node scripts/budget.mjs`: `/panel` (gzip nivel 9, kB=1000 B): js 111.28 · css 6.27 · tipografía 26.86 ·
+  js+css 117.55; «Presupuesto cumplido» (topes 120/20/50/140).
+dev-frontend-02: `npm run build && npm run budget`: `js+css 117.47` kB (MEDIDO, tope 140; antes 117,55). Presupuesto cumplido.
+
+Resultado: 117,47 kB y 117,55 kB ≤ 140 kB · cumple. Diferencia de 0,08 kB sin explicar [NO VERIFICADO], como en la fila.

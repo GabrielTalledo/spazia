@@ -16,6 +16,12 @@ La base escucha solo en `127.0.0.1` (puerto 5432 por defecto). Las extensiones s
 (`bootstrap.sql` del núcleo, montado como `01-bootstrap.sql`; `postgres/initdb/02-passwords.sh` fija las contraseñas de `spazia_owner` y `spazia_app` desde `SPAZIA_OWNER_PASSWORD` y `SPAZIA_APP_PASSWORD`); `pg_cron` queda precargado en la base indicada por `SPAZIA_DB_NAME`.
 Las semillas versionadas solo contienen catálogos técnicos, nunca datos de lugares reales.
 
+**Núcleo en Windows.** Tomcat abre una conexión de bucle local con un *socket* de dominio Unix en el directorio temporal; si esa ruta es larga o tiene nombres cortos de 8.3, el arranque (`./mvnw spring-boot:run` o las pruebas) falla con «Unable to establish loopback connection». Se evita apuntando ese directorio a una ruta corta del repositorio antes de arrancar:
+```text
+export JAVA_TOOL_OPTIONS="-Djdk.net.unixdomain.tmpdir=<repo>/backend/target"     # Git Bash
+$env:JAVA_TOOL_OPTIONS = "-Djdk.net.unixdomain.tmpdir=<repo>\backend\target"     # PowerShell
+```
+
 **Estado.** Verificado el 2026-11-25: PostgreSQL 18.7, `btree_gist` 1.8, `pg_cron` 1.6 y `pg_partman` 5.5.1 [MEDIDO].
 
 ## Esquema

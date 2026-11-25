@@ -1,0 +1,36 @@
+# EV-006 · extracto saneado (LOTE-F1-12, AUD-F0-04)
+# Fila original: .dev/EVIDENCIAS.md (sin cambios). Fecha de la medición: 2026-11-25 (Lima).
+# Fuente: GitHub Actions, workflow frontend, job build, ejecución 45615498580 (PR #4, commit 736a15e)
+# Comando: node --experimental-strip-types --test <escenario FE-96>; npm test; npm run budget; humo de interfaz (Playwright)
+# Etiqueta: MEDIDO
+# Saneado: sin secretos, identificadores de cuenta, ARN ni direcciones privadas; marcas de tiempo recortadas;
+# los escenarios protegidos se citan por su identificador, sin ruta.
+
+== Pruebas (npm test)
+ Test Files  6 passed (6)
+      Tests  48 passed (48)
+
+== Presupuesto de paquete (node scripts/budget.mjs)
+/panel (gzip nivel 9, kB=1000 B): js 111.20 · css 6.27 · tipografía 26.86 · js+css 117.47
+Presupuesto cumplido
+
+== Humo de interfaz
+  14 passed (6.9s)
+
+== Escenario del catálogo de textos (FE-96)
+ok 1 - CP/FE-96 · R11 · existen el catálogo en español, t() y la regla local
+ok 2 - FE-96 · R11 · el catálogo cae en la lista de rutas de interfaz para el control de términos
+ok 3 - FE-96 · C7 · texto JSX literal y atributos visibles literales fallan con archivo y línea
+ok 4 - FE-96 · C7 · el texto que sale de t() y los atributos no visibles pasan
+ok 5 - FE-96 · R11 · los literales dentro de src/i18n/ se permiten (es el catálogo)
+ok 6 - FE-96 · R11 · 0 literales visibles en todo frontend/src: npm run lint termina en 0
+# tests 6
+# pass 6
+# fail 0
+
+== Escenario del presupuesto de paquete (PV-11)
+# tests 6
+# pass 6
+# fail 0
+
+Resultado: FE-96 6 de 6 · humo 14 de 14 · PV-11 6 de 6 · cumple.

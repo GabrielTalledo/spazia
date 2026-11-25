@@ -1,0 +1,15 @@
+# EV-010 · extracto saneado (LOTE-F1-12, AUD-F0-04)
+# Fila original: .dev/EVIDENCIAS.md (sin cambios). Fecha de la medición: 2026-11-25 (Lima).
+# Fuente: bitácora .dev/lotes/LOTE-F0-07/bitacora.md (T10)
+# Comando: aws iam simulate-principal-policy sobre el rol de despliegue (identificador de cuenta y ARN omitidos)
+# Etiqueta: MEDIDO
+# Saneado: sin secretos, identificadores de cuenta, ARN ni direcciones privadas; marcas de tiempo recortadas;
+# los escenarios protegidos se citan por su identificador, sin ruta.
+
+Acción · recurso · decisión
+s3:DeleteBucket · depósito del estado · explicitDeny
+s3:DeleteObjectVersion · *.tfstate · explicitDeny
+s3:DeleteObject · *.tfstate · explicitDeny
+s3:DeleteObject · *.tflock · allowed (fuera del criterio)
+
+Resultado: explicitDeny en 3 de 3 acciones · cumple. Simulación de IAM, no un borrado real.

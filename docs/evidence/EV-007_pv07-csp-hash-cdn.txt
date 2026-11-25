@@ -1,0 +1,25 @@
+# EV-007 · extracto saneado (LOTE-F1-12, AUD-F0-04)
+# Fila original: .dev/EVIDENCIAS.md (sin cambios). Fecha de la medición: 2026-11-25 (Lima).
+# Fuente: GitHub Actions, PR #4 (commit 736a15e): frontend, ejecución 45615498580; infra, ejecución 45615498637 (job «escenario de cabeceras de la CDN»)
+# Comando: node --experimental-strip-types --test <escenario PV-07 de la CSP> y node --experimental-strip-types --test <escenario PV-07 de cabeceras de la CDN>
+# Etiqueta: MEDIDO
+# Saneado: sin secretos, identificadores de cuenta, ARN ni direcciones privadas; marcas de tiempo recortadas;
+# los escenarios protegidos se citan por su identificador, sin ruta.
+
+== frontend · Escenario de la CSP con hash del guion previo al pintado (PV-07)
+ok 1 - PV-07 · R35 · el archivo único de la política cumple §2.6 y no admite 'unsafe-inline'
+ok 2 - PV-07 · R35 · cada guion en línea de la web construida tiene su sha256 en script-src
+ok 3 - PV-07 · R35 · servida con la CSP del archivo, la página ejecuta el guion antes del pintado sin violaciones
+ok 4 - PV-07 · R35 · si el hash del archivo no coincide con el guion, la construcción falla
+# tests 4
+# pass 4
+# fail 0
+
+== infra · PV-07 cabeceras de la CDN
+ok 1 - PV-07 · R35 · el archivo único de la política cumple §2.6 y no admite 'unsafe-inline'
+ok 2 - PV-07 · R35 · la política de cabeceras de respuesta de la CDN declara cada cabecera de §2.6 y la CSP del archivo
+# tests 2
+# pass 2
+# fail 0
+
+Resultado: 4 de 4 y 2 de 2 · cumple. Solo la política en código; la CDN de prod [NO VERIFICADO en la nube].

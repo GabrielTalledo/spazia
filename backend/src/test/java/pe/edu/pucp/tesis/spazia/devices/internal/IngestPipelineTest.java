@@ -73,6 +73,25 @@ class IngestPipelineTest {
     }
 
     @Test
+    @DisplayName("R14/R47: el registro del rechazo por esquema lleva el msg_id en el MDC")
+    void schemaInvalidLogCarriesMsgId() {
+        var appender = new ch.qos.logback.core.read.ListAppender<ch.qos.logback.classic.spi.ILoggingEvent>();
+        appender.start();
+        var logger = (ch.qos.logback.classic.Logger) org.slf4j.LoggerFactory.getLogger(IngestPipeline.class);
+        logger.addAppender(appender);
+        try {
+            UUID msg = uuid7();
+            String body = event(node(true), msg, "").replace("\"code\":\"sensor_fault\",", "");
+            var result = processor.process(body, Map.of(), null);
+            assertThat(result.reason()).isEqualTo(RejectReason.SCHEMA_INVALID);
+            assertThat(appender.list).anyMatch(e -> e.getFormattedMessage().contains("schema_invalid")
+                    && msg.toString().equals(e.getMDCPropertyMap().get("msg_id")));
+        } finally {
+            logger.detachAppender(appender);
+        }
+    }
+
+    @Test
     @DisplayName("INV-06: un nodo inexistente se rechaza con unknown_node y el space_id del cuerpo se ignora")
     void unknownNodeRejectedAndBodySpaceIgnored() {
         var result = processor.process(event(UUID.randomUUID(), uuid7(), ""), Map.of(), null);

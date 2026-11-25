@@ -5,7 +5,16 @@
 //   node --experimental-strip-types --test --test-concurrency=1 tools/acceptance/backend/INV-02_ingesta-idempotente.spec.ts
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { createQueues, startCore, seedSite, send, waitFor, queueTotal, readingsMsg, eventMsg, stat, minuteFloor, uuidv7, count, scalar, minuteRows, type Queues, type Core } from "./SPEC-006_ingest-support.spec.ts";
+import { createQueues, startCore, seedSite, send, waitFor, queueTotal, readingsMsg, eventMsg, stat, minuteFloor, uuidv7, count, scalar, minuteRows, iso, type Queues, type Core } from "./SPEC-006_ingest-support.spec.ts";
+
+
+// El arnés simula received_at: una ráfaga con el mismo instante sería un nodo desbocado (R46). Se separa a 4 msg/s por nodo (250 ms).
+const respace = <T extends { node_id: string; received_at: number; sent_at: string }>(msgs: T[], endMs = Date.now()): T[] => {
+  const idx = new Map<string, number>(); const total = new Map<string, number>();
+  msgs.forEach((m) => total.set(m.node_id, (total.get(m.node_id) ?? 0) + 1));
+  return msgs.map((m) => { const i = idx.get(m.node_id) ?? 0; idx.set(m.node_id, i + 1);
+    const at = endMs - ((total.get(m.node_id) as number) - i) * 250; return { ...m, received_at: at, sent_at: iso(at) }; });
+};
 
 let q: Queues, core: Core;
 before(async () => { q = await createQueues(); core = await startCore(q.url); });
@@ -17,7 +26,7 @@ test("INV-02 · R12/RNF-06 · 1000 mensajes enviados 3 veces dejan 1000 filas y 
   const first = minuteFloor(received) - 3 * 86400000;           // 1000 minutos consecutivos, desde hace 3 días
   const msgs = Array.from({ length: 1000 }, (_, i) => readingsMsg({ nodeId: s.nodeId, receivedAtMs: received }, { minutes: [[first + i * 60000, stat(20 + (i % 10), 6)]] }));
   const all = [...msgs, ...msgs, ...msgs].sort((a, b) => (a.msg_id.slice(-6) < b.msg_id.slice(-6) ? -1 : 1)); // mezcla de las tres entregas
-  await send(q.url, all);
+  await send(q.url, respace(all));
   await waitFor("1000 filas de reading_minute", () => minuteRows(s), (n) => n >= 1000, 240_000);
   await waitFor("cola vacía", () => queueTotal(q.url), (n) => n === 0, 120_000);
   assert.equal(minuteRows(s), 1000, "duplicados = 0: 1000 filas, no más");
@@ -34,7 +43,7 @@ test("INV-02 · R12/RNF-06 · 1000 mensajes enviados 3 veces dejan 1000 filas y 
 test("INV-02 · R12 · un event repetido 5 veces deja 1 fila, y el mismo msg_id de otro nodo es otra fila", async () => {
   const a = seedSite(), b = seedSite();
   const m = uuidv7(), t = Date.now();
-  await send(q.url, [...Array(5)].map(() => eventMsg({ nodeId: a.nodeId, receivedAtMs: t }, m)));
+  await send(q.url, respace([...Array(5)].map(() => eventMsg({ nodeId: a.nodeId, receivedAtMs: t }, m))));
   await send(q.url, [eventMsg({ nodeId: b.nodeId, receivedAtMs: t }, m)]);
   await waitFor("event de ambos nodos", () => count(`SELECT count(*) FROM node_event WHERE msg_id='${m}'`), (n) => n >= 2, 120_000);
   await waitFor("cola vacía", () => queueTotal(q.url), (n) => n === 0, 120_000);

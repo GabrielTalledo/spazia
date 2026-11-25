@@ -1,0 +1,37 @@
+package pe.edu.pucp.tesis.spazia.audit.internal;
+
+import java.time.Clock;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.Map;
+import java.util.UUID;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Component;
+import pe.edu.pucp.tesis.spazia.audit.AuditTrail;
+import tools.jackson.databind.json.JsonMapper;
+
+/** Inserta en {@code audit_log} con la hora del reloj inyectado; el detalle no lleva datos personales ni conversaciones. */
+@Component
+class JdbcAuditTrail implements AuditTrail {
+
+    private final JdbcClient jdbc;
+    private final JsonMapper mapper;
+    private final Clock clock;
+
+    JdbcAuditTrail(JdbcClient jdbc, JsonMapper mapper, Clock clock) {
+        this.jdbc = jdbc;
+        this.mapper = mapper;
+        this.clock = clock;
+    }
+
+    @Override
+    public void system(String action, String entityType, UUID entityId, UUID spaceId, Map<String, Object> detail) {
+        jdbc.sql("""
+                        INSERT INTO audit_log (ts, audit_log_id, actor_kind, actor_id, action, entity_type, entity_id, space_id, detail)
+                        VALUES (:ts, gen_random_uuid(), 'system', NULL, :action, :type, :entity, :space, CAST(:detail AS jsonb))
+                        """)
+                .param("ts", OffsetDateTime.ofInstant(clock.instant(), ZoneOffset.UTC)).param("action", action).param("type", entityType)
+                .param("entity", entityId).param("space", spaceId).param("detail", mapper.writeValueAsString(detail))
+                .update();
+    }
+}

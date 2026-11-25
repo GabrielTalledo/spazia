@@ -1,0 +1,31 @@
+# EV-008 · extracto saneado (LOTE-F1-12, AUD-F0-04)
+# Fila original: .dev/EVIDENCIAS.md (sin cambios). Fecha de la medición: 2026-11-25 (Lima).
+# Fuente: GitHub Actions, workflow backend, ejecución 45615498646 (PR #4, commit 736a15e): jobs module-boundaries y build
+# Comando: node --experimental-strip-types --test <escenario CP-03>; ./mvnw -B -ntp verify; node --experimental-strip-types --test <escenario CP-02>
+# Etiqueta: MEDIDO
+# Saneado: sin secretos, identificadores de cuenta, ARN ni direcciones privadas; marcas de tiempo recortadas;
+# los escenarios protegidos se citan por su identificador, sin ruta.
+
+== module-boundaries · Escenario de fronteras de módulos (CP-03)
+ok 1 - CP-03 · R1 · existe el esqueleto: pom.xml, wrapper y aplicación en el paquete raíz
+ok 2 - CP-03 · R1/DLT-026 · los 16 módulos declaran allowedDependencies iguales a modules.md §3
+ok 3 - CP-03 · R2 · hay una prueba que verifica los módulos con Spring Modulith
+ok 4 - CP-03 · R2/C1 · mvnw verify pasa limpio
+ok 5 - CP-03 · C1 · una clase de booking que importa identity.internal hace fallar el build
+ok 6 - CP-03 · R2 · una dependencia no declarada (booking → telemetry) hace fallar el build
+ok 7 - CP-03 · R2 · un ciclo entre módulos (space → booking, que ya depende de space) hace fallar el build
+# tests 7
+# pass 7
+# fail 0
+# duration_ms 50259.91673
+
+== build · ./mvnw -B -ntp verify
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+
+== build · Escenario del esqueleto del núcleo (CP-02)
+# tests 11
+# pass 11
+# fail 0
+
+Resultado: CP-03 7 de 7 · CP-02 11 de 11 · cumple.

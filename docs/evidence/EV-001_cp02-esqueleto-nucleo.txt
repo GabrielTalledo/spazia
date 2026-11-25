@@ -1,0 +1,33 @@
+# EV-001 · extracto saneado (LOTE-F1-12, AUD-F0-04)
+# Fila original: .dev/EVIDENCIAS.md (sin cambios). Fecha de la medición: 2026-11-25 (Lima).
+# Fuente: GitHub Actions, workflow backend, job build, ejecución 45591099082 (PR #1, commit e8511af; fusionado como 1f17445)
+# Comando: ./mvnw -B -ntp verify; node --experimental-strip-types --test <escenario CP-02>
+# Etiqueta: MEDIDO
+# Saneado: sin secretos, identificadores de cuenta, ARN ni direcciones privadas; marcas de tiempo recortadas;
+# los escenarios protegidos se citan por su identificador, sin ruta.
+
+== ./mvnw -B -ntp verify
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0 -- in ...ModuleBoundariesTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0 -- in ...SkeletonProblemTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+[INFO] Total time:  12.443 s
+
+== Escenario CP-02 (TAP)
+ok 1 - CP-02 · R3/C2 · getHealth responde 200 sin sesión, no-store y {status: ok}
+ok 2 - CP-02 · R4/R8/C3 · una ruta inexistente bajo /api responde 404 Problem
+ok 3 - CP-02 · R5/R8/C4 · un POST sin Origin ni token anti-CSRF responde 403 Problem
+ok 4 - CP-02 · R5 · un Origin ajeno en una petición que cambia estado responde 403 Problem
+ok 5 - CP-02 · R6/R8/C5 · un parámetro de consulta no declarado responde 400 Problem con errors[0].field
+ok 6 - CP-02 · R7/R8/C6 · GET /api/v1/me sin sesión responde 401 Problem
+ok 7 - CP-02 · R8 · el correlation_id sigue el traceparent entrante válido y se genera si falta o es inválido
+ok 8 - CP-02 · R9 · cabeceras de seguridad en respuestas correctas y de error
+ok 9 - CP-02 · R7/INV-05 · las 111 operaciones del contrato: solo 3 anónimas; el resto exige sesión
+ok 10 - CP-02 · R7/R8 · toda respuesta 401 de una operación protegida es un Problem válido
+ok 11 - CP-02 · INV-05 · el archivo del contrato no se alteró: getHealth sigue siendo anónima
+# tests 11
+# pass 11
+# fail 0
+# duration_ms 18376.883945
+
+Resultado: 11 de 11 casos · cumple. La primera corrida (9/11) consta en la fila; su registro no se exporta aquí.

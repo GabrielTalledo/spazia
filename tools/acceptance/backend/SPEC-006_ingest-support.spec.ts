@@ -4,13 +4,16 @@
 //   SPAZIA_SQS_ENDPOINT (por defecto http://127.0.0.1:9324), JAVA_HOME (JDK 21), SPAZIA_DB_CONTAINER (solo para pausar la base).
 // Ejecutar con --test-concurrency=1: los escenarios comparten la base y el tope de cortes por hora de la flota.
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
-import { randomBytes } from "node:crypto";
+import { randomBytes, createHash } from "node:crypto";
 import { createServer } from "node:net";
+import { createServer as createHttpServer, type IncomingMessage } from "node:http";
 import { join } from "node:path";
 import assert from "node:assert/strict";
-import { run, scalar, uuid, slug } from "./SPEC-001_schema-support.spec.ts";
+import { run, scalar as schemaScalar, uuid, slug } from "./SPEC-001_schema-support.spec.ts";
 
-export { run, scalar, uuid };
+export { run, uuid };
+/** `scalar` del soporte del esquema envuelve el SQL en BEGIN … ROLLBACK; aquí se cierra la consulta con «;» si falta. */
+export const scalar = (sql: string): string => schemaScalar(/;\s*$/.test(sql) ? sql : `${sql};`);
 export const ROOT = join(import.meta.dirname, "..", "..", "..");
 const env = process.env;
 const WIN = process.platform === "win32";
@@ -110,13 +113,13 @@ export function eventMsg(r: Rule, msgId: string, code = "sensor_fault") {
 
 // ---------- datos de apoyo persistentes (no se revierten: el núcleo corre en otra sesión) ----------
 export type Site = { spaceId: string; nodeId: string };
-export function seedSite(opts: { assigned?: boolean; variables?: string[] } = {}): Site {
+export function seedSite(opts: { assigned?: boolean; variables?: string[]; status?: "draft" | "active" | "archived"; openingHours?: Record<string, string[][]> } = {}): Site {
   const spaceId = uuid(), nodeId = uuid();
   const vars = (opts.variables ?? ["temperature"]).map((c) =>
     `INSERT INTO space_variable (space_id,variable_id,enabled,thresholds,created_at) SELECT '${spaceId}', variable_id, true, '{}', now() FROM variable_catalog WHERE code='${c}';`).join("\n");
   const r = run(`
 INSERT INTO space (space_id,name,slug,kind,capacity,timezone,opening_hours,color,boundary_version,occupancy_low,occupancy_high,occupancy_hysteresis,public_data_enabled,status,created_at,updated_at)
- VALUES ('${spaceId}','acc ${spaceId.slice(0, 8)}','${slug()}','court',10,'America/Lima','{}','#336699',0,0.40,0.80,0.05,false,'draft',now(),now());
+ VALUES ('${spaceId}','acc ${spaceId.slice(0, 8)}','${slug()}','court',10,'America/Lima','${JSON.stringify(opts.openingHours ?? {})}','#336699',0,0.40,0.80,0.05,false,'${opts.status ?? "draft"}',now(),now());
 ${vars}
 INSERT INTO node (node_id,thing_name,hardware_model,has_camera,is_emulated,status,agent_version,config_version,created_at,updated_at)
  VALUES ('${nodeId}','${nodeId}','acc-model',false,true,'active','0.0.0',1,now(),now());
@@ -180,3 +183,207 @@ export function dbContainer(action: "pause" | "unpause"): void {
   const r = spawnSync("docker", [action, env.SPAZIA_DB_CONTAINER], { encoding: "utf-8" });
   assert.equal(r.status, 0, `docker ${action} falló: ${r.stderr}`);
 }
+
+// =====================================================================================================================
+// Lectura, flujo en vivo y dispositivos (LOTE-F1-05 y LOTE-F1-06). Interfaz que los escenarios esperan del núcleo
+// (ver .dev/lotes/LOTE-F1-05/analisis.md y LOTE-F1-06/analisis.md):
+//   · sesión: cookie __Host-session cuyo SHA-256 (bytes UTF-8 del valor) es user_session.token_hash (SPEC-003 R8);
+//     rol en app_user.role, alcance en space_assignment; mfa_verified = TOTP vigente en la sesión (SPEC-003 R11).
+//   · escrituras: cabeceras Origin = SPAZIA_ALLOWED_ORIGIN y X-CSRF-Token no vacío (filtro anti-CSRF vigente).
+//   · IoT: SPAZIA_IOT_DATA_ENDPOINT (plano de datos: Shadow y Publish) y SPAZIA_IOT_CONTROL_ENDPOINT (UpdateCertificate,
+//     ListThingPrincipals) sustituyen los endpoints del SDK; SPAZIA_IOT_ENVIRONMENT es el segmento <entorno> del tópico.
+// =====================================================================================================================
+export const ORIGIN = env.SPAZIA_ALLOWED_ORIGIN ?? "http://localhost:5173";
+/** Horario semanal que cubre todo el día (data-model §3.1; formato de claves propuesto en el análisis de LOTE-F1-05). */
+export const ALWAYS_OPEN: Record<string, string[][]> = Object.fromEntries(
+  ["mon", "tue", "wed", "thu", "fri", "sat", "sun"].map((d) => [d, [["00:00", "24:00"]]]));
+
+export type Actor = { userId: string; cookie: string };
+/** Crea un usuario con su rol, sus espacios y una sesión válida; devuelve la cookie. */
+export function actor(role: "user" | "operator" | "admin", spaceIds: string[] = [], opts: { mfa?: boolean } = {}): Actor {
+  const userId = uuid();
+  const token = randomBytes(32).toString("base64url");
+  const hash = createHash("sha256").update(token, "utf8").digest("hex");
+  const assigns = spaceIds.map((s) => `INSERT INTO space_assignment (app_user_id,space_id,created_at) VALUES ('${userId}','${s}',now());`).join("\n");
+  const r = run(`
+INSERT INTO app_user (app_user_id,issuer,subject,email,display_name,avatar_color,role,status,created_at,updated_at)
+ VALUES ('${userId}','acc','${userId}','acc-${userId.slice(0, 8)}@example.invalid','Persona de prueba','#336699','${role}','active',now(),now());
+${assigns}
+INSERT INTO user_session (token_hash,app_user_id,created_at,last_seen_at,idle_expires_at,absolute_expires_at,mfa_verified,ip_trunc,user_agent)
+ VALUES (decode('${hash}','hex'),'${userId}',now(),now(),now() + interval '8 hours',now() + interval '12 hours',${opts.mfa ? "true" : "false"},'127.0.0.0','acc');
+`);
+  assert.equal(r.status, 0, `no se pudo preparar el actor:\n${r.err.split("\n").slice(0, 6).join("\n")}`);
+  return { userId, cookie: `__Host-session=${token}` };
+}
+
+export type ApiResponse = { status: number; headers: Headers; body: any };
+export async function api(core: Core, method: string, path: string, who: Actor | null, body?: unknown, headers: Record<string, string> = {}): Promise<ApiResponse> {
+  const h: Record<string, string> = { accept: "application/json", ...headers };
+  if (who) h.cookie = who.cookie;
+  if (method !== "GET") { h.origin = ORIGIN; h["x-csrf-token"] = "acc"; }
+  if (body !== undefined) h["content-type"] = "application/json";
+  const res = await fetch(`http://127.0.0.1:${core.port}${path}`, { method, headers: h, body: body === undefined ? undefined : typeof body === "string" ? body : JSON.stringify(body) });
+  const text = await res.text();
+  let parsed: any = text;
+  try { parsed = text ? JSON.parse(text) : null; } catch { /* no es JSON */ }
+  return { status: res.status, headers: res.headers, body: parsed };
+}
+
+export type SseEvent = { event: string; id?: string; data: any; at: number };
+export type Stream = { status: number; headers: Headers; events: SseEvent[]; retry: number[]; close(): void };
+/** Abre /api/v1/stream y acumula los eventos en segundo plano. */
+export async function openStream(core: Core, who: Actor, opts: { spaceId?: string; lastEventId?: string } = {}): Promise<Stream> {
+  const ctl = new AbortController();
+  const h: Record<string, string> = { accept: "text/event-stream", cookie: who.cookie };
+  if (opts.lastEventId) h["last-event-id"] = opts.lastEventId;
+  const q = opts.spaceId ? `?space_id=${opts.spaceId}` : "";
+  const res = await fetch(`http://127.0.0.1:${core.port}/api/v1/stream${q}`, { headers: h, signal: ctl.signal });
+  const s: Stream = { status: res.status, headers: res.headers, events: [], retry: [], close: () => ctl.abort() };
+  if (res.status !== 200 || !res.body) { await res.text().catch(() => ""); return s; }
+  const reader = res.body.getReader();
+  const dec = new TextDecoder();
+  void (async () => {
+    let buf = "";
+    try {
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buf += dec.decode(value, { stream: true }).replace(/\r\n?/g, "\n");
+        let i: number;
+        while ((i = buf.indexOf("\n\n")) >= 0) {
+          const block = buf.slice(0, i); buf = buf.slice(i + 2);
+          let event = "message", id: string | undefined; const data: string[] = [];
+          for (const line of block.split("\n")) {
+            if (line.startsWith(":")) continue;
+            const c = line.indexOf(":");
+            const k = c >= 0 ? line.slice(0, c) : line;
+            const v = c >= 0 ? line.slice(c + 1).replace(/^ /, "") : "";
+            if (k === "event") event = v; else if (k === "id") id = v; else if (k === "data") data.push(v);
+            else if (k === "retry") s.retry.push(Number(v));
+          }
+          if (data.length === 0 && event === "message") continue;
+          let d: any = data.join("\n");
+          try { d = JSON.parse(d); } catch { /* texto */ }
+          s.events.push({ event, id, data: d, at: Date.now() });
+        }
+      }
+    } catch { /* flujo cerrado */ }
+  })();
+  return s;
+}
+export const statesFor = (s: Stream, spaceId: string, sinceMs = 0) =>
+  s.events.filter((e) => e.event === "state" && e.data?.space_id === spaceId && e.at >= sinceMs);
+
+// ---------- mensajes del nodo (heartbeat, ack, presence) tal como los deja la regla ----------
+export function heartbeatMsg(r: Rule, opts: { msgId?: string; tsMs?: number } = {}) {
+  return { v: 1, msg_id: opts.msgId ?? uuidv7(r.receivedAtMs), sent_at: iso(r.receivedAtMs), config_version: 1, reason: "periodic",
+    ts: iso(opts.tsMs ?? r.receivedAtMs), uptime_s: 3600, cpu_pct: 20, mem_pct: 40, disk_pct: 30, soc_temp_c: 50, throttled: false,
+    queue_depth: 0, link_type: "ethernet", rssi_dbm: null, agent_version: "1.0.0", model_version: null, inference_p95_ms: null,
+    valid_capture_ratio: null, node_id: r.nodeId, kind: "heartbeat", received_at: r.receivedAtMs };
+}
+export function ackMsg(r: Rule, commandId: string, state: string, opts: { msgId?: string; attempt?: number; code?: string | null } = {}) {
+  return { v: 1, msg_id: opts.msgId ?? uuidv7(r.receivedAtMs), sent_at: iso(r.receivedAtMs), config_version: 1, reason: "on_demand",
+    command_id: commandId, attempt: opts.attempt ?? 1, state, code: opts.code ?? null, detail: null,
+    node_id: r.nodeId, kind: "ack", received_at: r.receivedAtMs };
+}
+export function presenceMsg(r: Rule, event: "connected" | "disconnected") {
+  return { node_id: r.nodeId, kind: "presence", presence_event: event, received_at: r.receivedAtMs, timestamp: r.receivedAtMs - 100,
+    client_id: r.nodeId, session_identifier: uuid() };
+}
+
+// ---------- AWS IoT simulado (plano de datos y de control, sin firma) ----------
+export type IotCall = { op: string; thing?: string; shadow?: string | null; topic?: string; payload?: any; bytes?: number; certId?: string; status?: string; at: number };
+export type FakeIot = {
+  url: string; calls: IotCall[]; certIdOf(thing: string): string;
+  shadow(thing: string): any; setReported(thing: string, reported: unknown): void; setDesired(thing: string, desired: unknown): void; stop(): void;
+};
+function deepMerge(a: any, b: any): any {
+  if (b === null) return undefined;
+  if (typeof b !== "object" || Array.isArray(b) || typeof a !== "object" || a === null || Array.isArray(a)) return b;
+  const out: any = { ...a };
+  for (const [k, v] of Object.entries(b)) { const m = deepMerge(a[k], v); if (m === undefined) delete out[k]; else out[k] = m; }
+  return out;
+}
+function shadowDelta(desired: any, reported: any): any {
+  if (typeof desired !== "object" || desired === null || Array.isArray(desired)) return JSON.stringify(desired) === JSON.stringify(reported) ? undefined : desired;
+  const out: any = {};
+  for (const [k, v] of Object.entries(desired)) { const d = shadowDelta(v, reported?.[k]); if (d !== undefined) out[k] = d; }
+  return Object.keys(out).length ? out : undefined;
+}
+/** Servidor HTTP que responde como IoT Data Plane (Shadow con nombre, Publish) e IoT (UpdateCertificate, ListThingPrincipals). */
+export async function startFakeIot(): Promise<FakeIot> {
+  const calls: IotCall[] = [];
+  const shadows = new Map<string, { state: any; version: number }>();       // clave `${thing}|${nombre}`
+  const certs = new Map<string, string>();
+  const certIdOf = (thing: string) => { if (!certs.has(thing)) certs.set(thing, randomBytes(32).toString("hex")); return certs.get(thing)!; };
+  const doc = (key: string) => {
+    const s = shadows.get(key)!;
+    const d = shadowDelta(s.state.desired, s.state.reported);
+    return { state: { ...s.state, ...(d ? { delta: d } : {}) }, metadata: {}, version: s.version, timestamp: Math.floor(Date.now() / 1000) };
+  };
+  const update = (key: string, state: unknown) => {
+    const s = shadows.get(key) ?? { state: {}, version: 0 };
+    s.state = deepMerge(s.state, state) ?? {}; s.version += 1; shadows.set(key, s);
+  };
+  const read = (req: IncomingMessage) => new Promise<Buffer>((r) => { const c: Buffer[] = []; req.on("data", (b) => c.push(b)); req.on("end", () => r(Buffer.concat(c))); });
+  const server = createHttpServer(async (req, res) => {
+    const u = new URL(req.url ?? "/", "http://x");
+    const raw = await read(req);
+    const json = (code: number, body: unknown, type?: string) => {
+      res.writeHead(code, { "content-type": "application/json", ...(type ? { "x-amzn-errortype": type } : {}) });
+      res.end(body === undefined ? "" : JSON.stringify(body));
+    };
+    const path = u.pathname;
+    let m: RegExpMatchArray | null;
+    if ((m = path.match(/^\/things\/([^/]+)\/shadow$/))) {
+      const thing = decodeURIComponent(m[1]), name = u.searchParams.get("name");
+      const key = `${thing}|${name ?? ""}`;
+      if (req.method === "GET") {
+        calls.push({ op: "GetThingShadow", thing, shadow: name, at: Date.now() });
+        return shadows.has(key) ? json(200, doc(key)) : json(404, { message: "No shadow exists" }, "ResourceNotFoundException");
+      }
+      if (req.method === "POST") {
+        let payload: any;
+        try { payload = JSON.parse(raw.toString("utf8")); } catch { return json(400, { message: "bad json" }, "InvalidRequestException"); }
+        calls.push({ op: "UpdateThingShadow", thing, shadow: name, payload, bytes: raw.length, at: Date.now() });
+        if (raw.length > 8192) return json(413, { message: "too large" }, "RequestEntityTooLargeException");
+        update(key, payload.state ?? {});
+        return json(200, doc(key));
+      }
+    }
+    if ((m = path.match(/^\/topics\/(.+)$/)) && req.method === "POST") {
+      let payload: any = raw.toString("utf8");
+      try { payload = JSON.parse(payload); } catch { /* texto */ }
+      calls.push({ op: "Publish", topic: decodeURIComponent(m[1]), payload, bytes: raw.length, at: Date.now() });
+      return json(200, undefined);
+    }
+    if ((m = path.match(/^\/things\/([^/]+)\/principals$/)) && req.method === "GET") {
+      const thing = decodeURIComponent(m[1]);
+      calls.push({ op: "ListThingPrincipals", thing, at: Date.now() });
+      return json(200, { principals: [`arn:aws:iot:us-east-1:000000000000:cert/${certIdOf(thing)}`], nextToken: null });
+    }
+    if ((m = path.match(/^\/certificates\/([^/]+)$/)) && req.method === "PUT") {
+      calls.push({ op: "UpdateCertificate", certId: decodeURIComponent(m[1]), status: u.searchParams.get("newStatus") ?? "", at: Date.now() });
+      return json(200, undefined);
+    }
+    calls.push({ op: `unknown ${req.method} ${path}`, at: Date.now() });
+    return json(404, { message: "unknown operation" }, "ResourceNotFoundException");
+  });
+  await new Promise<void>((r) => server.listen(0, "127.0.0.1", () => r()));
+  const { port } = server.address() as { port: number };
+  return {
+    url: `http://127.0.0.1:${port}`, calls, certIdOf,
+    shadow: (thing) => (shadows.has(`${thing}|config`) ? doc(`${thing}|config`) : null),
+    setReported: (thing, reported) => update(`${thing}|config`, { reported }),
+    setDesired: (thing, desired) => update(`${thing}|config`, { desired }),
+    stop: () => server.close(),
+  };
+}
+export const IOT_ENV = "test";
+export const iotEnv = (iot: FakeIot): Record<string, string> => ({
+  SPAZIA_IOT_DATA_ENDPOINT: iot.url, SPAZIA_IOT_CONTROL_ENDPOINT: iot.url, SPAZIA_IOT_ENVIRONMENT: IOT_ENV,
+});
+export const commandTopic = (nodeId: string) => `tesis-spazia/${IOT_ENV}/v1/${nodeId}/commands`;
+/** Publicaciones de una orden en su tópico (cualquier intento). */
+export const publishesOf = (iot: FakeIot, nodeId: string, commandId: string) =>
+  iot.calls.filter((c) => c.op === "Publish" && c.topic === commandTopic(nodeId) && c.payload?.command_id === commandId);

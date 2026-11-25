@@ -1,0 +1,16 @@
+# EV-009 · extracto saneado (LOTE-F1-12, AUD-F0-04)
+# Fila original: .dev/EVIDENCIAS.md (sin cambios). Fecha de la medición: 2026-11-25 (Lima).
+# Fuente: bitácora .dev/lotes/LOTE-F0-07/bitacora.md (T3 paso 8, T4, pasos 6 a 12) y .dev/BITACORA.md 07:34
+# Comando: tofu plan -detailed-exitcode (perfil de operador) en infra/tofu/bootstrap e infra/tofu/persistent (prod)
+# Etiqueta: MEDIDO
+# Saneado: sin secretos, identificadores de cuenta, ARN ni direcciones privadas; marcas de tiempo recortadas;
+# los escenarios protegidos se citan por su identificador, sin ruta.
+
+T3, paso 8 (bootstrap, tras migrar el estado): `tofu plan -detailed-exitcode` → exit 0, «No changes» (MEDIDO),
+  antes y después de retirar el estado local.
+T4 (persistent, prod): `tofu plan` → «1 to import, 0 to add, 0 to change, 0 to destroy»; `tofu apply tfplan` →
+  «1 imported, 0 added, 0 changed, 0 destroyed»; segundo `plan -detailed-exitcode` → exit 0 (MEDIDO).
+Paso 7 (bootstrap tras la revisión, 736a15e): 1 añadido, 1 cambiado, 0 destruidos; segundo `plan -detailed-exitcode` → 0.
+BITACORA 07:34: tofu apply en bootstrap ... deriva 0.
+
+Resultado: código de salida 0 en las 3 corridas · cumple. La salida completa de tofu no se conservó.
