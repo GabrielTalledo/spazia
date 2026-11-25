@@ -1,0 +1,74 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ServiciosDeSpazia",
+      "Effect": "Allow",
+      "Action": [
+        "iot:*",
+        "sqs:*",
+        "s3:*",
+        "ec2:*",
+        "autoscaling:*",
+        "rds:*",
+        "cloudfront:*",
+        "wafv2:*",
+        "route53:*",
+        "acm:*",
+        "ssm:*",
+        "ecr:*",
+        "logs:*",
+        "cloudwatch:*",
+        "sns:*",
+        "lambda:*",
+        "events:*",
+        "scheduler:*",
+        "kms:*",
+        "sts:GetCallerIdentity",
+        "budgets:View*",
+        "ce:Get*",
+        "tag:*",
+        "iam:Get*",
+        "iam:List*"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "IamSoloDeSpazia",
+      "Effect": "Allow",
+      "Action": [
+        "iam:CreateRole",
+        "iam:DeleteRole",
+        "iam:UpdateRole",
+        "iam:TagRole",
+        "iam:UntagRole",
+        "iam:UpdateAssumeRolePolicy",
+        "iam:PutRolePolicy",
+        "iam:DeleteRolePolicy",
+        "iam:AttachRolePolicy",
+        "iam:DetachRolePolicy",
+        "iam:PutRolePermissionsBoundary",
+        "iam:PassRole",
+        "iam:CreateInstanceProfile",
+        "iam:DeleteInstanceProfile",
+        "iam:AddRoleToInstanceProfile",
+        "iam:RemoveRoleFromInstanceProfile",
+        "iam:TagInstanceProfile",
+        "iam:CreatePolicy",
+        "iam:CreatePolicyVersion",
+        "iam:DeletePolicyVersion",
+        "iam:DeletePolicy",
+        "iam:TagPolicy",
+        "iam:CreateOpenIDConnectProvider",
+        "iam:TagOpenIDConnectProvider",
+        "iam:UpdateOpenIDConnectProviderThumbprint"
+      ],
+      "Resource": [
+        "arn:aws:iam::${account_id}:role/tesis-spazia-*",
+        "arn:aws:iam::${account_id}:instance-profile/tesis-spazia-*",
+        "arn:aws:iam::${account_id}:policy/tesis-spazia-*",
+        "arn:aws:iam::${account_id}:oidc-provider/token.actions.githubusercontent.com"
+      ]
+    }
+  ]
+}

@@ -34,3 +34,9 @@ variable "ci_allowed_refs" {
   type        = list(string)
   default     = ["refs/heads/main"]
 }
+
+variable "operator_user_name" {
+  description = "Usuario IAM del tesista que puede asumir los roles de lectura y despliegue."
+  type        = string
+  default     = "spazia-tesista"
+}
