@@ -171,7 +171,8 @@ test("PV-07 · R35 · la política de cabeceras de respuesta de la CDN declara c
     [`try(jsonencode(${cspExpr}) == ${hcl(JSON.stringify(normalized(csp)))}, false)`, "la Content-Security-Policy de la CDN no es la del archivo único de la política"],
   ];
   const body = [
-    'mock_provider "aws" {}',
+    // Mismos datos simulados que usa la IaC en sus pruebas (cuenta de 12 dígitos y partición válidas para los ARN).
+    'mock_provider "aws" {\n  mock_data "aws_caller_identity" {\n    defaults = { account_id = "111111111111" }\n  }\n  mock_data "aws_partition" {\n    defaults = { partition = "aws" }\n  }\n  mock_data "aws_iam_policy_document" {\n    defaults = { json = "{\\"Version\\":\\"2012-10-17\\",\\"Statement\\":[]}" }\n  }\n}',
     'mock_provider "aws" {\n  alias = "us_east_1"\n}',
     'run "acceptance_cdn_headers" {\n  command = plan',
     `  variables {\n${Object.entries(known).map(([k, v]) => `    ${k} = ${v}`).join("\n")}\n  }`,

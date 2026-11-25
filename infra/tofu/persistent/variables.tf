@@ -73,11 +73,22 @@ variable "image_versions_kept" {
 }
 
 variable "probe_enabled" {
-  description = "Sonda sintética externa (D-16). Se desactiva mientras el entorno está apagado para no alarmar."
+  description = "Activa solo la alarma de «sonda no sana». La sonda siempre existe y, con el entorno apagado, solo emite latido (SPEC-007 R10, INV-16)."
   type        = bool
   default     = true
 }
 
+variable "alarm_queue_oldest_age_seconds" {
+  description = "Edad máxima del mensaje más antiguo de la cola de ingesta antes de avisar (DLT-020, SPEC-007 R11)."
+  type        = number
+  default     = 300
+}
+
+variable "max_window_hours" {
+  description = "Horas de encendido del entorno tras las cuales se avisa al tesista (SPEC-007 R27, INV-15)."
+  type        = number
+  default     = 12
+}
 variable "probe_interval_minutes" {
   description = "Intervalo de la sonda sintética en minutos (06 §10, D-19: cada minuto)."
   type        = number

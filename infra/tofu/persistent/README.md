@@ -25,3 +25,7 @@ Con el perfil del rol `tesis-spazia-deploy`. La primera vez el plan debe decir �
 ## Pruebas
 
 `tofu init -backend=false && tofu validate && tofu test`: `tests/budgets.tftest.hcl` usa un proveedor simulado (sin llamadas a AWS) y afirma la condición `prod` (0 instancias en `test`), los tres avisos, `prevent_destroy`, el `import` con `for_each`, la variable sensible y su validación, y los valores por defecto de `domain_name` (`null`) y `probe_interval_minutes` (1). `tofu test` no admite `import`, por eso las pruebas fijan `adopt_account_budget = false`.
+
+## Contenido (SPEC-007 R1 a R12)
+
+IoT (reglas y politica por nodo), colas, depositos, ECR, parametros, sonda con su tema y alarmas. Todo rol lleva el limite `tesis-spazia-boundary`. Pruebas: `tofu test` y `pytest probe`.

@@ -1,0 +1,84 @@
+# Despliegue del nucleo (imagen en ECR) y de la web (deposito S3) con el rol de despliegue
+# por OIDC (SPEC-007 R27 a R29). No aplica infraestructura: eso es infra.yml.
+name: deploy
+
+on:
+  push:
+    branches: [main]
+    paths: ['backend/**', 'frontend/**', 'scripts/deploy/**', '.github/workflows/deploy.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  core:
+    name: nucleo
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        with:
+          role-to-assume: ${{ secrets.AWS_CI_DEPLOY_ROLE_ARN }}
+          role-session-name: tesis-spazia-ci-deploy-core
+          aws-region: ${{ vars.AWS_REGION }}
+          mask-aws-account-id: true
+
+      - name: Construir, publicar y mover current/previous
+        env:
+          AWS_REGION: ${{ vars.AWS_REGION }}
+          ECR_REPO: tesis-spazia-prod-core
+          ENVIRONMENT: prod
+        run: |
+          set +e
+          sh scripts/deploy/publish-core.sh
+          code=$?
+          # 3 = aun no hay backend/Dockerfile: se avisa sin romper el flujo de main.
+          if [ "${code}" -eq 3 ]; then echo "::warning title=Sin Dockerfile::El nucleo aun no tiene imagen."; exit 0; fi
+          exit "${code}"
+
+  web:
+    name: web
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Construir
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+
+      - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        with:
+          role-to-assume: ${{ secrets.AWS_CI_DEPLOY_ROLE_ARN }}
+          role-session-name: tesis-spazia-ci-deploy-web
+          aws-region: ${{ vars.AWS_REGION }}
+          mask-aws-account-id: true
+
+      - name: Publicar
+        env:
+          AWS_REGION: ${{ vars.AWS_REGION }}
+          ENVIRONMENT: prod
+        run: sh scripts/deploy/publish-web.sh frontend/dist

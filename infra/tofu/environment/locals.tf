@@ -33,6 +33,10 @@ locals {
     cdn            = "${local.name_prefix}-cdn"
     waf            = "${local.name_prefix}-waf"
     final_snapshot = "${local.name_prefix}-db-final"
+    eip            = "${local.name_prefix}-core-eip"
+    core_template  = "${local.name_prefix}-core"
+    state_param    = "/${local.project}/${var.environment}/environment/state"
+    cpu_alarm      = "${local.name_prefix}-cpu-credit-balance"
   }
 
   # Reglas de filtrado previstas (D-13): cinco reglas.

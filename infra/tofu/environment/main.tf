@@ -1,6 +1,6 @@
 # Conjunto environment (06 §10, D-20). Efímero: se apaga destruyéndolo y se
-# recrea con var.power_on (D-14). Solo estructura en F0; los recursos se
-# escriben en F1 y se aplican solo por orden del tesista.
+# recrea con var.power_on (D-14). Recursos de F1 (SPEC-007); se
+# aplican solo por orden del tesista.
 #
 # Red (D-13): red local.names.vpc con local.public_subnet_cidrs y
 # local.private_subnet_cidrs en var.az_count zonas; sin NAT ni API Gateway;

@@ -194,10 +194,12 @@ test("INV-14 · R16 · el rol de la instancia: ningún `*` salvo una lista cerra
     let d = 0, s = m.index;
     for (; s > 0; s--) { if (SRC[s] === "}") d++; else if (SRC[s] === "{" && d-- === 0) break; }
     const scope = SRC.slice(s, balanced(SRC, s) + 1);
-    const acts = [...scope.matchAll(/"([a-z0-9-]+:[A-Za-z0-9*]+|\*)"/g)].map((x) => x[1]).filter((x) => x !== "*" || !/\bresources?\b/i.test(x));
+    // Solo las cadenas de la lista de acciones (`actions`/`Action`): el `"*"` de `resources` lo rige ALLOWED_STAR, no es una acción.
+    const actLists = [...scope.matchAll(/\b(?:actions|Action)\s*=\s*(\[[^\]]*\]|"[^"\n]*")/g)].map((x) => x[1]);
+    const acts = actLists.flatMap((l) => [...l.matchAll(/"([^"\n]+)"/g)].map((x) => x[1]));
     for (const a of acts) assert.ok(!/^\*$|:\*$/.test(a), `acción comodín ${a} en el rol`);
     if (/"\*"/.test(m[2])) {
-      for (const a of acts.filter((x) => x !== "*")) assert.ok(ALLOWED_STAR.has(a.toLowerCase()), `la acción ${a} se concede sobre Resource "*" (R16)`);
+      for (const a of acts) assert.ok(ALLOWED_STAR.has(a.toLowerCase()), `la acción ${a} se concede sobre Resource "*" (R16)`);
     }
   }
   assert.ok(seen >= 1, "no se encontraron declaraciones de política para el rol de la instancia");

@@ -12,8 +12,37 @@ import { join, relative } from "node:path";
 
 const ENV_DIR = join(import.meta.dirname, "..", "..", "..", "infra", "tofu", "environment");
 const TEN_MIN = 600_000;
-const SRC = readdirSync(ENV_DIR).filter((f) => f.endsWith(".tf")).map((f) => readFileSync(join(ENV_DIR, f), "utf-8")).join("\n")
-  .replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*(#|\/\/).*$/gm, "");
+// Las locales de cadena simple (`local.a` o `local.mapa.clave`) se sustituyen por su valor para que el escenario
+// reconozca la misma intención aunque la IaC la declare mediante `locals` (cambio de forma, no de criterio).
+function expandLocals(src: string): string {
+  const defs = new Map<string, string>();
+  for (const lm of src.matchAll(/^\s*locals\s*\{/gm)) {
+    const open = src.indexOf("{", lm.index);
+    let d = 0, end = src.length - 1;
+    for (let i = open; i < src.length; i++) { if (src[i] === "{") d++; else if (src[i] === "}" && --d === 0) { end = i; break; } }
+    const stack: (string | null)[] = [];
+    for (const line of src.slice(open + 1, end).split("\n")) {
+      const bare = line.replace(/"(?:[^"\\]|\\.)*"/g, '""');
+      const km = /^\s*(\w+)\s*=\s*\{\s*$/.exec(bare);
+      const sm = /^\s*(\w+)\s*=\s*"(.*)"\s*$/.exec(line);
+      if (sm && !stack.includes(null)) defs.set([...stack, sm[1]].join("."), sm[2]);
+      const opens = (bare.match(/\{/g) ?? []).length, closes = (bare.match(/\}/g) ?? []).length;
+      const net = opens - closes;
+      for (let i = 0; i < -net; i++) stack.pop();
+      for (let i = 0; i < net; i++) stack.push(i === net - 1 && km ? km[1] : null);
+    }
+  }
+  let out = src;
+  for (let pass = 0; pass < 6; pass++) {
+    for (const [k, v] of [...defs].sort((a, b) => b[0].length - a[0].length)) {
+      const e = k.replace(/\./g, "\\.");
+      out = out.replace(new RegExp(`\\$\\{local\\.${e}\\}`, "g"), () => v).replace(new RegExp(`local\\.${e}(?![\\w])`, "g"), () => v);
+    }
+  }
+  return out;
+}
+const SRC = expandLocals(readdirSync(ENV_DIR).filter((f) => f.endsWith(".tf")).map((f) => readFileSync(join(ENV_DIR, f), "utf-8")).join("\n")
+  .replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*(#|\/\/).*$/gm, ""));
 
 function balanced(s: string, open: number): number {
   let d = 0;
@@ -104,7 +133,8 @@ test("INV-13 · R25 · el plan apagado retira lo efímero, conserva la red y man
     list.push(`  assert {\n    condition     = length(${sa}[*]) == 1\n    error_message = ${hcl(`el estado del entorno debe publicarse ${label} (R24)`)}\n  }`);
   }
   const body = [
-    'mock_provider "aws" {}',
+    // Mismos datos simulados que usa la IaC en sus pruebas (cuenta de 12 dígitos y partición válidas para los ARN).
+    'mock_provider "aws" {\n  mock_data "aws_caller_identity" {\n    defaults = { account_id = "111111111111" }\n  }\n  mock_data "aws_partition" {\n    defaults = { partition = "aws" }\n  }\n  mock_data "aws_iam_policy_document" {\n    defaults = { json = "{\\"Version\\":\\"2012-10-17\\",\\"Statement\\":[]}" }\n  }\n}',
     'mock_provider "aws" {\n  alias = "us_east_1"\n}',
     `run "acceptance_power_on" {\n  command = plan\n${vblock(true)}\n${on.join("\n")}\n}`,
     `run "acceptance_power_off" {\n  command = plan\n${vblock(false)}\n${off.join("\n")}\n}`,

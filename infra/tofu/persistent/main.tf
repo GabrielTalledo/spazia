@@ -1,5 +1,5 @@
 # Conjunto persistent (06 §10, D-20). Sobrevive al apagado del entorno (D-14).
-# Solo estructura en F0; los recursos se escriben en F1.
+# Recursos de F1 (SPEC-007); se aplican solo por orden del tesista.
 #
 # Recursos previstos (nombres en local.names):
 #   - IoT Core: tipo de Thing, política por dispositivo limitada a su propio

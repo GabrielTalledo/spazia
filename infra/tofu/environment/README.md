@@ -4,3 +4,10 @@ Entorno desplegable parametrizado (`prod`, `test`): red, instancia sin estado en
 autorreparación, base de datos administrada, CDN y alarmas. Destruir la instancia no pierde datos ni configuración.
 
 **Estado.** Estructura de F0: encendido por fases con `power_on` (apagar es destruir este conjunto; la base toma instantánea final), perfiles de base con `db_mode` (`rds` = P2, `container` = P1) y `db_multi_az` (P3), CDN con `cdn_pricing_mode` (`pay_as_you_go` por defecto), `waf_enabled` y red con subredes privadas para la base. Los recursos se escriben en F1; nunca se aplica sin orden del tesista.
+
+## Ventanas (SPEC-007 R13 a R25)
+
+- Abrir: `tofu apply -var=environment=prod -var=power_on=true -var=alarm_cpu_credit_balance_min=<medido>`. Con `db_restore_snapshot_identifier` restaura la base de la ventana anterior.
+- Cerrar en dos pasos: 1) `db_final_snapshot_stamp=<AAAAMMDDhhmm>` con `power_on=true` (fija el nombre de la instantanea final `spazia-prod-final-<sello>`); 2) `power_on=false`.
+- `waf_enabled` (10,13 USD/mes) y `power_on` valen false por defecto; el estado queda en el parametro `/tesis-spazia/prod/environment/state`, que lee la CI.
+- Despliegue de la imagen y de la web: `.github/workflows/deploy.yml` y `scripts/deploy/`.
