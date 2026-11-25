@@ -1,9 +1,9 @@
 # Alarma de créditos de CPU (SPEC-007 R23; DLT-020, D-03) y parámetro de estado del entorno
-# (R24; D-19). El umbral no tiene valor por defecto: se mide en PV-03 y PV-06 y se pasa al
-# aplicar. El aviso llega al tema de persistent, que sigue vivo con el entorno apagado.
+# (R24; D-19). El umbral no tiene cifra: se mide en PV-03 y PV-06; mientras sea null la
+# alarma no se crea. El aviso llega al tema de persistent, que sigue vivo con el entorno apagado.
 
 resource "aws_cloudwatch_metric_alarm" "cpu_credit_balance" {
-  count = local.cdn_enabled ? 1 : 0
+  count = local.cdn_enabled && var.alarm_cpu_credit_balance_min != null ? 1 : 0
 
   alarm_name          = local.names.cpu_alarm
   alarm_description   = "Saldo de creditos de CPU bajo el minimo (DLT-020)."

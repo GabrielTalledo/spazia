@@ -171,10 +171,10 @@ jobs:
           extra=""
           if [ "${STACK}" = "environment" ]; then
             if [ -z "${CPU_CREDIT_MIN}" ]; then
-              echo "::error title=Falta ALARM_CPU_CREDIT_BALANCE_MIN::Defínela como variable del repositorio (umbral medido en PV-03 y PV-06)."
-              exit 1
+              echo "::notice title=Sin ALARM_CPU_CREDIT_BALANCE_MIN::La alarma de créditos no se crea hasta medir el umbral en PV-03 y PV-06 (DLT-020)."
+            else
+              export TF_VAR_alarm_cpu_credit_balance_min="${CPU_CREDIT_MIN}"
             fi
-            export TF_VAR_alarm_cpu_credit_balance_min="${CPU_CREDIT_MIN}"
             extra="-var=environment=prod -var=power_on=${POWER_ON} -var=waf_enabled=${WAF_ENABLED}"
             if [ -n "${RESTORE_SNAPSHOT}" ]; then export TF_VAR_db_restore_snapshot_identifier="${RESTORE_SNAPSHOT}"; fi
             if [ -n "${FINAL_STAMP}" ]; then export TF_VAR_db_final_snapshot_stamp="${FINAL_STAMP}"; fi

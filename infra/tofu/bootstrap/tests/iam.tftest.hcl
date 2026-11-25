@@ -71,6 +71,16 @@ run "limite_protege_el_estado" {
     error_message = "El límite no debe apuntar al patrón antiguo tesis-spazia-tfstate*, que no coincide con el depósito real."
   }
 
+  # Session Manager en la instancia del núcleo (SPEC-003 R18) necesita los canales
+  # ssmmessages y ec2messages; sin ellos el límite bloquea AmazonSSMManagedInstanceCore.
+  assert {
+    condition = anytrue([
+      for st in jsondecode(aws_iam_policy.boundary.policy).Statement :
+      st.Effect == "Allow" && length(setsubtract(["ssm:*", "ssmmessages:*", "ec2messages:*"], flatten([st.Action]))) == 0
+    ])
+    error_message = "El límite debe permitir ssm, ssmmessages y ec2messages para Session Manager (R18)."
+  }
+
   assert {
     condition     = length(replace(aws_iam_policy.boundary.policy, "/\\s/", "")) <= 6144
     error_message = "El límite supera los 6144 caracteres de una política administrada."

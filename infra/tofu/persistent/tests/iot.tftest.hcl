@@ -108,6 +108,12 @@ run "r1_tipo_de_cosa_y_politica_por_nombre_de_cosa" {
     )
     error_message = "El nodo debe poder suscribirse a sus órdenes."
   }
+
+  # IoT Core rechaza políticas de más de 2048 caracteres sin espacios (falló el primer apply).
+  assert {
+    condition     = length(replace(aws_iot_policy.node.policy, "/\\s/", "")) <= 2048
+    error_message = "La política del nodo supera los 2048 caracteres que admite IoT Core."
+  }
 }
 
 run "r2_regla_de_ingesta_con_clientid_y_dlq" {

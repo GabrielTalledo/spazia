@@ -304,6 +304,20 @@ run "r23_r24_alarma_de_creditos_y_estado" {
   }
 }
 
+run "r23_sin_umbral_no_hay_alarma" {
+  command = plan
+
+  variables {
+    power_on                     = true
+    alarm_cpu_credit_balance_min = null
+  }
+
+  assert {
+    condition     = length(aws_cloudwatch_metric_alarm.cpu_credit_balance) == 0 && length(aws_autoscaling_group.core) == 1
+    error_message = "Sin umbral medido (DLT-020) el entorno se enciende sin la alarma de créditos."
+  }
+}
+
 run "r25_apagado_retira_solo_lo_efimero" {
   command = plan
 

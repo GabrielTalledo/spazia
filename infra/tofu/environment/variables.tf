@@ -190,8 +190,9 @@ variable "alarm_queue_oldest_age_seconds" {
 }
 
 variable "alarm_cpu_credit_balance_min" {
-  description = "Saldo mínimo de créditos de CPU antes de alarmar. Los maestros no fijan la cifra: sin valor por defecto hasta medirla en PV-03 y PV-06 (DLT-020); se pasa al aplicar."
+  description = "Saldo mínimo de créditos de CPU antes de alarmar. Los maestros no fijan la cifra: sin cifra hasta medirla en PV-03 y PV-06 (DLT-020). Con null no se crea la alarma."
   type        = number
+  default     = null
 }
 
 variable "max_window_hours" {
