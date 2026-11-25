@@ -15,4 +15,13 @@ locals {
   protected_tags = merge(local.common_tags, { "spazia:protected" = "true" })
 
   state_bucket_name = "${local.name_prefix}-tfstate-${var.state_bucket_suffix}"
+
+  # Formato numérico de sub para repositorios creados desde el 2026-07-15 (06
+  # apoyo paso 15, R-M24): repo:<dueño>@<id>/<repo>@<id>. [SUPUESTO] el sufijo
+  # de un PR es «:pull_request»; se confirma con la primera ejecución (T8).
+  ci_subject_prefix = format(
+    "repo:%s@%s/%s@%s",
+    split("/", var.ci_repository)[0], var.ci_repository_owner_id,
+    split("/", var.ci_repository)[1], var.ci_repository_id,
+  )
 }

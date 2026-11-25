@@ -40,3 +40,34 @@ variable "operator_user_name" {
   type        = string
   default     = "spazia-tesista"
 }
+
+variable "ci_repository_owner_id" {
+  description = "Identificador numérico del propietario del repositorio (público: gh api repos/<repo> --jq .owner.id); va en variables del repositorio, no en el código."
+  type        = string
+
+  validation {
+    condition     = can(regex("^[0-9]+$", var.ci_repository_owner_id))
+    error_message = "El identificador del propietario debe ser numérico."
+  }
+}
+
+variable "ci_repository_id" {
+  description = "Identificador numérico del repositorio (público: gh api repos/<repo> --jq .id)."
+  type        = string
+
+  validation {
+    condition     = can(regex("^[0-9]+$", var.ci_repository_id))
+    error_message = "El identificador del repositorio debe ser numérico."
+  }
+}
+
+variable "ci_plan_subjects" {
+  description = "Sufijos de sub que pueden asumir el rol de plan: los PR y la rama principal (deriva diaria)."
+  type        = list(string)
+  default     = ["pull_request", "ref:refs/heads/main"]
+
+  validation {
+    condition     = alltrue([for s in var.ci_plan_subjects : can(regex("^(pull_request|ref:refs/heads/[A-Za-z0-9._/-]+)$", s))])
+    error_message = "Cada sufijo debe ser pull_request o ref:refs/heads/<rama>; sin comodines."
+  }
+}
