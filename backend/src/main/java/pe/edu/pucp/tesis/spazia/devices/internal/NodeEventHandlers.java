@@ -46,9 +46,11 @@ final class NodeEventHandlers {
     @Component
     static class AckHandler implements NodeMessageHandler {
         private final JdbcClient jdbc;
+        private final CommandService commands;
 
-        AckHandler(JdbcClient jdbc) {
+        AckHandler(JdbcClient jdbc, CommandService commands) {
             this.jdbc = jdbc;
+            this.commands = commands;
         }
 
         @Override
@@ -58,8 +60,19 @@ final class NodeEventHandlers {
 
         @Override
         public HandlerResult handle(NodeMessage m) {
-            return register(jdbc, m, "ack", m.body().path("state").asString(), UUID.fromString(m.body().path("command_id").asString()));
+            UUID commandId = UUID.fromString(m.body().path("command_id").asString());
+            String state = m.body().path("state").asString();
+            HandlerResult result = register(jdbc, m, "ack", state, commandId);
+            if (result.created() > 0) {
+                // Un acuse tardío o repetido no cambia la orden: la fila de node_event ya quedó guardada (R25, INV-08).
+                commands.onAck(m.nodeId(), commandId, state, text(m.body().get("code")), text(m.body().get("detail")), m.receivedAt());
+            }
+            return result;
         }
+    }
+
+    private static String text(tools.jackson.databind.JsonNode n) {
+        return n == null || n.isNull() ? null : n.asString();
     }
 
     private static HandlerResult register(JdbcClient jdbc, NodeMessage m, String type, String kind, UUID commandId) {

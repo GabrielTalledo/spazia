@@ -26,11 +26,22 @@ class JdbcAuditTrail implements AuditTrail {
 
     @Override
     public void system(String action, String entityType, UUID entityId, UUID spaceId, Map<String, Object> detail) {
+        insert("system", null, action, entityType, entityId, spaceId, detail);
+    }
+
+    @Override
+    public void user(String action, String entityType, UUID entityId, UUID spaceId, UUID actorId, Map<String, Object> detail) {
+        insert("user", actorId, action, entityType, entityId, spaceId, detail);
+    }
+
+    private void insert(String kind, UUID actorId, String action, String entityType, UUID entityId, UUID spaceId,
+                        Map<String, Object> detail) {
         jdbc.sql("""
                         INSERT INTO audit_log (ts, audit_log_id, actor_kind, actor_id, action, entity_type, entity_id, space_id, detail)
-                        VALUES (:ts, gen_random_uuid(), 'system', NULL, :action, :type, :entity, :space, CAST(:detail AS jsonb))
+                        VALUES (:ts, gen_random_uuid(), :kind, :actor, :action, :type, :entity, :space, CAST(:detail AS jsonb))
                         """)
-                .param("ts", OffsetDateTime.ofInstant(clock.instant(), ZoneOffset.UTC)).param("action", action).param("type", entityType)
+                .param("ts", OffsetDateTime.ofInstant(clock.instant(), ZoneOffset.UTC)).param("kind", kind).param("actor", actorId)
+                .param("action", action).param("type", entityType)
                 .param("entity", entityId).param("space", spaceId).param("detail", mapper.writeValueAsString(detail))
                 .update();
     }

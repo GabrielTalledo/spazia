@@ -59,6 +59,11 @@
       <groupId>org.springframework.modulith</groupId>
       <artifactId>spring-modulith-starter-core</artifactId>
     </dependency>
+    <!-- Registro de publicaciones de eventos persistido (FE-58, LOTE-F1-06): tabla event_publication creada por la migración propia. -->
+    <dependency>
+      <groupId>org.springframework.modulith</groupId>
+      <artifactId>spring-modulith-starter-jdbc</artifactId>
+    </dependency>
     <!-- Base de datos (ADR-0002): JDBC, Flyway gestionado por Boot y el controlador de PostgreSQL. -->
     <dependency>
       <groupId>org.springframework.boot</groupId>

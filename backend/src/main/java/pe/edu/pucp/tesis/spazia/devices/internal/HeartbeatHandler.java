@@ -13,15 +13,17 @@ import tools.jackson.databind.JsonNode;
 
 /**
  * Registra el latido en {@code node_heartbeat} (clave natural, ON CONFLICT DO NOTHING, INV-02) y avanza {@code node.last_seen_at}
- * de forma monótona (decisión 11, RF-06). Los efectos de «fuera de línea» son de LOTE-F1-06.
+ * de forma monótona (decisión 11, RF-06). El paso a «en línea» lo marca {@link LinkService}.
  */
 @Component
 class HeartbeatHandler implements NodeMessageHandler {
 
     private final JdbcClient jdbc;
+    private final LinkService link;
 
-    HeartbeatHandler(JdbcClient jdbc) {
+    HeartbeatHandler(JdbcClient jdbc, LinkService link) {
         this.jdbc = jdbc;
+        this.link = link;
     }
 
     @Override
@@ -66,6 +68,7 @@ class HeartbeatHandler implements NodeMessageHandler {
                         """)
                 .param("r", utc(m.receivedAt())).param("agent", b.path("agent_version").asString())
                 .param("config", m.configVersion()).param("node", m.nodeId()).update();
+        link.markOnline(m.nodeId(), m.spaceId(), m.receivedAt());
         return HandlerResult.created(1);
     }
 

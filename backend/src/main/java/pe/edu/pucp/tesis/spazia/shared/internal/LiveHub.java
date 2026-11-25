@@ -115,6 +115,21 @@ class LiveHub implements LiveStreams, DisposableBean {
         }
     }
 
+    /** Estado de una orden del nodo (evento {@code command}); sin ventana de unión: cada transición se entrega (D-08 L982). */
+    void onCommand(UUID space, String data) {
+        sender.execute(() -> {
+            for (LiveConnection c : connections) {
+                if (c.wants(space)) {
+                    sender.execute(() -> {
+                        if (allowed(c, space)) {
+                            c.send(SseEmitter.event().name("command").data(data));
+                        }
+                    });
+                }
+            }
+        });
+    }
+
     private void closeWindow(UUID space) {
         long version = -1;
         synchronized (windows) {
