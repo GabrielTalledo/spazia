@@ -14,6 +14,8 @@ import {
 
 let estado: Prefs = DEFAULT_PREFS;
 const oyentes = new Set<() => void>();
+/** Oyentes de los cambios que hace la persona (no los que llegan del perfil ni de otra pestaña): los sube al perfil. */
+const cambiosPropios = new Set<(prefs: Prefs) => void>();
 
 function entorno(width?: number) {
   return {
@@ -39,15 +41,32 @@ export function initPrefs(): void {
   window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => publicar(estado));
 }
 
-export function setPref<K extends PrefKey>(clave: K, valor: Prefs[K]): void {
-  const siguiente = { ...estado, [clave]: valor, preset: "custom" } as Prefs;
+function cambiarPorLaPersona(siguiente: Prefs): void {
   savePrefs(window.localStorage, siguiente);
   publicar(siguiente);
+  cambiosPropios.forEach((oyente) => oyente(siguiente));
+}
+
+export function setPref<K extends PrefKey>(clave: K, valor: Prefs[K]): void {
+  // Plegar la barra es disposición de la ventana, no un cambio de estilo: no saca del preajuste elegido.
+  const preset = clave === "sidebarCollapsed" ? estado.preset : "custom";
+  cambiarPorLaPersona({ ...estado, [clave]: valor, preset } as Prefs);
 }
 
 export function setPreset(id: "spazia" | "classic"): void {
-  savePrefs(window.localStorage, PRESETS[id]);
-  publicar(PRESETS[id]);
+  cambiarPorLaPersona({ ...PRESETS[id], sidebarCollapsed: estado.sidebarCollapsed });
+}
+
+/** Aplica lo guardado en el perfil (FE-95): reemplaza la copia local sin volver a subirla. */
+export function replacePrefs(prefs: Prefs): void {
+  savePrefs(window.localStorage, prefs);
+  publicar(prefs);
+}
+
+/** Avisa de cada cambio hecho por la persona en esta pestaña. */
+export function onOwnChange(oyente: (prefs: Prefs) => void): () => void {
+  cambiosPropios.add(oyente);
+  return () => void cambiosPropios.delete(oyente);
 }
 
 export const prefsStore = {

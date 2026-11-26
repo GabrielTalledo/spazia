@@ -1,22 +1,40 @@
-// Sesión de la persona: lee `getMe` (RF de identidad, SPEC-005 §2.3); sin sesión la cáscara redirige al ingreso.
+// Sesión de la persona: lee `getMe` (SPEC-005 §2.3) y reconcilia las preferencias del perfil (DLT-021).
+// Una cuenta pendiente o una sesión sin segundo factor validado (D-09) no entra a la cáscara: el ingreso resuelve el paso.
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import type { Me } from "../api/types";
 
 export type SessionState =
   { status: "loading" } | { status: "anonymous" } | { status: "error" } | { status: "ready"; me: Me };
 
-export async function fetchMe(): Promise<SessionState> {
+/** Paso del ingreso según el servidor: sin sesión, cuenta en espera, falta el código o sesión plena. */
+export type SessionProbe =
+  { step: "none" } | { step: "pending" } | { step: "totp"; me: Me } | { step: "active"; me: Me } | { step: "error" };
+
+export async function probeSession(): Promise<SessionProbe> {
   try {
     const respuesta = await fetch("/api/v1/me", {
       headers: { Accept: "application/json" },
       credentials: "same-origin",
     });
-    if (respuesta.status === 401) return { status: "anonymous" };
-    if (!respuesta.ok) return { status: "error" };
-    return { status: "ready", me: (await respuesta.json()) as Me };
+    if (respuesta.status === 401) return { step: "none" };
+    if (!respuesta.ok) return { step: "error" };
+    const me = (await respuesta.json()) as Me;
+    if (me.account_status === "pending") return { step: "pending" };
+    // Se descarga aparte: la reconciliación no suma al paquete inicial (presupuesto, SPEC-004 §2.12).
+    const { pullPreferences } = await import("../features/identity/preferencesSync");
+    const preferencias = await pullPreferences();
+    if (preferencias === "forbidden") return { step: "totp", me };
+    return { step: "active", me };
   } catch {
-    return { status: "error" };
+    return { step: "error" };
   }
+}
+
+export async function fetchMe(): Promise<SessionState> {
+  const paso = await probeSession();
+  if (paso.step === "active") return { status: "ready", me: paso.me };
+  if (paso.step === "error") return { status: "error" };
+  return { status: "anonymous" };
 }
 
 export function useSessionLoader() {
