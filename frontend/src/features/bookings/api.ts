@@ -1,6 +1,6 @@
 // Lecturas y escrituras de reservas con los tipos generados de contracts/openapi (X-26, RF-10): disponibilidad, reservas, cierres y política.
 import type { components } from "../../api/schema";
-import { ApiError, getJson, withQuery, type GetOptions } from "../../api/http";
+import { ApiError, getJson, sendJson, withQuery, type GetOptions } from "../../api/http";
 
 type Schemas = components["schemas"];
 export type BookingPolicy = Schemas["BookingPolicy"];
@@ -26,19 +26,9 @@ export class BookingError extends ApiError {
   }
 }
 
-async function send<T>(method: string, url: string, body?: unknown): Promise<T> {
-  const respuesta = await fetch(url, {
-    method,
-    headers: { Accept: "application/json", ...(body === undefined ? {} : { "Content-Type": "application/json" }) },
-    credentials: "same-origin",
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
-  if (!respuesta.ok) {
-    const problema = (await respuesta.json().catch(() => ({}))) as Partial<Problem>;
-    throw new BookingError(respuesta.status, problema);
-  }
-  if (respuesta.status === 204) return undefined as T;
-  return (await respuesta.json().catch(() => ({}))) as T;
+/** Escritura con sesión y `X-CSRF-Token` (sendJson); el rechazo llega como BookingError con su problema. */
+function send<T>(method: "POST" | "PUT" | "PATCH" | "DELETE", url: string, body?: unknown): Promise<T> {
+  return sendJson<T>(method, url, body, (status, problem) => new BookingError(status, problem as Partial<Problem>));
 }
 
 const base = (spaceId: string) => `/api/v1/spaces/${encodeURIComponent(spaceId)}`;
