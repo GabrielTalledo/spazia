@@ -7,7 +7,9 @@ import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.context.ApplicationEventPublisher;
@@ -63,6 +65,7 @@ class OccupancyHandler implements NodeMessageHandler {
         Instant now = clock.instant();
         List<RejectReason> rejected = new ArrayList<>();
         Set<OccupancyStore.Bucket> touched = new LinkedHashSet<>();
+        Map<UUID, Instant> oldestByZone = new LinkedHashMap<>();
         OccupancyLevels.Thresholds limits = null;
         int created = 0;
         int replaced = 0;
@@ -96,12 +99,18 @@ class OccupancyHandler implements NodeMessageHandler {
                     continue;
                 }
             }
+            oldestByZone.merge(zoneId, ts, (a, b) -> a.isBefore(b) ? a : b);
             boolean live = m.live(ts);
             changedLive |= live;
             if (live && previous != null && !previous.equals(level)) {
                 events.publishEvent(new OccupancyLevelChanged(m.spaceId(), zoneId, ts, previous, level));
             }
             touched.add(new OccupancyStore.Bucket(zoneId, ts.truncatedTo(ChronoUnit.HOURS), LocalDate.ofInstant(ts, zone)));
+        }
+        if (limits != null) {
+            for (Map.Entry<UUID, Instant> e : oldestByZone.entrySet()) {
+                relevel(m.spaceId(), e.getKey(), e.getValue(), limits);
+            }
         }
         Set<OccupancyStore.Bucket> days = new LinkedHashSet<>();
         for (OccupancyStore.Bucket b : touched) {
@@ -116,6 +125,26 @@ class OccupancyHandler implements NodeMessageHandler {
             notifier.stateChanged(m.spaceId(), now);
         }
         return new HandlerResult(created, replaced, duplicates, newest != null && m.live(newest), rejected);
+    }
+
+    /**
+     * Tras un conteo que entra en medio de la serie (un {@code backfill} intermedio), el nivel de los conteos posteriores de la
+     * zona depende de uno nuevo: se recalcula la cadena desde el conteo insertado y se detiene en el primero que ya coincide, porque
+     * el nivel solo depende del anterior. No publica {@code OccupancyLevelChanged}: es un ajuste histórico, no un cambio en vivo.
+     */
+    private void relevel(UUID space, UUID zone, Instant from, OccupancyLevels.Thresholds limits) {
+        String previous = store.levelAt(space, zone, from);
+        if (previous == null) {
+            previous = store.previousLevel(space, zone, from);
+        }
+        for (OccupancyStore.Later later : store.laterCounts(space, zone, from)) {
+            String level = OccupancyLevels.next(previous, later.count(), limits);
+            if (level.equals(later.level())) {
+                return;
+            }
+            store.updateLevel(space, zone, later.ts(), level);
+            previous = level;
+        }
     }
 
     /** Capacidad y umbrales del espacio por la API pública de {@code space}; la capacidad es la del espacio [SUPUESTO del lote]. */
