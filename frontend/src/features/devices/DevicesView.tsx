@@ -55,7 +55,7 @@ export default function DevicesView() {
       <div
         className={
           nodeId && ancha
-            ? "grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_480px] grid-rows-[minmax(0,1fr)] gap-(--gap) xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]"
+            ? "grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_480px] grid-rows-[minmax(0,1fr)] gap-(--gap) xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] 2xl:grid-cols-[420px_minmax(0,1fr)]"
             : "min-h-0 flex-1"
         }
       >

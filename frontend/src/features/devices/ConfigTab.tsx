@@ -108,6 +108,50 @@ function ConfigForm({ node, view, admin, onSaved, onConflict, children }: FormPr
     setServidor(({ [path]: _quitado, ...resto }) => resto);
   };
 
+  const campo = (f: FieldDef) => {
+    const mensaje = servidor[f.path] ?? errores[f.path];
+    const id = `cfg-${f.path}`;
+    if (f.type === "bool")
+      return (
+        <label key={f.path} className="flex min-h-(--control-h) items-center gap-2 text-sm text-fg">
+          <input
+            type="checkbox"
+            data-testid={`config-field-${f.path}`}
+            checked={draft[f.path] === true}
+            onChange={(e) => cambiar(f.path, e.target.checked)}
+            className="size-4 accent-(--accent)"
+          />
+          {t(f.label)}
+        </label>
+      );
+    return (
+      <div key={f.path} className="flex flex-col gap-1">
+        <label htmlFor={id} className="text-sm text-fg-2">
+          {t(f.label)}
+        </label>
+        <input
+          id={id}
+          ref={(el) => {
+            refs.current[f.path] = el;
+          }}
+          data-testid={`config-field-${f.path}`}
+          type={f.type === "int" ? "number" : "text"}
+          inputMode={f.type === "int" ? "numeric" : undefined}
+          min={f.min}
+          max={f.max}
+          value={String(draft[f.path])}
+          aria-invalid={mensaje ? "true" : undefined}
+          aria-describedby={`${id}-msg`}
+          onChange={(e) => cambiar(f.path, e.target.value)}
+          className="num h-(--control-h) rounded-control border border-border-strong bg-surface px-2 text-base text-fg aria-invalid:border-critical"
+        />
+        <span id={`${id}-msg`} className={mensaje ? "min-h-4 text-xs text-critical-fg" : "min-h-4 text-xs text-fg-3"}>
+          {mensaje ?? (f.type === "int" ? t("devices.field.range", { min: f.min ?? "", max: f.max ?? "" }) : "")}
+        </span>
+      </div>
+    );
+  };
+
   return (
     <form
       data-testid="node-config-form"
@@ -119,54 +163,10 @@ function ConfigForm({ node, view, admin, onSaved, onConflict, children }: FormPr
         intentar();
       }}
     >
-      <div className="grid grid-cols-1 items-start gap-x-4 gap-y-3 min-[900px]:grid-cols-2">
-        {FIELDS.map((f) => {
-          const mensaje = servidor[f.path] ?? errores[f.path];
-          const id = `cfg-${f.path}`;
-          if (f.type === "bool")
-            return (
-              <label key={f.path} className="flex min-h-(--control-h) items-center gap-2 self-center text-sm text-fg">
-                <input
-                  type="checkbox"
-                  data-testid={`config-field-${f.path}`}
-                  checked={draft[f.path] === true}
-                  onChange={(e) => cambiar(f.path, e.target.checked)}
-                  className="size-4 accent-(--accent)"
-                />
-                {t(f.label)}
-              </label>
-            );
-          return (
-            <div key={f.path} className="flex flex-col gap-1">
-              <label htmlFor={id} className="text-sm text-fg-2">
-                {t(f.label)}
-              </label>
-              <input
-                id={id}
-                ref={(el) => {
-                  refs.current[f.path] = el;
-                }}
-                data-testid={`config-field-${f.path}`}
-                type={f.type === "int" ? "number" : "text"}
-                inputMode={f.type === "int" ? "numeric" : undefined}
-                min={f.min}
-                max={f.max}
-                value={String(draft[f.path])}
-                aria-invalid={mensaje ? "true" : undefined}
-                aria-describedby={`${id}-msg`}
-                onChange={(e) => cambiar(f.path, e.target.value)}
-                className="num h-(--control-h) rounded-control border border-border-strong bg-surface px-2 text-base text-fg aria-invalid:border-critical"
-              />
-              <span
-                id={`${id}-msg`}
-                className={mensaje ? "min-h-4 text-xs text-critical-fg" : "min-h-4 text-xs text-fg-3"}
-              >
-                {mensaje ?? (f.type === "int" ? t("devices.field.range", { min: f.min ?? "", max: f.max ?? "" }) : "")}
-              </span>
-            </div>
-          );
-        })}
+      <div className="grid grid-cols-1 items-start gap-x-4 gap-y-3 @lg:grid-cols-2">
+        {FIELDS.filter((f) => f.type !== "bool").map(campo)}
       </div>
+      <div className="flex flex-wrap gap-x-6">{FIELDS.filter((f) => f.type === "bool").map(campo)}</div>
       {aviso ? (
         <p role="alert" className="text-sm text-critical-fg">
           {aviso}

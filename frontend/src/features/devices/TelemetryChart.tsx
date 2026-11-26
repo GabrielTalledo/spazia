@@ -120,11 +120,16 @@ function Canvas({ metric, serie, label }: { metric: Metric; serie: NodeMetricSer
                   ctx.lineTo(u.bbox.left + u.bbox.width, y);
                   ctx.stroke();
                   ctx.fillStyle = color("--fg-2");
-                  ctx.textAlign = "left";
+                  // El límite va a la derecha y el aviso a la izquierda: no se superponen aunque las líneas estén cerca.
+                  ctx.textAlign = l.strong ? "right" : "left";
                   // Si la línea queda pegada al tope, el rótulo va debajo para no salirse del área.
                   const bajo = y - 14 < u.bbox.top;
                   ctx.textBaseline = bajo ? "top" : "bottom";
-                  ctx.fillText(l.label, u.bbox.left + 4, bajo ? y + 3 : y - 3);
+                  ctx.fillText(
+                    l.label,
+                    l.strong ? u.bbox.left + u.bbox.width - 4 : u.bbox.left + 4,
+                    bajo ? y + 3 : y - 3,
+                  );
                 }
                 ctx.restore();
               },
