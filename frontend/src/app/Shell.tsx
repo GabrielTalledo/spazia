@@ -93,7 +93,7 @@ export function Shell() {
                 id="main"
                 tabIndex={-1}
                 inert={bloqueada}
-                className="min-w-0 flex-1 overflow-y-auto p-(--gap) outline-none"
+                className="relative min-w-0 flex-1 overflow-y-auto p-(--gap) outline-none"
               >
                 <div className="mx-auto h-full w-full max-w-(--content-max)">
                   <Outlet />

@@ -1,5 +1,5 @@
 // Lista compacta de nodos, una línea por nodo (SPEC-009 R1, R13, R14): estado, nombre, espacio, versión, última conexión, cola y configuración.
-import { ArrowDown, ArrowUp, ArrowUpDown, CircleCheck, Clock, Search, TriangleAlert } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, CircleCheck, Clock, FlaskConical, Search, TriangleAlert } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
 import type { SpaceSummary } from "../../api/endpoints";
@@ -31,7 +31,14 @@ export function ConfigBadge({ node }: { node: DeviceNode }) {
   );
 }
 
-export function EmulatedBadge() {
+export function EmulatedBadge({ compact = false }: { compact?: boolean } = {}) {
+  if (compact)
+    return (
+      <span className="inline-flex shrink-0 text-fg-2" title={t("devices.emulated")}>
+        <FlaskConical size={14} aria-hidden="true" />
+        <span className="sr-only">{t("devices.emulated")}</span>
+      </span>
+    );
   return (
     <span className="inline-flex shrink-0 items-center rounded-chip border border-border-strong bg-sunken px-1.5 text-xs font-medium text-fg-2">
       {t("devices.emulated")}
@@ -93,14 +100,14 @@ export function DevicesList({ nodes, names, spaces, selectedId, admin, compact }
     return (names.get(n.node_id) ?? "").toLowerCase().includes(texto.trim().toLowerCase());
   });
   const sinSenal = nodes.filter((n) => linkState(n).attention).length;
-  const cfg = compact ? "hidden 2xl:table-cell" : "hidden md:table-cell";
+  const cfg = compact ? "hidden" : "hidden md:table-cell";
   const extra = (min: "lg" | "xl" | "2xl") =>
-    compact ? "hidden 2xl:table-cell" : min === "lg" ? "hidden lg:table-cell" : "hidden xl:table-cell";
+    compact ? "hidden" : min === "lg" ? "hidden lg:table-cell" : "hidden xl:table-cell";
 
   return (
     <div className="flex min-w-0 flex-col gap-(--gap)">
       <div className="flex flex-wrap items-center gap-2">
-        <label className="relative min-w-40 flex-1 sm:max-w-64">
+        <label className={cn("relative min-w-40 flex-1", !compact && "sm:max-w-64")}>
           <span className="sr-only">{t("devices.search")}</span>
           <Search aria-hidden="true" size={14} className="pointer-events-none absolute top-2 left-2 text-fg-3" />
           <input
@@ -171,26 +178,34 @@ export function DevicesList({ nodes, names, spaces, selectedId, admin, compact }
                     key={n.node_id}
                     data-testid="node-row"
                     data-selected={activo || undefined}
-                    className="h-11 border-t border-border transition-colors duration-(--dur-fast) hover:bg-hover data-[selected]:bg-accent-soft md:h-(--row-h)"
+                    className={cn(
+                      "border-t border-border transition-colors duration-(--dur-fast) hover:bg-hover data-[selected]:bg-accent-soft",
+                      compact ? "h-8" : "h-11 md:h-(--row-h)",
+                    )}
                   >
                     <td className="px-2 align-middle">
                       <StatusDot node={n} />
-                      {linkState(n).key === "devices.state.offline" && n.last_seen_at ? (
+                      {!compact && linkState(n).key === "devices.state.offline" && n.last_seen_at ? (
                         <span className="num block text-xs text-fg-2">
                           {t("devices.state.since", { age: formatAge(n.last_seen_at, ahora) })}
                         </span>
                       ) : null}
                     </td>
-                    <td className="px-2 align-middle">
+                    <td className={cn("px-2 align-middle", compact && "max-w-0 truncate")}>
                       <Link
                         to={`/ops/devices/${encodeURIComponent(n.node_id)}${window.location.search}`}
                         aria-current={activo ? "true" : undefined}
-                        className="inline-flex min-h-6 items-center gap-2 font-medium text-fg underline-offset-2 hover:underline"
+                        className={cn(
+                          "inline-flex min-h-6 max-w-full items-center gap-2 font-medium text-fg underline-offset-2 hover:underline",
+                          compact && "truncate",
+                        )}
                       >
-                        {nombre}
-                        {admin && n.is_emulated ? <EmulatedBadge /> : null}
+                        <span className={compact ? "truncate" : undefined}>{nombre}</span>
+                        {admin && n.is_emulated ? <EmulatedBadge compact={compact} /> : null}
                       </Link>
-                      <span className="num block text-xs text-fg-2 md:hidden">{formatAge(n.last_seen_at, ahora)}</span>
+                      <span className={cn("num block text-xs text-fg-2 md:hidden", compact && "hidden")}>
+                        {formatAge(n.last_seen_at, ahora)}
+                      </span>
                     </td>
                     <td className={cn("px-2 align-middle text-fg-2", extra("xl"))}>{espacio}</td>
                     <td className={cn("num px-2 align-middle text-fg-2", extra("xl"))}>{n.agent_version ?? "—"}</td>
