@@ -1,6 +1,6 @@
-# Web (esqueleto)
+# Web
 
-**Estado.** Esqueleto de SPEC-005 §2.3 (LOTE-F0-06): cáscara, enrutador, guarda por rol, catálogo de textos, preferencias y presupuesto de tamaño. LOTE-F0-07 añade la política de seguridad de contenido (CSP) con *hash* del guion previo al pintado. Las vistas reales llegan por módulo desde F1. Código: `frontend/`.
+**Estado.** Esqueleto de SPEC-005 §2.3 (LOTE-F0-06): cáscara, enrutador, guarda por rol, catálogo de textos, preferencias y presupuesto de tamaño. LOTE-F0-07 añade la política de seguridad de contenido (CSP) con *hash* del guion previo al pintado. LOTE-F1-09 añade la caché de consultas y el flujo en vivo, y LOTE-F1-10 el panel del espacio y la consola de dispositivos. Código: `frontend/`.
 
 ## 1. Qué hace
 Aplicación de una página con React 19, Vite, Tailwind 4 y componentes de shadcn/ui sobre `tokens.css` (SPEC-004). Hoy ofrece la cáscara (`Shell`, `Header`, `Sidebar`), la vista de ingreso y el panel vacío.
@@ -23,7 +23,7 @@ flowchart LR
 
 ## 3. Invariantes y controles
 - FE-96: todo texto visible sale de `src/i18n/es.ts` (claves en inglés, valores en español, `t(clave)` tipada). La regla ESLint `eslint-rules/no-ui-literals.js` falla ante texto JSX o literales en `aria-label`, `title`, `placeholder`, `alt` y `label` fuera del catálogo, con archivo y línea.
-- RNF-17: `scripts/budget.mjs` mide en gzip (nivel 9, kB = 1000 B) el grafo estático de `/panel` y falla si JS > 120 kB, CSS > 20 kB, fuente > 50 kB o JS + CSS > 140 kB. Medido en la CI: JS 111,20 kB + CSS 6,27 kB = 117,47 kB (MEDIDO; fila EV-### pendiente).
+- RNF-17: `scripts/budget.mjs` mide en gzip (nivel 9, kB = 1000 B) el grafo estático de `/panel` y falla si JS > 135 kB, CSS > 20 kB, fuente > 50 kB o JS + CSS > 155 kB (DLT-040, propuesto; antes 120 y 140). Con el panel y la consola: JS ≈ 132,7 kB y JS + CSS ≈ 141 kB (MEDIDO en local; fila EV-### pendiente). El gráfico (uPlot) va en un fragmento aparte de ≈ 22 kB.
 - RNF-18: humo de Playwright con axe por ruta construida (0 violaciones serias o críticas, 0 errores de consola, sin desplazamiento horizontal a 390 px).
 
 ## 3.1 CSP con *hash* del guion previo al pintado (SPEC-003 R35, §2.6)
@@ -44,6 +44,15 @@ flowchart LR
 - **Prueba bajo la política real.** `vite preview` sirve la misma cabecera, así que la prueba de extremo a extremo corre con la CSP de producción y exige 0 eventos `securitypolicyviolation`.
 - **Sin recursos en línea.** `assetsInlineLimit: 0` evita fuentes o imágenes como `data:` que la política no admite para fuentes.
 - Pregunta abierta: los orígenes de las teselas del mapa para `img-src` no están fijados (§2.6); no se agregan, ni con comodines, hasta que se decidan.
+
+## 3.2 Caché, flujo en vivo, panel y consola (LOTE-F1-09 y F1-10)
+- **Caché** (ADR-0008): `@tanstack/react-query`; `src/api/{http,endpoints,queries}.ts` envuelven los operationId con tipos generados, con `ETag`/304.
+- **Flujo en vivo** (`src/live/`): `LiveClient` abre SSE con `Last-Event-ID`; ante `resync` invalida las consultas; si el flujo cae, sondea cada 30 s con `ETag`. `ConnectionStatus` lo muestra con texto.
+- **Marco** (`src/app/`): `SpaceGate` y `SpaceSelect` fijan el espacio activo; títulos de página por ruta.
+- **Panel** (`src/routes/panel/`): módulos de ocupación, condiciones, día, historial y acerca de; gráficos en `src/charts/` con tabla de datos equivalente, y frescura por dato (`lib/frescura.ts`). El UV se rotula «orientativo».
+- **Consola de dispositivos** (`src/features/devices/`, SPEC-009): lista, tarjeta de estado, pestañas de configuración (comparación deseada/informada), telemetría, eventos y órdenes, y panel de cuarentena para el administrador. La configuración se valida en el cliente con `validation.ts` contra `contracts/schemas/node-config.v2.schema.json` (sin `ajv`: la CSP no admite `eval`). Textos en `src/i18n/devices.ts`.
+- Archivos importados del MVP (DLT-021, DLT-029): `.dev/policy/frontend_importados.csv`.
+- Pruebas: `e2e/panel.spec.ts` y `e2e/devices.spec.ts` (con axe), `src/live/stream.test.ts`.
 
 ## 4. Pruebas
 `npm run lint && npm test` (Vitest: regla con `RuleTester`, preferencias, tokens, rutas, deriva del *hash* de la CSP), `npm run build && npm run budget`, `npm run e2e`. Escenarios protegidos en la CI del PR #4: FE-96 6/6 y PV-11/RNF-17 6/6 (MEDIDO, EV-006); PV-07 CSP con *hash* 4/4 (MEDIDO, EV-007; solo la política en código, la CDN de `prod` es de F1).
