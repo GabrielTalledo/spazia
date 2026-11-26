@@ -28,3 +28,15 @@ output "waf_rules" {
   description = "Reglas de filtrado previstas con su prioridad y límite."
   value       = local.waf_rules
 }
+
+output "db_wiring" {
+  description = "Conexión de la base y modo bootstrap (R34, R38, R39). Sin secretos: ubicación, modo y ARN del secreto."
+  value = {
+    host                 = local.rds_enabled ? aws_db_instance.this[0].address : null
+    port                 = local.rds_enabled ? aws_db_instance.this[0].port : null
+    bootstrap_active     = local.db_bootstrap_active
+    master_secret_arn    = local.db_master_secret_arn
+    ca_bundle_url        = local.rds_ca_bundle_url
+    parameter_group_name = local.rds_enabled ? aws_db_parameter_group.this[0].name : null
+  }
+}

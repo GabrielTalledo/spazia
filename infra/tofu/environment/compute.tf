@@ -23,6 +23,15 @@ locals {
     allowed_origin  = "https://${aws_cloudfront_distribution.web[0].domain_name}"
     health_seconds  = 300
     memory_limit_mb = 1536
+
+    # Conexión a la base y bootstrap (R34, R37, R40; ADR-0009): sin secretos, solo ubicación y modo.
+    db_host              = local.rds_enabled ? aws_db_instance.this[0].address : ""
+    db_port              = local.rds_enabled ? aws_db_instance.this[0].port : 5432
+    db_name              = "spazia"
+    db_bootstrap         = local.db_bootstrap_active
+    db_master_secret_arn = local.db_master_secret_arn
+    rds_ca_url           = local.rds_ca_bundle_url
+    bootstrap_sql_b64    = base64encode(file("${path.module}/../../../backend/src/main/resources/db/bootstrap/bootstrap.sql"))
   }) : ""
 }
 
@@ -32,7 +41,8 @@ resource "aws_launch_template" "core" {
   name          = local.names.core_template
   image_id      = "resolve:ssm:/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-arm64"
   instance_type = var.instance_type
-  user_data     = base64encode(local.user_data)
+  # Comprimido (gzip): EC2 limita a 16384 bytes los datos ya codificados y cloud-init lo descomprime.
+  user_data = base64gzip(local.user_data)
 
   update_default_version = true
 
@@ -91,6 +101,10 @@ resource "aws_autoscaling_group" "core" {
   # La salud la marca la sonda externa (R9); el grupo reemplaza lo no sano (INV-16).
   health_check_type         = "EC2"
   health_check_grace_period = 300
+
+  # La política del rol (incluido el permiso sobre el secreto del administrador) debe existir
+  # antes de que arranque la instancia: la unidad de arranque lo usa de inmediato (R39).
+  depends_on = [aws_iam_role_policy.core]
 
   launch_template {
     name    = aws_launch_template.core[0].name

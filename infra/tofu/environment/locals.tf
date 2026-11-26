@@ -38,7 +38,19 @@ locals {
     core_template  = "${local.name_prefix}-core"
     state_param    = "/${local.project}/${var.environment}/environment/state"
     cpu_alarm      = "${local.name_prefix}-cpu-credit-balance"
+    db_params      = "${local.name_prefix}-db-pg18-"
   }
+
+  # Modo bootstrap de la base (SPEC-007 R38, ADR-0009): activo solo si hay base en RDS y, con
+  # auto, solo cuando es nueva (sin instantánea ni punto en el tiempo). Habilita al rol del
+  # núcleo a leer el secreto del administrador y a la unidad de arranque a aplicar bootstrap.sql.
+  db_bootstrap_active = local.rds_enabled && (var.db_bootstrap == "always" || (var.db_bootstrap == "auto" && !local.restoring && !local.has_pit_time))
+
+  # Secreto administrado por RDS del usuario administrador; vacío si el modo no está activo.
+  db_master_secret_arn = local.db_bootstrap_active ? try(aws_db_instance.this[0].master_user_secret[0].secret_arn, "") : ""
+
+  # Paquete de CA regional de RDS (documentación oficial de RDS, TLS) y bootstrap.sql incrustado.
+  rds_ca_bundle_url = "https://truststore.pki.rds.amazonaws.com/${var.region}/${var.region}-bundle.pem"
 
   # Reglas de filtrado previstas (D-13): cinco reglas.
   waf_rules = [

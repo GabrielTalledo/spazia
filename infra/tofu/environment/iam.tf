@@ -134,6 +134,16 @@ data "aws_iam_policy_document" "core" {
     resources = ["*"]
   }
 
+  # Secreto del administrador (R39, ADR-0009): solo con el modo bootstrap activo y por ARN exacto.
+  dynamic "statement" {
+    for_each = local.db_bootstrap_active ? [1] : []
+    content {
+      sid       = "ReadDbMasterSecret"
+      actions   = ["secretsmanager:GetSecretValue"]
+      resources = [local.db_master_secret_arn]
+    }
+  }
+
   statement {
     sid       = "PublishCoreMetrics"
     actions   = ["cloudwatch:PutMetricData"]

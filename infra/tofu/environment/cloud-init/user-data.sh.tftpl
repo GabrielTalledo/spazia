@@ -1,7 +1,7 @@
 #!/bin/bash
-# Arranque de la instancia del núcleo (SPEC-007 R17; D-03, D-14, SD-13): asocia la IP
-# elástica, baja la imagen por resumen y la ejecuta con reinicio y reversión por systemd
-# (SPEC-003 §2.8). Sin estado local: todo sale de Parameter Store y del repositorio.
+# Arranque de la instancia del núcleo (SPEC-007 R17, R34, R37, R40; D-03, D-14, SD-13): asocia la
+# IP elástica, prepara la base (unidad spazia-db-init), baja la imagen por resumen y la ejecuta con
+# reinicio y reversión por systemd (SPEC-003 §2.8). Sin estado local: todo sale de Parameter Store.
 set -euo pipefail
 exec > >(tee -a /var/log/spazia-boot.log) 2>&1
 
@@ -30,7 +30,160 @@ LOG_GROUP="${log_group}"
 ALLOWED_ORIGIN="${allowed_origin}"
 HEALTH_SECONDS="${health_seconds}"
 MEMORY_LIMIT_MB="${memory_limit_mb}"
+DB_HOST="${db_host}"
+DB_PORT="${db_port}"
+DB_NAME="${db_name}"
+DB_BOOTSTRAP="${db_bootstrap}"
+DB_MASTER_SECRET_ARN="${db_master_secret_arn}"
+RDS_CA_URL="${rds_ca_url}"
 CONF
+
+# bootstrap.sql del producto, incrustado (R37); no contiene contraseñas.
+cat > /usr/local/lib/spazia/bootstrap.sql.b64 <<'B64'
+${bootstrap_sql_b64}
+B64
+base64 -d /usr/local/lib/spazia/bootstrap.sql.b64 > /usr/local/lib/spazia/bootstrap.sql
+
+# Verificadores SCRAM-SHA-256 de los roles (R37, R40): lee archivos, escribe el ALTER ROLE.
+cat > /usr/local/lib/spazia/scram.py <<'PY'
+import base64, hashlib, hmac, os, sys
+
+
+def verifier(password):
+    salt = os.urandom(16)
+    salted = hashlib.pbkdf2_hmac("sha256", password.encode(), salt, 4096)
+    client_key = hmac.new(salted, b"Client Key", hashlib.sha256).digest()
+    stored = hashlib.sha256(client_key).digest()
+    server = hmac.new(salted, b"Server Key", hashlib.sha256).digest()
+    b64 = lambda raw: base64.b64encode(raw).decode()
+    return "SCRAM-SHA-256$4096:" + b64(salt) + "$" + b64(stored) + ":" + b64(server)
+
+
+for role, path in (("spazia_owner", sys.argv[1]), ("spazia_app", sys.argv[2])):
+    with open(path) as handle:
+        print("ALTER ROLE " + role + " WITH LOGIN PASSWORD '" + verifier(handle.read().strip()) + "';")
+PY
+
+# Funciones comunes: contraseña por PGPASSFILE (0600) con escape de «:» y «\», nunca por argumentos.
+cat > /usr/local/lib/spazia/db-lib.sh <<'LIB'
+. /etc/spazia/core.conf
+export AWS_DEFAULT_REGION="$REGION"
+CA=/etc/spazia/rds-ca.pem
+pg_escape() { printf '%s' "$1" | sed -e 's/\\/\\\\/g' -e 's/:/\\:/g'; }
+# write_pgpass ARCHIVO USUARIO ARCHIVO_CON_LA_CONTRASENA
+write_pgpass() {
+  printf '%s:%s:%s:%s:%s\n' "$DB_HOST" "$DB_PORT" "$DB_NAME" "$2" "$(pg_escape "$(cat "$3")")" > "$1"
+  chmod 600 "$1"
+}
+# run_psql ARCHIVO_PGPASS USUARIO [argumentos de psql]
+run_psql() {
+  local pgpass="$1" user="$2"
+  shift 2
+  PGPASSFILE="$pgpass" psql "host=$DB_HOST port=$DB_PORT dbname=$DB_NAME user=$user sslmode=verify-full sslrootcert=$CA" -X -q -tA "$@"
+}
+# Borra solo los archivos conocidos de un directorio de credenciales y luego el directorio.
+wipe_dir() {
+  rm -f "$1/owner.pw" "$1/app.pw" "$1/admin.pw" "$1/owner.pgpass" "$1/admin.pgpass" "$1/roles.sql"
+  rmdir "$1" 2>/dev/null || true
+}
+install_psql() {
+  command -v psql >/dev/null 2>&1 && return 0
+  for pkg in postgresql17 postgresql16; do
+    if dnf install -y "$pkg" >/dev/null 2>&1; then return 0; fi
+  done
+  return 1
+}
+LIB
+
+cat > /usr/local/lib/spazia/db-init.sh <<'SCRIPT'
+#!/bin/bash
+# Unidad spazia-db-init (SPEC-007 R37, R40; ADR-0009): CA de RDS, espera de la base y, con el modo
+# bootstrap, bootstrap.sql y contraseñas de los roles. Mensajes fijos; sin secretos en pantalla.
+set -euo pipefail
+. /usr/local/lib/spazia/db-lib.sh
+WORK=/run/spazia/db-init
+log() { echo "spazia-db-init: $*"; }
+install -d -m 755 /run/spazia
+rm -f /run/spazia/db-ready
+if [ -z "$DB_HOST" ]; then
+  log "sin base administrada: nada que preparar"
+  touch /run/spazia/db-ready
+  exit 0
+fi
+wipe_dir "$WORK"
+install -d -m 700 "$WORK"
+trap 'wipe_dir "$WORK"' EXIT
+umask 077
+
+curl -fsS --retry 5 --retry-delay 3 -o "$CA" "$RDS_CA_URL"
+chmod 644 "$CA"
+log "paquete de CA descargado"
+
+READY=0
+for _ in $(seq 1 120); do
+  if timeout 3 bash -c "exec 3<>/dev/tcp/$DB_HOST/$DB_PORT" 2>/dev/null; then READY=1; break; fi
+  sleep 5
+done
+[ "$READY" = 1 ] || { log "la base no respondió en 10 min"; exit 1; }
+log "base alcanzable"
+
+install_psql || { log "no se pudo instalar el cliente psql"; exit 1; }
+aws ssm get-parameter --name "$PARAMETER_PATH/db/owner-password" --with-decryption --query Parameter.Value --output text > "$WORK/owner.pw"
+aws ssm get-parameter --name "$PARAMETER_PATH/db/app-password" --with-decryption --query Parameter.Value --output text > "$WORK/app.pw"
+write_pgpass "$WORK/owner.pgpass" spazia_owner "$WORK/owner.pw"
+
+if [ "$DB_BOOTSTRAP" = true ]; then
+  SECRET=""
+  for _ in $(seq 1 30); do
+    if SECRET=$(aws secretsmanager get-secret-value --secret-id "$DB_MASTER_SECRET_ARN" --query SecretString --output text 2>/dev/null); then break; fi
+    SECRET=""
+    sleep 10
+  done
+  [ -n "$SECRET" ] || { log "no se pudo leer el secreto del administrador"; exit 1; }
+  ADMIN_USER=$(printf '%s' "$SECRET" | jq -r .username)
+  printf '%s' "$SECRET" | jq -r .password > "$WORK/admin.pw"
+  SECRET=""
+  write_pgpass "$WORK/admin.pgpass" "$ADMIN_USER" "$WORK/admin.pw"
+  rm -f "$WORK/admin.pw"
+
+  PARAMS_OK=$(run_psql "$WORK/admin.pgpass" "$ADMIN_USER" -c "select current_setting('shared_preload_libraries') like '%pg_cron%' and current_setting('cron.database_name', true) = 'spazia'" 2>/dev/null || true)
+  if [ "$PARAMS_OK" != t ]; then
+    log "parámetros de la base sin aplicar: reinicie la base"
+    exit 1
+  fi
+  run_psql "$WORK/admin.pgpass" "$ADMIN_USER" -v ON_ERROR_STOP=1 -f /usr/local/lib/spazia/bootstrap.sql >/dev/null 2>&1 || { log "bootstrap.sql falló"; exit 1; }
+  log "bootstrap.sql aplicado"
+  python3 /usr/local/lib/spazia/scram.py "$WORK/owner.pw" "$WORK/app.pw" > "$WORK/roles.sql"
+  run_psql "$WORK/admin.pgpass" "$ADMIN_USER" -v ON_ERROR_STOP=1 -f "$WORK/roles.sql" >/dev/null 2>&1 || { log "no se pudieron fijar las contraseñas de los roles"; exit 1; }
+  log "contraseñas de los roles fijadas"
+fi
+
+COUNT=$(run_psql "$WORK/owner.pgpass" spazia_owner -c "select count(*) from pg_extension where extname in ('btree_gist','pg_partman','pg_cron')" 2>/dev/null || echo 0)
+if [ "$COUNT" != 3 ]; then
+  log "faltan extensiones (btree_gist, pg_partman, pg_cron) o spazia_owner no conecta"
+  exit 1
+fi
+echo "extensiones=btree_gist,pg_partman,pg_cron bootstrap=$DB_BOOTSTRAP" > /run/spazia/db-ready
+log "base lista (extensiones btree_gist, pg_partman, pg_cron; modo bootstrap $DB_BOOTSTRAP)"
+SCRIPT
+
+cat > /usr/local/lib/spazia/db-check.sh <<'SCRIPT'
+#!/bin/bash
+# Comprobación en ventana (R35, R37): como spazia_owner imprime solo extensiones, trabajos de cron y TLS.
+set -euo pipefail
+. /usr/local/lib/spazia/db-lib.sh
+WORK=/run/spazia/db-check
+install -d -m 700 /run/spazia
+wipe_dir "$WORK"
+install -d -m 700 "$WORK"
+trap 'wipe_dir "$WORK"' EXIT
+umask 077
+aws ssm get-parameter --name "$PARAMETER_PATH/db/owner-password" --with-decryption --query Parameter.Value --output text > "$WORK/owner.pw"
+write_pgpass "$WORK/owner.pgpass" spazia_owner "$WORK/owner.pw"
+echo "extensiones: $(run_psql "$WORK/owner.pgpass" spazia_owner -c "select string_agg(extname, ',' order by extname) from pg_extension where extname in ('btree_gist','pg_partman','pg_cron')")"
+echo "cron.job: $(run_psql "$WORK/owner.pgpass" spazia_owner -c 'select count(*) from cron.job')"
+echo "ssl: $(run_psql "$WORK/owner.pgpass" spazia_owner -c 'select ssl from pg_stat_ssl where pid = pg_backend_pid()')"
+SCRIPT
 
 cat > /usr/local/lib/spazia/start-core.sh <<'SCRIPT'
 #!/bin/bash
@@ -40,6 +193,11 @@ set -euo pipefail
 export AWS_DEFAULT_REGION="$REGION"
 TOKEN=$(curl -fsS -X PUT http://169.254.169.254/latest/api/token -H 'X-aws-ec2-metadata-token-ttl-seconds: 300')
 INSTANCE_ID=$(curl -fsS -H "X-aws-ec2-metadata-token: $TOKEN" http://169.254.169.254/latest/meta-data/instance-id)
+
+if [ ! -f /run/spazia/db-ready ]; then
+  echo "la base no está lista (falta /run/spazia/db-ready)" >&2
+  exit 1
+fi
 
 PARAM=current
 if [ -f /var/lib/spazia/use-previous ]; then PARAM=previous; fi
@@ -52,11 +210,21 @@ fi
 aws ecr get-login-password | docker login --username AWS --password-stdin "$REGISTRY_HOST" >/dev/null
 docker pull "$REPOSITORY_URL@$DIGEST"
 
-# El secreto de la cabecera (vigente y siguiente) viaja por un archivo en memoria, no por la línea de comandos.
+# Los secretos (cabecera del origen y contraseñas de los roles) viajan por un archivo en memoria,
+# no por la línea de comandos. La contraseña del administrador nunca llega aquí (R40).
 install -d -m 700 /run/spazia
 SECRET=$(aws ssm get-parameter --name "$PARAMETER_PATH/edge/origin-verify" --with-decryption --query Parameter.Value --output text)
 umask 077
+DB_MOUNT=()
 {
+  if [ -n "$DB_HOST" ]; then
+    echo "SPAZIA_DB_URL=jdbc:postgresql://$DB_HOST:$DB_PORT/$DB_NAME?sslmode=verify-full&sslrootcert=/etc/spazia/rds-ca.pem"
+    echo "SPAZIA_DB_APP_USER=spazia_app"
+    echo "SPAZIA_DB_APP_PASSWORD=$(aws ssm get-parameter --name "$PARAMETER_PATH/db/app-password" --with-decryption --query Parameter.Value --output text)"
+    echo "SPAZIA_DB_OWNER_USER=spazia_owner"
+    echo "SPAZIA_DB_OWNER_PASSWORD=$(aws ssm get-parameter --name "$PARAMETER_PATH/db/owner-password" --with-decryption --query Parameter.Value --output text)"
+    DB_MOUNT=(--volume /etc/spazia/rds-ca.pem:/etc/spazia/rds-ca.pem:ro)
+  fi
   echo "SPAZIA_ORIGIN_SECRET_ENABLED=true"
   echo "SPAZIA_ORIGIN_SECRET=$(echo "$SECRET" | jq -r .current)"
   echo "SPAZIA_ORIGIN_SECRET_PREVIOUS=$(echo "$SECRET" | jq -r .next)"
@@ -72,7 +240,7 @@ docker rm --force spazia-core >/dev/null 2>&1 || true
 # Red del anfitrión: el contenedor llega a IMDS con el límite de saltos 1 (D-13).
 exec docker run --rm --name spazia-core --network host \
   --memory "$${MEMORY_LIMIT_MB}m" --memory-swap "$${MEMORY_LIMIT_MB}m" \
-  --env-file /run/spazia/core.env \
+  --env-file /run/spazia/core.env "$${DB_MOUNT[@]}" \
   --log-driver awslogs --log-opt "awslogs-region=$REGION" --log-opt "awslogs-group=$LOG_GROUP" \
   --log-opt "awslogs-stream=core-$INSTANCE_ID" \
   "$REPOSITORY_URL@$DIGEST"
@@ -109,13 +277,34 @@ if [ "$COUNT" -ge 2 ]; then
   systemctl restart spazia-core
 fi
 SCRIPT
-chmod 755 /usr/local/lib/spazia/start-core.sh /usr/local/lib/spazia/watchdog.sh
+chmod 755 /usr/local/lib/spazia/start-core.sh /usr/local/lib/spazia/watchdog.sh /usr/local/lib/spazia/db-init.sh /usr/local/lib/spazia/db-check.sh
+
+cat > /etc/systemd/system/spazia-db-init.service <<'UNIT'
+[Unit]
+Description=Preparacion de la base para el nucleo (CA, bootstrap, contrasenas)
+After=network-online.target
+Wants=network-online.target
+Before=spazia-core.service
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/lib/spazia/db-init.sh
+Restart=on-failure
+RestartSec=20
+TimeoutStartSec=1800
+
+[Install]
+WantedBy=multi-user.target
+UNIT
 
 cat > /etc/systemd/system/spazia-core.service <<'UNIT'
 [Unit]
 Description=Nucleo de Spazia
-After=docker.service network-online.target
+After=docker.service network-online.target spazia-db-init.service
 Requires=docker.service
+Wants=spazia-db-init.service
 
 [Service]
 ExecStart=/usr/local/lib/spazia/start-core.sh
@@ -150,4 +339,4 @@ WantedBy=timers.target
 UNIT
 
 systemctl daemon-reload
-systemctl enable --now spazia-core.service spazia-watchdog.timer
+systemctl enable --now --no-block spazia-db-init.service spazia-core.service spazia-watchdog.timer

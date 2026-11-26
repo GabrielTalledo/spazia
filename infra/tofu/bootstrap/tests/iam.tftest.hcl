@@ -266,3 +266,25 @@ run "rol_de_plan_solo_lectura" {
     error_message = "La salida role_arns debe exponer el ARN de tesis-spazia-ci-plan para la CI (BAJA-1)."
   }
 }
+
+run "r39_limite_admite_solo_el_secreto_administrado_de_la_base" {
+  command = plan
+
+  assert {
+    condition = anytrue([
+      for st in jsondecode(aws_iam_policy.boundary.policy).Statement :
+      st.Effect == "Allow" &&
+      toset(flatten([st.Action])) == toset(["secretsmanager:GetSecretValue", "secretsmanager:DescribeSecret"]) &&
+      flatten([st.Resource]) == ["arn:aws:secretsmanager:us-east-1:111111111111:secret:rds!db-*"]
+    ])
+    error_message = "El límite debe admitir GetSecretValue y DescribeSecret solo sobre secret:rds!db-* de la cuenta (R39)."
+  }
+
+  assert {
+    condition = alltrue([
+      for st in jsondecode(aws_iam_policy.boundary.policy).Statement :
+      !(st.Effect == "Allow" && anytrue([for a in flatten([st.Action]) : startswith(a, "secretsmanager:") && (a == "secretsmanager:*" || endswith(a, "*"))]))
+    ])
+    error_message = "El límite no debe admitir secretsmanager:* ni comodines de acción (R39)."
+  }
+}
