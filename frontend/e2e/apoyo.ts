@@ -92,6 +92,11 @@ export async function conPanel(page: Page, op: OpcionesPanel = {}) {
         },
       });
     if (camino.endsWith("/variables")) return ruta.fulfill({ json: VARIABLES });
+    // Disponibilidad del día (reservas de hoy en la columna lateral, F2): sin franjas.
+    if (camino.endsWith("/availability"))
+      return ruta.fulfill({
+        json: { space_id: ESPACIO_ID, date: url.searchParams.get("date") ?? "2026-01-01", slots: [] },
+      });
     if (camino.endsWith("/current")) {
       const hace = new Date(Date.now() - 90_000).toISOString();
       return ruta.fulfill({
