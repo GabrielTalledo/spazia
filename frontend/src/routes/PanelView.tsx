@@ -136,27 +136,35 @@ export function PanelView() {
           ))}
         </ul>
       )}
-      <div className="grid min-h-0 gap-(--gap) lg:grid-cols-[minmax(0,7fr)_minmax(0,3fr)]">
-        <DayChartModule
-          spaceId={espacio.space_id}
-          variable={activa}
-          occupancy={perfil.data}
-          low={espacioFull?.occupancy_low}
-          high={espacioFull?.occupancy_high}
-          now={now}
-        />
-        <AboutModule spaceId={espacio.space_id} />
+      <div className="contents min-h-0 gap-(--gap) lg:grid lg:grid-cols-[minmax(0,7fr)_minmax(0,3fr)]">
+        <div className="order-2 lg:contents">
+          <DayChartModule
+            spaceId={espacio.space_id}
+            variable={activa}
+            occupancy={perfil.data}
+            low={espacioFull?.occupancy_low}
+            high={espacioFull?.occupancy_high}
+            now={now}
+          />
+        </div>
+        <div className="order-5 lg:contents">
+          <AboutModule spaceId={espacio.space_id} />
+        </div>
       </div>
-      <div className="grid min-h-0 gap-(--gap) lg:grid-cols-[minmax(0,4fr)_minmax(0,6fr)]">
-        <OccupancyModule
-          estado={actual.data?.occupancy}
-          now={now}
-          capacity={espacioFull?.capacity}
-          perfil={perfil.data}
-        />
-        <Suspense fallback={<Skeleton className="min-h-60" />}>
-          <HistoryModule spaceId={espacio.space_id} range={rango} onRange={(r) => cambiar("range", r)} />
-        </Suspense>
+      <div className="contents min-h-0 gap-(--gap) lg:grid lg:grid-cols-[minmax(0,4fr)_minmax(0,6fr)]">
+        <div className="order-1 lg:contents">
+          <OccupancyModule
+            estado={actual.data?.occupancy}
+            now={now}
+            capacity={espacioFull?.capacity}
+            perfil={perfil.data}
+          />
+        </div>
+        <div className="order-3 lg:contents">
+          <Suspense fallback={<Skeleton className="min-h-60" />}>
+            <HistoryModule spaceId={espacio.space_id} range={rango} onRange={(r) => cambiar("range", r)} />
+          </Suspense>
+        </div>
       </div>
     </div>
   );

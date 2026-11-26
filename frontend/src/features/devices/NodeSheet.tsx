@@ -59,7 +59,7 @@ export function NodeSheet({ nodeId, name, admin, wide }: Props) {
         action={<Button onClick={() => void nodo.refetch()}>{t("state.retry")}</Button>}
       />
     );
-  if (!nodo.data) return <Skeleton className="h-96" />;
+  if (!nodo.data) return <Skeleton className="h-full min-h-96" />;
   const node = nodo.data;
 
   const teclado = (e: KeyboardEvent, i: number) => {
@@ -74,7 +74,7 @@ export function NodeSheet({ nodeId, name, admin, wide }: Props) {
   return (
     <article
       aria-label={t("devices.sheet.label")}
-      className="flex min-w-0 flex-col gap-3 rounded-card border border-border bg-surface p-(--pad-card)"
+      className="flex h-full min-h-0 min-w-0 flex-col gap-3 rounded-card border border-border bg-surface p-(--pad-card)"
     >
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
@@ -113,7 +113,12 @@ export function NodeSheet({ nodeId, name, admin, wide }: Props) {
           </button>
         ))}
       </div>
-      <div role="tabpanel" id="tabpanel-devices" aria-labelledby={`tab-${tab}`} className="flex flex-col gap-3">
+      <div
+        role="tabpanel"
+        id="tabpanel-devices"
+        aria-labelledby={`tab-${tab}`}
+        className="@container flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto"
+      >
         {tab === "config" ? (
           <>
             <ConfigTab node={node} admin={admin} />

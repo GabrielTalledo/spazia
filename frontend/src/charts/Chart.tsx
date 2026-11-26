@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type uPlot from "uplot";
 import { usePrefs } from "../theme/usePrefs";
+import { timeAxisValues } from "./axes";
 
 export interface ChartSeries {
   label: string;
@@ -54,7 +55,7 @@ export default function Chart({ times, series, height, ariaLabel, formatValue, f
         cursor: { drag: { x: false, y: false }, points: { size: 6 } },
         scales: { x: { time: true } },
         axes: [
-          { ...eje, size: 28 },
+          { ...eje, size: 28, values: timeAxisValues },
           { ...eje, size: 44 },
         ],
         series: [
