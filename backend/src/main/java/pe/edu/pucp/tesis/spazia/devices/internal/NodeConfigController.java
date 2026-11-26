@@ -64,7 +64,7 @@ class NodeConfigController {
         if (state.isEmpty() || !state.get().path("desired").isObject()) {
             return problems.response(request, 404, null);
         }
-        return ResponseEntity.ok(view(state.get()));
+        return ResponseEntity.ok(view(state.get(), store.find(nodeId).map(NodeStore.Row::configVersion).orElse(-1)));
     }
 
     @PutMapping("/api/v1/nodes/{node_id}/config")
@@ -115,6 +115,7 @@ class NodeConfigController {
             return problems.response(request, 409, null);
         }
         gateway.writeConfigShadow(nodeId, document);
+        store.setConfigVersion(nodeId, vigente);
         JsonNode reported = current.map(s -> s.path("reported")).filter(JsonNode::isObject).orElse(null);
         Map<String, Object> view = new LinkedHashMap<>();
         view.put("desired", body);
@@ -127,11 +128,13 @@ class NodeConfigController {
         return gateway.readConfigShadow(nodeId).map(doc -> json.readTree(doc).path("state"));
     }
 
-    /** Vista {@code NodeConfigView}: coinciden cuando el nodo reportó la versión deseada y el Shadow no trae diferencia. */
-    private static Map<String, Object> view(JsonNode state) {
+    /** Vista {@code NodeConfigView}: coinciden cuando el nodo reportó (Shadow o latido) la versión deseada y el Shadow no trae diferencia. */
+    private static Map<String, Object> view(JsonNode state, int heartbeatVersion) {
         JsonNode desired = state.path("desired");
         JsonNode reported = state.path("reported");
-        boolean reportedOk = reported.isObject() && reported.path("config_version").asInt(-1) == desired.path("version").asInt(-2);
+        int wanted = desired.path("version").asInt(-2);
+        // R24: el nodo confirma la versión en el Shadow (config_version) o con el config_version de su último latido.
+        boolean reportedOk = (reported.isObject() && reported.path("config_version").asInt(-1) == wanted) || heartbeatVersion == wanted;
         JsonNode delta = state.path("delta");
         Map<String, Object> view = new LinkedHashMap<>();
         view.put("desired", desired);

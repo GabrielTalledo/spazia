@@ -80,6 +80,11 @@ class NodeStore {
     }
 
     /** Cambia el estado; al retirar el nodo cierra su asignación vigente para liberar el espacio. */
+    /** La versión que el nodo confirmó aplicada; al publicar una nueva vuelve a la anterior hasta que el nodo la reporte (R24). */
+    void setConfigVersion(UUID nodeId, int version) {
+        jdbc.sql("UPDATE node SET config_version = ? WHERE node_id = ?").param(version).param(nodeId).update();
+    }
+
     void updateStatus(UUID nodeId, String status) {
         jdbc.sql("UPDATE node SET status = ?, updated_at = now() WHERE node_id = ?").param(status).param(nodeId).update();
         if ("retired".equals(status)) {

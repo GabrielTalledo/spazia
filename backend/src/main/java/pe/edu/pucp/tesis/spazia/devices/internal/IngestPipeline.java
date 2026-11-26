@@ -44,9 +44,11 @@ class IngestPipeline implements MessageProcessor {
     private final IngestMetrics metrics;
     private final RateGuard rateGuard;
     private final Clock clock;
+    private final LinkService link;
 
     IngestPipeline(JsonMapper mapper, NodeSchemaValidator validator, NodeDirectory directory, TransactionTemplate transaction,
-                   List<NodeMessageHandler> handlers, IngestMetrics metrics, RateGuard rateGuard, Clock clock) {
+                   List<NodeMessageHandler> handlers, IngestMetrics metrics, RateGuard rateGuard, Clock clock, LinkService link) {
+        this.link = link;
         this.mapper = mapper;
         this.validator = validator;
         this.directory = directory;
@@ -128,7 +130,12 @@ class IngestPipeline implements MessageProcessor {
                 presence ? null : b.path("reason").asString(),
                 presence ? 0 : b.path("config_version").asInt(),
                 trace == null ? null : trace.asString(), b);
-        return handler.handle(message);
+        HandlerResult result = handler.handle(message);
+        if (!presence) {
+            // R48: cualquier mensaje del nodo, no solo el latido, es señal de vida y lo devuelve a online con una sola transición.
+            link.touch(p.nodeId, space, p.receivedAt);
+        }
+        return result;
     }
 
     private Parsed parse(String raw, Map<String, String> attributes, Instant sentToQueueAt) {

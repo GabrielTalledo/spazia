@@ -103,6 +103,11 @@ class NodeConfigApiTest {
         JsonNode view = body(with(get(url), admin, null));
         assertThat(view.path("desired").path("version").asInt()).isEqualTo(1);
         assertThat(view.path("in_sync").asBoolean()).isTrue();
+        // Sin Shadow reportado, el config_version del latido con la versión deseada también confirma (R24).
+        shadow.report(node, "{\"agent_version\":\"1.0.0\"}");
+        assertThat(body(with(get(url), admin, null)).path("in_sync").asBoolean()).isFalse();
+        jdbc.sql("UPDATE node SET config_version = 1 WHERE node_id = ?").param(node).update();
+        assertThat(body(with(get(url), admin, null)).path("in_sync").asBoolean()).isTrue();
     }
 
     @Test
