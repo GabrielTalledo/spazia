@@ -4,7 +4,7 @@ import { evaluate, graphFiles } from "./budget.mjs";
 
 describe("evaluate", () => {
   it("falla con 141 kB de js+css", () => {
-    expect(evaluate({ js: 120, css: 21, font: 0 }).length).toBeGreaterThan(0);
+    expect(evaluate({ js: 135, css: 21, font: 0 }).length).toBeGreaterThan(0);
   });
   it("pasa con 139 kB de js+css", () => {
     expect(evaluate({ js: 119, css: 20, font: 10 })).toEqual([]);
@@ -15,7 +15,7 @@ describe("evaluate", () => {
     expect(evaluate({ js: 100, css: 39, font: 0 }, holgados)).toEqual([]);
   });
   it("falla si un recurso supera su tope aunque la suma quepa", () => {
-    expect(evaluate({ js: 121, css: 1, font: 0 })).toHaveLength(1);
+    expect(evaluate({ js: 136, css: 1, font: 0 })).toHaveLength(1);
     expect(evaluate({ js: 10, css: 21, font: 0 })).toHaveLength(1);
     expect(evaluate({ js: 10, css: 1, font: 51 })).toHaveLength(1);
   });

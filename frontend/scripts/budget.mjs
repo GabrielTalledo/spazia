@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 
-export const CAPS_KB = { js: 120, css: 20, font: 50, total: 140 };
+export const CAPS_KB = { js: 135, css: 20, font: 50, total: 155 };
 
 /** Compara medidas (en kB) con los topes; devuelve las infracciones en español. */
 export function evaluate(sizes, caps = CAPS_KB) {

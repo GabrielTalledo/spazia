@@ -92,6 +92,7 @@ Versiones fijadas en `backend/pom.xml` y `frontend/package-lock.json`; comprobad
 | `vitest`, `jsdom` | 5.1.1, 29.1.1 | [npm](https://www.npmjs.com/package/vitest) | 2026-11-25 |
 | `@playwright/test`, `@axe-core/playwright` | 1.65.1, 4.14.1 | [npm](https://www.npmjs.com/package/@playwright/test) | 2026-11-25 |
 | `@radix-ui/react-slot`, `class-variance-authority`, `clsx`, `lucide-react` | 1.5.0, 0.7.1, 2.1.1, 1.80.0 | [npm](https://www.npmjs.com/package/lucide-react) | 2026-11-25 |
+| `uplot` (ADR-0008; se agrega con la vista del panel) | 1.6.32 (MIT) [NO VERIFICADO en package.json: aún no instalada] | [npm](https://www.npmjs.com/package/uplot) | 2026-11-25 |
 | `@fontsource(-variable)/*` (inter, geist, manrope, plus-jakarta-sans, dm-sans, work-sans, lexend, source-sans-3, ibm-plex-sans, atkinson-hyperlegible) | 5.3.0 (source-sans-3: 5.3.1) | [npm](https://www.npmjs.com/package/@fontsource/inter) | 2026-11-25 |
 | `typescript` 5.9.3 y `openapi-typescript` 7.13.0 (solo `npx` en `scripts/gen-api.mjs`) | 5.9.3, 7.13.0 | [npm](https://www.npmjs.com/package/openapi-typescript) | 2026-11-25 |
 | `ruff`, `pytest`, `awsiotsdk` (nodo, con hashes en `edge/requirements*.txt`) | ver los archivos | [PyPI](https://pypi.org/project/ruff/) | 2026-11-25 |
