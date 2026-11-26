@@ -61,7 +61,8 @@ def mark_unhealthy(autoscaling, group_name):
         autoscaling.set_instance_health(
             InstanceId=instance["InstanceId"],
             HealthStatus="Unhealthy",
-            ShouldRespectGracePeriod=False,
+            # Respeta la gracia del grupo: una instancia que aun arranca no se reemplaza (INV-16).
+            ShouldRespectGracePeriod=True,
         )
     return bool(instances)
 
