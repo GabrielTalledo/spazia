@@ -163,6 +163,7 @@ class ShadowSync:
 
     async def on_document(self, doc: dict, *, partial: bool) -> None:
         """Valida y aplica; un documento inválido no se aplica y su motivo se reporta en `config_error`."""
+        prior, prior_error = self.state.desired, self.state.error
         desired = self.state.candidate(doc, partial=partial)
         if desired is not None:
             self.state.error = validate_node_config(desired)
@@ -171,6 +172,8 @@ class ShadowSync:
                 if config is not None:  # se persiste solo lo que se pudo construir (R34)
                     self.state.save(desired)
                     self.agent.reconfigure(config)
+        if partial and desired is not None and desired == prior and self.state.error == prior_error:
+            return  # delta ya aplicada: reportarla de nuevo la reenvía sin fin
         await self.report()
 
     def capabilities(self) -> dict:
