@@ -7,10 +7,21 @@ import type { DeviceNode } from "./api";
 const DOT: Record<LinkTone, string> = { ok: "bg-ok", critical: "bg-critical", nodata: "bg-nodata" };
 const TEXT: Record<LinkTone, string> = { ok: "text-ok-fg", critical: "text-critical-fg", nodata: "text-nodata-fg" };
 
-export function StatusDot({ node, className }: { node: DeviceNode; className?: string }) {
+export function StatusDot({
+  node,
+  className,
+  compact = false,
+}: {
+  node: DeviceNode;
+  className?: string;
+  compact?: boolean;
+}) {
   const estado = linkState(node);
   return (
-    <span className={cn("inline-flex items-center gap-1.5 whitespace-nowrap", TEXT[estado.tone], className)}>
+    <span
+      title={compact ? t(estado.key) : undefined}
+      className={cn("inline-flex items-center gap-1.5 whitespace-nowrap", TEXT[estado.tone], className)}
+    >
       <span
         aria-hidden="true"
         className={cn(
@@ -19,7 +30,7 @@ export function StatusDot({ node, className }: { node: DeviceNode; className?: s
           estado.key === "devices.state.quarantined" && "ring-1 ring-nodata ring-offset-1 ring-offset-surface",
         )}
       />
-      <span className="text-sm font-medium">{t(estado.key)}</span>
+      <span className={cn("text-sm font-medium", compact && "sr-only")}>{t(estado.key)}</span>
     </span>
   );
 }

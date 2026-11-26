@@ -83,7 +83,7 @@ function Canvas({ metric, serie, label }: { metric: Metric; serie: NodeMetricSer
             x: { time: true },
             y: {
               range: (_u, min, max) => {
-                const tope = Math.max(max ?? 0, ...lineas.map((l) => l.value * 1.05));
+                const tope = Math.max(max ?? 0, ...lineas.map((l) => l.value * (l.strong ? 1.2 : 1.05)));
                 return [porcentaje ? 0 : Math.min(0, min ?? 0), porcentaje ? Math.max(100, tope) : tope || 1];
               },
             },
@@ -120,15 +120,13 @@ function Canvas({ metric, serie, label }: { metric: Metric; serie: NodeMetricSer
                   ctx.lineTo(u.bbox.left + u.bbox.width, y);
                   ctx.stroke();
                   ctx.fillStyle = color("--fg-2");
-                  // El límite va a la derecha y el aviso a la izquierda: no se superponen aunque las líneas estén cerca.
+                  // Cada rótulo va pegado a su línea y del lado contrario a la otra: el aviso debajo del suyo y el límite encima del suyo.
                   ctx.textAlign = l.strong ? "right" : "left";
-                  // Si la línea queda pegada al tope, el rótulo va debajo para no salirse del área.
-                  const bajo = y - 14 < u.bbox.top;
-                  ctx.textBaseline = bajo ? "top" : "bottom";
+                  ctx.textBaseline = l.strong ? "bottom" : "top";
                   ctx.fillText(
                     l.label,
                     l.strong ? u.bbox.left + u.bbox.width - 4 : u.bbox.left + 4,
-                    bajo ? y + 3 : y - 3,
+                    l.strong ? y - 3 : y + 3,
                   );
                 }
                 ctx.restore();

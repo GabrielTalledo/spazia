@@ -9,6 +9,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.stereotype.Component;
 import pe.edu.pucp.tesis.spazia.devices.DeviceGateway;
+import pe.edu.pucp.tesis.spazia.devices.ShadowVersionConflictException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
@@ -46,10 +47,24 @@ public class InMemoryDeviceGateway implements DeviceGateway {
 
     @Override
     public void writeConfigShadow(UUID nodeId, String document) {
+        apply(nodeId, document, null);
+    }
+
+    @Override
+    public void writeConfigShadow(UUID nodeId, String document, long expectedShadowVersion) {
+        apply(nodeId, document, expectedShadowVersion);
+    }
+
+    /** Mezcla {@code desired} y sube la versión del Shadow de forma atómica, como IoT Core; con versión esperada distinta, conflicto. */
+    private void apply(UUID nodeId, String document, Long expected) {
         JsonNode desired = JSON.readTree(document).path("state").path("desired");
         shadows.compute(nodeId, (id, current) -> {
             ObjectNode doc = current == null ? JSON.createObjectNode() : current;
+            if (expected != null && doc.path("version").asLong(0) != expected) {
+                throw new ShadowVersionConflictException("versión del Shadow distinta de " + expected);
+            }
             doc.withObject("/state").set("desired", desired);
+            doc.put("version", doc.path("version").asLong(0) + 1);
             return doc;
         });
         shadowWrites.add(nodeId);
@@ -65,6 +80,7 @@ public class InMemoryDeviceGateway implements DeviceGateway {
         shadows.compute(nodeId, (id, current) -> {
             ObjectNode doc = current == null ? JSON.createObjectNode() : current;
             doc.withObject("/state").set("reported", JSON.readTree(reportedJson));
+            doc.put("version", doc.path("version").asLong(0) + 1);
             return doc;
         });
     }

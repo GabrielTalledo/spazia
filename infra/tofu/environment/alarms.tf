@@ -3,7 +3,7 @@
 # alarma no se crea. El aviso llega al tema de persistent, que sigue vivo con el entorno apagado.
 
 resource "aws_cloudwatch_metric_alarm" "cpu_credit_balance" {
-  count = local.cdn_enabled && var.alarm_cpu_credit_balance_min != null ? 1 : 0
+  count = local.core_on && var.alarm_cpu_credit_balance_min != null ? 1 : 0
 
   alarm_name          = local.names.cpu_alarm
   alarm_description   = "Saldo de creditos de CPU bajo el minimo (DLT-020)."
@@ -28,10 +28,11 @@ resource "aws_ssm_parameter" "state" {
   tier        = "Standard"
 
   value = jsonencode({
-    power_on         = local.cdn_enabled
+    power_on         = local.core_on
+    cdn_persistent   = var.cdn_persistent
     cdn_domain       = local.cdn_enabled ? aws_cloudfront_distribution.web[0].domain_name : null
     distribution_id  = local.cdn_enabled ? aws_cloudfront_distribution.web[0].id : null
-    asg_name         = local.cdn_enabled ? aws_autoscaling_group.core[0].name : null
+    asg_name         = local.core_on ? aws_autoscaling_group.core[0].name : null
     max_window_hours = var.max_window_hours
 
     # Variables de la ventana que la CI repite para que la deriva compare igual con igual (R32).

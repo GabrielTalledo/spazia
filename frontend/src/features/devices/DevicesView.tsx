@@ -49,19 +49,19 @@ export default function DevicesView() {
     );
 
   return (
-    <section className="flex h-full min-h-0 flex-col gap-(--gap)">
+    <section className="flex flex-col gap-(--gap) lg:h-full lg:min-h-0">
       <h1 className="text-title text-fg">{t("devices.title")}</h1>
       {!fichaSola && status === "success" && nodes.length > 0 ? <FleetSummary nodes={nodes} /> : null}
       <div
         className={
           nodeId && ancha
             ? "grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_480px] grid-rows-[minmax(0,1fr)] gap-(--gap) xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] 2xl:grid-cols-[420px_minmax(0,1fr)]"
-            : "min-h-0 flex-1"
+            : "lg:min-h-0 lg:flex-1"
         }
       >
-        {fichaSola ? null : <div className="h-full min-h-0 overflow-y-auto">{lista}</div>}
+        {fichaSola ? null : <div className="lg:h-full lg:min-h-0 lg:overflow-y-auto">{lista}</div>}
         {nodeId ? (
-          <div className="h-full min-h-0">
+          <div className="lg:h-full lg:min-h-0">
             <NodeSheet
               nodeId={nodeId}
               name={names.get(nodeId) ?? t("devices.sheet.label")}

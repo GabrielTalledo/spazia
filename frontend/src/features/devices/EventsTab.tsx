@@ -1,6 +1,8 @@
 // Pestaña «Eventos» (FE-58; SPEC-009 R12): eventos con cursor, hora local y filtro por tipo, y las órdenes del nodo debajo.
 import { useInfiniteQuery } from "@tanstack/react-query";
+import { CircleAlert, Info, TriangleAlert } from "lucide-react";
 import { useState } from "react";
+import { cn } from "../../lib/cn";
 import { Button } from "../../components/ui/Button";
 import { Skeleton } from "../../components/ui/Skeleton";
 import { t, type Key } from "../../i18n";
@@ -10,6 +12,7 @@ import { OrdersPanel } from "./OrdersPanel";
 
 const KINDS = [
   "node_started",
+  "service_restarted",
   "sensor_fault",
   "camera_fault",
   "queue_high",
@@ -20,6 +23,18 @@ const KINDS = [
   "deploy_failed",
   "threshold_crossed",
 ] as const;
+
+type Gravedad = "info" | "warn" | "critical";
+const CRITICOS = ["sensor_fault", "camera_fault", "deploy_failed"];
+const AVISOS = ["queue_high", "storage_low", "temperature_high", "throttling", "time_unsynced", "threshold_crossed"];
+/** Gravedad derivada del tipo (la API no la trae): regla hora · gravedad · texto (IUI-F1-12). */
+export const severityOf = (kind: string, mensaje: "event" | "ack"): Gravedad =>
+  mensaje === "ack" ? "info" : CRITICOS.includes(kind) ? "critical" : AVISOS.includes(kind) ? "warn" : "info";
+const SEV = {
+  info: { Icono: Info, clase: "text-fg-2", key: "devices.severity.info" },
+  warn: { Icono: TriangleAlert, clase: "text-warn-fg", key: "devices.severity.warn" },
+  critical: { Icono: CircleAlert, clase: "text-critical-fg", key: "devices.severity.critical" },
+} as const;
 
 /** Tipo de evento en español; un tipo desconocido nunca se muestra crudo (Constitución 10). */
 export function kindLabel(kind: string, mensaje: "event" | "ack"): string {
@@ -71,6 +86,9 @@ export function EventsTab({ node, admin }: { node: DeviceNode; admin: boolean })
                     {t("devices.events.colTime")}
                   </th>
                   <th scope="col" className="px-2 font-medium">
+                    {t("devices.events.colSeverity")}
+                  </th>
+                  <th scope="col" className="px-2 font-medium">
                     {t("devices.events.colKind")}
                   </th>
                 </tr>
@@ -79,6 +97,17 @@ export function EventsTab({ node, admin }: { node: DeviceNode; admin: boolean })
                 {filas.map((e, i) => (
                   <tr key={`${e.received_at}-${i}`} className="h-(--row-h) border-t border-border">
                     <td className="num px-2 whitespace-nowrap text-fg-2">{formatTime(e.sent_at)}</td>
+                    <td className="px-2 whitespace-nowrap">
+                      {(() => {
+                        const g = SEV[severityOf(e.kind, e.message_type)];
+                        return (
+                          <span className={cn("inline-flex items-center gap-1 font-medium", g.clase)}>
+                            <g.Icono size={14} aria-hidden="true" />
+                            {t(g.key)}
+                          </span>
+                        );
+                      })()}
+                    </td>
                     <td className="px-2 text-fg">{kindLabel(e.kind, e.message_type)}</td>
                   </tr>
                 ))}

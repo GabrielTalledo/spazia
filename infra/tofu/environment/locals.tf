@@ -13,7 +13,9 @@ locals {
   compute_count       = var.power_on ? var.asg_size : 0
   rds_enabled         = var.power_on && var.db_mode == "rds"
   db_in_container     = var.power_on && var.db_mode == "container"
-  cdn_enabled         = var.power_on
+  core_on             = var.power_on
+  cdn_enabled         = var.power_on || var.cdn_persistent
+  photos_enabled      = local.cdn_enabled && var.photo_signing_public_key_pem != null
   waf_enabled         = var.power_on && var.waf_enabled
   db_skip_final_snap  = !var.db_final_snapshot
   db_restore_from_pit = var.db_restore_time != null
