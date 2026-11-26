@@ -1,8 +1,8 @@
 // Punto de entrada: arranca las preferencias (el guion previo ya fijó los atributos) y monta el enrutador.
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { RouterProvider } from "react-router";
-import { router } from "./app/router";
+import { BrowserRouter } from "react-router";
+import { AppRoutes } from "./app/router";
 import { t } from "./i18n";
 import "./index.css";
 import { initPrefs } from "./theme/store";
@@ -12,6 +12,8 @@ document.title = t("app.title");
 
 createRoot(document.getElementById("root") as HTMLElement).render(
   <StrictMode>
-    <RouterProvider router={router} />
+    <BrowserRouter>
+      <AppRoutes />
+    </BrowserRouter>
   </StrictMode>,
 );
