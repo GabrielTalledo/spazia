@@ -15,7 +15,6 @@ systemctl enable --now docker
 TOKEN=$(curl -fsS -X PUT http://169.254.169.254/latest/api/token -H 'X-aws-ec2-metadata-token-ttl-seconds: 300')
 INSTANCE_ID=$(curl -fsS -H "X-aws-ec2-metadata-token: $TOKEN" http://169.254.169.254/latest/meta-data/instance-id)
 
-# La IP elástica del entorno es el origen de la CDN; la instancia nueva se la queda.
 aws ec2 associate-address --allocation-id "${allocation_id}" --instance-id "$INSTANCE_ID" --allow-reassociation
 
 mkdir -p /usr/local/lib/spazia /var/lib/spazia /etc/spazia
@@ -39,13 +38,11 @@ DB_MASTER_SECRET_ARN="${db_master_secret_arn}"
 RDS_CA_URL="${rds_ca_url}"
 CONF
 
-# bootstrap.sql del producto, incrustado (R37); no contiene contraseñas.
 cat > /usr/local/lib/spazia/bootstrap.sql.b64 <<'B64'
 ${bootstrap_sql_b64}
 B64
 base64 -d /usr/local/lib/spazia/bootstrap.sql.b64 > /usr/local/lib/spazia/bootstrap.sql
 
-# Verificadores SCRAM-SHA-256 de los roles (R37, R40): lee archivos, escribe el ALTER ROLE.
 cat > /usr/local/lib/spazia/scram.py <<'PY'
 import base64, hashlib, hmac, os, sys
 
@@ -71,18 +68,15 @@ cat > /usr/local/lib/spazia/db-lib.sh <<'LIB'
 export AWS_DEFAULT_REGION="$REGION"
 CA=/etc/spazia/rds-ca.pem
 pg_escape() { printf '%s' "$1" | sed -e 's/\\/\\\\/g' -e 's/:/\\:/g'; }
-# write_pgpass ARCHIVO USUARIO ARCHIVO_CON_LA_CONTRASENA
 write_pgpass() {
   printf '%s:%s:%s:%s:%s\n' "$DB_HOST" "$DB_PORT" "$DB_NAME" "$2" "$(pg_escape "$(cat "$3")")" > "$1"
   chmod 600 "$1"
 }
-# run_psql ARCHIVO_PGPASS USUARIO [argumentos de psql]
 run_psql() {
   local pgpass="$1" user="$2"
   shift 2
   PGPASSFILE="$pgpass" psql "host=$DB_HOST port=$DB_PORT dbname=$DB_NAME user=$user sslmode=verify-full sslrootcert=$CA" -X -q -tA "$@"
 }
-# Borra solo los archivos conocidos de un directorio de credenciales y luego el directorio.
 wipe_dir() {
   rm -f "$1/owner.pw" "$1/app.pw" "$1/admin.pw" "$1/owner.pgpass" "$1/admin.pgpass" "$1/roles.sql"
   rmdir "$1" 2>/dev/null || true
@@ -170,7 +164,6 @@ SCRIPT
 
 cat > /usr/local/lib/spazia/db-check.sh <<'SCRIPT'
 #!/bin/bash
-# Comprobación en ventana (R35, R37): como spazia_owner imprime solo extensiones, trabajos de cron y TLS.
 set -euo pipefail
 . /usr/local/lib/spazia/db-lib.sh
 WORK=/run/spazia/db-check
@@ -188,7 +181,6 @@ SCRIPT
 
 cat > /usr/local/lib/spazia/start-core.sh <<'SCRIPT'
 #!/bin/bash
-# Lanza el contenedor del núcleo en primer plano (lo supervisa systemd).
 set -euo pipefail
 . /etc/spazia/core.conf
 export AWS_DEFAULT_REGION="$REGION"
@@ -212,7 +204,6 @@ aws ecr get-login-password | docker login --username AWS --password-stdin "$REGI
 docker pull "$REPOSITORY_URL@$DIGEST"
 
 # Los secretos (cabecera del origen y contraseñas de los roles) viajan por un archivo en memoria,
-# no por la línea de comandos. La contraseña del administrador nunca llega aquí (R40).
 install -d -m 700 /run/spazia
 SECRET=$(aws ssm get-parameter --name "$PARAMETER_PATH/edge/origin-verify" --with-decryption --query Parameter.Value --output text)
 umask 077
@@ -232,8 +223,6 @@ DB_MOUNT=()
   echo "SPAZIA_ALLOWED_ORIGIN=$ALLOWED_ORIGIN"
   echo "SPAZIA_PARAMETER_PATH=$PARAMETER_PATH"
   echo "SPAZIA_INGEST_QUEUE_URL=$QUEUE_URL"
-  # Gateway real de AWS IoT (R24, D-07): sin punto de datos el núcleo usaría el doble en memoria y las
-  # órdenes y la configuración no llegarían a los nodos. Los puntos se leen con iot:DescribeEndpoint.
   echo "SPAZIA_IOT_DATA_ENDPOINT=$(aws iot describe-endpoint --endpoint-type iot:Data-ATS --query endpointAddress --output text)"
   echo "SPAZIA_IOT_CONTROL_ENDPOINT=https://iot.$REGION.amazonaws.com"
   echo "SPAZIA_IOT_ENVIRONMENT=$IOT_ENVIRONMENT"
@@ -244,7 +233,6 @@ DB_MOUNT=()
 
 date +%s > /run/spazia/started-at
 docker rm --force spazia-core >/dev/null 2>&1 || true
-# Red del anfitrión: el contenedor llega a IMDS con el límite de saltos 1 (D-13).
 exec docker run --rm --name spazia-core --network host \
   --memory "$${MEMORY_LIMIT_MB}m" --memory-swap "$${MEMORY_LIMIT_MB}m" \
   --env-file /run/spazia/core.env "$${DB_MOUNT[@]}" \
