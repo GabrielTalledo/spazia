@@ -10,6 +10,7 @@ import java.util.Optional;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 import pe.edu.pucp.tesis.spazia.shared.Actor;
+import pe.edu.pucp.tesis.spazia.shared.SessionAssurance;
 import pe.edu.pucp.tesis.spazia.shared.SessionResolver;
 
 /**
@@ -18,7 +19,7 @@ import pe.edu.pucp.tesis.spazia.shared.SessionResolver;
  * renovación de la sesión son de F2.
  */
 @Component
-class SessionDirectory implements SessionResolver {
+class SessionDirectory implements SessionResolver, SessionAssurance {
 
     private final JdbcClient jdbc;
     private final Clock clock;
@@ -40,6 +41,16 @@ class SessionDirectory implements SessionResolver {
                 .param("hash", sha256(sessionToken)).param("now", now)
                 .query((rs, i) -> new Actor(rs.getObject(1, java.util.UUID.class), rs.getString(2)))
                 .optional();
+    }
+
+    @Override
+    public boolean totpRecent(String sessionToken) {
+        OffsetDateTime now = OffsetDateTime.ofInstant(clock.instant(), ZoneOffset.UTC);
+        return jdbc.sql("""
+                        SELECT s.mfa_verified FROM user_session s
+                        WHERE s.token_hash = :hash AND s.revoked_at IS NULL AND s.idle_expires_at > :now AND s.absolute_expires_at > :now
+                        """)
+                .param("hash", sha256(sessionToken)).param("now", now).query(Boolean.class).optional().orElse(false);
     }
 
     static byte[] sha256(String token) {

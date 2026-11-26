@@ -8,6 +8,8 @@ Núcleo transversal: errores RFC 9457, correlación, cabeceras seguras, verifica
 ## 2. API
 - Pública (`shared/web/`): `ProblemFactory` (arma y escribe un `Problem` con título en español del componente del contrato, `correlation_id` y sin trazas), `Problem` y `FieldIssue`.
 - Pública (paquete raíz, LOTE-F1-04): `SpaceAccessPolicy.check(spaceId, allowedRoles)` → `ALLOWED`, `FORBIDDEN` (403) o `NOT_VISIBLE` (404), la pregunta «¿puede este actor tocar este espacio?» que usan los controladores (primero FE-82 en `space`). La implementa `identity` (`ScopedSpaceAccessPolicy`). `shared` también publica `SessionResolver` (cookie `__Host-session` → `Actor`, que implementa `identity`) y su filtro `SessionFilter` deja al actor en el contexto de seguridad antes del filtro de contrato (401 sin sesión).
+- Pública (paquete raíz, LOTE-F1-06): `SessionAssurance.totpRecent(sessionToken)`, la garantía de TOTP reciente de la sesión (en F1 equivale a `mfa_verified`); la implementa `identity` y la usa `devices` para cortar y reactivar nodos. `LiveStateNotifier.commandChanged(space, data)` avisa cada transición de una orden y llega al panel como evento SSE `command` (sin ventana de unión).
+- Persistencia de eventos (LOTE-F1-06): `event_publication` (migración `V202611251301`) guarda los eventos de Modulith hasta que se completan.
 - Interna (`shared/internal/`): `ChainFilters` (los filtros), `SecurityConfig` (los registra), `ContractRegistry` (qué operaciones declara el OpenAPI), `GlobalExceptionHandler`, `HealthController` y `SecurityProperties`.
 - Única operación servida: `GET /api/v1/health` (`getHealth`) → 200, `Cache-Control: no-store`, `{"status":"ok"}`, sin sesión y sin datos de la plataforma.
 

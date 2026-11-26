@@ -1,6 +1,6 @@
 # Módulo `devices`
 
-**Estado.** Ingesta implementada (LOTE-F1-04, SPEC-006 R11 a R18 y R45 a R47): consumidor de la cola, validación, enrutamiento por tipo, presencia, eventos y cuarentena por tasa. Órdenes, *Shadow*, configuración y el adaptador real de AWS IoT llegan en LOTE-F1-06.
+**Estado.** Implementado (LOTE-F1-04 y LOTE-F1-06; SPEC-006 R11 a R18, R25 a R28 y R45 a R47): ingesta, nodos y asignación, configuración por *Shadow*, órdenes con reintentos y vigencia, estado de enlace, latidos y eventos consultables, y corte y reactivación manual con TOTP. Capturas (`/snapshots`) y despliegues quedan para F3.
 
 ## 1. Responsabilidad
 Nodos, configuración, órdenes, eventos, vistas de la cámara, modelos y despliegues; concentra las tres vías hacia el nodo y la cuarentena de un nodo desbocado. Fuente: 06 §3, D-05, D-07, D-27. Qué no hace: no guarda lecturas ni conteos (los entrega a `telemetry` y `occupancy` por el puerto `NodeMessageHandler`), no lee tablas de otro módulo ni usa clases de `internal` ajenas.
@@ -9,8 +9,8 @@ Nodos, configuración, órdenes, eventos, vistas de la cámara, modelos y despli
 Paquete raíz `pe.edu.pucp.tesis.spazia.devices`:
 - `NodeMessageHandler` (puerto que implementan otros módulos, uno por `kind`), `NodeMessage` (mensaje ya validado, con el espacio resuelto en el servidor desde `node_assignment`, INV-06; incluye `live(ts)` de R15 y `tsSkewed(ts)` de X-01), `HandlerResult`, `RejectReason` (lista cerrada de R47) y `RejectedMessageException`.
 - `ModelCatalog`: `nombre@versión` → `model_version_id`.
-- `DeviceGateway`: puerto para desactivar el certificado de un nodo; hoy lo cumple `InMemoryDeviceGateway` (LOTE-F1-06 trae el adaptador de AWS).
-- Evento `NodeQuarantined(nodeId, state, at)`.
+- `DeviceGateway`: puerto hacia AWS IoT (publicar órdenes, *Shadow* de configuración, activar y desactivar el certificado); lo cumple `AwsDeviceGateway` con el perfil de nube y `InMemoryDeviceGateway` en local y pruebas (decisión 10: sin `iot:Create*`, `Attach*` ni `Delete*`).
+- Eventos `NodeQuarantined(nodeId, state, at)`, `NodeStatusChanged` (enlace) y `CommandCompleted` (orden terminada), persistidos con el registro de eventos de Modulith.
 
 Dependencias permitidas: `shared`, `space`, `audit` (CP-03).
 
@@ -23,18 +23,26 @@ Dependencias permitidas: `shared`, `space`, `audit` (CP-03).
 
 ## 4. Cuarentena por tasa (INV-15, R46, decisión 12)
 - Cuenta por segundo de `received_at` en `rate_bucket(node_msg, <node_id>/<epoch>)` (una fila por segundo; se borran las de más de 10 min): el orden de entrega de SQS estándar no la altera ni regala fichas. Del 6.º mensaje de un mismo segundo en adelante (más de 5 msg/s), el mensaje se descarta con `rate_limited`, el nodo pasa a `quarantined` y se publica `NodeQuarantined`. Sale solo tras 60 s sin exceso [SUPUESTO].
-- Cubo `rate_bucket(node_burst, <node_id>)` de 500 fichas que se rellena a 50/s: se vacía con 100 msg/s durante 10 s. Entonces, si queda cupo en `rate_bucket(node_burst, fleet)` (1 corte por hora en la flota), el nodo pasa a `cut`, se llama a `DeviceGateway.deactivateCertificate` y se escribe 1 fila `node.cut` en `audit_log`; si no, solo queda en cuarentena. De `cut` se sale a mano (LOTE-F1-06).
+- Cubo `rate_bucket(node_burst, <node_id>)` de 500 fichas que se rellena a 50/s: se vacía con 100 msg/s durante 10 s. Entonces, si queda cupo en `rate_bucket(node_burst, fleet)` (1 corte por hora en la flota), el nodo pasa a `cut`, se llama a `DeviceGateway.deactivateCertificate` y se escribe 1 fila `node.cut` en `audit_log`; si no, solo queda en cuarentena. De `cut` se sale a mano (§5 y runbook `docs/runbooks/node-quarantine.md`).
 - Una cola atrasada tras un corte llega con `received_at` del momento real de entrega, así que 600 mensajes a 4 msg/s no disparan nada.
 - Parámetros `spazia.ingest.rate.*` (tasa por nodo, tasa y segundos de ráfaga, calma para salir).
 
-## 5. Tablas
-`node` (`presence_event`, `presence_at`, `quarantine_state`, `quarantined_at`), `node_event`, `node_assignment` (lectura), `model_version` (lectura), `rate_bucket` (alcances `node_msg`, `node_burst`). Detalle en `docs/architecture/data-model.md` §3.2 y §3.14.
+## 5. Configuración, órdenes, enlace y corte manual
+- **Configuración** (R27): `GET` y `PUT /api/v1/nodes/{node_id}/config` y su espejo `PUT /api/v1/spaces/{space_id}/nodes/{node_id}/config`. Se valida contra `node-config/2`, la versión debe ser la vigente más uno (409 si no), el documento no pasa de 8 KB (422) y se escribe en el *Shadow* deseado; responde 202 con `in_sync` falso hasta que el nodo reporte esa versión.
+- **Órdenes** (R25, INV-08): `POST` (global solo `admin`; espejo por espacio), `listCommands` y `getCommand`. Se validan con `command.v1` (UUIDv7); vigencia de 60 s (interactiva) o 300 s (mantenimiento). Sin acuse se reenvía hasta 3 veces con el mismo `command_id` (esperas de 5, 15 y 30 s); cada 5 s un barrido vence las expiradas con `FOR UPDATE SKIP LOCKED`. El estado nunca retrocede y un acuse tardío tras `expired` se ignora. Límites: 10 por minuto por persona y 30 por minuto por nodo (429 con `Retry-After`). Cada transición llega al panel como evento SSE `command` (`pg_notify`).
+- **Enlace** (R26): cualquier latido pone el nodo en `online`; sin mensajes más de 660 s pasa a `offline` (barrido cada 30 s) y se publica `NodeStatusChanged` una sola vez por transición.
+- **Latidos y eventos** (R28, OC-02): `listHeartbeats` y `listNodeEvents`, más recientes primero, con cursor `(ts, id)`. Se guardan en particiones de 90 días con purga de filas de más de 30 días; la consulta se limita a 30 días.
+- **Corte y reactivación** (R42, INV-15): `POST /nodes/{node_id}/quarantine` y `/quarantine/release`, solo `admin` con TOTP reciente (`SessionAssurance` de `shared`, que implementa `identity`; en F1 equivale a `mfa_verified`). Cada acción deja fila en `audit_log` con la persona. Un nodo ya cortado o ya activo responde 409.
+- **Autorización** (INV-05, DLT-036, DLT-037): en rutas espejo el `operator` no asignado al espacio recibe 403 y un nodo de otro espacio, 404; en rutas globales las lecturas del `operator` se acotan a sus espacios (404 fuera de ellos) y las escrituras son del `admin`.
 
-## 6. Métricas
+## 6. Tablas
+`node` (`presence_event`, `presence_at`, `quarantine_state`, `quarantined_at`, estado de enlace), `node_event`, `node_heartbeat`, `command`, `node_assignment` (lectura), `model_version` (lectura), `rate_bucket` (alcances `node_msg`, `node_burst`) y `event_publication` (registro de eventos de Modulith, en `shared`). Migraciones: `V1_04`, `V202611251200`, `V202611251300` y `shared/V202611251301`. Detalle en `docs/architecture/data-model.md` §3.2 y §3.14.
+
+## 7. Métricas
 `ingest_messages_total{outcome}`, `ingest_duplicates_total`, `ingest_rejected_total{reason}`, `ingest_quarantined_nodes` y el estado del circuito. El registro lleva `msg_id` y `traceparent` en el MDC, sin datos personales.
 
-## 7. Pruebas
-`IngestPipelineTest` (INV-02, R18, R45, R47), `SqsIngestTest` (INV-01, R11, R14) y `RateQuarantineTest` (INV-15, CP-39, R46: 6 msg/s, 120 msg/s × 10 s con segundo nodo, cola atrasada a 4 msg/s), además de `ModuleBoundariesTest` (CP-03).
+## 8. Pruebas
+`IngestPipelineTest` (INV-02, R18, R45, R47), `SqsIngestTest` (INV-01, R11, R14), `RateQuarantineTest` (INV-15, CP-39, R46), `NodeConfigApiTest` (R27), `NodeLifecycleApiTest` (R25, R26, corte manual con TOTP), `NodeListsApiTest` (cursor de latidos y eventos), `NodeAccessMatrixTest` (INV-05: rol × ruta espejo y global, 18 operaciones × 4 roles), `CommandStreamTest` (evento SSE `command`) y `ModuleBoundariesTest` (CP-03).
 
-## 8. Decisiones
-D-02, RNF-22; D-05, D-07, D-27; ADR-0004; DLT-020, DLT-028. Dibujo de las dependencias: `docs/architecture/c4-components.md`.
+## 9. Decisiones
+D-02, RNF-22; D-05, D-07, D-08, D-27; ADR-0004; DLT-016, DLT-020, DLT-028, DLT-036, DLT-037. Dibujo de las dependencias: `docs/architecture/c4-components.md`.
