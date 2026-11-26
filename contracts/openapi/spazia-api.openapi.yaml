@@ -2,7 +2,7 @@
 openapi: 3.1.0
 info:
   title: API de Spazia
-  version: 1.4.0
+  version: 1.5.0
   description: 'API del núcleo bajo /api/v1 (SPEC-002), más el ingreso OIDC en /auth/login y /auth/callback. Rutas en plural
     y kebab-case; errores RFC 9457 en español claro con correlation_id. x-roles indica los roles admitidos; toda ruta de datos
     exige sesión (INV-05, 03 D-09): public solo aparece en /auth/login, /auth/callback y /api/v1/health, que no devuelven
@@ -654,7 +654,9 @@ paths:
       x-roles:
       - operator
       - admin
-      description: Cuerpo multipart/form-data con file y alt_text; se procesa en segundo plano.
+      description: Obsoleta desde 1.5.0; la reemplazan createPhotoUpload y confirmPhotoUpload (subida directa prefirmada,
+        ADR-0013). Se mantiene por compatibilidad de v1 y responde 410 si se usa; se retira en v2.
+      deprecated: true
       parameters:
       - $ref: '#/components/parameters/space_id'
       requestBody:
@@ -678,6 +680,12 @@ paths:
           $ref: '#/components/responses/NotFound'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '410':
+          description: Ruta retirada; usar la subida directa.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
   /api/v1/spaces/{space_id}/photos/{space_photo_id}:
     delete:
       operationId: deletePhoto
@@ -2334,7 +2342,9 @@ paths:
       tags:
       - devices
       summary: Poner el nodo en cuarentena
-      description: Desactiva el certificado del nodo (INV-15). Exige verificación TOTP reciente y deja una fila de auditoría.
+      description: 'Acción sensible: exige TOTP vigente (03 D-09, DLT-028). Desactiva el certificado del nodo (INV-15) y
+        deja una fila de auditoría.'
+      x-sensitive: true
       x-roles:
       - admin
       parameters:
@@ -2351,7 +2361,7 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
-          $ref: '#/components/responses/Forbidden'
+          $ref: '#/components/responses/TotpRequired'
         '404':
           $ref: '#/components/responses/NotFound'
         '409':
@@ -2362,7 +2372,9 @@ paths:
       tags:
       - devices
       summary: Reactivar el nodo en cuarentena
-      description: Reactiva el certificado del nodo. Exige verificación TOTP reciente y deja una fila de auditoría.
+      description: 'Acción sensible: exige TOTP vigente (03 D-09, DLT-028). Reactiva el certificado del nodo y deja una
+        fila de auditoría.'
+      x-sensitive: true
       x-roles:
       - admin
       parameters:
@@ -2379,7 +2391,7 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
-          $ref: '#/components/responses/Forbidden'
+          $ref: '#/components/responses/TotpRequired'
         '404':
           $ref: '#/components/responses/NotFound'
         '409':
@@ -2542,7 +2554,9 @@ paths:
       summary: Publicar configuración (node-config/2)
       x-roles:
       - admin
-      description: version debe ser la vigente + 1; si no, 409. Viaja por el Shadow config (CFL-003).
+      description: version debe ser la vigente + 1; si no, 409. Viaja por el Shadow config (CFL-003) con la versión vigente
+        del Shadow como versión esperada (concurrencia optimista); de dos escrituras simultáneas con la misma version, una
+        responde 202 y la otra 409 (AUD-F1-15).
       parameters:
       - $ref: '#/components/parameters/node_id'
       requestBody:
@@ -2798,15 +2812,17 @@ paths:
         '400':
           $ref: '#/components/responses/BadRequest'
         '403':
-          $ref: '#/components/responses/Forbidden'
+          $ref: '#/components/responses/TotpRequired'
         '404':
           $ref: '#/components/responses/NotFound'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '409':
           $ref: '#/components/responses/Conflict'
-      description: Despliega o revierte una versión aprobada, primero al nodo canario (FE-65); operator solo en sus nodos.
-        Registrar y aprobar versiones es solo de admin.
+      description: 'Acción sensible: exige TOTP vigente (03 D-09, DLT-028: despliegue de flota). Despliega o revierte una
+        versión aprobada, primero al nodo canario (FE-65). El operador despliega en su espacio por la ruta del espacio
+        (DLT-036).'
+      x-sensitive: true
     get:
       operationId: listModelDeployments
       tags:
@@ -2958,7 +2974,9 @@ paths:
       x-roles:
       - operator
       - admin
-      description: version debe ser la vigente + 1; si no, 409. Viaja por el Shadow config (CFL-003).
+      description: version debe ser la vigente + 1; si no, 409. Viaja por el Shadow config (CFL-003) con la versión vigente
+        del Shadow como versión esperada (concurrencia optimista); de dos escrituras simultáneas con la misma version, una
+        responde 202 y la otra 409 (AUD-F1-15).
       parameters:
       - $ref: '#/components/parameters/space_id'
       - $ref: '#/components/parameters/node_id'
@@ -4161,6 +4179,401 @@ paths:
                     enum:
                     - ok
                     - degraded
+  /api/v1/allowed-emails:
+    get:
+      operationId: listAllowedEmails
+      tags:
+      - identity
+      summary: Correos permitidos
+      x-roles:
+      - admin
+      description: Lista de correos permitidos fuera de los dominios (SD-11, DLT-027), ordenada por correo.
+      parameters:
+      - $ref: '#/components/parameters/q_cursor'
+      - $ref: '#/components/parameters/q_limit'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                - next_cursor
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/AllowedEmail'
+                  next_cursor:
+                    anyOf:
+                    - type: string
+                    - type: 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: addAllowedEmail
+      tags:
+      - identity
+      summary: Agregar correo permitido
+      x-roles:
+      - admin
+      description: 'Acción sensible: exige TOTP vigente (03 D-09, DLT-028). El correo se guarda en minúsculas; un correo ya
+        presente responde 409. La cuenta que ingresa con ese correo verificado queda activa con rol user (DLT-027).'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AllowedEmailCreate'
+            example:
+              email: persona@gmail.com
+              note: Cuenta del responsable del espacio
+      responses:
+        '201':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AllowedEmail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/TotpRequired'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+      x-sensitive: true
+  /api/v1/allowed-emails/{allowed_email_id}:
+    delete:
+      operationId: removeAllowedEmail
+      tags:
+      - identity
+      summary: Quitar correo permitido
+      x-roles:
+      - admin
+      description: 'Acción sensible: exige TOTP vigente (03 D-09, DLT-028). El identificador va en la ruta para no exponer
+        el correo en registros. Quitarlo no borra la cuenta ya creada: el administrador la desactiva por separado.'
+      parameters:
+      - $ref: '#/components/parameters/allowed_email_id'
+      responses:
+        '204':
+          description: Hecho.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/TotpRequired'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      x-sensitive: true
+  /api/v1/me/preferences:
+    get:
+      operationId: getMyPreferences
+      tags:
+      - identity
+      summary: Mis preferencias de apariencia
+      x-roles:
+      - user
+      - operator
+      - admin
+      description: Preferencias de FE-95 (DLT-021) guardadas en el perfil. Sin fila guardada responde el preajuste «Spazia»
+        con stored = false. La interfaz conserva una copia local para el primer pintado y la reconcilia con esta respuesta.
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Preferences'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      operationId: setMyPreferences
+      tags:
+      - identity
+      summary: Guardar mis preferencias de apariencia
+      x-roles:
+      - user
+      - operator
+      - admin
+      description: Reemplaza el documento completo. expected_version debe ser la versión guardada (0 si no hay fila); si
+        otra pestaña guardó antes, 409 y la interfaz recarga. Un valor fuera de las listas responde 400 con el campo en
+        errors.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PreferencesWrite'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Preferences'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/v1/spaces/{space_id}/map-layers:
+    get:
+      operationId: listMapLayers
+      tags:
+      - space
+      summary: Capas de calor del mapa con sus rangos
+      x-roles:
+      - user
+      - operator
+      - admin
+      description: Rangos de color por capa (SD-02). Sin rangos propios, cada capa devuelve los de referencia (OMS para el
+        IUV, NWS para el calor, 0,4 y 0,8 de la capacidad para la ocupación) con source = default.
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - space_id
+                - layers
+                properties:
+                  space_id:
+                    type: string
+                    format: uuid
+                  layers:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/MapLayer'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/spaces/{space_id}/map-layers/{map_layer}:
+    put:
+      operationId: setMapLayer
+      tags:
+      - space
+      summary: Cambiar los rangos de una capa
+      x-roles:
+      - operator
+      - admin
+      description: Los tramos van en orden creciente, contiguos y sin huecos (el primero sin from y el último sin to); si
+        no, 422. expected_version obsoleta responde 409. Solo cambia el color del mapa; el nivel de ocupación con
+        histéresis (RF-14) sigue en el espacio.
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      - $ref: '#/components/parameters/map_layer'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MapLayerWrite'
+            example:
+              expected_version: 0
+              bands:
+              - to: 3
+                level: low
+              - from: 3
+                to: 6
+                level: moderate
+              - from: 6
+                to: 8
+                level: high
+              - from: 8
+                to: 11
+                level: very_high
+              - from: 11
+                level: extreme
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MapLayer'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+    delete:
+      operationId: resetMapLayer
+      tags:
+      - space
+      summary: Volver a los rangos de referencia
+      x-roles:
+      - operator
+      - admin
+      description: Borra los rangos propios de la capa; la lectura vuelve a source = default.
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      - $ref: '#/components/parameters/map_layer'
+      responses:
+        '204':
+          description: Hecho.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/space-conditions:
+    get:
+      operationId: listSpaceConditions
+      tags:
+      - telemetry
+      summary: Condición actual de varios espacios
+      x-roles:
+      - user
+      - operator
+      - admin
+      description: Vista multiespacio (FE-98, 03 D-11, AP-02). El servidor interseca space_ids con el alcance de la sesión
+        (operator, sus espacios asignados; user, los activos) y omite en silencio los que quedan fuera; sin space_ids
+        usa todo el alcance. Solo lectura; toda acción se hace en la ruta de un único espacio.
+      parameters:
+      - $ref: '#/components/parameters/q_space_ids'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                properties:
+                  items:
+                    type: array
+                    maxItems: 50
+                    items:
+                      $ref: '#/components/schemas/CurrentConditions'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/spaces/{space_id}/photo-uploads:
+    post:
+      operationId: createPhotoUpload
+      tags:
+      - space
+      summary: Pedir una subida de foto
+      x-roles:
+      - operator
+      - admin
+      description: Paso 1 de la subida directa (03 D-22, ADR-0013). Valida tipo y tamaño declarados y devuelve una URL
+        prefirmada de corta duración hacia la zona de entrada del depósito privado. La foto queda en estado pending hasta
+        confirmarla; sin confirmar, se descarta sola. Tipo o tamaño no admitidos, 422; galería llena, 409.
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PhotoUploadRequest'
+            example:
+              content_type: image/jpeg
+              size_bytes: 2480000
+              alt_text: Vista de la losa desde la tribuna norte
+      responses:
+        '201':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PhotoUpload'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+  /api/v1/spaces/{space_id}/photos/{space_photo_id}/confirm:
+    post:
+      operationId: confirmPhotoUpload
+      tags:
+      - space
+      summary: Confirmar la subida de una foto
+      x-roles:
+      - operator
+      - admin
+      description: Paso 2 (ADR-0013). El servidor comprueba que el objeto existe y que su tamaño y su firma de formato
+        coinciden con lo declarado; luego genera la miniatura y la variante media sin metadatos EXIF y descarta el original.
+        Responde 202 con status processing. Objeto ausente o ya confirmado, 409; contenido distinto de lo declarado, 422.
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      - $ref: '#/components/parameters/space_photo_id'
+      responses:
+        '202':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Photo'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
 components:
   securitySchemes:
     session:
@@ -4170,6 +4583,39 @@ components:
       description: Cookie opaca __Host-session (HttpOnly, Secure, SameSite=Lax) respaldada en PostgreSQL; la fija /auth/callback
         (03 D-09).
   parameters:
+    allowed_email_id:
+      name: allowed_email_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    map_layer:
+      name: map_layer
+      in: path
+      required: true
+      schema:
+        type: string
+        enum:
+        - occupancy
+        - temperature
+        - humidity
+        - uv
+      description: Capa de calor del mapa (SD-02).
+    q_space_ids:
+      name: space_ids
+      in: query
+      required: false
+      style: form
+      explode: false
+      schema:
+        type: array
+        maxItems: 50
+        uniqueItems: true
+        items:
+          type: string
+          format: uuid
+      description: Espacios pedidos, separados por coma; el servidor los interseca con el alcance de la sesión (03 D-11).
     alert_id:
       name: alert_id
       in: path
@@ -4564,6 +5010,12 @@ components:
         correlation_id:
           type: string
           description: Id de correlación de la petición (RNF-20).
+        code:
+          type: string
+          pattern: ^[a-z][a-z0-9_]{2,63}$
+          description: Motivo estable para que la interfaz muestre un mensaje claro (p. ej., slot_taken, outside_hours,
+            policy_max_active, policy_max_daily, policy_advance, policy_duration, cancel_deadline_passed, totp_required,
+            version_conflict). Nunca expone detalles internos.
         errors:
           type: array
           items:
@@ -4795,6 +5247,7 @@ components:
         status:
           type: string
           enum:
+          - pending
           - processing
           - ready
           - failed
@@ -4808,6 +5261,12 @@ components:
           - type: string
             format: uri
           - type: 'null'
+        url_expires_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          description: Vencimiento de las URL firmadas de la CDN (ADR-0013); nulo si aún no hay variantes.
     VariableState:
       type: object
       required:
@@ -4901,6 +5360,11 @@ components:
           $ref: '#/components/schemas/OccupancyState'
         node_online:
           type: boolean
+        condition_index:
+          anyOf:
+          - $ref: '#/components/schemas/ConditionIndex'
+          - type: 'null'
+          description: Índice de condición (FE-40); nulo si el espacio no mide IUV ni temperatura.
         version:
           type: integer
           description: Versión de fila; coincide con el id del evento SSE state.
@@ -5242,6 +5706,11 @@ components:
           minimum: 0
         waitlist_enabled:
           type: boolean
+        max_per_day_per_user:
+          type: integer
+          minimum: 1
+          description: Máximo de reservas por persona y día en el espacio (FE-08); si falta al escribir, el servidor conserva
+            el valor vigente.
     Slot:
       type: object
       required:
@@ -5263,6 +5732,11 @@ components:
           - closed
           - event
           - outside_hours
+        expected_condition:
+          anyOf:
+          - $ref: '#/components/schemas/ExpectedCondition'
+          - type: 'null'
+          description: Condición esperada en la franja (FE-01); nulo fuera del horario o si la franja ya pasó.
     Availability:
       type: object
       required:
@@ -5764,6 +6238,14 @@ components:
             - cut
           - type: 'null'
           description: Cuarentena por exceso de tasa (INV-15); nulo si no está en cuarentena.
+        config_sync:
+          anyOf:
+          - enum:
+            - in_sync
+            - pending
+          - type: 'null'
+          description: Compara la configuración deseada y la reportada sin otra consulta por nodo (IUI-F1-19); nulo si el
+            nodo aún no reportó configuración.
     NodeAssignment:
       type: object
       required:
@@ -6268,6 +6750,12 @@ components:
           description: Espacios asignados (operator).
         totp_enabled:
           type: boolean
+        account_status:
+          enum:
+          - active
+          - pending
+          description: pending si la cuenta espera aprobación del administrador (DLT-027, modo configurable); la interfaz
+            muestra solo la página de espera.
     UserAdmin:
       type: object
       required:
@@ -6295,6 +6783,11 @@ components:
           enum:
           - active
           - disabled
+          - pending
+        is_test_account:
+          type: boolean
+          readOnly: true
+          description: Cuenta de prueba creada por la orden operativa de SD-11 (ADR-0011); no puede ingresar por Google.
     SpaceAssignments:
       type: object
       required:
@@ -7922,6 +8415,388 @@ components:
           const: application/json
         data:
           type: object
+    AllowedEmail:
+      type: object
+      required:
+      - allowed_email_id
+      - email
+      - created_at
+      description: Correo permitido fuera de los dominios (SD-11, DLT-027).
+      properties:
+        allowed_email_id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        note:
+          anyOf:
+          - type: string
+            maxLength: 120
+          - type: 'null'
+        created_at:
+          type: string
+          format: date-time
+    AllowedEmailCreate:
+      type: object
+      required:
+      - email
+      additionalProperties: false
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        note:
+          type: string
+          maxLength: 120
+    PreferenceValues:
+      type: object
+      description: Preferencias de apariencia de FE-95 (DLT-021). Los valores coinciden con los de la interfaz; el preajuste
+        «Spazia» es el de defecto y «Clásico» la alternativa.
+      additionalProperties: false
+      required:
+      - mode
+      - accent
+      - font_body
+      - font_display
+      - text_size
+      - radius
+      - corner
+      - density
+      - depth
+      - motion
+      - sidebar_layout
+      - sidebar_collapsed
+      - content_width
+      - hour_format
+      - date_format
+      - backdrop
+      - preset
+      properties:
+        mode:
+          enum:
+          - system
+          - light
+          - dark
+        accent:
+          enum:
+          - spazia
+          - oceano
+          - verde-azulado
+          - tinta
+          - arena
+          - esmeralda
+          - indigo
+          - terracota
+          - violeta
+          - lima
+        font_body:
+          $ref: '#/components/schemas/FontFamily'
+        font_display:
+          anyOf:
+          - const: same
+          - $ref: '#/components/schemas/FontFamily'
+        text_size:
+          enum:
+          - normal
+          - large
+          - xlarge
+        radius:
+          enum:
+          - sharp
+          - soft
+          - round
+        corner:
+          enum:
+          - circular
+          - continuous
+        density:
+          enum:
+          - compact
+          - comfortable
+          - roomy
+        depth:
+          enum:
+          - flat
+          - soft
+          - raised
+        motion:
+          enum:
+          - reduced
+          - functional
+          - expressive
+        sidebar_layout:
+          enum:
+          - classic
+          - floating
+        sidebar_collapsed:
+          type: boolean
+        content_width:
+          enum:
+          - full
+          - centered
+        hour_format:
+          enum:
+          - 24h
+          - 12h
+        date_format:
+          enum:
+          - numeric
+          - short
+          - long
+        backdrop:
+          enum:
+          - none
+          - subtle
+        preset:
+          enum:
+          - spazia
+          - classic
+          - custom
+    FontFamily:
+      enum:
+      - public-sans
+      - inter
+      - geist
+      - manrope
+      - jakarta
+      - dm-sans
+      - ibm-plex
+      - source-sans
+      - work-sans
+      - lexend
+      - atkinson
+      - system
+    Preferences:
+      type: object
+      required:
+      - values
+      - version
+      - stored
+      properties:
+        values:
+          $ref: '#/components/schemas/PreferenceValues'
+        version:
+          type: integer
+          minimum: 0
+          description: Versión guardada; 0 si no hay fila.
+        stored:
+          type: boolean
+          description: Falso si la respuesta es el preajuste por defecto sin fila guardada.
+        updated_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+      example:
+        values:
+          mode: system
+          accent: spazia
+          font_body: public-sans
+          font_display: same
+          text_size: normal
+          radius: soft
+          corner: circular
+          density: compact
+          depth: flat
+          motion: functional
+          sidebar_layout: classic
+          sidebar_collapsed: false
+          content_width: full
+          hour_format: 24h
+          date_format: numeric
+          backdrop: none
+          preset: spazia
+        version: 0
+        stored: false
+        updated_at: null
+    PreferencesWrite:
+      type: object
+      required:
+      - values
+      - expected_version
+      additionalProperties: false
+      properties:
+        values:
+          $ref: '#/components/schemas/PreferenceValues'
+        expected_version:
+          type: integer
+          minimum: 0
+    SeverityLevel:
+      enum:
+      - low
+      - moderate
+      - high
+      - very_high
+      - extreme
+      description: Escala común de severidad de cinco niveles; el color sale de los tokens de la interfaz, nunca del servidor.
+    MapBand:
+      type: object
+      required:
+      - level
+      additionalProperties: false
+      description: Tramo [from, to) de una capa; sin from es el primero y sin to el último. Ocupación en fracción de la capacidad.
+      properties:
+        from:
+          type: number
+        to:
+          type: number
+        level:
+          $ref: '#/components/schemas/SeverityLevel'
+    MapLayer:
+      type: object
+      required:
+      - layer
+      - unit
+      - bands
+      - source
+      - version
+      properties:
+        layer:
+          enum:
+          - occupancy
+          - temperature
+          - humidity
+          - uv
+        unit:
+          type: string
+          description: Unidad de los límites (ratio, °C, %, índice).
+        bands:
+          type: array
+          minItems: 2
+          maxItems: 6
+          items:
+            $ref: '#/components/schemas/MapBand'
+        source:
+          enum:
+          - default
+          - custom
+        reference:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: Fuente de los rangos de referencia (OMS, NWS, capacidad); nulo si son propios.
+        version:
+          type: integer
+          minimum: 0
+        updated_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+    MapLayerWrite:
+      type: object
+      required:
+      - bands
+      - expected_version
+      additionalProperties: false
+      properties:
+        bands:
+          type: array
+          minItems: 2
+          maxItems: 6
+          items:
+            $ref: '#/components/schemas/MapBand'
+        expected_version:
+          type: integer
+          minimum: 0
+    ConditionIndex:
+      type: object
+      required:
+      - level
+      - determined_by
+      - occupancy_step
+      description: Índice de condición explicable (FE-40, 02 §6); la severidad máxima entre el IUV (OMS) y el calor (NWS),
+        subida un escalón con ocupación alta, y qué componente la determina. level nulo si faltan los dos componentes (INV-03).
+      properties:
+        level:
+          anyOf:
+          - $ref: '#/components/schemas/SeverityLevel'
+          - type: 'null'
+        determined_by:
+          anyOf:
+          - enum:
+            - uv
+            - heat
+          - type: 'null'
+        uv_level:
+          anyOf:
+          - $ref: '#/components/schemas/SeverityLevel'
+          - type: 'null'
+        heat_level:
+          anyOf:
+          - $ref: '#/components/schemas/SeverityLevel'
+          - type: 'null'
+        occupancy_step:
+          type: boolean
+          description: Verdadero si la ocupación alta subió el nivel un escalón.
+    ExpectedCondition:
+      type: object
+      required:
+      - level
+      - basis
+      description: Condición esperada en la franja (FE-01) a partir del perfil histórico por hora; level nulo con menos de
+        cuatro semanas de datos («datos insuficientes», NE-04).
+      properties:
+        level:
+          anyOf:
+          - $ref: '#/components/schemas/SeverityLevel'
+          - type: 'null'
+        basis:
+          enum:
+          - hourly_profile
+          - insufficient_data
+        weeks_of_data:
+          anyOf:
+          - type: integer
+            minimum: 0
+          - type: 'null'
+    PhotoUploadRequest:
+      type: object
+      required:
+      - content_type
+      - size_bytes
+      - alt_text
+      additionalProperties: false
+      properties:
+        content_type:
+          enum:
+          - image/jpeg
+          - image/png
+        size_bytes:
+          type: integer
+          minimum: 1
+          maximum: 10485760
+          description: Tamaño exacto del archivo; tope de 10 MiB (ADR-0013).
+        alt_text:
+          type: string
+          minLength: 1
+          maxLength: 200
+    PhotoUpload:
+      type: object
+      required:
+      - space_photo_id
+      - upload_url
+      - upload_headers
+      - expires_at
+      properties:
+        space_photo_id:
+          type: string
+          format: uuid
+        upload_url:
+          type: string
+          format: uri
+          description: URL prefirmada para un PUT único; vence en minutos.
+        upload_headers:
+          type: object
+          additionalProperties:
+            type: string
+          description: Cabeceras que el navegador debe enviar tal cual (firmadas).
+        expires_at:
+          type: string
+          format: date-time
 webhooks:
   spaceEvent:
     post:

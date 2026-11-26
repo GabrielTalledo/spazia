@@ -283,7 +283,8 @@ export interface paths {
         put?: never;
         /**
          * Subir foto
-         * @description Cuerpo multipart/form-data con file y alt_text; se procesa en segundo plano.
+         * @deprecated
+         * @description Obsoleta desde 1.5.0; la reemplazan createPhotoUpload y confirmPhotoUpload (subida directa prefirmada, ADR-0013). Se mantiene por compatibilidad de v1 y responde 410 si se usa; se retira en v2.
          */
         post: operations["uploadPhoto"];
         delete?: never;
@@ -967,7 +968,7 @@ export interface paths {
         put?: never;
         /**
          * Poner el nodo en cuarentena
-         * @description Desactiva el certificado del nodo (INV-15). Exige verificación TOTP reciente y deja una fila de auditoría.
+         * @description Acción sensible: exige TOTP vigente (03 D-09, DLT-028). Desactiva el certificado del nodo (INV-15) y deja una fila de auditoría.
          */
         post: operations["quarantineNode"];
         delete?: never;
@@ -987,7 +988,7 @@ export interface paths {
         put?: never;
         /**
          * Reactivar el nodo en cuarentena
-         * @description Reactiva el certificado del nodo. Exige verificación TOTP reciente y deja una fila de auditoría.
+         * @description Acción sensible: exige TOTP vigente (03 D-09, DLT-028). Reactiva el certificado del nodo y deja una fila de auditoría.
          */
         post: operations["releaseNodeQuarantine"];
         delete?: never;
@@ -1061,7 +1062,7 @@ export interface paths {
         get: operations["getNodeConfig"];
         /**
          * Publicar configuración (node-config/2)
-         * @description version debe ser la vigente + 1; si no, 409. Viaja por el Shadow config (CFL-003).
+         * @description version debe ser la vigente + 1; si no, 409. Viaja por el Shadow config (CFL-003) con la versión vigente del Shadow como versión esperada (concurrencia optimista); de dos escrituras simultáneas con la misma version, una responde 202 y la otra 409 (AUD-F1-15).
          */
         put: operations["setNodeConfig"];
         post?: never;
@@ -1156,7 +1157,7 @@ export interface paths {
         put?: never;
         /**
          * Desplegar o revertir modelo por etapas
-         * @description Despliega o revierte una versión aprobada, primero al nodo canario (FE-65); operator solo en sus nodos. Registrar y aprobar versiones es solo de admin.
+         * @description Acción sensible: exige TOTP vigente (03 D-09, DLT-028: despliegue de flota). Despliega o revierte una versión aprobada, primero al nodo canario (FE-65). El operador despliega en su espacio por la ruta del espacio (DLT-036).
          */
         post: operations["deployModel"];
         delete?: never;
@@ -1210,7 +1211,7 @@ export interface paths {
         get?: never;
         /**
          * Publicar configuración (node-config/2)
-         * @description version debe ser la vigente + 1; si no, 409. Viaja por el Shadow config (CFL-003).
+         * @description version debe ser la vigente + 1; si no, 409. Viaja por el Shadow config (CFL-003) con la versión vigente del Shadow como versión esperada (concurrencia optimista); de dos escrituras simultáneas con la misma version, una responde 202 y la otra 409 (AUD-F1-15).
          */
         put: operations["setSpaceNodeConfig"];
         post?: never;
@@ -1706,6 +1707,178 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/allowed-emails": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Correos permitidos
+         * @description Lista de correos permitidos fuera de los dominios (SD-11, DLT-027), ordenada por correo.
+         */
+        get: operations["listAllowedEmails"];
+        put?: never;
+        /**
+         * Agregar correo permitido
+         * @description Acción sensible: exige TOTP vigente (03 D-09, DLT-028). El correo se guarda en minúsculas; un correo ya presente responde 409. La cuenta que ingresa con ese correo verificado queda activa con rol user (DLT-027).
+         */
+        post: operations["addAllowedEmail"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/allowed-emails/{allowed_email_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Quitar correo permitido
+         * @description Acción sensible: exige TOTP vigente (03 D-09, DLT-028). El identificador va en la ruta para no exponer el correo en registros. Quitarlo no borra la cuenta ya creada: el administrador la desactiva por separado.
+         */
+        delete: operations["removeAllowedEmail"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mis preferencias de apariencia
+         * @description Preferencias de FE-95 (DLT-021) guardadas en el perfil. Sin fila guardada responde el preajuste «Spazia» con stored = false. La interfaz conserva una copia local para el primer pintado y la reconcilia con esta respuesta.
+         */
+        get: operations["getMyPreferences"];
+        /**
+         * Guardar mis preferencias de apariencia
+         * @description Reemplaza el documento completo. expected_version debe ser la versión guardada (0 si no hay fila); si otra pestaña guardó antes, 409 y la interfaz recarga. Un valor fuera de las listas responde 400 con el campo en errors.
+         */
+        put: operations["setMyPreferences"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/spaces/{space_id}/map-layers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Capas de calor del mapa con sus rangos
+         * @description Rangos de color por capa (SD-02). Sin rangos propios, cada capa devuelve los de referencia (OMS para el IUV, NWS para el calor, 0,4 y 0,8 de la capacidad para la ocupación) con source = default.
+         */
+        get: operations["listMapLayers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/spaces/{space_id}/map-layers/{map_layer}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Cambiar los rangos de una capa
+         * @description Los tramos van en orden creciente, contiguos y sin huecos (el primero sin from y el último sin to); si no, 422. expected_version obsoleta responde 409. Solo cambia el color del mapa; el nivel de ocupación con histéresis (RF-14) sigue en el espacio.
+         */
+        put: operations["setMapLayer"];
+        post?: never;
+        /**
+         * Volver a los rangos de referencia
+         * @description Borra los rangos propios de la capa; la lectura vuelve a source = default.
+         */
+        delete: operations["resetMapLayer"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/space-conditions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Condición actual de varios espacios
+         * @description Vista multiespacio (FE-98, 03 D-11, AP-02). El servidor interseca space_ids con el alcance de la sesión (operator, sus espacios asignados; user, los activos) y omite en silencio los que quedan fuera; sin space_ids usa todo el alcance. Solo lectura; toda acción se hace en la ruta de un único espacio.
+         */
+        get: operations["listSpaceConditions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/spaces/{space_id}/photo-uploads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pedir una subida de foto
+         * @description Paso 1 de la subida directa (03 D-22, ADR-0013). Valida tipo y tamaño declarados y devuelve una URL prefirmada de corta duración hacia la zona de entrada del depósito privado. La foto queda en estado pending hasta confirmarla; sin confirmar, se descarta sola. Tipo o tamaño no admitidos, 422; galería llena, 409.
+         */
+        post: operations["createPhotoUpload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/spaces/{space_id}/photos/{space_photo_id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirmar la subida de una foto
+         * @description Paso 2 (ADR-0013). El servidor comprueba que el objeto existe y que su tamaño y su firma de formato coinciden con lo declarado; luego genera la miniatura y la variante media sin metadatos EXIF y descarta el original. Responde 202 con status processing. Objeto ausente o ya confirmado, 409; contenido distinto de lo declarado, 422.
+         */
+        post: operations["confirmPhotoUpload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export interface webhooks {
     spaceEvent: {
@@ -1746,6 +1919,8 @@ export interface components {
             instance?: string;
             /** @description Id de correlación de la petición (RNF-20). */
             correlation_id: string;
+            /** @description Motivo estable para que la interfaz muestre un mensaje claro (p. ej., slot_taken, outside_hours, policy_max_active, policy_max_daily, policy_advance, policy_duration, cancel_deadline_passed, totp_required, version_conflict). Nunca expone detalles internos. */
+            code?: string;
             errors?: {
                 field: string;
                 message: string;
@@ -1827,9 +2002,11 @@ export interface components {
             position: number;
             alt_text: string;
             /** @enum {string} */
-            status: "processing" | "ready" | "failed";
+            status: "pending" | "processing" | "ready" | "failed";
             thumb_url?: string | null;
             medium_url?: string | null;
+            /** @description Vencimiento de las URL firmadas de la CDN (ADR-0013); nulo si aún no hay variantes. */
+            url_expires_at?: string | null;
         };
         /** @description value nulo = «sin dato», nunca 0 (INV-03). */
         VariableState: {
@@ -1858,6 +2035,8 @@ export interface components {
             variables: components["schemas"]["VariableState"][];
             occupancy: components["schemas"]["OccupancyState"];
             node_online?: boolean;
+            /** @description Índice de condición (FE-40); nulo si el espacio no mide IUV ni temperatura. */
+            condition_index?: components["schemas"]["ConditionIndex"] | null;
             /** @description Versión de fila; coincide con el id del evento SSE state. */
             version: number;
         };
@@ -1969,6 +2148,8 @@ export interface components {
             cancel_deadline_minutes: number;
             no_show_release_minutes: number;
             waitlist_enabled: boolean;
+            /** @description Máximo de reservas por persona y día en el espacio (FE-08); si falta al escribir, el servidor conserva el valor vigente. */
+            max_per_day_per_user?: number;
         };
         Slot: {
             /** Format: date-time */
@@ -1977,6 +2158,8 @@ export interface components {
             ends_at: string;
             /** @enum {string} */
             status: "free" | "reserved" | "closed" | "event" | "outside_hours";
+            /** @description Condición esperada en la franja (FE-01); nulo fuera del horario o si la franja ya pasó. */
+            expected_condition?: components["schemas"]["ExpectedCondition"] | null;
         };
         Availability: {
             /** Format: uuid */
@@ -2155,6 +2338,8 @@ export interface components {
             queue_depth?: number | null;
             /** @description Cuarentena por exceso de tasa (INV-15); nulo si no está en cuarentena. */
             quarantine_state?: ("quarantined" | "cut") | null;
+            /** @description Compara la configuración deseada y la reportada sin otra consulta por nodo (IUI-F1-19); nulo si el nodo aún no reportó configuración. */
+            config_sync?: ("in_sync" | "pending") | null;
         };
         /** @description space_id nulo retira la asignación vigente. */
         NodeAssignment: {
@@ -2341,6 +2526,11 @@ export interface components {
             /** @description Espacios asignados (operator). */
             space_ids?: string[];
             totp_enabled?: boolean;
+            /**
+             * @description pending si la cuenta espera aprobación del administrador (DLT-027, modo configurable); la interfaz muestra solo la página de espera.
+             * @enum {unknown}
+             */
+            account_status?: "active" | "pending";
         };
         UserAdmin: {
             /** Format: uuid */
@@ -2351,7 +2541,9 @@ export interface components {
             /** @enum {string} */
             role: "user" | "operator" | "admin";
             /** @enum {string} */
-            status?: "active" | "disabled";
+            status?: "active" | "disabled" | "pending";
+            /** @description Cuenta de prueba creada por la orden operativa de SD-11 (ADR-0011); no puede ingresar por Google. */
+            readonly is_test_account?: boolean;
         };
         SpaceAssignments: {
             space_ids: string[];
@@ -2937,6 +3129,161 @@ export interface components {
             datacontenttype: "application/json";
             data: Record<string, never>;
         };
+        /** @description Correo permitido fuera de los dominios (SD-11, DLT-027). */
+        AllowedEmail: {
+            /** Format: uuid */
+            allowed_email_id: string;
+            /** Format: email */
+            email: string;
+            note?: string | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        AllowedEmailCreate: {
+            /** Format: email */
+            email: string;
+            note?: string;
+        };
+        /** @description Preferencias de apariencia de FE-95 (DLT-021). Los valores coinciden con los de la interfaz; el preajuste «Spazia» es el de defecto y «Clásico» la alternativa. */
+        PreferenceValues: {
+            /** @enum {unknown} */
+            mode: "system" | "light" | "dark";
+            /** @enum {unknown} */
+            accent: "spazia" | "oceano" | "verde-azulado" | "tinta" | "arena" | "esmeralda" | "indigo" | "terracota" | "violeta" | "lima";
+            font_body: components["schemas"]["FontFamily"];
+            font_display: "same" | components["schemas"]["FontFamily"];
+            /** @enum {unknown} */
+            text_size: "normal" | "large" | "xlarge";
+            /** @enum {unknown} */
+            radius: "sharp" | "soft" | "round";
+            /** @enum {unknown} */
+            corner: "circular" | "continuous";
+            /** @enum {unknown} */
+            density: "compact" | "comfortable" | "roomy";
+            /** @enum {unknown} */
+            depth: "flat" | "soft" | "raised";
+            /** @enum {unknown} */
+            motion: "reduced" | "functional" | "expressive";
+            /** @enum {unknown} */
+            sidebar_layout: "classic" | "floating";
+            sidebar_collapsed: boolean;
+            /** @enum {unknown} */
+            content_width: "full" | "centered";
+            /** @enum {unknown} */
+            hour_format: "24h" | "12h";
+            /** @enum {unknown} */
+            date_format: "numeric" | "short" | "long";
+            /** @enum {unknown} */
+            backdrop: "none" | "subtle";
+            /** @enum {unknown} */
+            preset: "spazia" | "classic" | "custom";
+        };
+        /** @enum {unknown} */
+        FontFamily: "public-sans" | "inter" | "geist" | "manrope" | "jakarta" | "dm-sans" | "ibm-plex" | "source-sans" | "work-sans" | "lexend" | "atkinson" | "system";
+        /**
+         * @example {
+         *       "values": {
+         *         "mode": "system",
+         *         "accent": "spazia",
+         *         "font_body": "public-sans",
+         *         "font_display": "same",
+         *         "text_size": "normal",
+         *         "radius": "soft",
+         *         "corner": "circular",
+         *         "density": "compact",
+         *         "depth": "flat",
+         *         "motion": "functional",
+         *         "sidebar_layout": "classic",
+         *         "sidebar_collapsed": false,
+         *         "content_width": "full",
+         *         "hour_format": "24h",
+         *         "date_format": "numeric",
+         *         "backdrop": "none",
+         *         "preset": "spazia"
+         *       },
+         *       "version": 0,
+         *       "stored": false,
+         *       "updated_at": null
+         *     }
+         */
+        Preferences: {
+            values: components["schemas"]["PreferenceValues"];
+            /** @description Versión guardada; 0 si no hay fila. */
+            version: number;
+            /** @description Falso si la respuesta es el preajuste por defecto sin fila guardada. */
+            stored: boolean;
+            updated_at?: string | null;
+        };
+        PreferencesWrite: {
+            values: components["schemas"]["PreferenceValues"];
+            expected_version: number;
+        };
+        /**
+         * @description Escala común de severidad de cinco niveles; el color sale de los tokens de la interfaz, nunca del servidor.
+         * @enum {unknown}
+         */
+        SeverityLevel: "low" | "moderate" | "high" | "very_high" | "extreme";
+        /** @description Tramo [from, to) de una capa; sin from es el primero y sin to el último. Ocupación en fracción de la capacidad. */
+        MapBand: {
+            from?: number;
+            to?: number;
+            level: components["schemas"]["SeverityLevel"];
+        };
+        MapLayer: {
+            /** @enum {unknown} */
+            layer: "occupancy" | "temperature" | "humidity" | "uv";
+            /** @description Unidad de los límites (ratio, °C, %, índice). */
+            unit: string;
+            bands: components["schemas"]["MapBand"][];
+            /** @enum {unknown} */
+            source: "default" | "custom";
+            /** @description Fuente de los rangos de referencia (OMS, NWS, capacidad); nulo si son propios. */
+            reference?: string | null;
+            version: number;
+            updated_at?: string | null;
+        };
+        MapLayerWrite: {
+            bands: components["schemas"]["MapBand"][];
+            expected_version: number;
+        };
+        /** @description Índice de condición explicable (FE-40, 02 §6); la severidad máxima entre el IUV (OMS) y el calor (NWS), subida un escalón con ocupación alta, y qué componente la determina. level nulo si faltan los dos componentes (INV-03). */
+        ConditionIndex: {
+            level: components["schemas"]["SeverityLevel"] | null;
+            determined_by: ("uv" | "heat") | null;
+            uv_level?: components["schemas"]["SeverityLevel"] | null;
+            heat_level?: components["schemas"]["SeverityLevel"] | null;
+            /** @description Verdadero si la ocupación alta subió el nivel un escalón. */
+            occupancy_step: boolean;
+        };
+        /** @description Condición esperada en la franja (FE-01) a partir del perfil histórico por hora; level nulo con menos de cuatro semanas de datos («datos insuficientes», NE-04). */
+        ExpectedCondition: {
+            level: components["schemas"]["SeverityLevel"] | null;
+            /** @enum {unknown} */
+            basis: "hourly_profile" | "insufficient_data";
+            weeks_of_data?: number | null;
+        };
+        PhotoUploadRequest: {
+            /** @enum {unknown} */
+            content_type: "image/jpeg" | "image/png";
+            /** @description Tamaño exacto del archivo; tope de 10 MiB (ADR-0013). */
+            size_bytes: number;
+            alt_text: string;
+        };
+        PhotoUpload: {
+            /** Format: uuid */
+            space_photo_id: string;
+            /**
+             * Format: uri
+             * @description URL prefirmada para un PUT único; vence en minutos.
+             */
+            upload_url: string;
+            /** @description Cabeceras que el navegador debe enviar tal cual (firmadas). */
+            upload_headers: {
+                [key: string]: string;
+            };
+            /** Format: date-time */
+            expires_at: string;
+        };
     };
     responses: {
         /** @description El contenido no cambió desde el validador enviado en If-None-Match; sin cuerpo. */
@@ -3093,6 +3440,11 @@ export interface components {
         };
     };
     parameters: {
+        allowed_email_id: string;
+        /** @description Capa de calor del mapa (SD-02). */
+        map_layer: "occupancy" | "temperature" | "humidity" | "uv";
+        /** @description Espacios pedidos, separados por coma; el servidor los interseca con el alcance de la sesión (03 D-11). */
+        q_space_ids: string[];
         alert_id: string;
         alert_rule_id: string;
         api_client_id: string;
@@ -3742,6 +4094,15 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            /** @description Ruta retirada; usar la subida directa. */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
     deletePhoto: {
@@ -5315,7 +5676,7 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
+            403: components["responses"]["TotpRequired"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
         };
@@ -5342,7 +5703,7 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
+            403: components["responses"]["TotpRequired"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
         };
@@ -5760,7 +6121,7 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
+            403: components["responses"]["TotpRequired"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
         };
@@ -6840,6 +7201,367 @@ export interface operations {
                     };
                 };
             };
+        };
+    };
+    listAllowedEmails: {
+        parameters: {
+            query?: {
+                /** @description Cursor opaco de la página siguiente (OC-02). */
+                cursor?: components["parameters"]["q_cursor"];
+                /** @description Tamaño de página. */
+                limit?: components["parameters"]["q_limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["AllowedEmail"][];
+                        next_cursor: string | null;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    addAllowedEmail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "email": "persona@gmail.com",
+                 *       "note": "Cuenta del responsable del espacio"
+                 *     }
+                 */
+                "application/json": components["schemas"]["AllowedEmailCreate"];
+            };
+        };
+        responses: {
+            /** @description Hecho. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AllowedEmail"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["TotpRequired"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    removeAllowedEmail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                allowed_email_id: components["parameters"]["allowed_email_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["TotpRequired"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getMyPreferences: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Preferences"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    setMyPreferences: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreferencesWrite"];
+            };
+        };
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Preferences"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    listMapLayers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        space_id: string;
+                        layers: components["schemas"]["MapLayer"][];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    setMapLayer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+                /** @description Capa de calor del mapa (SD-02). */
+                map_layer: components["parameters"]["map_layer"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "expected_version": 0,
+                 *       "bands": [
+                 *         {
+                 *           "to": 3,
+                 *           "level": "low"
+                 *         },
+                 *         {
+                 *           "from": 3,
+                 *           "to": 6,
+                 *           "level": "moderate"
+                 *         },
+                 *         {
+                 *           "from": 6,
+                 *           "to": 8,
+                 *           "level": "high"
+                 *         },
+                 *         {
+                 *           "from": 8,
+                 *           "to": 11,
+                 *           "level": "very_high"
+                 *         },
+                 *         {
+                 *           "from": 11,
+                 *           "level": "extreme"
+                 *         }
+                 *       ]
+                 *     }
+                 */
+                "application/json": components["schemas"]["MapLayerWrite"];
+            };
+        };
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MapLayer"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+        };
+    };
+    resetMapLayer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+                /** @description Capa de calor del mapa (SD-02). */
+                map_layer: components["parameters"]["map_layer"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listSpaceConditions: {
+        parameters: {
+            query?: {
+                /** @description Espacios pedidos, separados por coma; el servidor los interseca con el alcance de la sesión (03 D-11). */
+                space_ids?: components["parameters"]["q_space_ids"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["CurrentConditions"][];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createPhotoUpload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "content_type": "image/jpeg",
+                 *       "size_bytes": 2480000,
+                 *       "alt_text": "Vista de la losa desde la tribuna norte"
+                 *     }
+                 */
+                "application/json": components["schemas"]["PhotoUploadRequest"];
+            };
+        };
+        responses: {
+            /** @description Hecho. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhotoUpload"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+        };
+    };
+    confirmPhotoUpload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+                space_photo_id: components["parameters"]["space_photo_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Photo"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
         };
     };
     deliverWebhook: {

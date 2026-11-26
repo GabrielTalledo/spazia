@@ -2,6 +2,13 @@
 import { lazy, Suspense, type ReactNode } from "react";
 import { createBrowserRouter, Navigate } from "react-router";
 import { Skeleton } from "../components/ui/Skeleton";
+import { adminViews } from "../features/admin/routes";
+import { alertsViews } from "../features/alerts/routes";
+import { bookingsViews } from "../features/bookings/routes";
+import { identityViews } from "../features/identity/routes";
+import { mapViews } from "../features/map/routes";
+import { recommendationsViews } from "../features/recommendations/routes";
+import { spacesViews } from "../features/spaces/routes";
 import { PanelView } from "../routes/PanelView";
 import { NotFound, RouteGate } from "./RouteGate";
 import { SpaceGate } from "./SpaceGate";
@@ -12,8 +19,33 @@ import { useMe } from "./useSession";
 /** La consola de dispositivos se descarga solo al entrar (no suma al paquete inicial, SPEC-004 §2.12). */
 const DevicesView = lazy(() => import("../features/devices/DevicesView"));
 
+/** Vistas que declaran las *features* de F2 (cada una en su `routes.ts`), cargadas solo al entrar. */
+const DIFERIDAS: Partial<Record<string, ReactNode>> = Object.fromEntries(
+  Object.entries({
+    ...identityViews,
+    ...adminViews,
+    ...spacesViews,
+    ...mapViews,
+    ...alertsViews,
+    ...recommendationsViews,
+    ...bookingsViews,
+  }).flatMap(([ruta, cargar]) => {
+    if (!cargar) return [];
+    const Vista = lazy(cargar);
+    return [
+      [
+        ruta,
+        <Suspense key={ruta} fallback={<Skeleton className="h-64" />}>
+          <Vista />
+        </Suspense>,
+      ],
+    ];
+  }),
+);
+
 /** Vistas ya construidas por ruta; la ausencia de entrada es la única señal de «sin vista». */
 const VISTAS: Partial<Record<string, ReactNode>> = {
+  ...DIFERIDAS,
   "/panel": (
     <SpaceGate>
       <PanelView />

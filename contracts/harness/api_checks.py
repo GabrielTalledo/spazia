@@ -146,11 +146,12 @@ def check_tool_nulls(spec: dict, name: str) -> list[str]:
     return errors
 
 
-# Acciones sensibles con TOTP vigente: 03 D-09 (usuarios y roles, clientes de API, topes de IA) y SPEC-003 R11 (dominios,
-# webhooks y despliegue de flota, [SUPUESTO]).
+# Acciones sensibles con TOTP vigente: 03 D-09 (usuarios y roles, clientes de API, topes de IA), SPEC-003 R11 y DLT-028
+# (dominios y correos permitidos, webhooks, cuarentena manual y despliegue de flota).
 SENSITIVE_OPERATIONS = {"createUser", "updateUser", "setSpaceAssignments", "createApiClient", "revokeApiClient",
-                        "setAssistantSettings", "addAllowedDomain", "removeAllowedDomain", "createWebhook", "updateWebhook",
-                        "createAgentDeployment"}
+                        "setAssistantSettings", "addAllowedDomain", "removeAllowedDomain", "addAllowedEmail",
+                        "removeAllowedEmail", "createWebhook", "updateWebhook", "createAgentDeployment", "deployModel",
+                        "quarantineNode", "releaseNodeQuarantine"}
 
 
 def check_sensitive(spec: dict, name: str) -> list[str]:
