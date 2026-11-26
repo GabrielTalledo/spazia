@@ -135,11 +135,11 @@ class NodeConfigController {
         int wanted = desired.path("version").asInt(-2);
         // R24: el nodo confirma la versión en el Shadow (config_version) o con el config_version de su último latido.
         boolean reportedOk = (reported.isObject() && reported.path("config_version").asInt(-1) == wanted) || heartbeatVersion == wanted;
-        JsonNode delta = state.path("delta");
         Map<String, Object> view = new LinkedHashMap<>();
         view.put("desired", desired);
         view.put("reported", reported.isObject() ? reported : null);
-        view.put("in_sync", reportedOk && (delta.isMissingNode() || delta.isNull() || delta.size() == 0));
+        // El delta del Shadow incluye campos propios del documento (p. ej. version), así que no decide la sincronía.
+        view.put("in_sync", reportedOk);
         return view;
     }
 }
