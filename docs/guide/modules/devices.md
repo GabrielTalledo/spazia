@@ -49,4 +49,4 @@ Dependencias permitidas: `shared`, `space`, `audit` (CP-03).
 ## 9. Decisiones
 D-02, RNF-22; D-05, D-07, D-08, D-27; ADR-0004; DLT-016, DLT-020, DLT-028, DLT-036, DLT-037. Dibujo de las dependencias: `docs/architecture/c4-components.md`.
 
-> Contrato 1.4.0 (a0e443c): se añadió la serie de latidos y el nombre del nodo a las respuestas; este módulo solo adaptó sus tipos de salida. Sin cambio de reglas ni de invariantes.
+> Contrato 1.4.0 (a0e443c): se añadió la serie de latidos y el nombre del nodo a las respuestas; este módulo cambió en consecuencia (ver a0e443c). Sin cambio de reglas ni de invariantes.

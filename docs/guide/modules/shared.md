@@ -87,4 +87,4 @@ LOTE-F1-02: *bootstrap* fuera de Flyway, una migración por módulo, una base po
 
 Código: `backend/src/main/java/pe/edu/pucp/tesis/spazia/shared/`; base: `backend/src/main/resources/db/`; pruebas: `backend/src/test/java/pe/edu/pucp/tesis/support/` y `.../shared/schema/`.
 
-> Contrato 1.4.0 (a0e443c): se añadió la serie de latidos y el nombre del nodo a las respuestas; este módulo solo adaptó sus tipos de salida. Sin cambio de reglas ni de invariantes.
+> Contrato 1.4.0 (a0e443c): se añadió la serie de latidos y el nombre del nodo a las respuestas; este módulo cambió en consecuencia (ver a0e443c). Sin cambio de reglas ni de invariantes.
