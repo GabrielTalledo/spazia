@@ -1,6 +1,6 @@
 // Lecturas y escrituras de la consola de dispositivos con los tipos generados de contracts/openapi (SPEC-009, X-26).
 import type { components } from "../../api/schema";
-import { ApiError, getJson, withQuery, type GetOptions } from "../../api/http";
+import { ApiError, getJson, sendJson, withQuery, type GetOptions } from "../../api/http";
 
 type Schemas = components["schemas"];
 export type DeviceNode = Schemas["Node"];
@@ -23,19 +23,9 @@ export class WriteError extends ApiError {
   }
 }
 
-async function send<T>(method: string, url: string, body?: unknown): Promise<T> {
-  const respuesta = await fetch(url, {
-    method,
-    headers: { Accept: "application/json", ...(body === undefined ? {} : { "Content-Type": "application/json" }) },
-    credentials: "same-origin",
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
-  if (!respuesta.ok) {
-    const problema = (await respuesta.json().catch(() => ({}))) as Partial<Problem>;
-    throw new WriteError(respuesta.status, problema);
-  }
-  return (await respuesta.json().catch(() => ({}))) as T;
-}
+/** Todas las escrituras llevan el token anti-CSRF por el ayudante común (SPEC-003 R9). */
+const send = <T>(method: "POST" | "PUT" | "PATCH", url: string, body?: unknown) =>
+  sendJson<T>(method, url, body, (status, problem) => new WriteError(status, problem as Partial<Problem>));
 
 const nodeUrl = (id: string) => `/api/v1/nodes/${encodeURIComponent(id)}`;
 

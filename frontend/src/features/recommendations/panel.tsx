@@ -1,4 +1,13 @@
-// Sección de las recomendaciones en el panel; la llena LOTE-F2-05. Mientras esté vacía no dibuja nada.
+// Sección de los consejos y del índice de condición en el panel, para todos los roles. El módulo se descarga aparte para no
+// sumar al paquete inicial.
+import { lazy, Suspense } from "react";
+
+const RecommendationsModule = lazy(() => import("./RecommendationsModule"));
+
 export function RecommendationsPanel() {
-  return null;
+  return (
+    <Suspense fallback={null}>
+      <RecommendationsModule />
+    </Suspense>
+  );
 }

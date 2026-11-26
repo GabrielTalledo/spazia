@@ -86,7 +86,7 @@ export const ROUTES: AppRoute[] = [
     icon: "alerts",
     access: operacion,
     phase: "F2",
-    built: false,
+    built: true,
   },
   {
     path: "/ops/stats",

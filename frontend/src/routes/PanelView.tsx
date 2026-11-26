@@ -202,7 +202,7 @@ export function PanelView() {
           </Suspense>
         </div>
       </div>
-      <div className="order-4 flex flex-col gap-(--gap) lg:order-none lg:col-start-2 lg:row-span-2 lg:row-start-3 lg:min-h-0 lg:overflow-y-auto min-[1600px]:grid min-[1600px]:grid-cols-2 min-[1600px]:content-start">
+      <div className="order-4 flex flex-col gap-(--gap) lg:order-none lg:col-start-2 lg:row-span-2 lg:row-start-3 lg:min-h-0 lg:overflow-y-auto lg:relative min-[1600px]:grid min-[1600px]:grid-cols-2 min-[1600px]:content-start">
         <Suspense fallback={<Skeleton className="h-60" />}>
           <PanelSide spaceId={espacio.space_id} slug={espacio.slug} />
         </Suspense>
