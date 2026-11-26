@@ -4,6 +4,8 @@ import java.time.Instant;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
+import org.slf4j.MDC;
+import pe.edu.pucp.tesis.spazia.shared.HopLog;
 import pe.edu.pucp.tesis.spazia.shared.LiveStateNotifier;
 
 /**
@@ -27,6 +29,10 @@ class LiveNotifier implements LiveStateNotifier {
         long version = Math.addExact(Math.multiplyExact(updatedAt.getEpochSecond(), 1_000_000L), updatedAt.getNano() / 1_000L);
         String payload = "{\"space_id\":\"%s\",\"kind\":\"state\",\"version\":%d}".formatted(space, version);
         jdbc.sql("SELECT pg_notify(:channel, :payload)").param("channel", CHANNEL).param("payload", payload).query().singleRow();
+        // Marca del salto NOTIFY con la traza del mensaje en curso (la entrega ocurre al confirmar la transacción).
+        String trace = MDC.get("traceparent");
+        HopLog.mark("notify", trace, System.currentTimeMillis(), version);
+        HopLog.pending(space, trace);
     }
 
     @Override

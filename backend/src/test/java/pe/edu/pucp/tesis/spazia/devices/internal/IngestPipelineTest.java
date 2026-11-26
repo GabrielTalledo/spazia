@@ -92,6 +92,26 @@ class IngestPipelineTest {
     }
 
     @Test
+    @DisplayName("DLT-020: un evento ingerido deja las marcas de ingesta, cola, consumidor y commit con su traceparent")
+    void ingestedMessageLeavesHopMarks() {
+        var appender = new ch.qos.logback.core.read.ListAppender<ch.qos.logback.classic.spi.ILoggingEvent>();
+        appender.start();
+        var logger = (ch.qos.logback.classic.Logger) org.slf4j.LoggerFactory.getLogger(pe.edu.pucp.tesis.spazia.shared.HopLog.LOGGER);
+        logger.addAppender(appender);
+        try {
+            String trace = "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01";
+            String body = event(node(true), uuid7(), ",\"traceparent\":\"" + trace + "\"");
+            assertThat(processor.process(body, Map.of(), Instant.now()).accepted()).isTrue();
+            var hops = appender.list.stream().filter(e -> trace.equals(e.getMDCPropertyMap().get("traceparent")))
+                    .map(e -> e.getMDCPropertyMap().get("hop")).toList();
+            assertThat(hops).containsExactly("ingest", "sqs_sent", "consumer_recv", "commit");
+            assertThat(appender.list).allSatisfy(e -> assertThat(e.getMDCPropertyMap().get("t_ms")).matches("[0-9]{13}"));
+        } finally {
+            logger.detachAppender(appender);
+        }
+    }
+
+    @Test
     @DisplayName("INV-06: un nodo inexistente se rechaza con unknown_node y el space_id del cuerpo se ignora")
     void unknownNodeRejectedAndBodySpaceIgnored() {
         var result = processor.process(event(UUID.randomUUID(), uuid7(), ""), Map.of(), null);
