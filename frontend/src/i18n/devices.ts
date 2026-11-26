@@ -1,0 +1,217 @@
+// Textos de la consola de dispositivos: se suman al catálogo único desde es.ts.
+export const devicesMessages = {
+  "devices.title": "Dispositivos",
+  "devices.search": "Buscar un nodo",
+  "devices.filter.status": "Estado",
+  "devices.filter.all": "Todos",
+  "devices.filter.attention": "Requieren atención",
+  "devices.count.one": "1 nodo",
+  "devices.count.other": "{n} nodos",
+  "devices.count.offline": "{n} sin señal",
+  "devices.list.caption": "Nodos de tus espacios",
+  "devices.col.status": "Estado",
+  "devices.col.name": "Nodo",
+  "devices.col.space": "Espacio",
+  "devices.col.version": "Versión",
+  "devices.col.lastSeen": "Última conexión",
+  "devices.col.queue": "Cola local",
+  "devices.col.config": "Configuración",
+  "devices.state.online": "En línea",
+  "devices.state.offline": "Sin señal",
+  "devices.state.quarantined": "En cuarentena",
+  "devices.state.cut": "Conexión cortada",
+  "devices.config.synced": "Al día",
+  "devices.config.pending": "Pendiente",
+  "devices.config.unknown": "Sin datos",
+  "devices.emulated": "Nodo emulado",
+  "devices.emulatorLink": "Abrir el emulador",
+  "devices.name.default": "Nodo de {space} {n}",
+  "devices.name.unassigned": "Nodo sin espacio {n}",
+  "devices.age.never": "Sin conexión registrada",
+  "devices.age.seconds": "hace {n} s",
+  "devices.age.minutes": "hace {n} min",
+  "devices.age.hours": "hace {n} h",
+  "devices.age.days": "hace {n} d",
+  "devices.queue.value": "{n} pendientes",
+  "devices.empty.title": "Aún no hay nodos en tus espacios",
+  "devices.empty.hint": "Cuando un nodo se conecte a uno de tus espacios, aparecerá aquí con su estado.",
+  "devices.noMatch.title": "Ningún nodo coincide con el filtro",
+  "devices.noMatch.hint": "Cambia la búsqueda o el estado para ver más nodos.",
+  "devices.error.title": "No pudimos leer tus nodos",
+  "devices.error.hint": "Revisa tu conexión e inténtalo de nuevo.",
+  "devices.missing.title": "No encontramos este nodo",
+  "devices.missing.hint": "Puede que ya no exista o que no pertenezca a tus espacios.",
+  "devices.back": "Volver a la lista",
+  "devices.close": "Cerrar la ficha",
+  "devices.sheet.label": "Ficha del nodo",
+
+  "devices.head.version": "Versión {v}",
+  "devices.head.configVersion": "Configuración {n}",
+  "devices.head.seen": "Última conexión {age}",
+  "devices.head.queue": "Cola local: {n}",
+  "devices.head.rename": "Editar el nombre",
+
+  "devices.rename.label": "Nombre del nodo",
+  "devices.rename.save": "Guardar nombre",
+  "devices.rename.cancel": "Cancelar",
+  "devices.rename.hint": "Hasta 80 caracteres. Déjalo vacío para usar el nombre por defecto.",
+  "devices.rename.error": "No pudimos guardar el nombre. Inténtalo de nuevo.",
+
+  "devices.tab.config": "Configuración",
+  "devices.tab.telemetry": "Telemetría",
+  "devices.tab.events": "Eventos",
+  "devices.tabs.label": "Secciones de la ficha",
+
+  "devices.quarantine.title": "Conexión del nodo",
+  "devices.quarantine.stateOk": "El nodo puede enviar datos.",
+  "devices.quarantine.stateQuarantined": "El nodo está en cuarentena: se cortó su conexión por exceso de mensajes.",
+  "devices.quarantine.stateCut": "La conexión del nodo está cortada.",
+  "devices.quarantine.cut": "Cortar la conexión",
+  "devices.quarantine.release": "Reactivar la conexión",
+  "devices.quarantine.confirmCutTitle": "¿Cortar la conexión de este nodo?",
+  "devices.quarantine.confirmCutBody": "El nodo dejará de enviar datos hasta que lo reactives.",
+  "devices.quarantine.confirmReleaseTitle": "¿Reactivar la conexión de este nodo?",
+  "devices.quarantine.confirmReleaseBody": "El nodo volverá a enviar datos.",
+  "devices.quarantine.confirm": "Confirmar",
+  "devices.quarantine.cancel": "Cancelar",
+  "devices.quarantine.totpTitle": "Confirma tu identidad",
+  "devices.quarantine.totpBody": "Escribe el código de seis dígitos de tu aplicación de autenticación.",
+  "devices.quarantine.totpLabel": "Código de seis dígitos",
+  "devices.quarantine.totpWrong": "El código no es válido. Revísalo e inténtalo de nuevo.",
+  "devices.quarantine.error": "No pudimos completar la acción. Inténtalo de nuevo.",
+  "devices.quarantine.done": "Listo, la conexión se actualizó.",
+
+  "devices.config.desired": "Deseada",
+  "devices.config.reported": "Reportada por el nodo",
+  "devices.config.version": "Versión de la configuración: {n}",
+  "devices.config.compareTitle": "Deseada y reportada",
+  "devices.config.compareHint": "Lo que pediste frente a lo que el nodo informó haber aplicado.",
+  "devices.config.compareCaption": "Configuración deseada y reportada por el nodo, parámetro por parámetro",
+  "devices.config.param": "Parámetro",
+  "devices.config.different": "distinto",
+  "devices.config.noData": "Sin dato",
+  "devices.config.on": "Activado",
+  "devices.config.off": "Desactivado",
+  "devices.config.syncedBadge": "Al día",
+  "devices.config.pendingBadge": "Pendiente de aplicar",
+  "devices.config.save": "Guardar y aplicar",
+  "devices.config.discard": "Descartar cambios",
+  "devices.config.saving": "Guardando…",
+  "devices.config.applying": "Aplicando… {s} s",
+  "devices.config.applied": "Aplicado en {s} s",
+  "devices.config.notConfirmed": "El nodo aún no confirma. Revisa su conexión o vuelve a mirar en un momento.",
+  "devices.config.conflict": "La configuración cambió mientras editabas. La cargamos de nuevo; revisa tus cambios.",
+  "devices.config.saveError": "No pudimos guardar la configuración. Inténtalo de nuevo.",
+  "devices.config.formLabel": "Configuración deseada",
+  "devices.config.readOnly": "Otros ajustes (solo lectura)",
+  "devices.config.readOnlyHint": "Se administran desde otras secciones y se conservan al guardar.",
+  "devices.config.loadError": "No pudimos leer la configuración del nodo.",
+  "devices.config.invalid": "Corrige los campos marcados para guardar.",
+  "devices.field.sampling.read_every_s": "Lectura de sensores (cada, en s)", // permitido-termino: clave de catálogo
+  "devices.field.publishing.every_s": "Publicación en horario activo (cada, en s)", // permitido-termino: clave de catálogo
+  "devices.field.publishing.idle_every_s": "Publicación fuera de horario (cada, en s)", // permitido-termino: clave de catálogo
+  "devices.field.publishing.on_change": "Publicar al detectar un cambio", // permitido-termino: clave de catálogo
+  "devices.field.publishing.heartbeat_every_s": "Aviso de funcionamiento (cada, en s)", // permitido-termino: clave de catálogo
+  "devices.field.schedule.active": "Horario activo (HH:MM-HH:MM)",
+  "devices.field.schedule.tz": "Zona horaria",
+  "devices.field.alarms.local_display": "Alarma en la pantalla del nodo", // permitido-termino: clave de catálogo
+  "devices.field.alarms.local_sound": "Alarma sonora del nodo", // permitido-termino: clave de catálogo
+  "devices.field.display.page_every_s": "Cambio de página en pantalla (cada, en s)", // permitido-termino: clave de catálogo
+  "devices.field.range": "Entre {min} y {max}",
+  "devices.valid.integer": "Escribe un número entero.",
+  "devices.valid.range": "Debe estar entre {min} y {max}.",
+  "devices.valid.pattern": "Usa el formato HH:MM-HH:MM, por ejemplo 07:00-22:00.",
+  "devices.valid.length": "Debe tener entre {min} y {max} caracteres.",
+  "devices.valid.generic": "El valor no es válido.",
+
+  "devices.tel.range": "Periodo",
+  "devices.tel.range24h": "24 h",
+  "devices.tel.range7d": "7 d",
+  "devices.tel.range30d": "30 d",
+  "devices.tel.bucket.300": "Promedio cada 5 min",
+  "devices.tel.bucket.3600": "Promedio cada hora",
+  "devices.tel.bucket.21600": "Promedio cada 6 h",
+  "devices.tel.cpu_pct": "Uso del procesador", // permitido-termino: clave de catálogo
+  "devices.tel.mem_pct": "Uso de memoria", // permitido-termino: clave de catálogo
+  "devices.tel.disk_pct": "Uso del disco", // permitido-termino: clave de catálogo
+  "devices.tel.soc_temp_c": "Temperatura del procesador", // permitido-termino: clave de catálogo
+  "devices.tel.queue_depth": "Cola local", // permitido-termino: clave de catálogo
+  "devices.tel.inference_p95_ms": "Tiempo de detección", // permitido-termino: clave de catálogo
+  "devices.tel.valid_capture_ratio": "Capturas válidas", // permitido-termino: clave de catálogo
+  "devices.tel.unit.pct": "%",
+  "devices.tel.unit.c": "°C",
+  "devices.tel.unit.ms": "ms",
+  "devices.tel.unit.count": "mensajes",
+  "devices.tel.unit.ratio": "%",
+  "devices.tel.threshold.warn": "Aviso {v} {u}",
+  "devices.tel.threshold.limit": "Límite térmico {v} °C",
+  "devices.tel.minmax": "Mínimo {min}, máximo {max}",
+  "devices.tel.current": "Último valor",
+  "devices.tel.noData": "Sin datos en este periodo",
+  "devices.tel.gaps": "{n} intervalos sin datos",
+  "devices.tel.viewData": "Ver datos",
+  "devices.tel.hideData": "Ocultar datos",
+  "devices.tel.tableCaption": "Datos de {metric}",
+  "devices.tel.colTime": "Hora",
+  "devices.tel.colMean": "Promedio",
+  "devices.tel.colMin": "Mínimo",
+  "devices.tel.colMax": "Máximo",
+  "devices.tel.error": "No pudimos leer esta serie.",
+  "devices.tel.chartLabel": "Gráfico de {metric}",
+
+  "devices.events.filter": "Tipo de evento",
+  "devices.events.all": "Todos los eventos",
+  "devices.events.empty": "No hay eventos con este filtro.",
+  "devices.events.more": "Cargar más",
+  "devices.events.error": "No pudimos leer los eventos.",
+  "devices.events.caption": "Eventos del nodo",
+  "devices.events.colTime": "Hora",
+  "devices.events.colKind": "Tipo",
+  "devices.events.colOrder": "Orden",
+  "devices.events.ack": "Acuse de orden",
+  "devices.events.other": "Evento del nodo",
+  "devices.kind.node_started": "El nodo se inició", // permitido-termino: clave de catálogo
+  "devices.kind.sensor_fault": "Falla de un sensor", // permitido-termino: clave de catálogo
+  "devices.kind.camera_fault": "Falla de la cámara", // permitido-termino: clave de catálogo
+  "devices.kind.queue_high": "Cola local alta", // permitido-termino: clave de catálogo
+  "devices.kind.storage_low": "Poco espacio en el disco", // permitido-termino: clave de catálogo
+  "devices.kind.temperature_high": "Temperatura alta", // permitido-termino: clave de catálogo
+  "devices.kind.throttling": "Procesador limitado por calor",
+  "devices.kind.time_unsynced": "Hora sin sincronizar", // permitido-termino: clave de catálogo
+  "devices.kind.deploy_failed": "Falló una actualización", // permitido-termino: clave de catálogo
+  "devices.kind.threshold_crossed": "Se cruzó un umbral", // permitido-termino: clave de catálogo
+
+  "devices.orders.title": "Órdenes",
+  "devices.orders.send": "Enviar una orden",
+  "devices.orders.type": "Orden",
+  "devices.orders.submit": "Enviar",
+  "devices.orders.confirmRestart": "Reiniciar el servicio interrumpe las lecturas unos segundos. ¿Enviar la orden?",
+  "devices.orders.yes": "Sí, enviar",
+  "devices.orders.no": "Cancelar",
+  "devices.orders.empty": "Aún no hay órdenes para este nodo.",
+  "devices.orders.sent": "Orden enviada.",
+  "devices.orders.error": "No pudimos enviar la orden. Inténtalo de nuevo.",
+  "devices.orders.expiresIn": "vence en {n} s",
+  "devices.orders.expiresInMin": "vence en {n} min",
+  "devices.orders.expired": "Vencida",
+  "devices.orders.expiredHint": "Vencida sin ejecutarse. Si aún la necesitas, envía una orden nueva.",
+  "devices.orders.caption": "Órdenes enviadas al nodo",
+  "devices.orders.colType": "Orden",
+  "devices.orders.colState": "Estado",
+  "devices.orders.colSent": "Enviada",
+  "devices.orders.colValid": "Vigencia",
+  "devices.cmd.display_message": "Mostrar un mensaje", // permitido-termino: clave de catálogo
+  "devices.cmd.play_sound": "Reproducir un sonido", // permitido-termino: clave de catálogo
+  "devices.cmd.clear_display": "Limpiar la pantalla", // permitido-termino: clave de catálogo
+  "devices.cmd.restart_service": "Reiniciar el servicio", // permitido-termino: clave de catálogo
+  "devices.cmd.sync_time": "Sincronizar la hora", // permitido-termino: clave de catálogo
+  "devices.cmd.flush_queue": "Vaciar la cola local", // permitido-termino: clave de catálogo
+  "devices.cmd.run_validation_capture": "Tomar una captura de validación", // permitido-termino: clave de catálogo
+  "devices.cmdState.created": "Creada",
+  "devices.cmdState.sent": "Enviada",
+  "devices.cmdState.received": "Recibida",
+  "devices.cmdState.executing": "En ejecución",
+  "devices.cmdState.succeeded": "Completada",
+  "devices.cmdState.failed": "Falló",
+  "devices.cmdState.expired": "Vencida",
+} as const;

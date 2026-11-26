@@ -90,3 +90,21 @@ html[data-backdrop="subtle"] body {
   background-image: linear-gradient(180deg, var(--accent-soft), transparent 240px);
   background-repeat: no-repeat;
 }
+
+/* Destello de un dato nuevo (solo opacity): --flash vale 0s salvo en el movimiento «expresivo» y con movimiento reducido no corre. */
+@keyframes datum-flash {
+  from {
+    opacity: 0.6;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.datum-flash {
+  animation: datum-flash var(--flash) var(--ease);
+}
+@media (prefers-reduced-motion: reduce) {
+  .datum-flash {
+    animation: none;
+  }
+}

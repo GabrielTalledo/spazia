@@ -1,0 +1,168 @@
+// Lista compacta de nodos, una línea por nodo (SPEC-009 R1, R13, R14): estado, nombre, espacio, versión, última conexión, cola y configuración.
+import { Search } from "lucide-react";
+import { useState } from "react";
+import { Link } from "react-router";
+import type { SpaceSummary } from "../../api/endpoints";
+import { cn } from "../../lib/cn";
+import { t } from "../../i18n";
+import type { DeviceNode } from "./api";
+import { useNow } from "./hooks";
+import { formatAge, linkState, sortNodes } from "./model";
+import { StatusDot } from "./StatusDot";
+
+interface Props {
+  nodes: DeviceNode[];
+  names: Map<string, string>;
+  spaces: SpaceSummary[];
+  selectedId?: string;
+  admin: boolean;
+  /** Con la ficha abierta la lista conserva solo las columnas esenciales. */
+  compact: boolean;
+}
+
+export function ConfigBadge({ node }: { node: DeviceNode }) {
+  const aplicada = node.config_version;
+  return (
+    <span className="text-sm text-fg-2">
+      {typeof aplicada !== "number" ? t("devices.config.unknown") : t("devices.head.configVersion", { n: aplicada })}
+    </span>
+  );
+}
+
+export function EmulatedBadge() {
+  return (
+    <span className="inline-flex shrink-0 items-center rounded-chip border border-border-strong bg-sunken px-1.5 text-xs font-medium text-fg-2">
+      {t("devices.emulated")}
+    </span>
+  );
+}
+
+type Filtro = "all" | "attention" | "online";
+
+export function DevicesList({ nodes, names, spaces, selectedId, admin, compact }: Props) {
+  const ahora = useNow();
+  const [texto, setTexto] = useState("");
+  const [filtro, setFiltro] = useState<Filtro>("all");
+  const visibles = sortNodes(nodes, names).filter((n) => {
+    const estado = linkState(n);
+    if (filtro === "attention" && !estado.attention) return false;
+    if (filtro === "online" && estado.attention) return false;
+    return (names.get(n.node_id) ?? "").toLowerCase().includes(texto.trim().toLowerCase());
+  });
+  const sinSenal = nodes.filter((n) => linkState(n).attention).length;
+  const extra = (min: "lg" | "xl" | "2xl") =>
+    compact ? "hidden 2xl:table-cell" : min === "lg" ? "hidden lg:table-cell" : "hidden xl:table-cell";
+
+  return (
+    <div className="flex min-w-0 flex-col gap-(--gap)">
+      <div className="flex flex-wrap items-center gap-2">
+        <label className="relative min-w-40 flex-1 sm:max-w-64">
+          <span className="sr-only">{t("devices.search")}</span>
+          <Search aria-hidden="true" size={14} className="pointer-events-none absolute top-2 left-2 text-fg-3" />
+          <input
+            type="search"
+            value={texto}
+            onChange={(e) => setTexto(e.target.value)}
+            placeholder={t("devices.search")}
+            className="h-(--control-h) w-full rounded-control border border-border-strong bg-surface pr-2 pl-7 text-base text-fg placeholder:text-placeholder"
+          />
+        </label>
+        <label className="flex items-center gap-1.5 text-sm text-fg-2">
+          <span>{t("devices.filter.status")}</span>
+          <select
+            value={filtro}
+            onChange={(e) => setFiltro(e.target.value as Filtro)}
+            className="h-(--control-h) rounded-control border border-border-strong bg-surface px-2 text-base text-fg"
+          >
+            <option value="all">{t("devices.filter.all")}</option>
+            <option value="attention">{t("devices.filter.attention")}</option>
+            <option value="online">{t("devices.state.online")}</option>
+          </select>
+        </label>
+        <p className="num ml-auto text-sm text-fg-2" aria-live="polite">
+          {nodes.length === 1 ? t("devices.count.one") : t("devices.count.other", { n: nodes.length })}
+          {sinSenal > 0 ? `, ${t("devices.count.offline", { n: sinSenal })}` : ""}
+        </p>
+      </div>
+
+      {visibles.length === 0 ? (
+        <div className="rounded-card border border-border bg-surface p-(--pad-card)">
+          <h2 className="text-base font-semibold text-fg">{t("devices.noMatch.title")}</h2>
+          <p className="text-sm text-fg-2">{t("devices.noMatch.hint")}</p>
+        </div>
+      ) : (
+        <div className="overflow-x-auto rounded-card border border-border bg-surface">
+          <table className="w-full border-collapse text-sm">
+            <caption className="sr-only">{t("devices.list.caption")}</caption>
+            <thead className="bg-sunken text-left text-xs text-fg-2">
+              <tr className="h-(--row-h)">
+                <th scope="col" className="px-2 font-medium">
+                  {t("devices.col.status")}
+                </th>
+                <th scope="col" className="px-2 font-medium">
+                  {t("devices.col.name")}
+                </th>
+                <th scope="col" className={cn("px-2 font-medium", extra("xl"))}>
+                  {t("devices.col.space")}
+                </th>
+                <th scope="col" className={cn("px-2 font-medium", extra("xl"))}>
+                  {t("devices.col.version")}
+                </th>
+                <th scope="col" className="hidden px-2 font-medium md:table-cell">
+                  {t("devices.col.lastSeen")}
+                </th>
+                <th scope="col" className={cn("px-2 font-medium", extra("lg"))}>
+                  {t("devices.col.queue")}
+                </th>
+                <th scope="col" className="hidden px-2 font-medium md:table-cell">
+                  {t("devices.col.config")}
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {visibles.map((n) => {
+                const nombre = names.get(n.node_id) ?? "";
+                const espacio = spaces.find((s) => s.space_id === n.space_id)?.name ?? "";
+                const activo = n.node_id === selectedId;
+                return (
+                  <tr
+                    key={n.node_id}
+                    data-testid="node-row"
+                    data-selected={activo || undefined}
+                    className="h-11 border-t border-border transition-colors duration-(--dur-fast) hover:bg-hover data-[selected]:bg-accent-soft md:h-(--row-h)"
+                  >
+                    <td className="px-2 align-middle">
+                      <StatusDot node={n} />
+                    </td>
+                    <td className="px-2 align-middle">
+                      <Link
+                        to={`/ops/devices/${encodeURIComponent(n.node_id)}${window.location.search}`}
+                        aria-current={activo ? "true" : undefined}
+                        className="inline-flex min-h-6 items-center gap-2 font-medium text-fg underline-offset-2 hover:underline"
+                      >
+                        {nombre}
+                        {admin && n.is_emulated ? <EmulatedBadge /> : null}
+                      </Link>
+                      <span className="num block text-xs text-fg-2 md:hidden">{formatAge(n.last_seen_at, ahora)}</span>
+                    </td>
+                    <td className={cn("px-2 align-middle text-fg-2", extra("xl"))}>{espacio}</td>
+                    <td className={cn("num px-2 align-middle text-fg-2", extra("xl"))}>{n.agent_version ?? "—"}</td>
+                    <td className="num hidden px-2 align-middle text-fg-2 md:table-cell">
+                      {formatAge(n.last_seen_at, ahora)}
+                    </td>
+                    <td className={cn("num px-2 align-middle text-fg-2", extra("lg"))}>
+                      {typeof n.queue_depth === "number" ? n.queue_depth : "—"}
+                    </td>
+                    <td className="hidden px-2 align-middle md:table-cell">
+                      <ConfigBadge node={n} />
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}

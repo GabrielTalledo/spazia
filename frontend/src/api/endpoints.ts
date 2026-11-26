@@ -7,7 +7,11 @@ export type SpaceSummary = Schemas["SpaceSummary"];
 export type Space = Schemas["Space"];
 export type SpaceVariable = Schemas["SpaceVariable"];
 export type CurrentConditions = Schemas["CurrentConditions"];
+export type VariableState = Schemas["VariableState"];
+export type OccupancyState = Schemas["OccupancyState"];
 export type Series = Schemas["Series"];
+export type SeriesPoint = Schemas["SeriesPoint"];
+export type OccupancyPoint = Schemas["OccupancyPoint"];
 export type OccupancySeries = Schemas["OccupancySeries"];
 
 const base = (spaceId: string) => `/api/v1/spaces/${encodeURIComponent(spaceId)}`;

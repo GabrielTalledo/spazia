@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { t } from "../src/i18n";
 import { ROUTES, menuFor } from "../src/app/routes";
 import { PRESETS, STORAGE_KEY } from "../src/theme/prefs";
-import { conSesion, type Rol } from "./apoyo";
+import { conPanel, conSesion, type Rol } from "./apoyo";
 
 const ROLES: Rol[] = ["user", "operator", "admin"];
 
@@ -46,8 +46,10 @@ for (const rol of ROLES) {
       page.on("console", (m) => m.type() === "error" && errores.push(m.text()));
       page.on("pageerror", (e) => errores.push(e.message));
       await conSesion(page, rol);
+      await conPanel(page);
       await page.goto("/panel");
-      await expect(page.getByRole("heading", { name: t("route.panel") })).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1, name: "Cancha Norte" })).toBeVisible();
+      await expect(page.getByRole("list", { name: t("panel.conditions") }).getByText(t("panel.noData"))).toHaveCount(0);
 
       const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
       const graves = axe.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
@@ -69,6 +71,7 @@ for (const rol of ROLES) {
 
     test("el menú ofrece solo lo construido y permitido", async ({ page }) => {
       await conSesion(page, rol);
+      await conPanel(page);
       await page.goto("/panel");
       await abrirMenu(page);
       const nav = page.getByRole("navigation");
@@ -85,7 +88,9 @@ for (const rol of ROLES) {
 test("una sección prohibida para el rol lo dice con claridad", async ({ page }) => {
   await conSesion(page, "user");
   await page.goto("/admin/users");
-  await expect(page.getByText(t("state.notAllowed"))).toBeVisible();
+  // Una ruta no permitida se trata como inexistente (R7, IUI-F0-03): mismo contenido y título que /nope.
+  await expect(page.getByText(t("state.notFound"), { exact: true }).first()).toBeVisible();
+  await expect(page).toHaveTitle(t("app.titleFormat", { page: t("state.notFound") }));
 });
 
 test("una sección aún no construida muestra el estado vacío diseñado", async ({ page }) => {
@@ -104,6 +109,7 @@ test("sin sesión se redirige al ingreso", async ({ page }) => {
 
 test("las cifras usan ancho tabular", async ({ page }) => {
   await conSesion(page, "admin");
+  await conPanel(page);
   await page.goto("/panel");
   const anchos = await page.evaluate(() => {
     const medir = (texto: string) => {
@@ -131,8 +137,9 @@ for (const [nombre, preset] of [
       [STORAGE_KEY, JSON.stringify({ v: 1, ...preset, mode: "light" })],
     );
     await conSesion(page, "admin");
+    await conPanel(page);
     await page.goto("/panel");
-    await expect(page.getByRole("heading", { name: t("route.panel") })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Cancha Norte" })).toBeVisible();
     await expect(page.locator("html")).toHaveAttribute("data-radius", preset.radius);
     const caja = await page.getByRole("button", { name: t("shell.openMenu") }).boundingBox();
     expect(caja?.width).toBeGreaterThanOrEqual(24);
