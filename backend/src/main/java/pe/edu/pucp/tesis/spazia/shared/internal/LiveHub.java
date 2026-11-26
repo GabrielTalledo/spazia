@@ -42,6 +42,7 @@ class LiveHub implements LiveStreams, DisposableBean {
 
     private static final Logger LOG = LoggerFactory.getLogger(LiveHub.class);
     private static final Set<String> READ_ROLES = Set.of("user", "operator", "admin");
+    private static final Set<String> STAFF_ROLES = Set.of("operator", "admin");
     private static final String HEARTBEAT_NOTIFY = "{\"kind\":\"heartbeat\"}";
 
     private static final class Window {
@@ -50,7 +51,7 @@ class LiveHub implements LiveStreams, DisposableBean {
     }
 
     /** Decisión de acceso por (usuario o conexión, espacio): evita una consulta SQL por conexión y evento (TTL corto, INV-05). */
-    private record Decision(Object who, UUID space) {
+    private record Decision(Object who, UUID space, boolean staffOnly) {
     }
 
     private final Cache<Decision, Boolean> decisions = Caffeine.newBuilder().expireAfterWrite(Duration.ofSeconds(5)).maximumSize(10_000)
@@ -124,6 +125,19 @@ class LiveHub implements LiveStreams, DisposableBean {
                 c.enqueue(sender, () -> {
                     if (allowed(c, space)) {
                         c.send(SseEmitter.event().name("command").data(data));
+                    }
+                });
+            }
+        }
+    }
+
+    /** Cambio de una alerta (evento {@code alert}, D-08): solo lo reciben operador y admin con alcance sobre el espacio. */
+    void onAlert(UUID space, String data) {
+        for (LiveConnection c : connections) {
+            if (c.wants(space)) {
+                c.enqueue(sender, () -> {
+                    if (allowed(c, space, true)) {
+                        c.send(SseEmitter.event().name("alert").data(data));
                     }
                 });
             }
@@ -219,10 +233,14 @@ class LiveHub implements LiveStreams, DisposableBean {
     }
 
     private boolean allowed(LiveConnection c, UUID space) {
-        return decisions.get(new Decision(c.userId() != null ? c.userId() : c, space), k -> evaluate(c, space));
+        return allowed(c, space, false);
     }
 
-    private boolean evaluate(LiveConnection c, UUID space) {
+    private boolean allowed(LiveConnection c, UUID space, boolean staffOnly) {
+        return decisions.get(new Decision(c.userId() != null ? c.userId() : c, space, staffOnly), k -> evaluate(c, space, staffOnly));
+    }
+
+    private boolean evaluate(LiveConnection c, UUID space, boolean staffOnly) {
         SpaceAccessPolicy p = policy.getIfAvailable();
         if (p == null) {
             return false;
@@ -231,7 +249,7 @@ class LiveHub implements LiveStreams, DisposableBean {
         ctx.setAuthentication(c.auth());
         SecurityContextHolder.setContext(ctx);
         try {
-            return p.check(space, READ_ROLES) == SpaceAccessPolicy.Decision.ALLOWED;
+            return p.check(space, staffOnly ? STAFF_ROLES : READ_ROLES) == SpaceAccessPolicy.Decision.ALLOWED;
         } catch (RuntimeException e) {
             LOG.warn("Falló la autorización del flujo para el espacio {}", space, e);
             return false;

@@ -106,6 +106,8 @@ class LiveListener implements SmartLifecycle {
             String kind = json.path("kind").asString("");
             if ("state".equals(kind)) {
                 hub.onStateChanged(UUID.fromString(json.path("space_id").asString()), json.path("version").asLong());
+            } else if ("alert".equals(kind)) {
+                hub.onAlert(UUID.fromString(json.path("space_id").asString()), json.path("data").toString());
             } else if ("command".equals(kind)) {
                 hub.onCommand(UUID.fromString(json.path("space_id").asString()), json.path("data").toString());
             }

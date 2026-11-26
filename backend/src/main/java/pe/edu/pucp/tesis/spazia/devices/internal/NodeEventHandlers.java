@@ -1,12 +1,15 @@
 package pe.edu.pucp.tesis.spazia.devices.internal;
 
 import java.sql.Types;
+import java.time.Instant;
 import java.util.UUID;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 import pe.edu.pucp.tesis.spazia.devices.HandlerResult;
 import pe.edu.pucp.tesis.spazia.devices.NodeMessage;
 import pe.edu.pucp.tesis.spazia.devices.NodeMessageHandler;
+import pe.edu.pucp.tesis.spazia.devices.ThresholdCrossed;
 
 /**
  * Registra {@code event} y {@code ack} en {@code node_event} con {@code uq_node_event_node_msg} (INV-02, R28, DLT-020): un mensaje
@@ -27,9 +30,11 @@ final class NodeEventHandlers {
     @Component
     static class EventHandler implements NodeMessageHandler {
         private final JdbcClient jdbc;
+        private final ApplicationEventPublisher events;
 
-        EventHandler(JdbcClient jdbc) {
+        EventHandler(JdbcClient jdbc, ApplicationEventPublisher events) {
             this.jdbc = jdbc;
+            this.events = events;
         }
 
         @Override
@@ -39,7 +44,22 @@ final class NodeEventHandlers {
 
         @Override
         public HandlerResult handle(NodeMessage m) {
-            return register(jdbc, m, "event", m.body().path("code").asString(), null);
+            HandlerResult result = register(jdbc, m, "event", m.body().path("code").asString(), null);
+            if (result.created() > 0 && "threshold_crossed".equals(m.body().path("code").asString())) {
+                publishCrossing(m);
+            }
+            return result;
+        }
+
+        /** Un cruce atrasado o de {@code backfill} queda registrado pero no abre alertas (03 L573). */
+        private void publishCrossing(NodeMessage m) {
+            tools.jackson.databind.JsonNode detail = m.body().path("detail");
+            Instant readingTs = Instant.parse(detail.path("reading_ts").asString());
+            if (m.live(readingTs)) {
+                events.publishEvent(new ThresholdCrossed(m.nodeId(), m.spaceId(), detail.path("variable").asString(),
+                        detail.path("value").asDouble(), detail.path("threshold").asDouble(), detail.path("direction").asString(),
+                        readingTs, m.receivedAt()));
+            }
         }
     }
 
