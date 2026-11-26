@@ -61,3 +61,38 @@ export function sortNodes(nodes: DeviceNode[], names: Map<string, string>): Devi
 /** Dirección de la interfaz del emulador declarada en la compilación; ausente en producción (R13). */
 export const emulatorUrl: string | undefined =
   (import.meta.env.VITE_EMULATOR_UI_URL as string | undefined) || undefined;
+
+export type SortKey = "status" | "name" | "space" | "version" | "lastSeen" | "queue" | "config";
+export type SortDir = "asc" | "desc";
+export const QUEUE_HIGH = 1000;
+
+/** Orden por columna elegida; «estado» conserva el orden de atención primero (diseño §3). */
+export function sortBy(
+  nodes: DeviceNode[],
+  names: Map<string, string>,
+  spaceNames: Map<string, string>,
+  key: SortKey,
+  dir: SortDir,
+): DeviceNode[] {
+  const nombre = (n: DeviceNode) => names.get(n.node_id) ?? "";
+  const lectores: Record<SortKey, (n: DeviceNode) => string | number> = {
+    status: (n) => Number(linkState(n).attention),
+    name: nombre,
+    space: (n) => spaceNames.get(n.space_id ?? "") ?? "",
+    version: (n) => n.agent_version ?? "",
+    lastSeen: (n) => (n.last_seen_at ? new Date(n.last_seen_at).getTime() : 0),
+    queue: (n) => n.queue_depth ?? -1,
+    config: (n) => (typeof n.config_version === "number" ? 1 : 0),
+  };
+  const valor = lectores[key];
+  const signo = dir === "asc" ? 1 : -1;
+  return [...nodes].sort((a, b) => {
+    const va = valor(a);
+    const vb = valor(b);
+    const c =
+      typeof va === "number" && typeof vb === "number"
+        ? va - vb
+        : String(va).localeCompare(String(vb), "es", { numeric: true });
+    return (key === "status" ? -c : c) * signo || nombre(a).localeCompare(nombre(b), "es");
+  });
+}

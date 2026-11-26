@@ -89,7 +89,7 @@ export function NodeSheet({ nodeId, name, admin, wide }: Props) {
       <div
         role="tablist"
         aria-label={t("devices.tabs.label")}
-        className="flex gap-1 overflow-x-auto border-b border-border"
+        className="-mx-(--pad-card) flex gap-1 overflow-x-auto border-b border-border px-(--pad-card)"
       >
         {TABS.map((id, i) => (
           <button

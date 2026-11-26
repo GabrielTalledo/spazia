@@ -94,11 +94,22 @@ test("«Sin dato» muestra borde discontinuo y la edad, nunca 0", async ({ page 
   expect(await celda.evaluate((e) => getComputedStyle(e).borderStyle)).toBe("dashed");
 });
 
+test("el índice UV lleva «orientativo» junto a su valor", async ({ page }) => {
+  await abrir(page, PRESETS.spazia);
+  const celda = page.getByRole("button", { name: new RegExp(t("variable.uvIndex")) });
+  await expect(celda).toContainText(t("panel.orientativeValue"));
+});
+
+test("el resumen del día muestra la completitud junto a Mín, Prom y Máx", async ({ page }) => {
+  await abrir(page, PRESETS.spazia);
+  await expect(page.getByText(/Mín .* · Prom .* · Máx .*· \d+ % de lecturas/).first()).toBeVisible();
+});
+
 test("la ocupación muestra nivel, rango y calidad; sin conteo, «Sin dato»", async ({ page }) => {
   await abrir(page, PRESETS.spazia, { calidad: "low_confidence" });
   const modulo = page.getByRole("region", { name: t("occ.title"), exact: true });
   await expect(modulo).toContainText(t("occ.level.medium"));
-  await expect(modulo).toContainText(t("occ.range", { low: 26, high: 34 }));
+  await expect(modulo).toContainText("26–34 personas");
   await expect(modulo).toContainText(t("occ.quality", { quality: t("occ.quality.lowConfidence") }));
   await expect(modulo.getByRole("img", { name: t("occ.ring", { pct: 25, capacity: 120 }) })).toBeVisible();
 

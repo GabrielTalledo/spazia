@@ -68,15 +68,15 @@ export function NodeStatusCard({ node, name, admin }: Props) {
       {editando ? (
         <RenameForm node={node} initial={node.display_name ?? ""} onDone={() => setEditando(false)} />
       ) : (
-        <div className="flex flex-wrap items-center gap-2">
-          <h2 className="text-lg font-semibold text-fg">{name}</h2>
-          {admin && node.is_emulated ? <EmulatedBadge /> : null}
-          <StatusDot node={node} className="ml-auto" />
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <h2 className="min-w-0 text-lg font-semibold text-fg">{name}</h2>
           {admin ? (
             <Button variant="ghost" size="icon" aria-label={t("devices.head.rename")} onClick={() => setEditando(true)}>
               <Pencil size={14} aria-hidden="true" />
             </Button>
           ) : null}
+          {admin && node.is_emulated ? <EmulatedBadge /> : null}
+          <StatusDot node={node} />
         </div>
       )}
       <ul className="num flex flex-wrap gap-x-4 gap-y-1 text-sm text-fg-2">

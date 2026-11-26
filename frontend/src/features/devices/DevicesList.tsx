@@ -1,13 +1,13 @@
 // Lista compacta de nodos, una línea por nodo (SPEC-009 R1, R13, R14): estado, nombre, espacio, versión, última conexión, cola y configuración.
-import { Search } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, CircleCheck, Clock, Search, TriangleAlert } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
 import type { SpaceSummary } from "../../api/endpoints";
 import { cn } from "../../lib/cn";
-import { t } from "../../i18n";
+import { t, type Key } from "../../i18n";
 import type { DeviceNode } from "./api";
 import { useNow } from "./hooks";
-import { formatAge, linkState, sortNodes } from "./model";
+import { QUEUE_HIGH, formatAge, linkState, sortBy, type SortDir, type SortKey } from "./model";
 import { StatusDot } from "./StatusDot";
 
 interface Props {
@@ -21,10 +21,12 @@ interface Props {
 }
 
 export function ConfigBadge({ node }: { node: DeviceNode }) {
-  const aplicada = node.config_version;
+  const alDia = typeof node.config_version === "number";
+  const Icono = alDia ? CircleCheck : Clock;
   return (
-    <span className="text-sm text-fg-2">
-      {typeof aplicada !== "number" ? t("devices.config.unknown") : t("devices.head.configVersion", { n: aplicada })}
+    <span className={cn("inline-flex items-center gap-1 text-sm", alDia ? "text-ok-fg" : "text-fg-2")}>
+      <Icono size={14} aria-hidden="true" />
+      {t(alDia ? "devices.config.synced" : "devices.config.pending")}
     </span>
   );
 }
@@ -39,11 +41,52 @@ export function EmulatedBadge() {
 
 type Filtro = "all" | "attention" | "online";
 
+function SortTh({
+  id,
+  col,
+  sort,
+  onSort,
+  className,
+}: {
+  id: SortKey;
+  col: Key;
+  sort: { key: SortKey; dir: SortDir };
+  onSort: (k: SortKey) => void;
+  className?: string;
+}) {
+  const activo = sort.key === id;
+  const Icono = !activo ? ArrowUpDown : sort.dir === "asc" ? ArrowUp : ArrowDown;
+  return (
+    <th
+      scope="col"
+      aria-sort={activo ? (sort.dir === "asc" ? "ascending" : "descending") : undefined}
+      className={cn("px-1 font-medium", className)}
+    >
+      <button
+        type="button"
+        onClick={() => onSort(id)}
+        aria-label={t("devices.sort.by", { col: t(col) })}
+        className={cn(
+          "inline-flex min-h-6 items-center gap-1 rounded-control px-1 transition-colors duration-(--dur-fast) hover:bg-hover hover:text-fg",
+          activo && "font-semibold text-fg",
+        )}
+      >
+        {t(col)}
+        <Icono size={12} aria-hidden="true" className={activo ? "text-accent" : "text-fg-3"} />
+      </button>
+    </th>
+  );
+}
+
 export function DevicesList({ nodes, names, spaces, selectedId, admin, compact }: Props) {
   const ahora = useNow();
   const [texto, setTexto] = useState("");
   const [filtro, setFiltro] = useState<Filtro>("all");
-  const visibles = sortNodes(nodes, names).filter((n) => {
+  const [orden, setOrden] = useState<{ key: SortKey; dir: SortDir }>({ key: "status", dir: "asc" });
+  const nombresEspacio = new Map(spaces.map((s) => [s.space_id, s.name]));
+  const alOrdenar = (key: SortKey) =>
+    setOrden((o) => ({ key, dir: o.key === key && o.dir === "asc" ? "desc" : "asc" }));
+  const visibles = sortBy(nodes, names, nombresEspacio, orden.key, orden.dir).filter((n) => {
     const estado = linkState(n);
     if (filtro === "attention" && !estado.attention) return false;
     if (filtro === "online" && estado.attention) return false;
@@ -96,27 +139,31 @@ export function DevicesList({ nodes, names, spaces, selectedId, admin, compact }
             <caption className="sr-only">{t("devices.list.caption")}</caption>
             <thead className="bg-sunken text-left text-xs text-fg-2">
               <tr className="h-(--row-h)">
-                <th scope="col" className="px-2 font-medium">
-                  {t("devices.col.status")}
-                </th>
-                <th scope="col" className="px-2 font-medium">
-                  {t("devices.col.name")}
-                </th>
-                <th scope="col" className={cn("px-2 font-medium", extra("xl"))}>
-                  {t("devices.col.space")}
-                </th>
-                <th scope="col" className={cn("px-2 font-medium", extra("xl"))}>
-                  {t("devices.col.version")}
-                </th>
-                <th scope="col" className="hidden px-2 font-medium md:table-cell">
-                  {t("devices.col.lastSeen")}
-                </th>
-                <th scope="col" className={cn("px-2 font-medium", extra("lg"))}>
-                  {t("devices.col.queue")}
-                </th>
-                <th scope="col" className="hidden px-2 font-medium md:table-cell">
-                  {t("devices.col.config")}
-                </th>
+                <SortTh id="status" col="devices.col.status" sort={orden} onSort={alOrdenar} />
+                <SortTh id="name" col="devices.col.name" sort={orden} onSort={alOrdenar} />
+                <SortTh id="space" col="devices.col.space" sort={orden} onSort={alOrdenar} className={extra("xl")} />
+                <SortTh
+                  id="version"
+                  col="devices.col.version"
+                  sort={orden}
+                  onSort={alOrdenar}
+                  className={extra("xl")}
+                />
+                <SortTh
+                  id="lastSeen"
+                  col="devices.col.lastSeen"
+                  sort={orden}
+                  onSort={alOrdenar}
+                  className="hidden md:table-cell"
+                />
+                <SortTh id="queue" col="devices.col.queue" sort={orden} onSort={alOrdenar} className={extra("lg")} />
+                <SortTh
+                  id="config"
+                  col="devices.col.config"
+                  sort={orden}
+                  onSort={alOrdenar}
+                  className="hidden md:table-cell"
+                />
               </tr>
             </thead>
             <tbody>
@@ -133,6 +180,11 @@ export function DevicesList({ nodes, names, spaces, selectedId, admin, compact }
                   >
                     <td className="px-2 align-middle">
                       <StatusDot node={n} />
+                      {linkState(n).key === "devices.state.offline" && n.last_seen_at ? (
+                        <span className="num block text-xs text-fg-2">
+                          {t("devices.state.since", { age: formatAge(n.last_seen_at, ahora) })}
+                        </span>
+                      ) : null}
                     </td>
                     <td className="px-2 align-middle">
                       <Link
@@ -151,7 +203,16 @@ export function DevicesList({ nodes, names, spaces, selectedId, admin, compact }
                       {formatAge(n.last_seen_at, ahora)}
                     </td>
                     <td className={cn("num px-2 align-middle text-fg-2", extra("lg"))}>
-                      {typeof n.queue_depth === "number" ? n.queue_depth : "—"}
+                      {typeof n.queue_depth !== "number" ? (
+                        "—"
+                      ) : n.queue_depth >= QUEUE_HIGH ? (
+                        <span className="inline-flex items-center gap-1 font-medium text-warn-fg">
+                          <TriangleAlert size={14} aria-hidden="true" />
+                          {t("devices.queue.highValue", { n: n.queue_depth })}
+                        </span>
+                      ) : (
+                        n.queue_depth
+                      )}
                     </td>
                     <td className="hidden px-2 align-middle md:table-cell">
                       <ConfigBadge node={n} />

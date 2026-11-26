@@ -18,8 +18,8 @@ export function Module({ title, actions, className, children }: Props) {
         className,
       )}
     >
-      <header className="flex min-h-(--control-h) items-center justify-between gap-2">
-        <h2 className="truncate text-base font-semibold text-fg">{title}</h2>
+      <header className="flex min-h-(--control-h) flex-wrap items-center justify-between gap-x-2">
+        <h2 className="min-w-0 text-base font-semibold text-fg">{title}</h2>
         {actions}
       </header>
       {children}
