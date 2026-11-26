@@ -1,0 +1,72 @@
+PV-01 corridas individuales (extractos; B2 inválida por sesión vencida, repetida)
+== A1
+PV-01 A/1 [prod] semilla=1 min=8 nodos=1 escenario=heat_wave base=dy67me5nqiw17.cloudfront.net
+flota iot: 1 nodos, 8 min, 165 publicaciones (163 con acuse); salida en C:\Users\GABRIE~1\AppData\Local\Temp\spazia-measure\pv01-A-1
+NTP antes=455.0 ms después=463.5 ms (servidor time.cloudflare.com)
+control: 34 cambios, 34 órdenes; marcas por salto: 540 
+crudos en C:\Users\GABRIE~1\AppData\Local\Temp\spazia-measure\pv01-A-1
+MEDIDO (nube prod, datos sintéticos, emulador a 1×, preliminar)
+[A] corridas=1 min=8.1 edad_op: 119.26 [119.25; 119.26] n=39 (n=39<100: p95 con pocas muestras)
+    global: 119.24 [119.24; 119.25] n=276 | ingesta→navegador: 0.25 [0.19; 0.26] n=8 (n=8<20: p95 ~ máximo, solo indicativo)
+    convergencia/órdenes: 2.78 [2.53; 2.92] n=68 (n=68<100: p95 con pocas muestras) (config 34/34, órdenes 34/34)
+    desfase máx: 464 ms | trazas unidas 8/8 | cumple: cumple
+== A2
+PV-01 A/2 [prod] semilla=1 min=8 nodos=1 escenario=heat_wave base=dy67me5nqiw17.cloudfront.net
+flota iot: 1 nodos, 8 min, 164 publicaciones (163 con acuse); salida en C:\Users\GABRIE~1\AppData\Local\Temp\spazia-measure\pv01-A-2
+NTP antes=463.8 ms después=472.5 ms (servidor time.cloudflare.com)
+control: 34 cambios, 34 órdenes; marcas por salto: 540 
+crudos en C:\Users\GABRIE~1\AppData\Local\Temp\spazia-measure\pv01-A-2
+MEDIDO (nube prod, datos sintéticos, emulador a 1×, preliminar)
+[A] corridas=1 min=8.1 edad_op: 144.08 [118.09; 148.09] n=57 (n=57<100: p95 con pocas muestras)
+    global: 124.84 [118.09; 143.08] n=294 | ingesta→navegador: 0.20 [0.17; 0.20] n=8 (n=8<20: p95 ~ máximo, solo indicativo)
+    convergencia/órdenes: 2.86 [2.77; 3.44] n=68 (n=68<100: p95 con pocas muestras) (config 34/34, órdenes 34/34)
+    desfase máx: 472 ms | trazas unidas 8/8 | cumple: cumple
+== A3
+PV-01 A/3 [prod] semilla=1 min=8 nodos=1 escenario=heat_wave base=dy67me5nqiw17.cloudfront.net
+flota iot: 1 nodos, 8 min, 165 publicaciones (163 con acuse); salida en C:\Users\GABRIE~1\AppData\Local\Temp\spazia-measure\pv01-A-3
+NTP antes=473.6 ms después=481.7 ms (servidor time.cloudflare.com)
+control: 34 cambios, 34 órdenes; marcas por salto: 540 
+crudos en C:\Users\GABRIE~1\AppData\Local\Temp\spazia-measure\pv01-A-3
+MEDIDO (nube prod, datos sintéticos, emulador a 1×, preliminar)
+[A] corridas=1 min=8.1 edad_op: 122.96 [117.95; 122.96] n=39 (n=39<100: p95 con pocas muestras)
+    global: 117.96 [117.96; 122.95] n=276 | ingesta→navegador: 0.22 [0.19; 0.24] n=8 (n=8<20: p95 ~ máximo, solo indicativo)
+    convergencia/órdenes: 2.90 [2.76; 3.24] n=68 (n=68<100: p95 con pocas muestras) (config 34/34, órdenes 34/34)
+    desfase máx: 482 ms | trazas unidas 8/8 | cumple: cumple
+== B1
+PV-01 B/1 [prod] semilla=1 min=8 nodos=7 escenario=heat_wave base=dy67me5nqiw17.cloudfront.net
+flota iot: 7 nodos, 8 min, 332 publicaciones (325 con acuse); salida en C:\Users\GABRIE~1\AppData\Local\Temp\spazia-measure\pv01-B-1
+NTP antes=482.3 ms después=490.3 ms (servidor time.cloudflare.com)
+control: 34 cambios, 34 órdenes; marcas por salto: 1332 
+crudos en C:\Users\GABRIE~1\AppData\Local\Temp\spazia-measure\pv01-B-1
+MEDIDO (nube prod, datos sintéticos, emulador a 1×, preliminar)
+[B] corridas=1 min=8.1 edad_op: 146.99 [116.98; 146.99] n=399
+    global: 126.99 [116.99; 141.98] n=2058 | ingesta→navegador: 1.40 [1.28; 1.59] n=56 (n=56<100: p95 con pocas muestras)
+    convergencia/órdenes: 2.79 [2.49; 3.16] n=68 (n=68<100: p95 con pocas muestras) (config 34/34, órdenes 34/34)
+    desfase máx: 490 ms | trazas unidas 56/56 | cumple: cumple
+== B2
+PV-01 B/2 [prod] semilla=1 min=8 nodos=7 escenario=heat_wave base=dy67me5nqiw17.cloudfront.net
+flota iot: 7 nodos, 8 min, 365 publicaciones (339 con acuse); salida en C:\Users\GABRIE~1\AppData\Local\Temp\spazia-measure\pv01-B-2
+NTP antes=505.6 ms después=513.9 ms (servidor time.cloudflare.com)
+control: 34 cambios, 34 órdenes; marcas por salto: 1420 
+crudos en C:\Users\GABRIE~1\AppData\Local\Temp\spazia-measure\pv01-B-2
+MEDIDO (nube prod, datos sintéticos, emulador a 1×, preliminar)
+[B] corridas=1 min=8.1 edad_op: 121.41 [116.39; 121.41] n=294
+    global: 121.40 [116.41; 121.41] n=2085 | ingesta→navegador: 1.46 [0.73; 1.65] n=56 (n=56<100: p95 con pocas muestras)
+    convergencia/órdenes: 3.06 [2.41; 3.43] n=68 (n=68<100: p95 con pocas muestras) (config 34/34, órdenes 34/34)
+    desfase máx: 514 ms | trazas unidas 56/56 | cumple: cumple
+== B3
+PV-01 B/3 [prod] semilla=1 min=8 nodos=7 escenario=heat_wave base=dy67me5nqiw17.cloudfront.net
+flota iot: 7 nodos, 8 min, 332 publicaciones (325 con acuse); salida en C:\Users\GABRIE~1\AppData\Local\Temp\spazia-measure\pv01-B-3
+NTP antes=514.5 ms después=522.9 ms (servidor time.cloudflare.com)
+control: 34 cambios, 34 órdenes; marcas por salto: 1332 
+crudos en C:\Users\GABRIE~1\AppData\Local\Temp\spazia-measure\pv01-B-3
+MEDIDO (nube prod, datos sintéticos, emulador a 1×, preliminar)
+[B] corridas=1 min=8.2 edad_op: 145.74 [115.49; 150.49] n=420
+    global: 130.48 [120.49; 145.49] n=2058 | ingesta→navegador: 3.08 [1.29; 3.41] n=56 (n=56<100: p95 con pocas muestras)
+    convergencia/órdenes: 2.91 [2.53; 2.96] n=68 (n=68<100: p95 con pocas muestras) (config 34/34, órdenes 34/34)
+    desfase máx: 523 ms | trazas unidas 56/56 | cumple: no cumple
+== B2 inválida (sesión de administrador vencida; órdenes 26/34), archivada
+[B] corridas=1 min=8.1 edad_op: 118.93 [118.92; 123.92] n=714
+    global: 118.93 [118.92; 118.93] n=1890 | ingesta→navegador: 1.36 [0.68; 1.44] n=56 (n=56<100: p95 con pocas muestras)
+    convergencia/órdenes: 2.94 [2.58; 3.25] n=52 (n=52<100: p95 con pocas muestras) (config 26/34, órdenes 26/34)
+    desfase máx: 499 ms | trazas unidas 56/56 | cumple: cumple

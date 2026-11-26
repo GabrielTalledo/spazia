@@ -1,0 +1,35 @@
+CP-04 · MEDIDO (nube prod, datos sintéticos, emulador a 1×, preliminar) · semilla=1 min=6
+  ventana de falla: minutos 1–3 (n=3 cubetas de temperatura)
+  nulas con n=0: 3
+  con valor 0: 0
+  con otro número: 0
+  ausentes: 0
+  humedad con dato en la ventana (control): 3/3
+  VEREDICTO: cumple   (crudos en C:\Users\GABRIE~1\AppData\Local\Temp\spazia-measure\cp-04)
+CP-15 · MEDIDO (nube prod, datos sintéticos, emulador a 1×, preliminar) · semilla=1 min=4
+  inválidos rechazados (422): 4/4 = 1.000 (Wilson 95 %: 0.510–1.000) [pocas muestras]
+  válidos aceptados (202): 5/5 = 1.000 (Wilson 95 %: 0.566–1.000) [pocas muestras]
+  convergieron (in_sync): 5/5 = 1.000 (Wilson 95 %: 0.566–1.000) [pocas muestras]
+  latencia de convergencia: n=5 máx=0.74 s (sondeo 0,25 s)
+  Shadow disponible: sí
+  VEREDICTO: cumple   (crudos en C:\Users\GABRIE~1\AppData\Local\Temp\spazia-measure\cp-15)
+CP-16 · MEDIDO (nube prod, datos sintéticos, emulador a 1×, preliminar) · semilla=1 min=6
+  órdenes aceptadas (202): 20/20
+  vencidas (expired): 20/20 = 1.000 (Wilson 95 %: 0.839–1.000) [pocas muestras]
+  ejecutadas: 0
+  cambiaron tras el regreso: 0
+  estados antes: {'expired': 20}
+  VEREDICTO: cumple   (crudos en C:\Users\GABRIE~1\AppData\Local\Temp\spazia-measure\cp-16)
+CP-18 · MEDIDO (nube prod, datos sintéticos, emulador a 1×, preliminar) · semilla=1 min=6
+  latidos recibidos / esperados: 6/6 (n=6)
+  completos: 6/6
+  hueco entre latidos: mediana 60.0 s, máximo 60.0 s
+  puntos graficables: {'cpu_pct': 2, 'queue_depth': 2}
+  captura de la consola: [NO VERIFICADO] fuera de F1
+  VEREDICTO: cumple   (crudos en C:\Users\GABRIE~1\AppData\Local\Temp\spazia-measure\cp-18)
+RNF-06 · MEDIDO (nube prod, datos sintéticos, emulador a 1×, preliminar) · semilla=1 min=3
+  mensajes publicados con el mismo msg_id: 101 (1 original + 100 repeticiones)
+  eventos almacenados: 1
+  repeticiones descartadas: 100/100 = 1.000 (Wilson 95 %: 0.963–1.000)
+  duplicados en el registro del núcleo: [NO VERIFICADO] sin --core-log
+  VEREDICTO: cumple   (crudos en C:\Users\GABRIE~1\AppData\Local\Temp\spazia-measure\cp-06)
