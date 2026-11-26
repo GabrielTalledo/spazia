@@ -13,7 +13,6 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
-import pe.edu.pucp.tesis.spazia.audit.AuditTrail;
 import pe.edu.pucp.tesis.spazia.shared.web.FieldIssue;
 import pe.edu.pucp.tesis.spazia.shared.web.ProblemFactory;
 import tools.jackson.databind.JsonNode;
@@ -30,9 +29,9 @@ class BoundaryController {
     private final SpaceStore store;
     private final SpaceCaller caller;
     private final ProblemFactory problems;
-    private final AuditTrail audit;
+    private final SpaceAudit audit;
 
-    BoundaryController(SpaceStore store, SpaceCaller caller, ProblemFactory problems, AuditTrail audit) {
+    BoundaryController(SpaceStore store, SpaceCaller caller, ProblemFactory problems, SpaceAudit audit) {
         this.store = store;
         this.caller = caller;
         this.problems = problems;

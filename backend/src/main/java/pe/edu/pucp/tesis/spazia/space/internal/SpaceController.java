@@ -19,7 +19,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-import pe.edu.pucp.tesis.spazia.audit.AuditTrail;
 import pe.edu.pucp.tesis.spazia.shared.Cursor;
 import pe.edu.pucp.tesis.spazia.shared.SpaceAccessPolicy;
 import pe.edu.pucp.tesis.spazia.shared.web.FieldIssue;
@@ -47,12 +46,12 @@ class SpaceController {
     private final SpaceCaller caller;
     private final SpaceAccessPolicy access;
     private final ProblemFactory problems;
-    private final AuditTrail audit;
+    private final SpaceAudit audit;
     private final ApplicationEventPublisher events;
     private final JsonMapper json;
     private final SlugGenerator slugs = new SlugGenerator();
 
-    SpaceController(SpaceStore store, SpaceCaller caller, SpaceAccessPolicy access, ProblemFactory problems, AuditTrail audit,
+    SpaceController(SpaceStore store, SpaceCaller caller, SpaceAccessPolicy access, ProblemFactory problems, SpaceAudit audit,
                     ApplicationEventPublisher events, JsonMapper json) {
         this.store = store;
         this.caller = caller;

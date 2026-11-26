@@ -77,10 +77,15 @@ class PhotoProcessor {
     @EventListener(ApplicationReadyEvent.class)
     @Scheduled(fixedDelay = 30_000, initialDelay = 30_000)
     void sweep() {
-        photos.processingIds().forEach(this::enqueue);
-        for (PhotoStore.Row expired : photos.expiredPending()) {
-            storage.delete(expired.objectKey());
-            tx.executeWithoutResult(s -> photos.delete(expired.photoId()));
+        try {
+            photos.processingIds().forEach(this::enqueue);
+            for (PhotoStore.Row expired : photos.expiredPending()) {
+                storage.delete(expired.objectKey());
+                tx.executeWithoutResult(s -> photos.delete(expired.photoId()));
+            }
+        } catch (RuntimeException e) {
+            // Sin esquema aún (migraciones desactivadas) o base caída: la barrida no debe tumbar el arranque; reintenta a los 30 s.
+            LOG.warn("Barrida de fotos omitida: {}", e.getClass().getSimpleName());
         }
     }
 }
