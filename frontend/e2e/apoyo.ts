@@ -15,6 +15,10 @@ export async function conSesion(page: Page, rol: Rol) {
       },
     }),
   );
+  // Preferencias del perfil (F2): sin copia guardada, la interfaz conserva las locales.
+  await page.route("**/api/v1/me/preferences", (ruta) =>
+    ruta.fulfill({ json: { stored: false, version: 0, values: {} } }),
+  );
 }
 
 export const ESPACIO_ID = "00000000-0000-4000-8000-0000000000a1";

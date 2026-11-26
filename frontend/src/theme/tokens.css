@@ -488,3 +488,42 @@
 [data-font-display="system"] {
   --font-display: system-ui, sans-serif;
 }
+[data-font="public-sans"] {
+  --font-body: "Public Sans", "Public Sans Fallback", system-ui, sans-serif;
+}
+
+/* Avatar (FE-107): color estable por persona tomado de la paleta de acentos; el texto usa --on-accent en ambos modos. */
+:root {
+  --avatar-0: var(--p-accent-spazia);
+  --avatar-1: var(--p-accent-oceano);
+  --avatar-2: var(--p-accent-verde-azulado);
+  --avatar-3: var(--p-accent-tinta);
+  --avatar-4: var(--p-accent-arena);
+  --avatar-5: var(--p-accent-esmeralda);
+  --avatar-6: var(--p-accent-indigo);
+  --avatar-7: var(--p-accent-terracota);
+  --avatar-8: var(--p-accent-violeta);
+  --avatar-9: var(--p-accent-lima);
+}
+[data-mode="dark"] {
+  --avatar-0: var(--p-accent-spazia-d);
+  --avatar-1: var(--p-accent-oceano-d);
+  --avatar-2: var(--p-accent-verde-azulado-d);
+  --avatar-3: var(--p-accent-tinta-d);
+  --avatar-4: var(--p-accent-arena-d);
+  --avatar-5: var(--p-accent-esmeralda-d);
+  --avatar-6: var(--p-accent-indigo-d);
+  --avatar-7: var(--p-accent-terracota-d);
+  --avatar-8: var(--p-accent-violeta-d);
+  --avatar-9: var(--p-accent-lima-d);
+}
+
+/* Miniaturas de las preferencias (FE-95): muestran claro y oscuro con colores fijos, sea cual sea el modo activo. */
+:root {
+  --preview-light-bg: #f4f5f7;
+  --preview-light-surface: #ffffff;
+  --preview-light-bar: #4a515b;
+  --preview-dark-bg: #151618;
+  --preview-dark-surface: #26282c;
+  --preview-dark-bar: #bdc1c8;
+}

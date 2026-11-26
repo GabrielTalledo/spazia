@@ -149,7 +149,7 @@ export const ROUTES: AppRoute[] = [
     icon: "users",
     access: solo,
     phase: "F2",
-    built: false,
+    built: true,
   },
   {
     path: "/admin/spaces",
@@ -214,7 +214,7 @@ export const ROUTES: AppRoute[] = [
     icon: "profile",
     access: todos,
     phase: "F2",
-    built: false,
+    built: true,
   },
 ];
 

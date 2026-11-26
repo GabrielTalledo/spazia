@@ -39,7 +39,8 @@ interface Props {
 export function RouteGate({ route, children, ownTitle = false }: Props) {
   const { role } = useMe();
   if (!canSee(route, role)) return <NotFound />;
-  if (!route.built || !children) {
+  // La vista registrada (router.tsx) es la señal de «construida»; `built` solo marca la lista de navegación.
+  if (!children) {
     return (
       <>
         <PageTitle text={t(route.label)} />
