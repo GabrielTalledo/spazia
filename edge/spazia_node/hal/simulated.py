@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import asyncio
 import random
+from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 
 from .base import VARIABLES, Buzzer, Clock, CountSample, CountSource, Display, EnvironmentSensor
+from .oled_font import HEIGHT, WIDTH, render
 
 BASE = {"temperature": 24.0, "relative_humidity": 60.0, "uv_index": 5.0}
 
@@ -32,8 +34,15 @@ class SimulatedClock(Clock):
 class SimulatedEnvironmentSensor(EnvironmentSensor):
     """Valores suaves con ruido; en los minutos de `dropouts` una variable no entrega muestras (devuelve None)."""
 
-    def __init__(self, clock: Clock, seed: int = 0, dropouts: dict[str, set[int]] | None = None) -> None:
+    def __init__(
+        self,
+        clock: Clock,
+        seed: int = 0,
+        dropouts: dict[str, set[int]] | None = None,
+        offsets: Callable[[], dict[str, float]] | None = None,
+    ) -> None:
         self._clock = clock
+        self._offsets = offsets  # desplazamiento por variable del escenario activo (SD-05)
         self._rng = random.Random(seed)
         self._start = clock.now().replace(second=0, microsecond=0)
         self.dropouts = dropouts or {}
@@ -41,20 +50,28 @@ class SimulatedEnvironmentSensor(EnvironmentSensor):
     def read(self) -> dict[str, float | None]:
         minute = int((self._clock.now() - self._start).total_seconds() // 60)
         sample: dict[str, float | None] = {}
+        shift = self._offsets() if self._offsets else {}
         for name in VARIABLES:
             if minute in self.dropouts.get(name, set()):
                 sample[name] = None
             else:
-                sample[name] = round(BASE[name] + self._rng.uniform(-1.0, 1.0), 2)
+                sample[name] = round(BASE[name] + shift.get(name, 0.0) + self._rng.uniform(-1.0, 1.0), 2)
         return sample
 
 
 class SimulatedDisplay(Display):
+    """Pantalla simulada con réplica del OLED de 128 x 64 (02 §8.4): `frame` es el búfer que dibuja la interfaz."""
+
+    width = WIDTH
+    height = HEIGHT
+
     def __init__(self) -> None:
         self.lines: list[str] = []
+        self.frame: bytes = render([])
 
     def show(self, lines: list[str]) -> None:
         self.lines = list(lines)
+        self.frame = render(self.lines)
 
 
 class SimulatedBuzzer(Buzzer):
@@ -68,7 +85,14 @@ class SimulatedBuzzer(Buzzer):
 class SimulatedCountSource(CountSource):
     """Conteo simulado; en las capturas de `skipped_at` (índices) no hay dato y la calidad es «skipped»."""
 
-    def __init__(self, seed: int = 0, skipped_at: set[int] | None = None, inference_ms: float = 150.0) -> None:
+    def __init__(
+        self,
+        seed: int = 0,
+        skipped_at: set[int] | None = None,
+        inference_ms: float = 150.0,
+        scale: Callable[[], float] | None = None,
+    ) -> None:
+        self._scale = scale  # multiplicador de afluencia del escenario activo
         self._rng = random.Random(seed)
         self._calls = 0
         self._valid = 0
@@ -81,6 +105,8 @@ class SimulatedCountSource(CountSource):
         if index in self.skipped_at:
             return CountSample(None, None, None, "skipped", "camera_unavailable")
         count = self._rng.randint(5, 40)
+        if self._scale:
+            count = round(count * self._scale())
         self._valid += 1
         return CountSample(count, max(count - 2, 0), count + 2, "ok")
 

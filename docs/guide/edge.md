@@ -1,8 +1,8 @@
 # Nodo de borde y emulador
 
 **Estado.** Agente del nodo con enlace MQTT 5, cola local, reloj vigilado, *Shadow* `config`, órdenes con ciclo de
-vida, HAL de cinco interfaces, latido y servicio systemd (LOTE-F1-07). Aprovisionamiento por nodo en LOTE-F1-08;
-flotas desde la web, después. Código: `edge/spazia_node/`; pruebas: `edge/tests/`; despliegue: `edge/deploy/`.
+vida, HAL de cinco interfaces, latido y servicio systemd (LOTE-F1-07). Emulador con flotas, escenarios, fallas e
+interfaz web y alta idempotente (LOTE-F1-08): ver [`emulator.md`](emulator.md). Código: `edge/spazia_node/`; pruebas: `edge/tests/`; despliegue: `edge/deploy/`.
 
 ## 1. Qué hace
 El agente `spazia_node` (Python 3.13, `asyncio`) lee los sensores por la capa de abstracción `hal/`, agrega por minuto,

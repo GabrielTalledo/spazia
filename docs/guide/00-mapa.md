@@ -28,5 +28,6 @@ Esta página indica, para cada módulo del núcleo, dónde están su código, su
 | Pieza | Código | Pruebas | Guía | Procedimiento |
 |---|---|---|---|---|
 | Web | `frontend/` (CSP: `frontend/csp/`, `frontend/vite.config.ts`) | `frontend/src/**/*.test.*`, `frontend/e2e/` | [`web.md`](web.md) | — |
-| Nodo de borde | `edge/` | `edge/tests/` | [`edge.md`](edge.md) | — |
+| Nodo de borde | `edge/` | `edge/tests/` | [`edge.md`](edge.md) | [`../runbooks/node-install.md`](../runbooks/node-install.md) |
+| Emulador de nodos y alta idempotente | `edge/spazia_node/emulator/`, `edge/spazia_node/transport/emulation.py`, `edge/spazia_node/transport/local_queue.py`, `scripts/provision-node` | `edge/tests/test_emulator_*.py`, `scripts/test_provision_node.py` | [`emulator.md`](emulator.md) | [`../runbooks/node-provisioning.md`](../runbooks/node-provisioning.md) |
 | Infraestructura como código | `infra/tofu/{bootstrap,persistent,environment}/`, `.github/workflows/infra.yml` | `infra/tofu/*/tests/*.tftest.hcl` | [`infra.md`](infra.md) | [`../runbooks/remote-state.md`](../runbooks/remote-state.md) |
