@@ -1,0 +1,28 @@
+// Columna lateral del panel (06 §8, IUI-F1-05): alertas, mapa, ficha y recomendaciones. Se carga aparte del paquete inicial;
+// desde 1600 px se abre en dos columnas. Las ranuras de alertas y recomendaciones las llenan sus lotes (F2-05).
+import { lazy, Suspense } from "react";
+import { Skeleton } from "../../components/ui/Skeleton";
+import { AlertsPanel } from "../../features/alerts/panel";
+import { RecommendationsPanel } from "../../features/recommendations/panel";
+import { AboutModule } from "./AboutModule";
+
+const MapPanel = lazy(() => import("../../features/map/panel").then((m) => ({ default: m.MapPanel })));
+
+const COLUMNA = "flex min-h-0 flex-col gap-(--gap)";
+
+export default function PanelSide({ spaceId, slug }: { spaceId: string; slug: string }) {
+  return (
+    <>
+      <div className={COLUMNA}>
+        <AlertsPanel />
+        <Suspense fallback={<Skeleton className="h-28" />}>
+          <MapPanel spaceId={spaceId} slug={slug} />
+        </Suspense>
+      </div>
+      <div className={COLUMNA}>
+        <AboutModule spaceId={spaceId} />
+        <RecommendationsPanel />
+      </div>
+    </>
+  );
+}

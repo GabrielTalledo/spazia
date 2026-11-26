@@ -1,4 +1,5 @@
-// Ocupación actual (FE-45, RF-14, SPEC-008 R5, R6): nivel con icono y palabra, rango, calidad del conteo, anillo sobre aforo y perfil del día.
+// Ocupación actual (FE-45, RF-14, SPEC-008 R5, R6): nivel con icono y palabra, rango, calidad del conteo, anillo sobre aforo y perfil del día;
+// sin conteo, «Sin dato» con su edad y su causa (IUI-F1-16).
 import { CircleAlert, CircleCheck, OctagonAlert } from "lucide-react";
 import { useMemo } from "react";
 import type { OccupancySeries, OccupancyState } from "../../api/endpoints";
@@ -15,6 +16,8 @@ interface Props {
   now: number;
   capacity: number | undefined;
   perfil: OccupancySeries | undefined;
+  /** Estado del nodo para explicar la causa del «Sin dato» (IUI-F1-16). */
+  nodeOnline?: boolean;
 }
 
 const NIVEL = {
@@ -52,7 +55,13 @@ function Anillo({ pct, label }: { pct: number; label: string }) {
   );
 }
 
-export function OccupancyModule({ estado, now, capacity, perfil }: Props) {
+/** Causa del «Sin dato»: nodo sin conexión, conteo vencido o aún sin conteo (IUI-F1-16). */
+function causa(estado: OccupancyState | undefined, nodeOnline: boolean | undefined) {
+  if (nodeOnline === false) return t("spaces.occ.cause.nodeOffline");
+  return estado?.ts ? t("spaces.occ.cause.stale") : t("spaces.occ.cause.noCount");
+}
+
+export function OccupancyModule({ estado, now, capacity, perfil, nodeOnline }: Props) {
   const puntos = perfil?.points;
   const grafico = useMemo(() => {
     if (!puntos) return null;
@@ -114,6 +123,7 @@ export function OccupancyModule({ estado, now, capacity, perfil }: Props) {
             <span className="text-xs text-fg-2">
               {edad !== null ? t("panel.lastData", { age: formatAge(edad) }) : t("occ.noData")}
             </span>
+            <span className="text-xs text-fg-2">{causa(estado, nodeOnline)}</span>
           </div>
         )}
         {grafico && puntos && puntos.length > 0 ? (

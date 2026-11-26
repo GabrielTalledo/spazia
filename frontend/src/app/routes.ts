@@ -51,7 +51,7 @@ const operadorReducido: Record<Role, Access> = { user: "none", operator: "limite
 export const ROUTES: AppRoute[] = [
   { path: "/", label: "route.home", group: "main", icon: "home", access: todos, phase: "F4", built: false },
   { path: "/panel", label: "route.panel", group: "main", icon: "panel", access: todos, phase: "F1", built: true },
-  { path: "/map", label: "route.map", group: "main", icon: "map", access: todos, phase: "F2", built: false },
+  { path: "/map", label: "route.map", group: "main", icon: "map", access: todos, phase: "F2", built: true },
   {
     path: "/bookings",
     label: "route.bookings",
@@ -158,7 +158,7 @@ export const ROUTES: AppRoute[] = [
     icon: "spaces",
     access: solo,
     phase: "F1",
-    built: false,
+    built: true,
   },
   {
     path: "/admin/nodes",

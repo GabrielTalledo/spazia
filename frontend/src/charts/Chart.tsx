@@ -1,9 +1,10 @@
 // Gráfico de líneas con uPlot (ADR-0008, R11): se carga por import() diferido, lee los tokens con getComputedStyle,
 // se repinta al cambiar las preferencias y deja los huecos como huecos (INV-03). Envoltorio único: sustituible.
+// Bandas de referencia de fondo y al menos 3 marcas en el eje Y (IUI-F1-06).
 import { useEffect, useRef, useState } from "react";
 import type uPlot from "uplot";
 import { usePrefs } from "../theme/usePrefs";
-import { timeAxisValues } from "./axes";
+import { timeAxisValues, ySplits } from "./axes";
 
 export interface ChartSeries {
   label: string;
@@ -24,11 +25,28 @@ interface Props {
   formatTime: (segundos: number) => string;
   /** Línea de pasos para conteos. */
   step?: boolean;
+  /** Tramos de nivel de fondo; `color` es `var(--token)`. Su texto va en la leyenda del módulo. */
+  bands?: ChartBand[];
+}
+
+export interface ChartBand {
+  from?: number;
+  to?: number;
+  color: string;
 }
 
 const token = (nombre: string) => getComputedStyle(document.documentElement).getPropertyValue(nombre).trim();
 
-export default function Chart({ times, series, height, ariaLabel, formatValue, formatTime, step = false }: Props) {
+export default function Chart({
+  times,
+  series,
+  height,
+  ariaLabel,
+  formatValue,
+  formatTime,
+  step = false,
+  bands,
+}: Props) {
   const caja = useRef<HTMLDivElement>(null);
   const grafico = useRef<uPlot | null>(null);
   const [lectura, setLectura] = useState("");
@@ -56,7 +74,7 @@ export default function Chart({ times, series, height, ariaLabel, formatValue, f
         scales: { x: { time: true } },
         axes: [
           { ...eje, size: 28, values: timeAxisValues },
-          { ...eje, size: 44 },
+          { ...eje, size: 44, splits: (_u, _i, min, max) => ySplits(min, max) },
         ],
         series: [
           {},
@@ -70,6 +88,25 @@ export default function Chart({ times, series, height, ariaLabel, formatValue, f
           })),
         ],
         hooks: {
+          drawClear: [
+            (u) => {
+              if (!bands?.length) return;
+              const { ctx, bbox } = u;
+              ctx.save();
+              ctx.globalAlpha = 0.12;
+              for (const b of bands) {
+                const y0 = b.to === undefined ? bbox.top : Math.max(bbox.top, u.valToPos(b.to, "y", true));
+                const y1 =
+                  b.from === undefined
+                    ? bbox.top + bbox.height
+                    : Math.min(bbox.top + bbox.height, u.valToPos(b.from, "y", true));
+                if (y1 <= y0) continue;
+                ctx.fillStyle = token(b.color.replace(/^var\((.*)\)$/, "$1"));
+                ctx.fillRect(bbox.left, y0, bbox.width, y1 - y0);
+              }
+              ctx.restore();
+            },
+          ],
           setCursor: [
             (u) => {
               const i = u.cursor.idx;
@@ -98,7 +135,7 @@ export default function Chart({ times, series, height, ariaLabel, formatValue, f
       grafico.current = null;
     };
     // `prefs` fuerza el repintado con los tokens nuevos (modo, acento, densidad).
-  }, [times, series, height, step, prefs]);
+  }, [times, series, height, step, prefs, bands]);
 
   /** Flechas: mueven el cursor punto a punto, como alternativa al puntero. */
   const alTeclear = (e: React.KeyboardEvent) => {
