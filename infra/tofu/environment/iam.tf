@@ -15,7 +15,7 @@ data "aws_iam_policy_document" "core_assume" {
 }
 
 resource "aws_iam_role" "core" {
-  count = local.cdn_enabled ? 1 : 0
+  count = local.core_on ? 1 : 0
 
   name                 = local.names.core_role
   permissions_boundary = local.boundary_arn
@@ -23,7 +23,7 @@ resource "aws_iam_role" "core" {
 }
 
 resource "aws_iam_instance_profile" "core" {
-  count = local.cdn_enabled ? 1 : 0
+  count = local.core_on ? 1 : 0
 
   name = local.names.core_role
   role = aws_iam_role.core[0].name
@@ -31,7 +31,7 @@ resource "aws_iam_instance_profile" "core" {
 
 # Session Manager sin SSH (R18 de SPEC-003). La política administrada es de AWS, no de la cuenta.
 resource "aws_iam_role_policy_attachment" "core_ssm" {
-  count = local.cdn_enabled ? 1 : 0
+  count = local.core_on ? 1 : 0
 
   role       = aws_iam_role.core[0].name
   policy_arn = "arn:${local.partition}:iam::aws:policy/AmazonSSMManagedInstanceCore"
@@ -70,6 +70,20 @@ data "aws_iam_policy_document" "core" {
     ]
   }
 
+  # Borrar el original tras procesar la foto (ADR-0013); solo en el depósito de fotos.
+  statement {
+    sid       = "DeleteProcessedPhotoOriginals"
+    actions   = ["s3:DeleteObject"]
+    resources = ["arn:${local.partition}:s3:::${local.persistent.buckets.photos}/incoming/*"]
+  }
+
+  # Sesiones de prueba (ADR-0011): el documento de órdenes escribe los tokens aquí y en ninguna otra ruta.
+  statement {
+    sid       = "WriteTestSessionTokens"
+    actions   = ["ssm:PutParameter"]
+    resources = ["${local.parameter_arn_prefix}/test-sessions/*"]
+  }
+
   statement {
     sid     = "ListOwnBuckets"
     actions = ["s3:ListBucket"]
@@ -97,6 +111,10 @@ data "aws_iam_policy_document" "core" {
 
   # IoT del núcleo (LOTE-F1-06 decisión 10, RNF-12): sombra, órdenes y corte de certificado.
   # Sin iot:Create*, iot:Attach* ni iot:Delete*: el aprovisionamiento (LOTE-F1-08) crea los things.
+  # thing/* y cert/* NO se pueden acotar (AUD-F1-13, ADR-0014): los things se llaman por UUID
+  # (INV-06) y IoT no admite aws:ResourceTag ni iot:ResourceTag sobre things ni certificados
+  # (solo grupos, tipos, reglas, trabajos y perfiles). Se compensa con la alarma de
+  # persistent/iot_audit.tf sobre UpdateCertificate fuera de este rol.
   statement {
     sid       = "IotShadow"
     actions   = ["iot:UpdateThingShadow", "iot:GetThingShadow", "iot:ListThingPrincipals"]
@@ -157,7 +175,7 @@ data "aws_iam_policy_document" "core" {
 }
 
 resource "aws_iam_role_policy" "core" {
-  count = local.cdn_enabled ? 1 : 0
+  count = local.core_on ? 1 : 0
 
   name   = "${local.names.core_role}-policy"
   role   = aws_iam_role.core[0].id

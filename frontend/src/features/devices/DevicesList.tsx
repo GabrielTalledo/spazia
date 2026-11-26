@@ -183,16 +183,17 @@ export function DevicesList({ nodes, names, spaces, selectedId, admin, compact }
                       compact ? "h-8" : "h-11 md:h-(--row-h)",
                     )}
                   >
-                    <td className="px-2 align-middle">
-                      <StatusDot node={n} />
+                    <td className={cn("px-2 align-middle", compact && "w-px")}>
+                      <StatusDot node={n} compact={compact} />
                       {!compact && linkState(n).key === "devices.state.offline" && n.last_seen_at ? (
                         <span className="num block text-xs text-fg-2">
                           {t("devices.state.since", { age: formatAge(n.last_seen_at, ahora) })}
                         </span>
                       ) : null}
                     </td>
-                    <td className={cn("px-2 align-middle", compact && "max-w-0 truncate")}>
+                    <td className={cn("px-2 align-middle", compact && "w-full max-w-0 truncate")}>
                       <Link
+                        title={nombre}
                         to={`/ops/devices/${encodeURIComponent(n.node_id)}${window.location.search}`}
                         aria-current={activo ? "true" : undefined}
                         className={cn(
@@ -209,7 +210,12 @@ export function DevicesList({ nodes, names, spaces, selectedId, admin, compact }
                     </td>
                     <td className={cn("px-2 align-middle text-fg-2", extra("xl"))}>{espacio}</td>
                     <td className={cn("num px-2 align-middle text-fg-2", extra("xl"))}>{n.agent_version ?? "—"}</td>
-                    <td className="num hidden px-2 align-middle text-fg-2 md:table-cell">
+                    <td
+                      className={cn(
+                        "num hidden px-2 align-middle text-fg-2 md:table-cell",
+                        compact && "w-px whitespace-nowrap",
+                      )}
+                    >
                       {formatAge(n.last_seen_at, ahora)}
                     </td>
                     <td className={cn("num px-2 align-middle text-fg-2", extra("lg"))}>

@@ -124,8 +124,10 @@ resource "aws_s3_bucket_lifecycle_configuration" "backups" {
   depends_on = [aws_s3_bucket_versioning.this]
 }
 
+# Las fotos llevan su propia política (photos.tf): además de TLS admite la lectura de la CDN
+# solo sobre media/* (ADR-0013).
 resource "aws_s3_bucket_policy" "this" {
-  for_each = local.buckets
+  for_each = { for k, b in local.buckets : k => b if k != "photos" }
 
   bucket = aws_s3_bucket.this[each.key].id
   policy = jsonencode(local.bucket_policies[each.key])

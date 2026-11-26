@@ -1,4 +1,5 @@
 // Ficha del espacio: tipo, aforo, zona horaria y visibilidad. La altura y la orientación del montaje no las expone la API de F1.
+import { useEffect, useState } from "react";
 import { useSpaceDetail } from "./hooks/usePanelData";
 import { t } from "../../i18n";
 import { Skeleton } from "../../components/ui/Skeleton";
@@ -7,10 +8,21 @@ import { Module } from "./Module";
 export function AboutModule({ spaceId }: { spaceId: string }) {
   const consulta = useSpaceDetail(spaceId);
   const espacio = consulta.data;
+  const zona = espacio?.timezone;
+  // El formateador de zonas se carga aparte para no engrosar el paquete inicial.
+  const [zonaLegible, setZonaLegible] = useState("");
+  useEffect(() => {
+    if (!zona) return;
+    let vivo = true;
+    void import("../../features/devices/zones").then((m) => vivo && setZonaLegible(m.zoneLabel(zona, true)));
+    return () => {
+      vivo = false;
+    };
+  }, [zona]);
   const filas: [string, string][] = espacio
     ? [
         [t("about.capacity"), espacio.capacity ? t("about.capacityValue", { n: espacio.capacity }) : ""],
-        [t("about.timezone"), espacio.timezone ?? ""],
+        [t("about.timezone"), zonaLegible],
         [t("about.hours"), espacio.public_data_enabled ? t("about.public") : t("about.private")],
       ].filter((f): f is [string, string] => f[1] !== "")
     : [];

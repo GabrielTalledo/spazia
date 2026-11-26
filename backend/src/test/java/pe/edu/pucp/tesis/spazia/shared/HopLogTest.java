@@ -23,7 +23,7 @@ class HopLogTest {
     LiveStateNotifier notifier;
 
     @Test
-    @DisplayName("DLT-020: stateChanged marca notify con traceparent y version, y deja la traza pendiente del espacio")
+    @DisplayName("DLT-020: stateChanged marca notify con traceparent y version (la traza viaja en el propio aviso, sin estado en memoria)")
     void notifyMarkCarriesTraceAndVersion() {
         var appender = new ListAppender<ILoggingEvent>();
         appender.start();
@@ -36,8 +36,6 @@ class HopLogTest {
             assertThat(appender.list).hasSize(1);
             var mdc = appender.list.get(0).getMDCPropertyMap();
             assertThat(mdc).containsEntry("hop", "notify").containsEntry("traceparent", TRACE).containsKey("version");
-            assertThat(HopLog.drain(space)).containsExactly(TRACE);
-            assertThat(HopLog.drain(space)).isEmpty();
         } finally {
             MDC.remove("traceparent");
             logger.detachAppender(appender);

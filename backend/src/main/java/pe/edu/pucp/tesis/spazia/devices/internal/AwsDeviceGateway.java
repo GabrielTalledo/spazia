@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import pe.edu.pucp.tesis.spazia.devices.DeviceGateway;
+import pe.edu.pucp.tesis.spazia.devices.ShadowVersionConflictException;
 import software.amazon.awssdk.core.SdkBytes;
 import software.amazon.awssdk.services.iot.IotClient;
 import software.amazon.awssdk.services.iot.model.CertificateStatus;
@@ -13,6 +14,7 @@ import software.amazon.awssdk.services.iot.model.ListThingPrincipalsRequest;
 import software.amazon.awssdk.services.iot.model.ListThingPrincipalsResponse;
 import software.amazon.awssdk.services.iot.model.UpdateCertificateRequest;
 import software.amazon.awssdk.services.iotdataplane.IotDataPlaneClient;
+import software.amazon.awssdk.services.iotdataplane.model.ConflictException;
 import software.amazon.awssdk.services.iotdataplane.model.GetThingShadowRequest;
 import software.amazon.awssdk.services.iotdataplane.model.PublishRequest;
 import software.amazon.awssdk.services.iotdataplane.model.ResourceNotFoundException;
@@ -63,6 +65,17 @@ class AwsDeviceGateway implements DeviceGateway {
     public void writeConfigShadow(UUID nodeId, String document) {
         data.updateThingShadow(UpdateThingShadowRequest.builder().thingName(nodeId.toString()).shadowName(SHADOW_NAME)
                 .payload(SdkBytes.fromString(document, StandardCharsets.UTF_8)).build());
+    }
+
+    @Override
+    public void writeConfigShadow(UUID nodeId, String document, long expectedShadowVersion) {
+        // El campo version del documento hace que IoT Core responda 409 si la versión vigente del Shadow es otra.
+        String versioned = document.substring(0, document.length() - 1) + ",\"version\":" + expectedShadowVersion + "}";
+        try {
+            writeConfigShadow(nodeId, versioned);
+        } catch (ConflictException e) {
+            throw new ShadowVersionConflictException("El Shadow del nodo " + nodeId + " ya no está en la versión " + expectedShadowVersion);
+        }
     }
 
     @Override

@@ -244,6 +244,7 @@ class NodeController {
         m.put("online", "online".equals(n.linkState()));
         m.put("agent_version", n.agentVersion() == null || n.agentVersion().isBlank() ? null : n.agentVersion());
         m.put("config_version", n.configVersion());
+        m.put("config_sync", configSync(n));
         m.put("model_version", n.modelVersion());
         Instant seen = n.lastSeenAt();
         m.put("last_seen_at", seen == null ? null : seen.toString());
@@ -252,5 +253,13 @@ class NodeController {
         m.put("quarantine_state", n.quarantineState());
         m.put("location", n.lat() == null || n.lon() == null ? null : Map.of("lat", n.lat(), "lon", n.lon()));
         return m;
+    }
+
+    /** Deseada contra reportada en la misma fila (IUI-F1-19); nulo si no se publicó configuración o el nodo aún no reportó. */
+    private static String configSync(NodeStore.Row n) {
+        if (n.desiredConfigVersion() == null || n.lastSeenAt() == null) {
+            return null;
+        }
+        return n.configVersion() == n.desiredConfigVersion() ? "in_sync" : "pending";
     }
 }

@@ -5,9 +5,15 @@ import { cn } from "../../lib/cn";
 import { t } from "../../i18n";
 import type { ConfigDoc } from "./api";
 import { FIELDS, getPath } from "./validation";
+import { zoneLabel } from "./zones";
 
-export function formatValue(valor: unknown): string {
-  if (valor === undefined || valor === null) return t("devices.config.noData");
+/** Un campo ausente muestra su valor por defecto del esquema (IUI-F1-11), igual que el formulario. */
+export function formatValue(valor: unknown, porDefecto?: unknown, path?: string): string {
+  if (path === "schedule.tz" && typeof valor === "string") return zoneLabel(valor, true);
+  if (valor === undefined || valor === null) {
+    if (porDefecto === undefined) return t("devices.config.noData");
+    return t("devices.config.byDefault", { v: formatValue(porDefecto) });
+  }
   if (typeof valor === "boolean") return t(valor ? "devices.config.on" : "devices.config.off");
   return String(valor);
 }
@@ -59,9 +65,12 @@ export function ConfigCompare({ desired, reported, inSync }: Props) {
           </thead>
           <tbody>
             {FIELDS.map((campo) => {
-              const d = formatValue(getPath(desired, campo.path));
-              const r = reported ? formatValue(getPath(reported, campo.path)) : t("devices.config.noData");
-              const distinto = d !== r;
+              const d = formatValue(getPath(desired, campo.path), campo.fallback, campo.path);
+              const r = reported
+                ? formatValue(getPath(reported, campo.path), campo.fallback, campo.path)
+                : t("devices.config.noData");
+              const efectivo = (doc: ConfigDoc | null) => formatValue(getPath(doc, campo.path) ?? campo.fallback);
+              const distinto = efectivo(desired) !== (reported ? efectivo(reported) : null);
               return (
                 <tr key={campo.path} className={cn("border-t border-border", distinto && "bg-warn-bg")}>
                   <th scope="row" className="px-2 py-1 text-left font-normal text-fg">
