@@ -25,6 +25,7 @@ import pe.edu.pucp.tesis.spazia.shared.web.FieldIssue;
 import pe.edu.pucp.tesis.spazia.shared.web.ProblemFactory;
 import pe.edu.pucp.tesis.spazia.space.EnabledVariable;
 import pe.edu.pucp.tesis.spazia.space.SpaceProfile;
+import pe.edu.pucp.tesis.spazia.telemetry.ComfortIndex;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
@@ -172,8 +173,32 @@ class TelemetryController {
         out.put("space_id", c.spaceId());
         out.put("variables", variables);
         out.put("occupancy", occ);
+        out.put("condition_index", conditionIndex(c));
         out.put("version", c.version());
         return out;
+    }
+
+    /** Índice de condición (FE-40): nulo si el espacio no mide IUV ni temperatura; un valor vencido ya llega como «sin dato» (INV-03). */
+    private static Map<String, Object> conditionIndex(TelemetryQuery.Current c) {
+        Map<String, TelemetryQuery.State> byCode = new java.util.HashMap<>();
+        c.states().forEach(s -> byCode.put(s.code(), s));
+        if (!byCode.containsKey("uv_index") && !byCode.containsKey("temperature")) {
+            return null;
+        }
+        ComfortIndex.Result r = ComfortIndex.compute(value(byCode, "uv_index"), value(byCode, "temperature"),
+                value(byCode, "relative_humidity"), c.occupancy().level());
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("level", r.level() == null ? null : r.level().code());
+        m.put("determined_by", r.determinedBy());
+        m.put("uv_level", r.uvLevel() == null ? null : r.uvLevel().code());
+        m.put("heat_level", r.heatLevel() == null ? null : r.heatLevel().code());
+        m.put("occupancy_step", r.occupancyStep());
+        return m;
+    }
+
+    private static Double value(Map<String, TelemetryQuery.State> byCode, String code) {
+        TelemetryQuery.State s = byCode.get(code);
+        return s == null ? null : s.value();
     }
 
     private static Map<String, Object> seriesView(TelemetryQuery.Series s) {

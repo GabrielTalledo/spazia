@@ -14,4 +14,7 @@ public interface LiveStateNotifier {
 
     /** Avisa el estado de una orden a quienes ven el espacio: evento SSE {@code command} con {@code data} ya serializado (D-08 L982). */
     void commandChanged(UUID space, String data);
+
+    /** Avisa un cambio de alerta (apertura, reconocimiento, escalamiento o cierre): evento SSE {@code alert}, solo para operador y admin del espacio. */
+    void alertChanged(UUID space, String data);
 }
