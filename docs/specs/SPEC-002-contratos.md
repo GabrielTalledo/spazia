@@ -14,7 +14,7 @@
 | **Deltas activos** | DLT-016, DLT-017, DLT-019, DLT-020, DLT-022 (aceptados); DLT-023 (propuesto, solo lectura); DLT-034 a DLT-037 (propuestos; DLT-035 y DLT-036 sin aplicar) |
 | **Fuentes leídas íntegras** | 02 §3.1–§3.2 (matriz rol × operación), §7.1, §8, RF-03, RNF-20, RNF-22; 03 D-05, D-07, D-08, D-09, D-23, §13 e invariantes; 04 §4.2.1–§4.2.3 y Anexo 04-A (CP-01, CP-02); SD-03, SD-04; X-02, X-12; CFL-003, CFL-022, CFL-023 |
 
-Marcas: [SUPUESTO] decide sin respaldo directo del diseño; las cifras llevan MEDIDO, CALCULADO o ESTIMADO.
+Marcas: [SUPUESTO] decide sin respaldo directo del diseño (paso N: origen, según «Método de las decisiones de detalle»); las cifras llevan MEDIDO, CALCULADO o ESTIMADO.
 
 ## 1. Requisitos
 
@@ -77,7 +77,7 @@ Marcas: [SUPUESTO] decide sin respaldo directo del diseño; las cifras llevan ME
   - `update_config` existe en el catálogo como aviso de mantenimiento; la configuración viaja solo por el *Shadow* (CFL-003).
   - La compatibilidad se compara contra la rama principal; sin base, el arnés lo informa y no falla.
   - Ingreso solo con OIDC de Google (D-09): sin registro, sin contraseña y sin ruta de datos anónima; la API pública con clave de cliente es el único acceso a datos sin sesión de persona (D-23).
-  - [SUPUESTO] Rutas que D-09 no fija: cierre de sesión `DELETE /api/v1/auth/sessions/current`, enrolamiento `POST /api/v1/auth/totp-enrollment` y salud `GET /api/v1/health`; cabeceras del *webhook* `webhook-id`, `webhook-timestamp` y `webhook-signature` con ventana de 5 min; campos de textos de recomendaciones, costos y topes de la IA.
+  - [SUPUESTO] Rutas que D-09 no fija: cierre de sesión `DELETE /api/v1/auth/sessions/current`, enrolamiento `POST /api/v1/auth/totp-enrollment` y salud `GET /api/v1/health`; cabeceras del *webhook* `webhook-id`, `webhook-timestamp` y `webhook-signature` con ventana de 5 min; campos de textos de recomendaciones, costos y topes de la IA. (paso 2: RFC 9110, para las rutas; cabeceras, paso 1: 03 D-16, firma HMAC-SHA256 e identificador de idempotencia, y paso 2: nombres y ventana de la especificación Standard Webhooks [NO VERIFICADO: fuente sin fila en la bibliografía]; campos de IA, paso 1: 03 D-10, `ai_call` con cuotas y topes)
 - **Módulos.** Contrato del que dependen `devices` (órdenes, latidos, eventos y configuración), `telemetry`, `occupancy`, `assistant`, `integration` (API pública) y el nodo; ningún módulo cambia aquí.
 - **Datos y migraciones.** Ninguna. Los nombres coinciden con SPEC-001.
 - **Eventos.** Los tipos del flujo SSE: `state`, `alert`, `command`, `heartbeat` y `resync`.
@@ -112,14 +112,14 @@ Marcas: [SUPUESTO] decide sin respaldo directo del diseño; las cifras llevan ME
 ## 6. Riesgos
 
 - El modelo de datos (SPEC-001) no lista `threshold_crossed` entre los tipos de `node_event`, mientras que `event.v1` sí lo admite; debe alinearse.
-- `reason` por tipo y `publishing.idle_every_s` para la cadencia en reposo quedan en DLT-034 (propuesto); [SUPUESTO] fuera de horario los minutos cerrados viajan en un solo `periodic` (lo confirma PV-11); `update_config` de clase mantenimiento; recursos de la API pública (espacios, condiciones actuales, series, ocupación, disponibilidad y eventos).
+- `reason` por tipo y `publishing.idle_every_s` para la cadencia en reposo quedan en DLT-034 (propuesto); [SUPUESTO] (paso de cada uno: «Método de las decisiones de detalle») fuera de horario los minutos cerrados viajan en un solo `periodic` (lo confirma PV-11); `update_config` de clase mantenimiento; recursos de la API pública (espacios, condiciones actuales, series, ocupación, disponibilidad y eventos).
 - La compatibilidad solo protege desde que los contratos estén en la rama principal.
 
 ## Método de las decisiones de detalle (AUD-F0-09)
 
 Cada [SUPUESTO] de esta SPEC cita su paso de `procesos/diseno_detalle.md`: paso 1 = el maestro; paso 2 = documentación oficial con «Decisión:»; paso 3 = ADR o DLT; paso 4 = nunca contra una D-##. Solo anota; no cambia el fondo.
 
-- Rutas que D-09 no fija (`DELETE /api/v1/auth/sessions/current`, `POST /api/v1/auth/totp-enrollment`, `GET /api/v1/health`) · paso 2. Decisión: recursos en sustantivo y el verbo HTTP como acción. Motivo: es la práctica de RFC 9110 y de la guía de OpenAPI; no contradicen ninguna D-##.
-- Minutos cerrados fuera de horario en un solo `periodic` · pasos 1 y 3. Decisión: un único mensaje periódico. Motivo: reduce el tráfico MQTT y lo confirma PV-11; `reason` por tipo y `publishing.idle_every_s` quedan en DLT-034 (propuesto).
-- `update_config` de clase mantenimiento · paso 1. Decisión: clase mantenimiento. Motivo: cambia la configuración del nodo, como las demás órdenes de mantenimiento.
-- Recursos de la API pública · pasos 1 y 2. Decisión: solo lectura con alcances `space:read` y `aggregates:read`. Motivo: mínimo privilegio; RFC 6749 §3.3 define los alcances.
+- Rutas que D-09 no fija (`DELETE /api/v1/auth/sessions/current`, `POST /api/v1/auth/totp-enrollment`, `GET /api/v1/health`) · paso 2. Decisión: recursos en sustantivo y el verbo HTTP como acción. Motivo: es la práctica de RFC 9110 y de la guía de OpenAPI; no contradicen ninguna D-##. (paso 2: RFC 9110, semántica de métodos HTTP; especificación OpenAPI 3.1)
+- Minutos cerrados fuera de horario en un solo `periodic` · pasos 1 y 3. Decisión: un único mensaje periódico. Motivo: reduce el tráfico MQTT y lo confirma PV-11; `reason` por tipo y `publishing.idle_every_s` quedan en DLT-034 (propuesto). (paso 1: 04 PV-11; paso 3: DLT-034, aceptado el 2026-11-25 en la compuerta F0)
+- `update_config` de clase mantenimiento · paso 1. Decisión: clase mantenimiento. Motivo: cambia la configuración del nodo, como las demás órdenes de mantenimiento. (paso 1: SD-04 sobre 03 D-07, clases interactiva y de mantenimiento; paso 3: DLT-016)
+- Recursos de la API pública · pasos 1 y 2. Decisión: solo lectura con alcances `space:read` y `aggregates:read`. Motivo: mínimo privilegio; RFC 6749 §3.3 define los alcances. (paso 1: 03 D-23, API pública con clave de cliente, y RNF-13; paso 2: OAuth 2.0, RFC 6749 §3.3)

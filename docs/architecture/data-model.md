@@ -2,7 +2,7 @@
 
 Esquema completo de la base relacional: las 35 entidades del diagrama ER de 03 D-04 y las 12 que añade SD-07, con sus columnas, claves, restricciones, índices, particiones, retención y dueño por módulo. La especificación que lo sostiene es [SPEC-001](../specs/SPEC-001-modelo-datos.md); la herramienta de migración está en [ADR-0002](../adr/ADR-0002-herramienta-de-migracion.md); la explicación pedagógica, en [docs/guide/database.md](../guide/database.md).
 
-**Fuentes.** 03 §1 y §4 (D-04: capas, ER, AP-01 a AP-18, respaldos), 03 D-11 y D-18; SD-07; 02 RF-06, RNF-14, FE-61, FE-94; 03 §8 (datos personales, RS-04); DLT-007, DLT-008, DLT-015, DLT-016, DLT-019 y DLT-020 (aceptados). Lo que el diseño no fija va marcado [SUPUESTO]; las cifras llevan MEDIDO, CALCULADO o ESTIMADO.
+**Fuentes.** 03 §1 y §4 (D-04: capas, ER, AP-01 a AP-18, respaldos), 03 D-11 y D-18; SD-07; 02 RF-06, RNF-14, FE-61, FE-94; 03 §8 (datos personales, RS-04); DLT-007, DLT-008, DLT-015, DLT-016, DLT-019 y DLT-020 (aceptados). Lo que el diseño no fija va marcado [SUPUESTO] (paso N: origen, según «Método de las decisiones de detalle»); las cifras llevan MEDIDO, CALCULADO o ESTIMADO.
 
 ## 1. Convenciones del esquema
 
@@ -20,7 +20,7 @@ Esquema completo de la base relacional: las 35 entidades del diagrama ER de 03 D
 | Roles de base | `spazia_owner`: dueño de todos los objetos; lo usan solo las migraciones (credencial propia de la herramienta de migración, ADR-0002) y los trabajos de `pg_cron`/`pg_partman`. `spazia_app`: rol de la aplicación, sin DDL, sin `TRUNCATE`, `REFERENCES` ni `TRIGGER`; `SELECT, INSERT, UPDATE, DELETE` en tablas operativas y solo `SELECT, INSERT` en `audit_log` y `app_log`. Al no ser dueño, no puede `ALTER`, `DETACH` ni `DROP`. Insumo de LOTE-F0-04 (seguridad de base). |
 | *Bootstrap* | Extensiones y roles se crean fuera de las migraciones con `backend/src/main/resources/db/bootstrap/bootstrap.sql`, idempotente y ejecutado por el usuario administrativo (local: `initdb` de la Compose; pruebas: el contenedor; RDS: la unidad `spazia-db-init` de la instancia, solo con base nueva o forzada, con el secreto administrado por RDS, ADR-0009), porque `CREATE EXTENSION` de `pg_partman` y `pg_cron` exige superusuario o `rds_superuser` y Flyway corre como `spazia_owner` (ADR-0002). Crea `btree_gist`, `pg_partman` (esquema `partman`), `pg_cron` solo si `cron.database_name` es la base actual, los roles con `LOGIN` y sus permisos. Las contraseñas las pone cada entorno desde su secreto. |
 | Auxiliar temporal `spazia_schedule` | `V1_01` crea `spazia_schedule(job, cron, comando)`: agenda en `pg_cron` solo si existe el esquema `cron`; `V1_15` la elimina. Permite clonar la base plantilla en las pruebas (la base con `pg_cron` activo mantiene una sesión fija y bloquea `CREATE DATABASE ... TEMPLATE`, MEDIDO). Los trabajos solo existen en la base real. |
-| Conexiones | Pool de 10 conexiones por réplica (DLT-008); `statement_timeout` de 5 s [SUPUESTO de C]; `NOTIFY` con carga de solo `{space_id, kind}` (< 8000 B). |
+| Conexiones | Pool de 10 conexiones por réplica (DLT-008); `statement_timeout` de 5 s [SUPUESTO de C] (paso 2: documentación de PostgreSQL, parámetro `statement_timeout`; el valor es inicial); `NOTIFY` con carga de solo `{space_id, kind}` (< 8000 B). |
 
 ## 2. Diagrama entidad-relación
 
@@ -117,7 +117,7 @@ Capa: catálogo. Alta por servicio copiando la plantilla del tipo en una transac
 | space_id | uuid | — | PK |
 | name | text | — | 1–80 caracteres |
 | slug | text | — | `uq_space_slug`; ruta pública y QR (FE-41); opaco: 10 caracteres base32 de un generador criptográfico, sin derivar del nombre ni del id (SPEC-006 R6) |
-| kind | text | — | `ck_space_kind`: `court`, `slab`, `park`, `pool`, `other` [SUPUESTO: lista de plantillas de FE-81] |
+| kind | text | — | `ck_space_kind`: `court`, `slab`, `park`, `pool`, `other` [SUPUESTO: lista de plantillas de FE-81] (pasos 1 y 2: 02 FE-81; `CHECK` de PostgreSQL) |
 | capacity | integer | — | `ck_space_capacity` > 0 (DLT-007) |
 | timezone | text | — | IANA, por defecto `America/Lima` |
 | opening_hours | jsonb | — | horario semanal `{dow: [[hh:mm, hh:mm]]}` |
@@ -466,7 +466,7 @@ Restricción: `ex_calendar_slot_overlap EXCLUDE USING gist (space_id WITH =, slo
 | space_id | uuid | — | |
 | calendar_slot_id | uuid | — | `uq_reservation_slot`; FK (space_id, calendar_slot_id) → `calendar_slot` |
 | app_user_id | uuid | — | FK `app_user` |
-| status | text | — | `ck_reservation_status`: `confirmed`, `cancelled`, `no_show`, `released`, `completed` [SUPUESTO de estados] |
+| status | text | — | `ck_reservation_status`: `confirmed`, `cancelled`, `no_show`, `released`, `completed` [SUPUESTO de estados] (pasos 1 y 2: flujo de reservas y 02 FE-22; `CHECK` de PostgreSQL) |
 | starts_at, ends_at | timestamptz | — | copia de `slot` para AP-13 |
 | party_size | smallint | — | ≥ 1 |
 | checked_in_at | timestamptz | sí | aún no ocurrido |
@@ -551,7 +551,7 @@ Estados de RF-12: `open → acknowledged → closing → closed`, con silencio y
 ### 3.7 Módulo `notification`
 
 #### `notification`
-Cola de salida (*outbox*, INV-10). `recipient_id` es un `app_user` (CFL-024 resuelto, [SUPUESTO de C]); `recipient_rule_id` indica la regla que lo eligió.
+Cola de salida (*outbox*, INV-10). `recipient_id` es un `app_user` (CFL-024 resuelto, [SUPUESTO de C]) (paso 1: `CONFLICTOS.md` CFL-024); `recipient_rule_id` indica la regla que lo eligió.
 
 | Columna | Tipo | Nulo | Regla |
 |---|---|---|---|
@@ -722,7 +722,7 @@ Clientes de la API pública (D-23).
 | owner_id | uuid | — | FK `app_user` |
 | key_prefix | text | — | `uq_api_client_prefix`; 8 caracteres visibles |
 | key_hash | bytea | — | hash de la clave completa |
-| scopes | text[] | — | subconjunto de `space:read`, `aggregates:read` [SUPUESTO] |
+| scopes | text[] | — | subconjunto de `space:read`, `aggregates:read` [SUPUESTO] (pasos 1 y 2: mínimo privilegio de 03 y RNF-13; alcances de OAuth 2.0, RFC 6749 §3.3) |
 | quota_per_minute | integer | — | |
 | status | text | — | `ck_api_client_status`: `active`, `revoked` |
 | created_at | timestamptz | — | |
@@ -759,9 +759,9 @@ Identidad anclada en (emisor, `sub`); el correo es un atributo (D-09).
 |---|---|---|---|
 | token_hash | bytea | — | PK; hash del identificador de la cookie (AP-19) |
 | app_user_id | uuid | — | FK `app_user` |
-| created_at, last_seen_at | timestamptz | — | `last_seen_at` se escribe como máximo una vez por minuto [SUPUESTO] |
+| created_at, last_seen_at | timestamptz | — | `last_seen_at` se escribe como máximo una vez por minuto [SUPUESTO sin fuente] (paso 2 declarado en «Método de las decisiones de detalle», sin documento oficial citado) |
 | idle_expires_at | timestamptz | — | + 8 h de inactividad |
-| absolute_expires_at | timestamptz | — | + 7 días (`user`), + 12 h (`operator`, `admin`) [SUPUESTO] |
+| absolute_expires_at | timestamptz | — | + 7 días (`user`), + 12 h (`operator`, `admin`) [SUPUESTO] (paso 1: 03 D-09 «Sesión», que fija 7 días y 12 h como [SUPUESTO] del maestro) |
 | mfa_verified | boolean | — | |
 | ip_trunc | text | — | IP truncada |
 | user_agent | text | — | |
@@ -830,7 +830,7 @@ Metadatos de cada llamada al modelo, sin el texto (D-10).
 ### 3.14 Módulo `shared`
 
 #### `rate_bucket`
-Cubo de fichas por sujeto (RNF-13). Tabla `UNLOGGED` [SUPUESTO]: perderla en una caída solo reinicia los cupos.
+Cubo de fichas por sujeto (RNF-13). Tabla `UNLOGGED` [SUPUESTO] (paso 2: documentación de PostgreSQL, `CREATE TABLE … UNLOGGED`; el estado en PostgreSQL es de 03 D-13, paso 1): perderla en una caída solo reinicia los cupos.
 
 | Columna | Tipo | Nulo | Regla |
 |---|---|---|---|
@@ -941,22 +941,22 @@ Particiones nativas por rango gestionadas con `partman.create_parent` en la migr
 | `audit_log` | tibia | mensual | `ts` | 3 | 1 año |
 | `reading_hour` | tibia | anual (03 D-04 (a)) | `hour` | 1 | 2 años (efectiva 2 a 3, CALCULADO) |
 | `occupancy_hour` | tibia | anual (03 D-04 (a)) | `hour` | 1 | 2 años (efectiva 2 a 3) |
-| `reading_day`, `occupancy_day`, `indicator_day` | tibia | ninguna | — | — | sin vencimiento [SUPUESTO de diseño] |
+| `reading_day`, `occupancy_day`, `indicator_day` | tibia | ninguna | — | — | sin vencimiento [SUPUESTO de diseño] (paso 1: 03 D-04, tabla de capas, «día: sin vencimiento») |
 | copia fría en S3 (formato columnar) | fría | por mes | — | — | 2 años y 4 volcados semanales |
 
-Las tablas de bajo volumen no se particionan y las purga un procedimiento por tabla, `purge_<tabla>(p_batch integer DEFAULT 1000)`, que borra en lotes con `COMMIT` entre lotes y cada módulo dueño agenda cada hora con `pg_cron` como `spazia_owner` (trabajos `spazia_purge_<tabla>`; el tipo `purge` de `scheduled_task` podrá invocarlo [SUPUESTO]) (excepción declarada a R-47, [SUPUESTO]; volumen ESTIMADO < 10⁴ filas/día):
+Las tablas de bajo volumen no se particionan y las purga un procedimiento por tabla, `purge_<tabla>(p_batch integer DEFAULT 1000)`, que borra en lotes con `COMMIT` entre lotes y cada módulo dueño agenda cada hora con `pg_cron` como `spazia_owner` (trabajos `spazia_purge_<tabla>`; el tipo `purge` de `scheduled_task` podrá invocarlo [SUPUESTO] (paso 1: 03 D-04, pg_cron, y D-16, planificador con historial)) (excepción declarada a R-47, [SUPUESTO] (paso 3: DLT-025, aceptado); volumen ESTIMADO < 10⁴ filas/día):
 
 | Tabla | Retención | Criterio |
 |---|---|---|
 | `node_event` | 30 días (R28, FE-101) | `received_at`; no se particiona para conservar `UNIQUE (node_id, msg_id)` global (INV-02), que una tabla particionada solo admite si incluye la clave de partición. 03 D-04 (a) la pone en la capa caliente con «separación de la partición vencida»: diverge (delta propuesto). Purgar a los 30 días no rompe la idempotencia: un mensaje solo puede volver a llegar mientras viva en la cola (14 días, SD-07) o en el nodo (identificadores atendidos 7 días; cola local de 7 días, RNF-07) |
 | `ai_call` | 90 días | `ts` (BRIN) |
 | `ai_conversation`, `ai_message` | 30 días ⟦por confirmar⟧ | `expires_at`; los mensajes caen en cascada |
-| `command`, `notification`, `task_run` | 90 días [SUPUESTO] | estado final y fecha |
-| `webhook_delivery` | 30 días [SUPUESTO] | `delivered`/`dead` y fecha |
+| `command`, `notification`, `task_run` | 90 días [SUPUESTO] (paso 3: DLT-025, aceptado, purga por lotes con este criterio; plazo sujeto a la pregunta abierta de retención) | estado final y fecha |
+| `webhook_delivery` | 30 días [SUPUESTO] (paso 3: DLT-025, aceptado; plazo sujeto a la pregunta abierta de retención) | `delivered`/`dead` y fecha |
 | `user_session` | al vencer | `idle_expires_at` o `absolute_expires_at` |
 | `reservation` y su `calendar_slot` | 12 meses ⟦por confirmar⟧ | `ends_at` |
 | `app_user` inactivo | ⟦por confirmar⟧ | se anonimiza, no se borra |
-| `report` | 2 años [SUPUESTO] | archivo en S3 con la misma regla |
+| `report` | 2 años [SUPUESTO] (paso 3: DLT-025, aceptado; plazo sujeto a la pregunta abierta de retención) | archivo en S3 con la misma regla |
 
 Granularidad de consulta (LOTE-F1-05): minuto si el rango cabe en 500 minutos, hora si cabe en 500 horas, día en otro caso; sobre 500 puntos el servicio aplica LTTB y conserva los extremos. La telemetría es consultable 30 días en la interfaz (RF-06). Las colas SQS retienen 14 días ambas (SD-07, CFL-021).
 
@@ -982,7 +982,7 @@ Toda tabla operativa tiene `space_id` NOT NULL y `status`/`state` con CHECK (X-0
 | Segundo factor (secreto cifrado, hashes de recuperación) | `totp_factor` | seguridad | con la cuenta | nadie lo lee en claro |
 | Reservas | `reservation` | servicio | 12 meses ⟦por confirmar⟧ | el titular; `operator` de sus espacios; `admin` |
 | Preferencias de canal y consentimientos | tabla de F3 (§9) | envío de avisos (FE-30) | con la cuenta | el titular |
-| Notificaciones recibidas | `notification` | aviso | 90 días [SUPUESTO] | el titular |
+| Notificaciones recibidas | `notification` | aviso | 90 días [SUPUESTO] (paso 3: DLT-025, aceptado; mismo plazo que en §5) | el titular |
 | Metadatos del asistente | `ai_call` | cuota y costo | 90 días | el titular; `admin` (agregados) |
 | Contenido de conversaciones | `ai_conversation`, `ai_message` | asistente | 30 días ⟦por confirmar⟧ | solo el titular; `admin` ve metadatos auditados |
 | Auditoría (actor, IP truncada) | `audit_log` | responsabilidad | 1 año | `admin` |
@@ -1019,7 +1019,7 @@ Total: 47 tablas (35 del ER + 12 de SD-07). Tablas del marco, fuera del modelo d
 
 ## 9. Tablas que agregan las fases
 
-Funcionalidades del catálogo que necesitan almacenamiento fuera de las 47. Cada una entra con una migración aditiva de su módulo en la fase indicada (`plan/destinos.csv`); los nombres son [SUPUESTO] y los fija la especificación de esa fase. Nada se recorta.
+Funcionalidades del catálogo que necesitan almacenamiento fuera de las 47. Cada una entra con una migración aditiva de su módulo en la fase indicada (`plan/destinos.csv`); los nombres son [SUPUESTO] (paso 3: migraciones aditivas por módulo; un DLT si la fase cambia el QUÉ) y los fija la especificación de esa fase. Nada se recorta.
 
 | Tabla prevista | Módulo | FE o SD | Fase |
 |---|---|---|---|

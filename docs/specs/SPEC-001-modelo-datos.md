@@ -14,7 +14,7 @@
 | **Deltas activos** | DLT-007, DLT-008, DLT-013, DLT-015, DLT-016, DLT-019, DLT-020 (aceptados); propuestos: DLT-023 (AP-06 con `DO UPDATE` condicional), DLT-024 (AP-19 a AP-30), DLT-025 (`node_event` y tablas de bajo volumen sin particionar), DLT-027 (`allowed_email` de data-model §9) |
 | **Fuentes leídas íntegras** | 03 §1; 03 §4 (D-04: capas, ER, AP-01 a AP-18, respaldos); 03 D-11 y D-18; 03 §8 (datos personales); SD-07 en `SUPLEMENTOS_DOC.md`; 02 RF-06, RF-12, RNF-14, RNF-20, FE-61, FE-94; DLT-007 a DLT-020; CFL-021, CFL-024; 03 D-05 (sobre y `threshold_crossed`); 06 §3 (módulos); 02 §5.6 (FE-38); SD-11; DLT-027 |
 
-Marcas: [SUPUESTO] sin respaldo del diseño; «Pregunta abierta:» para el responsable del producto. Las cifras de volumen son ESTIMADAS; las de retención efectiva, CALCULADAS. El detalle columna por columna está en [docs/architecture/data-model.md](../architecture/data-model.md), que esta especificación cita y no repite.
+Marcas: [SUPUESTO] sin respaldo del diseño (paso N: origen, según «Método de las decisiones de detalle»); «Pregunta abierta:» para el responsable del producto. Las cifras de volumen son ESTIMADAS; las de retención efectiva, CALCULADAS. El detalle columna por columna está en [docs/architecture/data-model.md](../architecture/data-model.md), que esta especificación cita y no repite.
 
 ## 1. Requisitos
 
@@ -111,7 +111,7 @@ Se consultaron en solo lectura las lecciones y defectos del prototipo; no se cop
 | El dueño puede truncar o borrar una partición concreta de `audit_log` | baja | alto | solo las migraciones y `pg_partman` usan `spazia_owner`; control de la CI sobre las migraciones; el registro del motor deja constancia |
 | Volúmenes ESTIMADOS | media | medio | se miden en PV-03 y se ajustan índices BRIN [POR MEDIR] |
 
-[SUPUESTO] lista de tipos de espacio; estados de `reservation`; purga por lotes de las tablas de bajo volumen; retención de `command`, `notification`, `task_run`, `webhook_delivery` y `report`; `rate_bucket` como `UNLOGGED`; ciclo de 60 s de AP-25; escritura de `last_seen_at` de sesión una vez por minuto; `ai_call.space_id` obligatorio (toda pregunta se hace en el contexto de un espacio); nombres de las tablas de las fases.
+[SUPUESTO] lista de tipos de espacio; estados de `reservation`; purga por lotes de las tablas de bajo volumen; retención de `command`, `notification`, `task_run`, `webhook_delivery` y `report`; `rate_bucket` como `UNLOGGED`; ciclo de 60 s de AP-25; escritura de `last_seen_at` de sesión una vez por minuto; `ai_call.space_id` obligatorio (toda pregunta se hace en el contexto de un espacio); nombres de las tablas de las fases (paso de cada uno: «Método de las decisiones de detalle»).
 
 - Pregunta abierta: retención de reservas (12 meses propuestos), de conversaciones (30 días propuestos) y plazo para anonimizar cuentas inactivas (⟦COMPLETAR⟧ en el diseño). No bloquea: los valores propuestos rigen hasta la respuesta.
 - Pregunta abierta: tope diario de correo (DLT-015 ⟦COMPLETAR⟧); no cambia el esquema, solo el valor de configuración.
@@ -120,12 +120,12 @@ Se consultaron en solo lectura las lecciones y defectos del prototipo; no se cop
 
 Cada [SUPUESTO] de esta SPEC cita su paso de `procesos/diseno_detalle.md`: paso 1 = el maestro; paso 2 = documentación oficial con «Decisión:»; paso 3 = ADR o DLT; paso 4 = nunca contra una D-##. Solo anota; no cambia el fondo. El detalle por tabla está en `docs/architecture/data-model.md` (sección «Método de las decisiones de detalle»).
 
-- Lista de tipos de espacio · pasos 1 y 2. Decisión: lista cerrada con `other`. Motivo: nace de las plantillas de FE-81 y el `CHECK` es lo idiomático en PostgreSQL.
-- Estados de `reservation` · pasos 1 y 2. Decisión: cinco estados finitos. Motivo: derivan del flujo de reservas y de FE-22.
-- Purga por lotes de las tablas de bajo volumen · paso 2. Decisión: procedimiento por tabla con `COMMIT` por lote. Motivo: evita transacciones largas.
-- Retención de `command`, `notification`, `task_run`, `webhook_delivery` y `report` · paso 2. Decisión: valores propuestos hasta la respuesta del tesista. Motivo: acotan el crecimiento sin cambiar el esquema.
-- `rate_bucket` como `UNLOGGED` · paso 2. Decisión: tabla sin registro anticipado. Motivo: son datos descartables; perderlos solo reinicia los cupos.
-- Ciclo de 60 s de AP-25 · paso 2. Decisión: 60 s. Motivo: coincide con el periodo de agregación y evita sondeos más frecuentes. [NO VERIFICADO contra el maestro: confirmar el vínculo con el periodo de AP-25]
-- `last_seen_at` una vez por minuto · paso 2. Decisión: escritura espaciada. Motivo: evita una escritura por petición.
-- `ai_call.space_id` obligatorio · paso 1. Decisión: toda pregunta se hace en el contexto de un espacio. Motivo: el aislamiento por espacio (INV-02) y el presupuesto del asistente por espacio.
-- Nombres de las tablas de las fases · paso 3. Decisión: migraciones aditivas por módulo. Motivo: DLT-023 a DLT-025 (propuestos).
+- Lista de tipos de espacio · pasos 1 y 2. Decisión: lista cerrada con `other`. Motivo: nace de las plantillas de FE-81 y el `CHECK` es lo idiomático en PostgreSQL. (pasos 1 y 2: 02 FE-81; documentación de PostgreSQL, restricciones `CHECK`)
+- Estados de `reservation` · pasos 1 y 2. Decisión: cinco estados finitos. Motivo: derivan del flujo de reservas y de FE-22. (pasos 1 y 2: 02 FE-22; `CHECK` de PostgreSQL)
+- Purga por lotes de las tablas de bajo volumen · paso 2. Decisión: procedimiento por tabla con `COMMIT` por lote. Motivo: evita transacciones largas. (paso 2: documentación de PostgreSQL, `COMMIT` en procedimientos; lotes de 1000 adoptados en DLT-025, aceptado, paso 3)
+- Retención de `command`, `notification`, `task_run`, `webhook_delivery` y `report` · paso 2. Decisión: valores propuestos hasta la respuesta del tesista. Motivo: acotan el crecimiento sin cambiar el esquema. (paso 2 declarado; plazos adoptados por referencia a data-model §5 en DLT-025, aceptado, paso 3)
+- `rate_bucket` como `UNLOGGED` · paso 2. Decisión: tabla sin registro anticipado. Motivo: son datos descartables; perderlos solo reinicia los cupos. (paso 2: documentación de PostgreSQL, `CREATE TABLE … UNLOGGED`)
+- Ciclo de 60 s de AP-25 · paso 2. Decisión: 60 s. Motivo: coincide con el periodo de agregación y evita sondeos más frecuentes. [NO VERIFICADO contra el maestro: confirmar el vínculo con el periodo de AP-25] (paso 3: AP-25 nace en DLT-024, aceptado; [SUPUESTO sin fuente] para los 60 s: data-model §4 registra hoy un barrido de 30 s, LOTE-F1-06)
+- `last_seen_at` una vez por minuto · paso 2. Decisión: escritura espaciada. Motivo: evita una escritura por petición. (paso 2 declarado, sin documento oficial citado: [SUPUESTO sin fuente])
+- `ai_call.space_id` obligatorio · paso 1. Decisión: toda pregunta se hace en el contexto de un espacio. Motivo: el aislamiento por espacio (INV-02) y el presupuesto del asistente por espacio. (paso 1: 03 D-11 e INV-05, alcance por espacio; 03 D-10 e INV-15, tope de IA por espacio)
+- Nombres de las tablas de las fases · paso 3. Decisión: migraciones aditivas por módulo. Motivo: DLT-023 a DLT-025 (propuestos). (paso 3: DLT-023 a DLT-025, aceptados el 2026-11-25, AA-21)

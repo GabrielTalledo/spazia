@@ -1,0 +1,17 @@
+EV-020 · LOTE-F1-08 T9 · cadena real de 3 nodos emulados contra AWS IoT de prod (certificados X.509 reales, mTLS)
+Fecha: 2026-11-26. Entorno: nube prod us-east-1, un nodo = un Thing; datos sintéticos, reloj real, 1x.
+
+Corrida 1 (12:02:05Z, 10 min, agentes `python -m spazia_node.service`): latidos 3 por nodo (300 s) y 3 nodos enlazados;
+  lecturas 0 (variable_not_enabled) y ocupación 0 (schema_invalid): la SIEMBRA de prod estaba incompleta (espacios sin
+  variables habilitadas ni zonas). Defecto de la siembra, no del sistema. Corregida por SQL y repetida.
+Corrida 2 (12:17:15Z a 12:27:45Z, timeout 630 s, 3 agentes):
+  espacio/nodo b001 (8dbeb654…), b002 (40f74624…), b003 (67ace68e…):
+    reading_minute = 30 filas por nodo (10 min x 3 variables)   MEDIDO, n = 30 por nodo
+    occupancy_count = 9 por nodo (esperadas 10)                 MEDIDO; el minuto 12:18:00 se rechazó (zona corregida a las 12:18:22)
+    node_heartbeat = 6 por nodo (3 de la corrida 1 y 3 de la 2)  MEDIDO
+    link_state = online en los 3                                 MEDIDO
+  cola SQS ingest = 0 / no visibles 0 / retrasados 0; cola de mensajes muertos = 0   MEDIDO tras el cierre
+Prueba cruzada de privacidad (t9_cruce.py; nodo b001 con su certificado):
+  publicación a su propio tópico de latido: PUBACK reason code 0 (aceptada)
+  publicación al tópico de latido del Thing b002: PUBACK reason code 135 (no autorizada) y desconexión   MEDIDO, n = 1 intento
+Reservas: [NO VERIFICADO] reported = desired de la sombra (no leída en esta corrida); 10 min por nodo es n pequeño para percentiles.
