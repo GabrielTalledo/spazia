@@ -77,10 +77,13 @@ jobs:
 
       - name: Escenario del esqueleto del núcleo (CP-02)
         if: ${{ hashFiles('backend/pom.xml') != '' }}
-        # El escenario prueba solo el esqueleto HTTP y arranca el núcleo sin base: sin migrar, sin conectarse.
+        # El escenario prueba solo el esqueleto HTTP: sin migrar. El registro de eventos del núcleo se conecta al arrancar, así que hay una base vacía.
         env:
           SPAZIA_FLYWAY_ENABLED: "false"
+          SPAZIA_DB_APP_PASSWORD: ci-solo-esqueleto
         run: |
+          docker run -d --name cp02-db -p 5432:5432 -e POSTGRES_USER=spazia_app -e POSTGRES_PASSWORD="$SPAZIA_DB_APP_PASSWORD" -e POSTGRES_DB=spazia postgres:18
+          until docker exec cp02-db pg_isready -U spazia_app -d spazia; do sleep 1; done
           python -m pip install --require-hashes -r contracts/harness/requirements.txt
           node --experimental-strip-types --test tools/acceptance/backend/CP-02_skeleton-problem.spec.ts
 
