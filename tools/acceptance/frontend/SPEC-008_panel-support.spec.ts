@@ -38,7 +38,7 @@ export function defaultMock(): Mock {
         { code: "temperature", value: 23.4, category: null, ts: minute(120_000), stale: false, age_s: 120 },
         { code: "uv_index", value: 5, category: "moderate", ts: minute(120_000), stale: false, age_s: 120 },
       ],
-      occupancy: { count: 12, count_low: 9, count_high: 15, level: "medium", ts: minute(60_000) },
+      occupancy: { count: 12, count_low: 9, count_high: 15, level: "medium", ts: minute(60_000), quality: "ok" },
     },
     series: () => ({ variable: "temperature", granularity: "hour", unit: "°C", completeness: 1, next_cursor: null, points: [] }),
     occupancySeries: () => ({ zone_id: ZONE, granularity: "hour", next_cursor: null, points: [] }),
