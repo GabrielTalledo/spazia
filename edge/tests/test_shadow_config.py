@@ -264,3 +264,20 @@ def test_r34_restore_with_invalid_saved_config_falls_back_to_base_and_emits_even
     assert len(failed) == 1 and not list(schema.iter_errors(failed[0]))
     assert failed[0]["detail"]["stage"] == "restore_config"
     _close(agent)
+
+
+def test_r34_repeated_applied_delta_is_not_reported_again(tmp_path):
+    """Un delta ya aplicado no se reporta otra vez: AWS IoT lo reenviaría sin fin."""
+    clock = StopClock()
+    publisher = RecordingPublisher(clock)
+    agent = _agent(tmp_path, clock, publisher)
+    asyncio.run(agent.handle_shadow_get({"state": {"desired": _desired()}}))
+    delta = {"state": {"version": 8, "publishing": {"every_s": 120}}}
+    asyncio.run(agent.handle_shadow_delta(delta))
+    settle(agent, clock)
+    before = len(_reported(publisher))
+    asyncio.run(agent.handle_shadow_delta(delta))
+    settle(agent, clock)
+    assert len(_reported(publisher)) == before
+    assert agent.config.config_version == 8
+    _close(agent)
