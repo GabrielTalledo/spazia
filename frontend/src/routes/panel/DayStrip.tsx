@@ -1,5 +1,5 @@
 // Franja del día (elemento memorable de SPEC-004 §2.10): una casilla por hora teñida con el nivel de ocupación y el marcador de «ahora».
-// El color nunca va solo: cada casilla lleva su texto para lectores y su ayuda al pasar el cursor.
+// Los rótulos de hora quedan a 4 px del contorno de «ahora» (IUI-F1-15). El color nunca va solo: cada casilla lleva su texto para lectores y su ayuda al pasar el cursor.
 import type { OccupancySeries } from "../../api/endpoints";
 import { t } from "../../i18n";
 
@@ -54,7 +54,7 @@ export function DayStrip({ occupancy, low, high, now }: Props) {
           );
         })}
       </ol>
-      <div aria-hidden="true" className="num relative h-4 text-xs text-fg-3">
+      <div aria-hidden="true" className="num relative mt-1 h-4 text-xs text-fg-3">
         {[0, 6, 12, 18].map((h) => (
           <span key={h} className="absolute" style={{ left: `${(h / 24) * 100}%` }}>
             {t("day.stripHour", { hour: h })}

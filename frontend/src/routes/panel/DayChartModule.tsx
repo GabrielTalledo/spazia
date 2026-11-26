@@ -1,7 +1,9 @@
-// Gráfico del día (SPEC-008 R11, R12): variable activa en 24 h con resumen, tabla accesible y la franja del día debajo.
+// Gráfico del día (SPEC-008 R11, R12): variable activa en 24 h con resumen, tabla accesible y la franja del día debajo;
+// con los rangos del mapa de fondo cuando el espacio los tiene (IUI-F1-06).
 import { useMemo } from "react";
 import { ChartDataTable } from "../../charts/ChartDataTable";
 import { LazyChart } from "../../charts/LazyChart";
+import type { ChartBand } from "../../charts/Chart";
 import { summarize } from "../../charts/summarize";
 import type { OccupancySeries, SpaceVariable } from "../../api/endpoints";
 import { t } from "../../i18n";
@@ -19,11 +21,13 @@ interface Props {
   low: number | undefined;
   high: number | undefined;
   now: number;
+  /** Rangos de nivel de la variable activa y su referencia, para el fondo del gráfico. */
+  bands?: { items: ChartBand[]; note: string };
 }
 
 const ALTO = 120;
 
-export function DayChartModule({ spaceId, variable, occupancy, low, high, now }: Props) {
+export function DayChartModule({ spaceId, variable, occupancy, low, high, now, bands }: Props) {
   const consulta = useVariableSeries(spaceId, variable?.code);
   const nombre = variable ? variableName(variable.code) : "";
   const unidad = variable?.unit ?? "";
@@ -61,7 +65,9 @@ export function DayChartModule({ spaceId, variable, occupancy, low, high, now }:
           ariaLabel={t("day.aria", { name: nombre, min: fmt(resumen.min), max: fmt(resumen.max), gaps: resumen.gaps })}
           formatValue={(v) => `${formatNumber(v, dig)} ${unidad}`}
           formatTime={formatClock}
+          bands={bands?.items}
         />
+        {bands ? <p className="text-xs text-fg-2">{bands.note}</p> : null}
         <ChartDataTable
           caption={t("day.title", { name: nombre })}
           columns={[

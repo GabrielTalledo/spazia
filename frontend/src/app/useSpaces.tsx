@@ -6,6 +6,8 @@ import { catalogClass, keys } from "../api/queries";
 import { useMe } from "./useSession";
 
 export const SPACE_PARAM = "space";
+/** Valor de `space` que pide la vista conjunta de los espacios del actor (FE-98). */
+export const ALL_SPACES = "all";
 
 /** El servidor filtra por rol; además el operador solo ve los asignados en /me (INV-05). */
 export function useSpaces() {
