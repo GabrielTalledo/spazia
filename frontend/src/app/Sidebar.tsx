@@ -1,5 +1,8 @@
 // Barra lateral (SPEC-004 §2.9): una sola lista de rutas, solo lo construido y permitido al rol; en móvil es un panel superpuesto.
+import { X } from "lucide-react";
+import { useEffect, useRef } from "react";
 import { NavLink } from "react-router";
+import { Button } from "../components/ui/Button";
 import { t } from "../i18n";
 import { cn } from "../lib/cn";
 import { ICONS } from "./icons";
@@ -11,10 +14,16 @@ const ORDEN: Group[] = ["main", "operations", "admin", "account"];
 interface Props {
   movil: boolean;
   abierta: boolean;
+  /** `alNavegar` cierra tras elegir un destino y lleva el foco al contenido. */
   alCerrar: () => void;
+  alNavegar: () => void;
 }
 
-export function Sidebar({ movil, abierta, alCerrar }: Props) {
+export function Sidebar({ movil, abierta, alCerrar, alNavegar }: Props) {
+  const cerrarRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (movil && abierta) cerrarRef.current?.focus();
+  }, [movil, abierta]);
   const { role } = useMe();
   const entradas = menuFor(role);
   const posicion = abierta ? "translate-x-0" : "-translate-x-full";
@@ -23,6 +32,9 @@ export function Sidebar({ movil, abierta, alCerrar }: Props) {
       {movil && abierta ? <div className="fixed inset-0 z-30 bg-scrim" onClick={alCerrar} aria-hidden="true" /> : null}
       <aside
         inert={movil && !abierta}
+        role={movil && abierta ? "dialog" : undefined}
+        aria-modal={movil && abierta ? true : undefined}
+        aria-label={movil && abierta ? t("shell.menu") : undefined}
         className={cn(
           "flex shrink-0 flex-col overflow-y-auto border-r border-border bg-bg",
           movil
@@ -30,6 +42,13 @@ export function Sidebar({ movil, abierta, alCerrar }: Props) {
             : "w-(--sidebar-w)",
         )}
       >
+        {movil ? (
+          <div className="flex justify-end p-2 pb-0">
+            <Button ref={cerrarRef} variant="ghost" size="icon" onClick={alCerrar} aria-label={t("shell.closeMenu")}>
+              <X size={16} aria-hidden="true" />
+            </Button>
+          </div>
+        ) : null}
         <nav aria-label={t("shell.mainNav")} className="flex flex-col gap-3 p-2 pt-3">
           {ORDEN.map((grupo) => {
             const del = entradas.filter((ruta) => ruta.group === grupo);
@@ -45,7 +64,7 @@ export function Sidebar({ movil, abierta, alCerrar }: Props) {
                     <NavLink
                       key={ruta.path}
                       to={ruta.path}
-                      onClick={alCerrar}
+                      onClick={alNavegar}
                       title={t(ruta.label)}
                       className={({ isActive }) =>
                         cn(

@@ -1,40 +1,64 @@
 // Cáscara de la aplicación: cabecera, barra lateral y contenido; el documento no se desplaza, el contenido sí (SPEC-004 R11).
+// Con sesión monta la caché por clase de dato y el flujo en vivo (ADR-0008); el menú móvil gestiona el foco (IUI-F0-02).
+import { QueryClientProvider } from "@tanstack/react-query";
 import { TriangleAlert } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Navigate, Outlet, useLocation } from "react-router";
+import { createQueryClient } from "../api/queries";
 import { Button } from "../components/ui/Button";
 import { EmptyState } from "../components/ui/EmptyState";
+import { Skeleton } from "../components/ui/Skeleton";
 import { t } from "../i18n";
+import { LiveProvider } from "../live/LiveProvider";
+import { TopNotice } from "./ConnectionStatus";
 import { Header } from "./Header";
 import { Sidebar } from "./Sidebar";
 import { useMediaQuery } from "./useMediaQuery";
 import { MeContext, useSessionLoader } from "./useSession";
 
+/** Esqueleto de la cáscara mientras se lee la sesión: cabecera, barra y un módulo (IUI-F0-05). */
+function ShellSkeleton() {
+  return (
+    <div role="status" aria-live="polite" className="flex h-dvh flex-col bg-bg">
+      <div className="h-(--header-h) shrink-0 border-b border-border bg-surface" />
+      <div className="flex min-h-0 flex-1">
+        <div className="hidden w-(--sidebar-w) shrink-0 border-r border-border md:block" />
+        <div className="flex flex-1 flex-col gap-(--gap) p-(--gap)">
+          <Skeleton className="h-8 w-64" />
+          <Skeleton className="h-(--tile-h)" />
+          <Skeleton className="h-64" />
+        </div>
+      </div>
+      <span className="sr-only">{t("state.loading")}</span>
+    </div>
+  );
+}
+
 export function Shell() {
   const { estado, reintentar } = useSessionLoader();
+  const [queryClient] = useState(createQueryClient);
   const movil = useMediaQuery("(max-width: 767px)");
   // El menú móvil guarda la ruta en que se abrió: al navegar deja de coincidir y se cierra solo.
   const { pathname } = useLocation();
   const [abiertaEn, setAbiertaEn] = useState<string | null>(null);
   const abierta = abiertaEn === pathname;
+  const menuRef = useRef<HTMLButtonElement>(null);
   const setAbierta = (valor: boolean) => setAbiertaEn(valor ? pathname : null);
+  /** Cierra y devuelve el foco al botón que lo abrió, o al contenido si se eligió un destino. */
+  const cerrar = (aContenido = false) => {
+    setAbiertaEn(null);
+    requestAnimationFrame(() => (aContenido ? document.getElementById("main") : menuRef.current)?.focus());
+  };
 
   useEffect(() => {
     if (!abierta) return;
-    const cerrar = (evento: KeyboardEvent) => evento.key === "Escape" && setAbiertaEn(null);
-    window.addEventListener("keydown", cerrar);
-    return () => window.removeEventListener("keydown", cerrar);
-  }, [abierta]);
+    const alTeclear = (evento: KeyboardEvent) => evento.key === "Escape" && cerrar();
+    window.addEventListener("keydown", alTeclear);
+    return () => window.removeEventListener("keydown", alTeclear);
+  });
 
   if (estado.status === "anonymous") return <Navigate to="/login" replace />;
-  if (estado.status === "loading") {
-    return (
-      <div className="p-2" role="status" aria-live="polite">
-        <div className="h-(--tile-h) rounded-card bg-sunken" />
-        <span className="sr-only">{t("state.loading")}</span>
-      </div>
-    );
-  }
+  if (estado.status === "loading") return <ShellSkeleton />;
   if (estado.status === "error") {
     return (
       <main className="p-2">
@@ -47,22 +71,38 @@ export function Shell() {
       </main>
     );
   }
+  const bloqueada = movil && abierta;
   return (
     <MeContext.Provider value={estado.me}>
-      <div className="flex h-dvh flex-col bg-bg">
-        <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-surface focus:p-2">
-          {t("shell.skipToContent")}
-        </a>
-        <Header movil={movil} alAbrirMenu={() => setAbierta(true)} />
-        <div className="flex min-h-0 flex-1">
-          <Sidebar movil={movil} abierta={abierta} alCerrar={() => setAbierta(false)} />
-          <main id="main" tabIndex={-1} className="min-w-0 flex-1 overflow-y-auto p-(--gap) outline-none">
-            <div className="mx-auto w-full max-w-(--content-max)">
-              <Outlet />
+      <QueryClientProvider client={queryClient}>
+        <LiveProvider>
+          <div className="flex h-dvh flex-col bg-bg">
+            <a
+              href="#main"
+              className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-control focus:border focus:border-border-strong focus:bg-surface focus:px-3 focus:py-2 focus:text-base focus:font-medium focus:text-fg focus:shadow-overlay"
+            >
+              {t("shell.skipToContent")}
+            </a>
+            <Header movil={movil} alAbrirMenu={() => setAbierta(true)} menuRef={menuRef} bloqueada={bloqueada} />
+            <div inert={bloqueada} className="contents">
+              <TopNotice />
             </div>
-          </main>
-        </div>
-      </div>
+            <div className="flex min-h-0 flex-1">
+              <Sidebar movil={movil} abierta={abierta} alCerrar={() => cerrar()} alNavegar={() => cerrar(true)} />
+              <main
+                id="main"
+                tabIndex={-1}
+                inert={bloqueada}
+                className="min-w-0 flex-1 overflow-y-auto p-(--gap) outline-none"
+              >
+                <div className="mx-auto w-full max-w-(--content-max)">
+                  <Outlet />
+                </div>
+              </main>
+            </div>
+          </div>
+        </LiveProvider>
+      </QueryClientProvider>
     </MeContext.Provider>
   );
 }

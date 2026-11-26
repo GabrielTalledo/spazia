@@ -3,6 +3,7 @@
 export const es = {
   "app.name": "Spazia",
   "app.title": "Spazia · Condiciones de tus espacios al aire libre",
+  "app.titleFormat": "{page} · Spazia",
 
   "group.main": "Principal",
   "group.operations": "Operación",
@@ -46,7 +47,12 @@ export const es = {
   "shell.expandSidebar": "Desplegar la barra lateral",
   "shell.person": "Cuenta de {name}",
   "shell.offline": "Sin conexión. Los datos conservan la edad de su última lectura.",
-  "shell.online": "Conectado",
+  "shell.menu": "Menú",
+  "shell.space": "Espacio",
+  "shell.connecting": "Conectando…",
+  "shell.live": "En vivo",
+  "shell.polling": "Cada 30 s",
+  "shell.disconnected": "Sin conexión",
 
   "state.loading": "Cargando…",
   "state.errorTitle": "No pudimos cargar tus datos",
@@ -64,6 +70,14 @@ export const es = {
   "panel.emptyTitle": "Todavía no hay datos de un espacio",
   "panel.emptyHint":
     "Cuando un espacio tenga un nodo conectado, aquí verás su condición, su ocupación y las alertas abiertas.",
+
+  "space.register": "Registrar un espacio",
+  "space.empty.user.title": "Todavía no hay espacios para mostrar",
+  "space.empty.user.hint": "Cuando haya un espacio con datos disponibles, aquí verás cómo está ahora.",
+  "space.empty.operator.title": "Aún no tienes espacios asignados",
+  "space.empty.operator.hint": "Pide a un administrador que te asigne los espacios que vas a cuidar.",
+  "space.empty.admin.title": "Todavía no hay espacios registrados",
+  "space.empty.admin.hint": "Registra el primero para ver su condición y su ocupación.",
 
   "login.title": "Ingreso",
   "login.unavailableTitle": "El ingreso todavía no está disponible",
