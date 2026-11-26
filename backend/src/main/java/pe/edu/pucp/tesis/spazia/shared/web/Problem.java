@@ -11,5 +11,6 @@ public record Problem(
     String title,
     int status,
     String detail,
+    String code,
     @JsonProperty("correlation_id") String correlationId,
     List<FieldIssue> errors) {}

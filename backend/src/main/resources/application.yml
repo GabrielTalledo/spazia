@@ -65,3 +65,21 @@ spazia:
     control-endpoint: ${SPAZIA_IOT_CONTROL_ENDPOINT:}
     environment: ${SPAZIA_IOT_ENVIRONMENT:dev}
     region: ${SPAZIA_IOT_REGION:${SPAZIA_INGEST_REGION:us-east-1}}
+  # Identidad (LOTE-F2-03, SPEC-003 R6 a R13). El secreto del cliente OIDC y las claves llegan por variable; ver el runbook de identidad.
+  identity:
+    client-id: ${SPAZIA_OIDC_CLIENT_ID:761739639175-bpgs84frkc6r7lfn56fdv9me8n0dcld5.apps.googleusercontent.com}
+    client-secret: ${SPAZIA_OIDC_CLIENT_SECRET:}
+    issuer: ${SPAZIA_OIDC_ISSUER:https://accounts.google.com}
+    authorization-endpoint: ${SPAZIA_OIDC_AUTHORIZATION_ENDPOINT:https://accounts.google.com/o/oauth2/v2/auth}
+    token-endpoint: ${SPAZIA_OIDC_TOKEN_ENDPOINT:https://oauth2.googleapis.com/token}
+    jwks-uri: ${SPAZIA_OIDC_JWKS_URI:https://www.googleapis.com/oauth2/v3/certs}
+    redirect-uri: ${SPAZIA_OIDC_REDIRECT_URI:http://localhost:8080/auth/callback}
+    seed-admin-email: ${SPAZIA_SEED_ADMIN_EMAIL:tesis.gtm@gmail.com}
+    pending-mode: ${SPAZIA_IDENTITY_PENDING_MODE:reject}
+    seed-domains: ${SPAZIA_SEED_DOMAINS:pucp.edu.pe,gmail.com}
+    seed-emails: ${SPAZIA_SEED_EMAILS:tesis.gtm@gmail.com}
+    totp-key: ${SPAZIA_TOTP_KEY:}
+    state-key: ${SPAZIA_STATE_KEY:}
+    totp-issuer-label: Spazia
+    issue-test-sessions: ${SPAZIA_ISSUE_TEST_SESSIONS:false}
+    test-sessions-dir: ${SPAZIA_TEST_SESSIONS_DIR:}

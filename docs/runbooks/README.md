@@ -11,4 +11,5 @@ pasos verificables, comprobación final y cómo deshacer.
 | [`node-install.md`](node-install.md): instalación idempotente del agente en el nodo, unidad systemd, cortafuegos, NTP y certificado (D-06, AA-10) | escrito (LOTE-F1-07); ensayado en contenedor |
 | [`node-network.md`](node-network.md): Wi-Fi de respaldo y MQTT por 443 con ALPN (D-28, RS-03, RG-01, RG-11) | escrito (LOTE-F1-07); PV-01 pendiente |
 | [`node-provisioning.md`](node-provisioning.md): alta idempotente de nodos con `scripts/provision-node` (R36, RNF-12, INV-06) | escrito (LOTE-F1-08); nube [NO VERIFICADO] |
+| [`identity-secrets.md`](identity-secrets.md): carga sin eco del secreto OAuth y de las claves de identidad (SPEC-003 R6, D-09) | escrito (LOTE-F2-03); nube [NO VERIFICADO] |
 | [`node-quarantine.md`](node-quarantine.md): reactivación de un nodo cortado, con TOTP y auditoría (R42, INV-15) | escrito (LOTE-F1-06); nube [NO VERIFICADO] |
