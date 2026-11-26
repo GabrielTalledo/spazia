@@ -15,7 +15,6 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
-import pe.edu.pucp.tesis.spazia.audit.AuditTrail;
 import pe.edu.pucp.tesis.spazia.shared.web.FieldIssue;
 import pe.edu.pucp.tesis.spazia.shared.web.ProblemFactory;
 import tools.jackson.databind.JsonNode;
@@ -35,9 +34,9 @@ class ZoneController {
     private final JsonMapper json;
     private final SpaceCaller caller;
     private final ProblemFactory problems;
-    private final AuditTrail audit;
+    private final SpaceAudit audit;
 
-    ZoneController(JdbcClient jdbc, JsonMapper json, SpaceCaller caller, ProblemFactory problems, AuditTrail audit) {
+    ZoneController(JdbcClient jdbc, JsonMapper json, SpaceCaller caller, ProblemFactory problems, SpaceAudit audit) {
         this.jdbc = jdbc;
         this.json = json;
         this.caller = caller;

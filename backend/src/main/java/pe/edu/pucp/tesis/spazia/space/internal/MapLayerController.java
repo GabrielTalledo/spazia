@@ -19,7 +19,6 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
-import pe.edu.pucp.tesis.spazia.audit.AuditTrail;
 import pe.edu.pucp.tesis.spazia.shared.web.FieldIssue;
 import pe.edu.pucp.tesis.spazia.shared.web.ProblemFactory;
 import tools.jackson.databind.JsonNode;
@@ -40,10 +39,10 @@ class MapLayerController {
     private final SpaceStore spaces;
     private final SpaceCaller caller;
     private final ProblemFactory problems;
-    private final AuditTrail audit;
+    private final SpaceAudit audit;
 
     MapLayerController(JdbcClient jdbc, JsonMapper json, SpaceStore spaces, SpaceCaller caller, ProblemFactory problems,
-                       AuditTrail audit) {
+                       SpaceAudit audit) {
         this.jdbc = jdbc;
         this.json = json;
         this.spaces = spaces;
