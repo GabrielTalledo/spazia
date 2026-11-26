@@ -1,0 +1,11 @@
+EV-021 · LOTE-F1-08 ensayo PV-05 (instancia terminada) y CP-32 parcial (INV-13) · nube prod us-east-1, 2026-11-26
+Falla: terminate_instances de la única instancia del grupo `tesis-spazia-prod-core` a las 12:29:10Z (n = 1 corrida, ensayo; no sustituye a PV-05 completo).
+Línea de tiempo (cronómetro desde el envío; sondeo cada 10 s):
+  +70 s  instancia anterior en Terminating, sin respuesta
+  +89 s  instancia de reemplazo en InService (creada por el grupo de autoescalado)
+  +202 s CDN responde 504 (origen aún sin núcleo listo)
+  +293 s primer tráfico JSON (401 sin sesión) y 3 sondas consecutivas correctas     RTO = 293 s ≈ 4,9 min   MEDIDO, n = 1   (criterio ≤ 30 min: cumple)
+Datos tras la falla (consulta por SSM a la base): reading_minute 90 (antes 90), node_heartbeat 18 (antes 18), node 7, space 7;
+  GET /api/v1/nodes con la sesión de ventana: 200.  Datos perdidos = 0 de 90 lecturas y 18 latidos   MEDIDO
+Reservas: [NO VERIFICADO] RPO (la falla no afecta la base), duplicados, cola de fallidos en la falla (no había tráfico de nodos), 25 nodos en estado estacionario; solo una de las 12 filas de PV-05.
+Defectos de método: la primera sonda apuntaba a una ruta inexistente (404) y se reemplazó por /api/v1/nodes con comprobación de contenido JSON (el CDN convierte 403 y 404 en HTML 200).
