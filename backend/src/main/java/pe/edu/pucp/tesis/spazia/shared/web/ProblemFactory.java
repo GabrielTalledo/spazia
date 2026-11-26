@@ -26,14 +26,27 @@ public class ProblemFactory {
   }
 
   public Problem build(HttpServletRequest request, int status, List<FieldIssue> errors) {
+    return build(request, status, null, errors);
+  }
+
+  /** Con {@code code}: motivo estable del contrato (p. ej. {@code totp_required}) para que la interfaz muestre un mensaje claro. */
+  public Problem build(HttpServletRequest request, int status, String code, List<FieldIssue> errors) {
     Object id = request.getAttribute(CORRELATION_ATTRIBUTE);
     return new Problem(
         "about:blank",
         titleFor(status),
         status,
         null,
+        code,
         id == null ? "unknown" : id.toString(),
         errors == null || errors.isEmpty() ? null : errors);
+  }
+
+  public ResponseEntity<Problem> response(
+      HttpServletRequest request, int status, String code, List<FieldIssue> errors) {
+    return ResponseEntity.status(status)
+        .contentType(MediaType.APPLICATION_PROBLEM_JSON)
+        .body(build(request, status, code, errors));
   }
 
   public ResponseEntity<Problem> response(

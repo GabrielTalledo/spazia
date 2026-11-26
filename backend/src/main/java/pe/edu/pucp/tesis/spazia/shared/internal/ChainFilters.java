@@ -199,7 +199,11 @@ final class ChainFilters {
           problems.write(req, res, 401, null);
           return;
         }
-        List<FieldIssue> issues = invalidParams(req.getQueryString(), op.queryParams());
+        // El proveedor OIDC añade parámetros propios (scope, authuser, prompt) al retorno; el controlador solo usa code y state.
+        List<FieldIssue> issues =
+            "/auth/callback".equals(req.getRequestURI())
+                ? List.of()
+                : invalidParams(req.getQueryString(), op.queryParams());
         if (!issues.isEmpty()) {
           problems.write(req, res, 400, issues);
           return;
