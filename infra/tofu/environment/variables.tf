@@ -234,3 +234,24 @@ variable "log_retention_days" {
   type        = number
   default     = 7
 }
+
+# CDN estable (ADR-0010, DPR-014): con true la distribución sobrevive al apagado del entorno
+# y /api/* y /auth/* responden 503 desde la propia CDN. Por defecto false para que el entorno
+# efímero de ensayo (test, CP-32) no deje nada encendido; prod lo declara true.
+variable "cdn_persistent" {
+  description = "Mantiene la CDN con power_on=false (dominio y redirect_uri estables, ADR-0010). El filtrado WAF sigue atado a power_on."
+  type        = bool
+  default     = false
+}
+
+variable "photo_signing_public_key_pem" {
+  description = "Clave pública (PEM) con la que la CDN valida las URL firmadas de /media/* (ADR-0013). La privada se genera fuera de la IaC y vive cifrada en Parameter Store, así el estado no guarda secretos. Null omite el comportamiento /media/*."
+  type        = string
+  default     = null
+  nullable    = true
+
+  validation {
+    condition     = var.photo_signing_public_key_pem == null || can(regex("^-----BEGIN PUBLIC KEY-----", var.photo_signing_public_key_pem))
+    error_message = "La clave pública debe estar en PEM (-----BEGIN PUBLIC KEY-----)."
+  }
+}

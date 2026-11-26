@@ -1,6 +1,7 @@
 package pe.edu.pucp.tesis.spazia.shared.internal;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -43,11 +44,13 @@ class LiveHub implements LiveStreams, DisposableBean {
     private static final Logger LOG = LoggerFactory.getLogger(LiveHub.class);
     private static final Set<String> READ_ROLES = Set.of("user", "operator", "admin");
     private static final Set<String> STAFF_ROLES = Set.of("operator", "admin");
+    private static final int MAX_TRACES = 1_000;
     private static final String HEARTBEAT_NOTIFY = "{\"kind\":\"heartbeat\"}";
 
     private static final class Window {
         boolean pending;
         long latest;
+        final List<String> traces = new ArrayList<>();
     }
 
     /** Decisión de acceso por (usuario o conexión, espacio): evita una consulta SQL por conexión y evento (TTL corto, INV-05). */
@@ -101,19 +104,34 @@ class LiveHub implements LiveStreams, DisposableBean {
 
     /** Aviso de cambio de estado de un espacio, ya con la versión de la fila (D-08 L982). */
     void onStateChanged(UUID space, long version) {
+        onStateChanged(space, version, null);
+    }
+
+    /**
+     * Con la marca {@code traceparent} que viaja en el propio NOTIFY (DLT-020): el salto {@code sse_send} se une por ella en la réplica
+     * que entrega, sin depender de la memoria de la réplica que procesó el mensaje.
+     */
+    void onStateChanged(UUID space, long version, String traceparent) {
         boolean first;
+        List<String> traces = new ArrayList<>();
         synchronized (windows) {
             Window w = windows.get(space);
             first = w == null;
             if (first) {
                 windows.put(space, new Window());
+                if (traceparent != null) {
+                    traces.add(traceparent);
+                }
             } else {
                 w.pending = true;
                 w.latest = Math.max(w.latest, version);
+                if (traceparent != null && w.traces.size() < MAX_TRACES) {
+                    w.traces.add(traceparent);
+                }
             }
         }
         if (first) {
-            fire(space, version);
+            fire(space, version, traces);
             scheduler.schedule(() -> closeWindow(space), props.windowMillis(), TimeUnit.MILLISECONDS);
         }
     }
@@ -146,17 +164,20 @@ class LiveHub implements LiveStreams, DisposableBean {
 
     private void closeWindow(UUID space) {
         long version = -1;
+        List<String> traces = List.of();
         synchronized (windows) {
             Window w = windows.get(space);
             if (w != null && w.pending) {
                 w.pending = false;
                 version = w.latest;
+                traces = List.copyOf(w.traces);
+                w.traces.clear();
             } else {
                 windows.remove(space);
             }
         }
         if (version >= 0) {
-            fire(space, version);
+            fire(space, version, traces);
             scheduler.schedule(() -> closeWindow(space), props.windowMillis(), TimeUnit.MILLISECONDS);
         }
     }
@@ -170,9 +191,8 @@ class LiveHub implements LiveStreams, DisposableBean {
      * Encola el aviso en cada conexión interesada desde la hebra que lo emite, de modo que cada conexión lo entrega en el orden de
      * emisión; el estado vigente se lee una sola vez, al primer envío, y se comparte entre las conexiones.
      */
-    private void fire(UUID space, long version) {
+    private void fire(UUID space, long version, List<String> traces) {
         Supplier<String> data = memo(() -> stateData(space, version));
-        List<String> traces = HopLog.drain(space);
         for (LiveConnection c : connections) {
             if (c.wants(space)) {
                 c.enqueue(sender, () -> {

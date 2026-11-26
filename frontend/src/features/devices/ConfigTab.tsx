@@ -6,13 +6,29 @@ import { useRef, useState, type ReactNode } from "react";
 import { Button } from "../../components/ui/Button";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { Skeleton } from "../../components/ui/Skeleton";
-import { t } from "../../i18n";
+import { t, type Key } from "../../i18n";
 import { WriteError, putConfig, type ConfigDoc, type DeviceNode, type NodeConfigView } from "./api";
 import { ConfigCompare } from "./ConfigCompare";
 import { dkeys, useNodeConfig, useNow } from "./hooks";
+import { zoneOptions } from "./zoneOptions";
 import { FIELDS, getPath, setPath, validateField, type FieldDef } from "./validation";
 
 const WATCH_MS = 60_000;
+/** Grupos del formulario (IUI-F1-10): lectura, publicación, horario, pantalla y alarmas. */
+const GROUPS: { id: string; legend: Key; paths: string[] }[] = [
+  { id: "sampling", legend: "devices.group.sampling", paths: ["sampling.read_every_s"] },
+  {
+    id: "publishing",
+    legend: "devices.group.publishing",
+    paths: ["publishing.every_s", "publishing.idle_every_s", "publishing.heartbeat_every_s", "publishing.on_change"],
+  },
+  { id: "schedule", legend: "devices.group.schedule", paths: ["schedule.active", "schedule.tz"] },
+  {
+    id: "display",
+    legend: "devices.group.display",
+    paths: ["display.page_every_s", "alarms.local_display", "alarms.local_sound"],
+  },
+];
 type Draft = Record<string, string | boolean>;
 
 const initialDraft = (doc: ConfigDoc): Draft =>
@@ -124,6 +140,31 @@ function ConfigForm({ node, view, admin, onSaved, onConflict, children }: FormPr
           {t(f.label)}
         </label>
       );
+    if (f.path === "schedule.tz")
+      return (
+        <div key={f.path} className="flex flex-col gap-1">
+          <label htmlFor={id} className="text-sm text-fg-2">
+            {t(f.label)}
+          </label>
+          <select
+            id={id}
+            data-testid={`config-field-${f.path}`}
+            value={String(draft[f.path])}
+            onChange={(e) => cambiar(f.path, e.target.value)}
+            aria-describedby={`${id}-msg`}
+            className="h-(--control-h) rounded-control border border-border-strong bg-surface px-2 text-base text-fg"
+          >
+            {zoneOptions(String(draft[f.path])).map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </select>
+          <span id={`${id}-msg`} className="min-h-4 text-xs text-fg-3">
+            {t("devices.field.tzHint")}
+          </span>
+        </div>
+      );
     return (
       <div key={f.path} className="flex flex-col gap-1">
         <label htmlFor={id} className="text-sm text-fg-2">
@@ -163,10 +204,18 @@ function ConfigForm({ node, view, admin, onSaved, onConflict, children }: FormPr
         intentar();
       }}
     >
-      <div className="grid grid-cols-1 items-start gap-x-4 gap-y-3 @lg:grid-cols-2">
-        {FIELDS.filter((f) => f.type !== "bool").map(campo)}
-      </div>
-      <div className="flex flex-wrap gap-x-6">{FIELDS.filter((f) => f.type === "bool").map(campo)}</div>
+      {GROUPS.map((g) => {
+        const campos = FIELDS.filter((f) => g.paths.includes(f.path));
+        return (
+          <fieldset key={g.id} className="flex flex-col gap-2 rounded-card border border-border px-3 pt-1 pb-2">
+            <legend className="px-1 text-sm font-semibold text-fg">{t(g.legend)}</legend>
+            <div className="grid grid-cols-1 items-start gap-x-4 gap-y-2 @lg:grid-cols-2">
+              {campos.filter((f) => f.type !== "bool").map(campo)}
+            </div>
+            <div className="flex flex-wrap gap-x-6">{campos.filter((f) => f.type === "bool").map(campo)}</div>
+          </fieldset>
+        );
+      })}
       {aviso ? (
         <p role="alert" className="text-sm text-critical-fg">
           {aviso}

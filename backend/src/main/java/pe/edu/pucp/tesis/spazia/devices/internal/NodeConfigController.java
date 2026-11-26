@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 import pe.edu.pucp.tesis.spazia.devices.DeviceGateway;
+import pe.edu.pucp.tesis.spazia.devices.ShadowVersionConflictException;
 import pe.edu.pucp.tesis.spazia.devices.internal.NodeAccess.Caller;
 import pe.edu.pucp.tesis.spazia.shared.web.FieldIssue;
 import pe.edu.pucp.tesis.spazia.shared.web.ProblemFactory;
@@ -109,13 +110,21 @@ class NodeConfigController {
         if (!issues.isEmpty()) {
             return problems.response(request, 422, issues);
         }
-        Optional<JsonNode> current = shadowState(nodeId);
+        Optional<JsonNode> doc = gateway.readConfigShadow(nodeId).map(json::readTree);
+        Optional<JsonNode> current = doc.map(d -> d.path("state"));
         int vigente = current.map(s -> s.path("desired").path("version").asInt(0)).orElse(0);
         if (body.get("version").asInt() != vigente + 1) {
             return problems.response(request, 409, null);
         }
-        gateway.writeConfigShadow(nodeId, document);
+        long shadowVersion = doc.map(d -> d.path("version").asLong(0)).orElse(0L);
+        try {
+            gateway.writeConfigShadow(nodeId, document, shadowVersion);
+        } catch (ShadowVersionConflictException e) {
+            // Otra publicación se adelantó entre la lectura y la escritura (AUD-F1-15).
+            return problems.response(request, 409, null);
+        }
         store.setConfigVersion(nodeId, vigente);
+        store.setDesiredConfigVersion(nodeId, body.get("version").asInt());
         JsonNode reported = current.map(s -> s.path("reported")).filter(JsonNode::isObject).orElse(null);
         Map<String, Object> view = new LinkedHashMap<>();
         view.put("desired", body);

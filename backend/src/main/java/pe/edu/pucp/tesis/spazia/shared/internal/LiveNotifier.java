@@ -17,6 +17,7 @@ import pe.edu.pucp.tesis.spazia.shared.LiveStateNotifier;
 class LiveNotifier implements LiveStateNotifier {
 
     static final String CHANNEL = "spazia_live";
+    private static final java.util.regex.Pattern TRACEPARENT = java.util.regex.Pattern.compile("[0-9a-f]{2}-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}");
 
     private final JdbcClient jdbc;
 
@@ -27,12 +28,14 @@ class LiveNotifier implements LiveStateNotifier {
     @Override
     public void stateChanged(UUID space, Instant updatedAt) {
         long version = Math.addExact(Math.multiplyExact(updatedAt.getEpochSecond(), 1_000_000L), updatedAt.getNano() / 1_000L);
-        String payload = "{\"space_id\":\"%s\",\"kind\":\"state\",\"version\":%d}".formatted(space, version);
-        jdbc.sql("SELECT pg_notify(:channel, :payload)").param("channel", CHANNEL).param("payload", payload).query().singleRow();
-        // Marca del salto NOTIFY con la traza del mensaje en curso (la entrega ocurre al confirmar la transacción).
+        // La traza del mensaje en curso viaja en el aviso: cualquier réplica que lo entregue puede marcar sse_send (DLT-020).
         String trace = MDC.get("traceparent");
+        boolean traced = trace != null && TRACEPARENT.matcher(trace).matches();
+        String payload = "{\"space_id\":\"%s\",\"kind\":\"state\",\"version\":%d%s}".formatted(space, version,
+                traced ? ",\"traceparent\":\"" + trace + "\"" : "");
+        jdbc.sql("SELECT pg_notify(:channel, :payload)").param("channel", CHANNEL).param("payload", payload).query().singleRow();
+        // Marca del salto NOTIFY (la entrega ocurre al confirmar la transacción).
         HopLog.mark("notify", trace, System.currentTimeMillis(), version);
-        HopLog.pending(space, trace);
     }
 
     @Override

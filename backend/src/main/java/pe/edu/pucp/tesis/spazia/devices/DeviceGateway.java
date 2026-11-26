@@ -22,6 +22,12 @@ public interface DeviceGateway {
     /** Escribe el Shadow {@code config} con el documento {@code {"state":{"desired":…}}} tal como se envía (≤ 8 KB, D-07). */
     void writeConfigShadow(UUID nodeId, String document);
 
+    /**
+     * Como {@link #writeConfigShadow(UUID, String)}, pero atómica: IoT Core rechaza la escritura si la versión del Shadow ya no es
+     * {@code expectedShadowVersion} (0 si no existe). Lanza {@link ShadowVersionConflictException} en ese caso (AUD-F1-15).
+     */
+    void writeConfigShadow(UUID nodeId, String document, long expectedShadowVersion);
+
     /** Publica una orden al tópico de órdenes del nodo con QoS 1 (D-07). */
     void publishCommand(UUID nodeId, String message);
 }

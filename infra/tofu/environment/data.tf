@@ -44,12 +44,12 @@ locals {
 # Cabecera secreta del origen: dos valores (vigente y siguiente) generados en persistent.
 # La CDN envía el vigente (R20); el valor nunca se imprime (sensible).
 data "aws_ssm_parameter" "origin_verify" {
-  count = local.cdn_enabled ? 1 : 0
+  count = local.core_on ? 1 : 0
 
   name            = "${local.persistent.parameter_path}/edge/origin-verify"
   with_decryption = true
 }
 
 locals {
-  origin_verify_current = local.cdn_enabled ? try(jsondecode(data.aws_ssm_parameter.origin_verify[0].value).current, data.aws_ssm_parameter.origin_verify[0].value) : null
+  origin_verify_current = local.core_on ? try(jsondecode(data.aws_ssm_parameter.origin_verify[0].value).current, data.aws_ssm_parameter.origin_verify[0].value) : null
 }

@@ -4,7 +4,7 @@
 # resumen desde Parameter Store. El reemplazo lo dispara la sonda (R9) o la CI (R29).
 
 resource "aws_eip" "core" {
-  count = local.cdn_enabled ? 1 : 0
+  count = local.core_on ? 1 : 0
 
   domain = "vpc"
 
@@ -12,7 +12,7 @@ resource "aws_eip" "core" {
 }
 
 locals {
-  user_data = local.cdn_enabled ? templatefile("${path.module}/cloud-init/user-data.sh.tftpl", {
+  user_data = local.core_on ? templatefile("${path.module}/cloud-init/user-data.sh.tftpl", {
     region          = var.region
     allocation_id   = aws_eip.core[0].allocation_id
     parameter_path  = local.persistent.parameter_path
@@ -37,7 +37,7 @@ locals {
 }
 
 resource "aws_launch_template" "core" {
-  count = local.cdn_enabled ? 1 : 0
+  count = local.core_on ? 1 : 0
 
   name          = local.names.core_template
   image_id      = "resolve:ssm:/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-arm64"
@@ -91,7 +91,7 @@ resource "aws_launch_template" "core" {
 }
 
 resource "aws_autoscaling_group" "core" {
-  count = local.cdn_enabled ? 1 : 0
+  count = local.core_on ? 1 : 0
 
   name                = local.names.core_asg
   min_size            = var.asg_size

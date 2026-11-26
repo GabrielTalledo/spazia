@@ -1,11 +1,6 @@
 package pe.edu.pucp.tesis.spazia.shared;
 
-import java.util.ArrayDeque;
-import java.util.Deque;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
-import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
@@ -19,8 +14,6 @@ public final class HopLog {
 
     public static final String LOGGER = "spazia.hop";
     private static final Logger LOG = LoggerFactory.getLogger(LOGGER);
-    private static final int MAX_PENDING = 1_000;
-    private static final Map<UUID, Deque<String>> PENDING = new HashMap<>();
 
     private HopLog() {
     }
@@ -64,27 +57,6 @@ public final class HopLog {
             MDC.remove("t_ms");
             MDC.remove("version");
             MDC.remove("traceparents");
-        }
-    }
-
-    /** Anota el mensaje en curso como causa del próximo aviso SSE del espacio (ventana de unión de 1 s). */
-    public static void pending(UUID space, String traceparent) {
-        if (traceparent == null || traceparent.isBlank()) {
-            return;
-        }
-        synchronized (PENDING) {
-            Deque<String> q = PENDING.computeIfAbsent(space, k -> new ArrayDeque<>());
-            if (q.size() < MAX_PENDING) {
-                q.add(traceparent);
-            }
-        }
-    }
-
-    /** Entrega y vacía los {@code traceparent} que cubre el aviso SSE que se emite ahora. */
-    public static List<String> drain(UUID space) {
-        synchronized (PENDING) {
-            Deque<String> q = PENDING.remove(space);
-            return q == null ? List.of() : List.copyOf(q);
         }
     }
 }

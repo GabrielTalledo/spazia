@@ -175,7 +175,7 @@ jobs:
             else
               export TF_VAR_alarm_cpu_credit_balance_min="${CPU_CREDIT_MIN}"
             fi
-            extra="-var=environment=prod -var=power_on=${POWER_ON} -var=waf_enabled=${WAF_ENABLED}"
+            extra="-var=environment=prod -var=power_on=${POWER_ON} -var=waf_enabled=${WAF_ENABLED} -var=cdn_persistent=true"
             if [ -n "${RESTORE_SNAPSHOT}" ]; then export TF_VAR_db_restore_snapshot_identifier="${RESTORE_SNAPSHOT}"; fi
             if [ -n "${FINAL_STAMP}" ]; then export TF_VAR_db_final_snapshot_stamp="${FINAL_STAMP}"; fi
           fi

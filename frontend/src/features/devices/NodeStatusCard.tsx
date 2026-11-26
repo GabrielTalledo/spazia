@@ -1,15 +1,35 @@
 // Cabecera de la ficha (importada de NodeStatusCard del MVP y mejorada): nombre legible, estado, versión, última conexión, cola y edición del nombre.
 // Sin identificadores visibles (Constitución 10); «Nodo emulado» y el enlace al emulador solo para el administrador (R13).
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ExternalLink, Pencil } from "lucide-react";
+import { CheckCircle2, ExternalLink, Hourglass, Pencil } from "lucide-react";
 import { useState } from "react";
 import { Button } from "../../components/ui/Button";
 import { t } from "../../i18n";
 import { renameNode, type DeviceNode } from "./api";
-import { dkeys, useNow } from "./hooks";
+import { cn } from "../../lib/cn";
+import { dkeys, useNodeConfig, useNow } from "./hooks";
 import { emulatorUrl, formatAge } from "./model";
 import { EmulatedBadge } from "./DevicesList";
 import { StatusDot } from "./StatusDot";
+
+/** Chip de sincronía en la cabecera (IUI-F1-11): comparte la consulta de la pestaña «Configuración». */
+function SyncChip({ nodeId }: { nodeId: string }) {
+  const vista = useNodeConfig(nodeId, null).data;
+  if (!vista) return null;
+  const Icono = vista.in_sync ? CheckCircle2 : Hourglass;
+  return (
+    <span
+      data-testid="head-sync"
+      className={cn(
+        "inline-flex items-center gap-1 rounded-chip px-2 py-0.5 text-sm font-medium",
+        vista.in_sync ? "bg-ok-bg text-ok-fg" : "bg-warn-bg text-warn-fg",
+      )}
+    >
+      <Icono size={14} aria-hidden="true" />
+      {t(vista.in_sync ? "devices.config.syncedBadge" : "devices.config.pendingBadge")}
+    </span>
+  );
+}
 
 function RenameForm({ node, initial, onDone }: { node: DeviceNode; initial: string; onDone: () => void }) {
   const cliente = useQueryClient();
@@ -77,6 +97,7 @@ export function NodeStatusCard({ node, name, admin }: Props) {
           ) : null}
           {admin && node.is_emulated ? <EmulatedBadge /> : null}
           <StatusDot node={node} />
+          <SyncChip nodeId={node.node_id} />
         </div>
       )}
       <ul className="num flex flex-wrap gap-x-4 gap-y-1 text-sm text-fg-2">

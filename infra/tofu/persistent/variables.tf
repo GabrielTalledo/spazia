@@ -111,3 +111,25 @@ variable "db_role_password_version" {
     error_message = "db_role_password_version debe ser un entero positivo."
   }
 }
+
+variable "photo_upload_origins" {
+  description = "Orígenes web que pueden subir fotos con URL prefirmada (CORS del depósito de fotos, ADR-0013). Con la CDN estable (ADR-0010) basta su dominio; vacío omite el CORS."
+  type        = list(string)
+  default     = []
+
+  validation {
+    condition     = alltrue([for o in var.photo_upload_origins : can(regex("^https://[a-z0-9.-]+$", o))])
+    error_message = "Cada origen de subida debe ser https://<dominio> sin ruta."
+  }
+}
+
+variable "photo_incoming_expire_days" {
+  description = "Días tras los que caducan los originales sin procesar del prefijo incoming/ (ADR-0013); una subida vencida o abandonada no debe conservar bytes ni metadatos EXIF."
+  type        = number
+  default     = 1
+
+  validation {
+    condition     = var.photo_incoming_expire_days >= 1 && var.photo_incoming_expire_days <= 7
+    error_message = "La caducidad de incoming/ debe estar entre 1 y 7 días."
+  }
+}
