@@ -17,14 +17,17 @@ import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import pe.edu.pucp.tesis.spazia.devices.internal.NodeAccess.Caller;
 import pe.edu.pucp.tesis.spazia.shared.Cursor;
+import pe.edu.pucp.tesis.spazia.shared.ETags;
 import pe.edu.pucp.tesis.spazia.shared.web.FieldIssue;
 import pe.edu.pucp.tesis.spazia.shared.web.ProblemFactory;
 import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Directorio de nodos (decisión 8 del lote, DLT-037): {@code listNodes}, {@code getNode}, {@code registerNode}, {@code updateNode} y
@@ -40,8 +43,10 @@ class NodeController {
     private final NodeAccess access;
     private final ProblemFactory problems;
     private final TransactionTemplate transaction;
+    private final JsonMapper json;
 
-    NodeController(NodeStore store, NodeAccess access, ProblemFactory problems, TransactionTemplate transaction) {
+    NodeController(NodeStore store, NodeAccess access, ProblemFactory problems, TransactionTemplate transaction, JsonMapper json) {
+        this.json = json;
         this.store = store;
         this.access = access;
         this.problems = problems;
@@ -51,7 +56,8 @@ class NodeController {
     @GetMapping("/api/v1/nodes")
     ResponseEntity<?> list(@RequestParam(name = "space_id", required = false) UUID spaceId,
                            @RequestParam(name = "cursor", required = false) String cursor,
-                           @RequestParam(name = "limit", required = false) Integer limit, HttpServletRequest request) {
+                           @RequestParam(name = "limit", required = false) Integer limit,
+                           @RequestHeader(name = "If-None-Match", required = false) String ifNoneMatch, HttpServletRequest request) {
         Caller caller = access.caller();
         Optional<ResponseEntity<?>> denied = access.requireRole(caller, NodeAccess.STAFF, request);
         if (denied.isPresent()) {
@@ -73,18 +79,25 @@ class NodeController {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("items", page.stream().map(r -> view(r, caller)).toList());
         body.put("next_cursor", more ? new Cursor(page.get(size - 1).createdAt(), page.get(size - 1).nodeId()).encode() : null);
-        return ResponseEntity.ok(body);
+        return validated(body, ifNoneMatch);
+    }
+
+    /** Cuerpo con {@code ETag} del contenido: el sondeo con {@code If-None-Match} recibe 304 si nada cambió (R22). */
+    private ResponseEntity<String> validated(Object body, String ifNoneMatch) {
+        String text = json.writeValueAsString(body);
+        return ETags.respond(text, ETags.of(text), ifNoneMatch);
     }
 
     @GetMapping("/api/v1/nodes/{node_id}")
-    ResponseEntity<?> get(@PathVariable("node_id") UUID nodeId, HttpServletRequest request) {
+    ResponseEntity<?> get(@PathVariable("node_id") UUID nodeId,
+                          @RequestHeader(name = "If-None-Match", required = false) String ifNoneMatch, HttpServletRequest request) {
         Caller caller = access.caller();
         Optional<ResponseEntity<?>> denied = access.requireRole(caller, NodeAccess.STAFF, request);
         if (denied.isPresent()) {
             return denied.get();
         }
         Optional<NodeStore.Row> node = store.find(nodeId).filter(n -> access.visible(caller, n));
-        return node.<ResponseEntity<?>>map(n -> ResponseEntity.ok(view(n, caller))).orElseGet(() -> problems.response(request, 404, null));
+        return node.<ResponseEntity<?>>map(n -> validated(view(n, caller), ifNoneMatch)).orElseGet(() -> problems.response(request, 404, null));
     }
 
     @PostMapping("/api/v1/nodes")
@@ -108,11 +121,12 @@ class NodeController {
                 issues.add(new FieldIssue("is_emulated", "Indica con verdadero o falso si el nodo es emulado."));
             }
         }
+        String name = displayName(body, issues);
         if (!issues.isEmpty()) {
             return problems.response(request, 400, issues);
         }
         UUID nodeId = transaction.execute(s -> store.insert(body.get("hardware_model").asString().trim(),
-                body.get("has_camera").asBoolean(), body.path("is_emulated").asBoolean(false)));
+                body.get("has_camera").asBoolean(), body.path("is_emulated").asBoolean(false), name));
         return ResponseEntity.status(201).body(view(store.find(nodeId).orElseThrow(), caller));
     }
 
@@ -123,14 +137,27 @@ class NodeController {
         if (denied.isPresent()) {
             return denied.get();
         }
-        if (!body.path("status").isString() || !STATUSES.contains(body.get("status").asString())) {
-            return problems.response(request, 400, List.of(new FieldIssue("status",
-                    "El estado debe ser provisioned, active, maintenance o retired.")));
+        List<FieldIssue> issues = new ArrayList<>();
+        boolean hasStatus = body.has("status");
+        if (hasStatus && (!body.path("status").isString() || !STATUSES.contains(body.get("status").asString()))
+                || !hasStatus && !body.has("display_name")) {
+            issues.add(new FieldIssue("status", "El estado debe ser provisioned, active, maintenance o retired."));
+        }
+        String name = displayName(body, issues);
+        if (!issues.isEmpty()) {
+            return problems.response(request, 400, issues);
         }
         if (store.find(nodeId).isEmpty()) {
             return problems.response(request, 404, null);
         }
-        transaction.executeWithoutResult(s -> store.updateStatus(nodeId, body.get("status").asString()));
+        transaction.executeWithoutResult(s -> {
+            if (hasStatus) {
+                store.updateStatus(nodeId, body.get("status").asString());
+            }
+            if (body.has("display_name")) {
+                store.updateDisplayName(nodeId, name);
+            }
+        });
         return ResponseEntity.ok(view(store.find(nodeId).orElseThrow(), caller));
     }
 
@@ -172,6 +199,20 @@ class NodeController {
         return ResponseEntity.ok(view(store.find(nodeId).orElseThrow(), caller));
     }
 
+    /** Nombre legible opcional de 1 a 80 caracteres; vacío o nulo lo borra. */
+    private static String displayName(JsonNode body, List<FieldIssue> issues) {
+        JsonNode n = body.path("display_name");
+        if (!body.has("display_name") || n.isNull()) {
+            return null;
+        }
+        String text = n.isString() ? n.asString().trim() : null;
+        if (text == null || text.length() > 80) {
+            issues.add(new FieldIssue("display_name", "El nombre debe ser un texto de hasta 80 caracteres."));
+            return null;
+        }
+        return text.isEmpty() ? null : text;
+    }
+
     /** Cierra la asignación vigente y abre la nueva; devuelve verdadero si el espacio ya lo ocupa otro nodo. */
     private boolean reassign(UUID nodeId, UUID target) {
         store.lock(nodeId);
@@ -206,6 +247,9 @@ class NodeController {
         m.put("model_version", n.modelVersion());
         Instant seen = n.lastSeenAt();
         m.put("last_seen_at", seen == null ? null : seen.toString());
+        m.put("display_name", n.displayName());
+        m.put("queue_depth", n.queueDepth());
+        m.put("quarantine_state", n.quarantineState());
         m.put("location", n.lat() == null || n.lon() == null ? null : Map.of("lat", n.lat(), "lon", n.lon()));
         return m;
     }

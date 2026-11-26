@@ -2,7 +2,7 @@
 openapi: 3.1.0
 info:
   title: API de Spazia
-  version: 1.3.0
+  version: 1.4.0
   description: 'API del núcleo bajo /api/v1 (SPEC-002), más el ingreso OIDC en /auth/login y /auth/callback. Rutas en plural
     y kebab-case; errores RFC 9457 en español claro con correlation_id. x-roles indica los roles admitidos; toda ruta de datos
     exige sesión (INV-05, 03 D-09): public solo aparece en /auth/login, /auth/callback y /api/v1/health, que no devuelven
@@ -713,13 +713,19 @@ paths:
       - admin
       parameters:
       - $ref: '#/components/parameters/space_id'
+      - $ref: '#/components/parameters/h_if_none_match'
       responses:
         '200':
           description: Hecho.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CurrentConditions'
+        '304':
+          $ref: '#/components/responses/NotModified'
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -745,13 +751,19 @@ paths:
       - $ref: '#/components/parameters/q_to'
       - $ref: '#/components/parameters/q_granularity'
       - $ref: '#/components/parameters/q_cursor'
+      - $ref: '#/components/parameters/h_if_none_match'
       responses:
         '200':
           description: Hecho.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Series'
+        '304':
+          $ref: '#/components/responses/NotModified'
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -777,13 +789,19 @@ paths:
       - $ref: '#/components/parameters/q_to'
       - $ref: '#/components/parameters/q_granularity'
       - $ref: '#/components/parameters/q_cursor'
+      - $ref: '#/components/parameters/h_if_none_match'
       responses:
         '200':
           description: Hecho.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/OccupancySeries'
+        '304':
+          $ref: '#/components/responses/NotModified'
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -2120,9 +2138,13 @@ paths:
       - $ref: '#/components/parameters/q_space_id'
       - $ref: '#/components/parameters/q_cursor'
       - $ref: '#/components/parameters/q_limit'
+      - $ref: '#/components/parameters/h_if_none_match'
       responses:
         '200':
           description: Hecho.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
           content:
             application/json:
               schema:
@@ -2139,6 +2161,8 @@ paths:
                     anyOf:
                     - type: string
                     - type: 'null'
+        '304':
+          $ref: '#/components/responses/NotModified'
         '400':
           $ref: '#/components/responses/BadRequest'
         '403':
@@ -2172,6 +2196,12 @@ paths:
                   type: boolean
                   default: false
                   description: Marca un nodo emulado. El núcleo genera node_id y thing_name = node_id.
+                display_name:
+                  anyOf:
+                  - type: string
+                    maxLength: 80
+                  - type: 'null'
+                  description: Nombre legible opcional (admin); nulo o vacío lo omite.
       responses:
         '201':
           description: Hecho.
@@ -2200,13 +2230,19 @@ paths:
       - admin
       parameters:
       - $ref: '#/components/parameters/node_id'
+      - $ref: '#/components/parameters/h_if_none_match'
       responses:
         '200':
           description: Hecho.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Node'
+        '304':
+          $ref: '#/components/responses/NotModified'
         '400':
           $ref: '#/components/responses/BadRequest'
         '403':
@@ -2219,7 +2255,7 @@ paths:
       operationId: updateNode
       tags:
       - devices
-      summary: Cambiar estado del nodo
+      summary: Cambiar estado o nombre del nodo
       x-roles:
       - admin
       parameters:
@@ -2238,6 +2274,12 @@ paths:
                   - active
                   - maintenance
                   - retired
+                display_name:
+                  anyOf:
+                  - type: string
+                    maxLength: 80
+                  - type: 'null'
+                  description: Nombre legible (admin); nulo o vacío lo borra. Se exige status o display_name.
       responses:
         '200':
           description: Hecho.
@@ -2384,6 +2426,46 @@ paths:
           $ref: '#/components/responses/NotFound'
         '401':
           $ref: '#/components/responses/Unauthorized'
+  /api/v1/nodes/{node_id}/heartbeats/series:
+    get:
+      operationId: getNodeMetricSeries
+      tags:
+      - devices
+      summary: Serie agregada de una métrica de latido (≤ 500 puntos, hasta 30 días)
+      description: 'El servidor elige la cubeta por amplitud: hasta 24 h cada 5 min, hasta 7 d cada 1 h y hasta 30 d cada 6 h.
+        La ventana se recorta a 30 días; los huecos salen con mean, min y max nulos y n = 0 (INV-03). Misma autorización que getNode
+        (INV-05): un operator ajeno recibe 404.'
+      x-roles:
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/node_id'
+      - $ref: '#/components/parameters/q_metric'
+      - $ref: '#/components/parameters/q_from'
+      - $ref: '#/components/parameters/q_to'
+      - $ref: '#/components/parameters/h_if_none_match'
+      responses:
+        '200':
+          description: Hecho.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NodeMetricSeries'
+        '304':
+          $ref: '#/components/responses/NotModified'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
   /api/v1/nodes/{node_id}/events:
     get:
       operationId: listNodeEvents
@@ -2397,6 +2479,7 @@ paths:
       - $ref: '#/components/parameters/node_id'
       - $ref: '#/components/parameters/q_from'
       - $ref: '#/components/parameters/q_to'
+      - $ref: '#/components/parameters/q_kind'
       - $ref: '#/components/parameters/q_cursor'
       - $ref: '#/components/parameters/q_limit'
       responses:
@@ -4227,6 +4310,37 @@ components:
       schema:
         type: string
         format: uuid
+    h_if_none_match:
+      name: If-None-Match
+      in: header
+      required: false
+      schema:
+        type: string
+        maxLength: 200
+      description: ETag recibido antes; si el contenido no cambió la respuesta es 304 sin cuerpo.
+    q_kind:
+      name: kind
+      in: query
+      required: false
+      schema:
+        type: string
+        maxLength: 64
+      description: Filtra por tipo de evento o acuse (valor exacto de kind).
+    q_metric:
+      name: metric
+      in: query
+      required: true
+      schema:
+        type: string
+        enum:
+        - cpu_pct
+        - mem_pct
+        - disk_pct
+        - soc_temp_c
+        - queue_depth
+        - inference_p95_ms
+        - valid_capture_ratio
+      description: Métrica de latido a agregar.
     q_cursor:
       name: cursor
       in: query
@@ -4320,7 +4434,17 @@ components:
         type: string
         format: uuid
       description: Zona de conteo.
+  headers:
+    ETag:
+      description: Validador del contenido (D-08, R22); el cliente lo devuelve en If-None-Match.
+      schema:
+        type: string
   responses:
+    NotModified:
+      description: El contenido no cambió desde el validador enviado en If-None-Match; sin cuerpo.
+      headers:
+        ETag:
+          $ref: '#/components/headers/ETag'
     BadRequest:
       description: Petición inválida.
       content:
@@ -4746,6 +4870,18 @@ components:
           - type: string
             format: date-time
           - type: 'null'
+        quality:
+          anyOf:
+          - type: string
+            enum:
+            - ok
+            - low_confidence
+            - degraded_light
+            - skipped
+            - fallback
+            - error
+          - type: 'null'
+          description: Peor calidad entre las últimas capturas de las zonas (enum de occupancy/1); nulo si falta el dato.
     CurrentConditions:
       type: object
       required:
@@ -5608,6 +5744,26 @@ components:
           anyOf:
           - $ref: '#/components/schemas/NodeLocation'
           - type: 'null'
+        display_name:
+          anyOf:
+          - type: string
+            maxLength: 80
+          - type: 'null'
+          description: Nombre legible asignado por el administrador; nulo si no tiene.
+        queue_depth:
+          anyOf:
+          - type: integer
+            minimum: 0
+          - type: 'null'
+          description: Cola local del último latido; nulo si no hay latidos.
+        quarantine_state:
+          anyOf:
+          - type: string
+            enum:
+            - quarantined
+            - cut
+          - type: 'null'
+          description: Cuarentena por exceso de tasa (INV-15); nulo si no está en cuarentena.
     NodeAssignment:
       type: object
       required:
@@ -5663,6 +5819,45 @@ components:
           anyOf:
           - type: number
           - type: 'null'
+    NodeMetricSeries:
+      type: object
+      required:
+      - metric
+      - bucket_s
+      - from
+      - to
+      - points
+      properties:
+        metric:
+          type: string
+          enum:
+          - cpu_pct
+          - mem_pct
+          - disk_pct
+          - soc_temp_c
+          - queue_depth
+          - inference_p95_ms
+          - valid_capture_ratio
+        bucket_s:
+          type: integer
+          enum:
+          - 300
+          - 3600
+          - 21600
+          description: Ancho de cubeta en segundos (5 min, 1 h o 6 h).
+        from:
+          type: string
+          format: date-time
+          description: Inicio efectivo, ya recortado a 30 días.
+        to:
+          type: string
+          format: date-time
+        points:
+          type: array
+          maxItems: 500
+          items:
+            $ref: '#/components/schemas/SeriesPoint'
+          description: Una cubeta por punto; los huecos traen mean, min y max nulos y n = 0.
     NodeEvent:
       type: object
       required:

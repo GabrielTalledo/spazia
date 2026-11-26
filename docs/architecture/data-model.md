@@ -196,6 +196,7 @@ Metadatos de la galería (D-22); el archivo vive en S3 con miniatura y versión 
 | hardware_model | text | — | |
 | has_camera | boolean | — | |
 | is_emulated | boolean | — | rótulo «Nodo emulado» solo en la consola del administrador |
+| display_name | varchar(80) | sí | nombre legible que asigna el administrador (SPEC-009 R1); sin índice; migración `V202611251400` |
 | status | text | — | `ck_node_status`: `provisioned`, `active`, `maintenance`, `retired` |
 | model_version_id | uuid | sí | FK `model_version`; modelo vigente (ER `deployed_on`); nulo si no tiene cámara |
 | agent_version, config_version | text, integer | — | últimos informados |

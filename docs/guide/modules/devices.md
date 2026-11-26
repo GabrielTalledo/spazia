@@ -14,6 +14,8 @@ Paquete raíz `pe.edu.pucp.tesis.spazia.devices`:
 
 Dependencias permitidas: `shared`, `space`, `audit` (CP-03).
 
+**Consola (OpenAPI 1.4.0, SPEC-009).** `Node` suma `display_name` (columna nueva, nula), `queue_depth` (del último latido) y `quarantine_state`; `registerNode` y `updateNode` aceptan `display_name` (admin). `GET /nodes/{node_id}/heartbeats/series?metric&from&to` agrega una métrica en cubetas de 5 min (≤ 24 h), 1 h (≤ 7 d) o 6 h (≤ 30 d), con huecos de `mean` nulo y `n = 0`, ventana recortada a 30 días, 422 si `from ≥ to` y la misma autorización que `getNode` (operador ajeno: 404, INV-05). `listNodeEvents` acepta `kind`. `listNodes`, `getNode` y la serie llevan `ETag` y responden 304 con `If-None-Match`.
+
 ## 3. Flujo de un mensaje
 `SqsNodeMessageSource` (ADR-0004: espera de 20 s, lotes de 10, visibilidad de 60 s, circuito de Resilience4j) → `IngestPipeline`:
 1. Lee el JSON, quita los campos que agrega la regla y valida contra `contracts/schemas` (`schema_invalid`).
@@ -36,13 +38,13 @@ Dependencias permitidas: `shared`, `space`, `audit` (CP-03).
 - **Autorización** (INV-05, DLT-036, DLT-037): en rutas espejo el `operator` no asignado al espacio recibe 403 y un nodo de otro espacio, 404; en rutas globales las lecturas del `operator` se acotan a sus espacios (404 fuera de ellos) y las escrituras son del `admin`.
 
 ## 6. Tablas
-`node` (`presence_event`, `presence_at`, `quarantine_state`, `quarantined_at`, estado de enlace), `node_event`, `node_heartbeat`, `command`, `node_assignment` (lectura), `model_version` (lectura), `rate_bucket` (alcances `node_msg`, `node_burst`) y `event_publication` (registro de eventos de Modulith, en `shared`). Migraciones: `V1_04`, `V202611251200`, `V202611251300` y `shared/V202611251301`. Detalle en `docs/architecture/data-model.md` §3.2 y §3.14.
+`node` (`presence_event`, `presence_at`, `quarantine_state`, `quarantined_at`, estado de enlace), `node_event`, `node_heartbeat`, `command`, `node_assignment` (lectura), `model_version` (lectura), `rate_bucket` (alcances `node_msg`, `node_burst`) y `event_publication` (registro de eventos de Modulith, en `shared`). Migraciones: `V1_04`, `V202611251200`, `V202611251300`, `V202611251400` (`display_name`) y `shared/V202611251301`. Detalle en `docs/architecture/data-model.md` §3.2 y §3.14.
 
 ## 7. Métricas
 `ingest_messages_total{outcome}`, `ingest_duplicates_total`, `ingest_rejected_total{reason}`, `ingest_quarantined_nodes` y el estado del circuito. El registro lleva `msg_id` y `traceparent` en el MDC, sin datos personales.
 
 ## 8. Pruebas
-`IngestPipelineTest` (INV-02, R18, R45, R47), `SqsIngestTest` (INV-01, R11, R14), `RateQuarantineTest` (INV-15, CP-39, R46), `NodeConfigApiTest` (R27), `NodeLifecycleApiTest` (R25, R26, corte manual con TOTP), `NodeListsApiTest` (cursor de latidos y eventos), `NodeAccessMatrixTest` (INV-05: rol × ruta espejo y global, 18 operaciones × 4 roles), `CommandStreamTest` (evento SSE `command`) y `ModuleBoundariesTest` (CP-03).
+`IngestPipelineTest` (INV-02, R18, R45, R47), `SqsIngestTest` (INV-01, R11, R14), `RateQuarantineTest` (INV-15, CP-39, R46), `NodeConfigApiTest` (R27), `NodeLifecycleApiTest` (R25, R26, corte manual con TOTP), `NodeListsApiTest` (cursor de latidos y eventos), `NodeConsoleApiTest` (serie de 30 d con huecos, alcance, `ETag`/304, filtro `kind`), `NodeAccessMatrixTest` (INV-05: rol × ruta espejo y global, 18 operaciones × 4 roles), `CommandStreamTest` (evento SSE `command`) y `ModuleBoundariesTest` (CP-03).
 
 ## 9. Decisiones
 D-02, RNF-22; D-05, D-07, D-08, D-27; ADR-0004; DLT-016, DLT-020, DLT-028, DLT-036, DLT-037. Dibujo de las dependencias: `docs/architecture/c4-components.md`.

@@ -1,0 +1,17 @@
+{
+  "node_id": "0198f3c2-7a41-7b1e-9d52-3c1f8a6e4b10",
+  "hardware_model": "rpi5-8gb",
+  "has_camera": true,
+  "is_emulated": true,
+  "status": "active",
+  "space_id": "0198f3c2-7a41-7b1e-9d52-3c1f8a6e4b20",
+  "online": true,
+  "agent_version": "1.0.0",
+  "config_version": 3,
+  "model_version": null,
+  "last_seen_at": "2026-11-25T11:59:30Z",
+  "location": null,
+  "display_name": "Nodo 1",
+  "queue_depth": 0,
+  "quarantine_state": null
+}
