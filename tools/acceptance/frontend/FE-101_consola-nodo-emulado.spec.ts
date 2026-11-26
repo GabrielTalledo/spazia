@@ -30,7 +30,9 @@ test("FE-101 · admin: lista con nodo emulado, 0 identificadores, 30 d graficado
   await page.goto("/ops/devices/" + UUID_A);
   await page.getByRole("tab", { name: /telemetr/i }).click();
   await expect(page.getByTestId("chart-soc_temp_c")).toBeVisible();                  // 24 h por defecto
+  const de30d = page.waitForRequest((r) => { const u = new URL(r.url()); const sp = Date.parse(u.searchParams.get("to") ?? "") - Date.parse(u.searchParams.get("from") ?? ""); return u.pathname.endsWith("/heartbeats/series") && u.searchParams.get("metric") === "soc_temp_c" && sp >= 29 * 86400000 && sp <= 31 * 86400000; }, { timeout: 15000 });
   await page.getByRole("button", { name: /30\s*d/i }).click();
+  await de30d;
   await expect(page.getByTestId("chart-soc_temp_c")).toHaveAttribute("data-gaps", /^[1-9]/);   // el punto con n = 0 es hueco
   const pedidas = api.calls.filter((c) => c.path.endsWith("/heartbeats/series") && c.query.get("metric") === "soc_temp_c");
   const span = (c: any) => Date.parse(c.query.get("to")) - Date.parse(c.query.get("from"));

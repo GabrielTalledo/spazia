@@ -4,7 +4,7 @@
 // Requiere `npm ci` en frontend/ y Chromium de Playwright instalado (`npx playwright install chromium`).
 // Entrada: el texto de una sonda (e2e/*.spec.ts de la copia). Salida: estado y cola de la salida del ejecutor.
 import { spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import assert from "node:assert/strict";
@@ -82,19 +82,28 @@ export const SPACE_AJENO = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 `;
 
 let built: string | null = null;
+let builtRoot: string | null = null;
 
 /** Compila la web una vez por proceso en una copia temporal; devuelve su ruta. */
 function copiaCompilada(): string {
   if (built && existsSync(built)) return built;
   assert.ok(existsSync(join(FRONTEND, "package.json")), "no existe frontend/package.json");
   assert.ok(existsSync(join(FRONTEND, "node_modules")), "faltan las dependencias: ejecute `npm ci` en frontend/");
-  const work = mkdtempSync(join(tmpdir(), "spazia-consola-"));
+  // La copia vive en <tmp>/<raiz>/frontend para que las rutas relativas a ../contracts del producto resuelvan igual que en el repositorio.
+  const raiz = mkdtempSync(join(tmpdir(), "spazia-consola-"));
+  mkdirSync(join(raiz, "frontend"));
+  const work = join(raiz, "frontend");
+  if (existsSync(join(ROOT, "contracts"))) cpSync(join(ROOT, "contracts"), join(raiz, "contracts"), { recursive: true });
   cpSync(FRONTEND, work, { recursive: true, filter: (s) => !/[\\/](node_modules|dist|coverage|\.resultados)([\\/]|$)/.test(s) });
   symlinkSync(join(FRONTEND, "node_modules"), join(work, "node_modules"), WIN ? "junction" : "dir");
   writeFileSync(join(work, "e2e", "fake-api.ts"), FAKE_API);
+  // Puerto propio para la copia: evita chocar con otra ejecución de Playwright que use el 4173 del producto.
+  const cfg = join(work, "playwright.config.ts");
+  if (existsSync(cfg)) writeFileSync(cfg, readFileSync(cfg, "utf-8").replaceAll("4173", "4391"));
   const b = spawnSync("npm", ["run", "build"], { cwd: work, encoding: "utf-8", shell: WIN, maxBuffer: 64 << 20 });
   assert.equal(b.status, 0, `la copia de frontend/ no compila: ${(b.stdout + b.stderr).slice(-700)}`);
   built = work;
+  builtRoot = raiz;
   return work;
 }
 
@@ -105,7 +114,8 @@ export function correrSonda(nombre: string, fuente: string): { status: number | 
   const r = spawnSync("npx", ["--no-install", "playwright", "test", `e2e/${nombre}.spec.ts`, "--reporter=line"], {
     cwd: work, encoding: "utf-8", shell: WIN, maxBuffer: 64 << 20, env: { ...process.env, CI: "1" },
   });
-  return { status: r.status, cola: (r.stdout + r.stderr).slice(-1500) };
+  const util = (r.stdout + r.stderr).split(/\r?\n/).filter((l) => !l.includes("[WebServer]")).join("\n");
+  return { status: r.status, cola: util.slice(-1500) };
 }
 
-process.on("exit", () => { if (built) rmSync(built, { recursive: true, force: true }); });
+process.on("exit", () => { if (builtRoot) rmSync(builtRoot, { recursive: true, force: true }); });
