@@ -1,6 +1,7 @@
 // Gráfico pequeño de una métrica del nodo (FE-101, CP-18; SPEC-009 R10, R11): uPlot cargado solo con esta ruta,
 // huecos como corte nunca como cero (INV-03), umbral de aviso y tabla accesible.
 import { useEffect, useRef, useState } from "react";
+import { timeAxisValues } from "../../charts/axes";
 import { cn } from "../../lib/cn";
 import { t, type Key } from "../../i18n";
 import type { Metric, NodeMetricSeries } from "./api";
@@ -92,7 +93,8 @@ function Canvas({ metric, serie, label }: { metric: Metric; serie: NodeMetricSer
               stroke: color("--fg-3"),
               grid: { stroke: color("--border"), width: 1 },
               ticks: { show: false },
-              size: 36,
+              size: 28,
+              values: timeAxisValues,
             },
             {
               stroke: color("--fg-3"),

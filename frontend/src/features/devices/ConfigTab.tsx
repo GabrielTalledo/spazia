@@ -2,7 +2,7 @@
 // deseada y reportada y seguimiento de la aplicación (relee cada 5 s hasta confirmar o 60 s).
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { TriangleAlert } from "lucide-react";
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { Button } from "../../components/ui/Button";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { Skeleton } from "../../components/ui/Skeleton";
@@ -52,9 +52,11 @@ interface FormProps {
   admin: boolean;
   onSaved: (v: NodeConfigView) => void;
   onConflict: () => void;
+  /** Contenido que va entre los campos y la barra fija (seguimiento y comparación). */
+  children?: ReactNode;
 }
 
-function ConfigForm({ node, view, admin, onSaved, onConflict }: FormProps) {
+function ConfigForm({ node, view, admin, onSaved, onConflict, children }: FormProps) {
   const desired = view.desired as ConfigDoc;
   const base = initialDraft(desired);
   const [draft, setDraft] = useState<Draft>(base);
@@ -170,7 +172,11 @@ function ConfigForm({ node, view, admin, onSaved, onConflict }: FormProps) {
           {aviso}
         </p>
       ) : null}
-      <div className="mt-2 flex gap-2 border-t border-border pt-3">
+      {children}
+      <div
+        data-testid="config-actions"
+        className="sticky bottom-0 z-10 mt-2 flex gap-2 border-t border-border bg-surface py-2"
+      >
         <Button type="submit" data-testid="config-save" disabled={guardar.isPending || !sucio}>
           {guardar.isPending ? t("devices.config.saving") : t("devices.config.save")}
         </Button>
@@ -224,13 +230,14 @@ export function ConfigTab({ node, admin }: { node: DeviceNode; admin: boolean })
         admin={admin}
         onSaved={guardada}
         onConflict={() => void consulta.refetch()}
-      />
-      <Banner since={desde} appliedS={aplicadaS} />
-      <ConfigCompare
-        desired={vista.desired as ConfigDoc}
-        reported={vista.reported as ConfigDoc | null}
-        inSync={vista.in_sync}
-      />
+      >
+        <Banner since={desde} appliedS={aplicadaS} />
+        <ConfigCompare
+          desired={vista.desired as ConfigDoc}
+          reported={vista.reported as ConfigDoc | null}
+          inSync={vista.in_sync}
+        />
+      </ConfigForm>
     </div>
   );
 }

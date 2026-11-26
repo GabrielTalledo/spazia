@@ -8,6 +8,7 @@ import { useMediaQuery } from "../../app/useMediaQuery";
 import { useMe } from "../../app/useSession";
 import { registerMessages, t } from "../../i18n";
 import { devicesMessages } from "../../i18n/devices";
+import { FleetSummary } from "./FleetSummary";
 import { DevicesList } from "./DevicesList";
 import { useDeviceNodes } from "./hooks";
 import { NodeSheet } from "./NodeSheet";
@@ -48,12 +49,19 @@ export default function DevicesView() {
     );
 
   return (
-    <section className="flex flex-col gap-(--gap)">
+    <section className="flex h-full min-h-0 flex-col gap-(--gap)">
       <h1 className="text-title text-fg">{t("devices.title")}</h1>
-      <div className={nodeId && ancha ? "grid grid-cols-[minmax(0,1fr)_480px] items-start gap-(--gap)" : undefined}>
-        {fichaSola ? null : lista}
+      {!fichaSola && status === "success" && nodes.length > 0 ? <FleetSummary nodes={nodes} /> : null}
+      <div
+        className={
+          nodeId && ancha
+            ? "grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_480px] grid-rows-[minmax(0,1fr)] gap-(--gap) xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]"
+            : "min-h-0 flex-1"
+        }
+      >
+        {fichaSola ? null : <div className="h-full min-h-0 overflow-y-auto">{lista}</div>}
         {nodeId ? (
-          <div className={ancha ? "sticky top-0" : undefined}>
+          <div className="h-full min-h-0">
             <NodeSheet
               nodeId={nodeId}
               name={names.get(nodeId) ?? t("devices.sheet.label")}

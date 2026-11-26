@@ -93,6 +93,7 @@ export function DevicesList({ nodes, names, spaces, selectedId, admin, compact }
     return (names.get(n.node_id) ?? "").toLowerCase().includes(texto.trim().toLowerCase());
   });
   const sinSenal = nodes.filter((n) => linkState(n).attention).length;
+  const cfg = compact ? "hidden 2xl:table-cell" : "hidden md:table-cell";
   const extra = (min: "lg" | "xl" | "2xl") =>
     compact ? "hidden 2xl:table-cell" : min === "lg" ? "hidden lg:table-cell" : "hidden xl:table-cell";
 
@@ -157,13 +158,7 @@ export function DevicesList({ nodes, names, spaces, selectedId, admin, compact }
                   className="hidden md:table-cell"
                 />
                 <SortTh id="queue" col="devices.col.queue" sort={orden} onSort={alOrdenar} className={extra("lg")} />
-                <SortTh
-                  id="config"
-                  col="devices.col.config"
-                  sort={orden}
-                  onSort={alOrdenar}
-                  className="hidden md:table-cell"
-                />
+                <SortTh id="config" col="devices.col.config" sort={orden} onSort={alOrdenar} className={cfg} />
               </tr>
             </thead>
             <tbody>
@@ -214,7 +209,7 @@ export function DevicesList({ nodes, names, spaces, selectedId, admin, compact }
                         n.queue_depth
                       )}
                     </td>
-                    <td className="hidden px-2 align-middle md:table-cell">
+                    <td className={cn("px-2 align-middle", cfg)}>
                       <ConfigBadge node={n} />
                     </td>
                   </tr>

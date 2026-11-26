@@ -65,10 +65,10 @@ export function TelemetryTab({ nodeId, range, onRange }: Props) {
           </button>
         ))}
       </div>
-      <div className="grid grid-cols-1 gap-(--gap) 2xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-(--gap) @xl:grid-cols-2">
         {METRICS.map((metric, i) => {
           const q = consultas[i];
-          if (q.isPending) return <Skeleton key={metric} className="h-48" />;
+          if (q.isPending) return <Skeleton key={metric} className="h-44" />;
           if (!q.data)
             return (
               <p key={metric} className="rounded-card border border-border bg-surface p-2 text-sm text-fg-2">
