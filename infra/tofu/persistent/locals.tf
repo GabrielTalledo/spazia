@@ -38,10 +38,12 @@ locals {
     origin_verify  = "${local.parameter_path}/edge/origin-verify"
     image_current  = "${local.parameter_path}/core/image/current"
     image_previous = "${local.parameter_path}/core/image/previous"
+    # Contraseñas de los roles de la base, generadas aquí con valor de solo escritura (R36).
+    db_owner_password = "${local.parameter_path}/db/owner-password"
+    db_app_password   = "${local.parameter_path}/db/app-password"
   }
 
   externally_loaded_parameter_names = [
-    "${local.parameter_path}/db/connection",
     "${local.parameter_path}/assistant/provider",
     "${local.parameter_path}/identity/seed-admin-email",
   ]

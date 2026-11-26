@@ -2,7 +2,7 @@
 # Imagen del núcleo para la instancia ARM64 de prod (SPEC-007 R27; OC-05: ≤ 200 MB).
 # Compila con el JDK 21 en la plataforma del constructor, recorta un JRE 21 con jlink
 # en la de destino y ejecuta con un usuario sin privilegios; no lleva secretos (D-13).
-# El contrato OpenAPI se empaqueta desde contracts/ (única fuente): constrúyase con
+# El contrato OpenAPI y los esquemas de mensajes se empaquetan desde contracts/ (única fuente): constrúyase con
 # `docker buildx build --build-context contracts=contracts ... backend` desde la raíz.
 
 # Imágenes fijadas por digest (índice multiarquitectura); versiones en docs/architecture/versions.md.
@@ -14,6 +14,7 @@ ARG RUNTIME_IMAGE=alpine:3.22@sha256:49340b346798875b5592e5d420241f2f9cfba5f47e6
 FROM --platform=$BUILDPLATFORM ${JDK_IMAGE} AS build
 WORKDIR /work/backend
 COPY --from=contracts openapi/spazia-api.openapi.yaml /work/contracts/openapi/
+COPY --from=contracts schemas/ /work/contracts/schemas/
 COPY .mvn/ .mvn/
 COPY mvnw pom.xml ./
 RUN --mount=type=cache,target=/root/.m2 sh ./mvnw -B -ntp -q dependency:go-offline

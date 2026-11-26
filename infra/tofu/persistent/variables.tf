@@ -100,3 +100,14 @@ variable "adopt_account_budget" {
   type        = bool
   default     = true
 }
+
+variable "db_role_password_version" {
+  description = "Versión de las contraseñas de spazia_owner y spazia_app (SPEC-007 R36). Subirla regenera y reescribe ambas; luego se abre una ventana con db_bootstrap = always para fijarlas en la base."
+  type        = number
+  default     = 1
+
+  validation {
+    condition     = var.db_role_password_version >= 1 && floor(var.db_role_password_version) == var.db_role_password_version
+    error_message = "db_role_password_version debe ser un entero positivo."
+  }
+}

@@ -38,6 +38,15 @@
       "Resource": "*"
     },
     {
+      "Sid": "SecretoAdministradoDeLaBase",
+      "Effect": "Allow",
+      "Action": [
+        "secretsmanager:GetSecretValue",
+        "secretsmanager:DescribeSecret"
+      ],
+      "Resource": "arn:aws:secretsmanager:us-east-1:${account_id}:secret:rds!db-*"
+    },
+    {
       "Sid": "IamSoloDeSpazia",
       "Effect": "Allow",
       "Action": [

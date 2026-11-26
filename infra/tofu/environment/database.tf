@@ -16,6 +16,39 @@ locals {
   final_ident  = var.db_final_snapshot_stamp == null ? local.names.final_snapshot : "spazia-${var.environment}-final-${var.db_final_snapshot_stamp}"
 }
 
+# Grupo de parámetros propio (SPEC-007 R35, ADR-0009): TLS obligatorio y pg_cron precargado en
+# la base spazia antes de la primera migración (D-04, D-13). Los dos estáticos exigen reiniciar
+# la base una vez creado el grupo (README).
+resource "aws_db_parameter_group" "this" {
+  count = local.rds_enabled ? 1 : 0
+
+  name_prefix = local.names.db_params
+  family      = "postgres18"
+  description = "Spazia: TLS obligatorio y pg_cron en la base spazia"
+
+  parameter {
+    name         = "rds.force_ssl"
+    value        = "1"
+    apply_method = "pending-reboot"
+  }
+
+  parameter {
+    name         = "shared_preload_libraries"
+    value        = "pg_stat_statements,pg_cron"
+    apply_method = "pending-reboot"
+  }
+
+  parameter {
+    name         = "cron.database_name"
+    value        = "spazia"
+    apply_method = "pending-reboot"
+  }
+
+  lifecycle {
+    create_before_destroy = true
+  }
+}
+
 resource "aws_db_instance" "this" {
   count = local.rds_enabled ? 1 : 0
 
@@ -45,6 +78,7 @@ resource "aws_db_instance" "this" {
 
   db_subnet_group_name   = aws_db_subnet_group.this[0].name
   vpc_security_group_ids = [aws_security_group.db.id]
+  parameter_group_name   = aws_db_parameter_group.this[0].name
   publicly_accessible    = false
   multi_az               = var.db_multi_az
 

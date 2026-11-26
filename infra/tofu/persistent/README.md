@@ -29,3 +29,6 @@ Con el perfil del rol `tesis-spazia-deploy`. La primera vez el plan debe decir �
 ## Contenido (SPEC-007 R1 a R12)
 
 IoT (reglas y politica por nodo), colas, depositos, ECR, parametros, sonda con su tema y alarmas. Todo rol lleva el limite `tesis-spazia-boundary`. Pruebas: `tofu test` y `pytest probe`.
+
+## Contraseñas de los roles de la base (SPEC-007 R36, ADR-0009)
+`db_passwords.tf` genera dos contraseñas efímeras (40 alfanuméricos) y las guarda como `SecureString` en `/tesis-spazia/<env>/db/owner-password` y `/app-password` con `value_wo`; no entran al estado. Requiere OpenTofu >= 1.11. Para rotarlas: subir `db_role_password_version` y abrir una ventana con `db_bootstrap=always` en `environment`. `/db/connection` ya no se carga a mano.

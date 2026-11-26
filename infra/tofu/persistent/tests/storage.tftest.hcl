@@ -227,7 +227,7 @@ run "r7_cabecera_secreta_con_dos_valores_y_solo_nombres_de_los_demas" {
   # Los secretos de §2.11 son solo nombres: no existe recurso que los cree.
   assert {
     condition = (
-      length(output.parameter_names.externally_added) == 3 &&
+      length(output.parameter_names.externally_added) == 2 &&
       alltrue([for n in output.parameter_names.externally_added : startswith(n, "/tesis-spazia/prod/")])
     )
     error_message = "La IaC solo debe declarar los nombres de los secretos que carga el tesista."

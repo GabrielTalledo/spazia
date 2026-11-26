@@ -78,6 +78,17 @@ variable "db_final_snapshot" {
   default     = true
 }
 
+variable "db_bootstrap" {
+  description = "Modo bootstrap de la base (SPEC-007 R38): auto = solo si la base es nueva; always = fuerza (alta de la base o rotación de contraseñas); never = nunca y retira el permiso sobre el secreto del administrador."
+  type        = string
+  default     = "auto"
+
+  validation {
+    condition     = contains(["auto", "always", "never"], var.db_bootstrap)
+    error_message = "db_bootstrap debe ser auto, always o never."
+  }
+}
+
 variable "db_restore_snapshot_identifier" {
   description = "Instantánea desde la que se recrea la base al encender o restaurar (RNF-08). null = base nueva o PITR."
   type        = string
