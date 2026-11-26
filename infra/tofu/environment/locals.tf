@@ -25,6 +25,7 @@ locals {
   names = {
     vpc            = "${local.name_prefix}-vpc"
     core_sg        = "${local.name_prefix}-core-sg"
+    core_http_sg   = "${local.name_prefix}-core-http-sg"
     db_sg          = "${local.name_prefix}-db-sg"
     core_asg       = "${local.name_prefix}-core"
     core_role      = "${local.name_prefix}-core-role"

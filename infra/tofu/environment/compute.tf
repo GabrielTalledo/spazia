@@ -54,7 +54,7 @@ resource "aws_launch_template" "core" {
   network_interfaces {
     associate_public_ip_address = true
     delete_on_termination       = true
-    security_groups             = [aws_security_group.core.id]
+    security_groups             = concat([aws_security_group.core.id], aws_security_group.core_http[*].id)
   }
 
   block_device_mappings {
