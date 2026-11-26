@@ -9,7 +9,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { createHash } from "node:crypto";
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join, relative, sep } from "node:path";
@@ -190,8 +190,12 @@ test("PV-07 · R35 · servida con la CSP del archivo, la página ejecuta el guio
 
 test("PV-07 · R35 · si el hash del archivo no coincide con el guion, la construcción falla", { timeout: TEN_MIN }, () => {
   readPolicy();
-  const work = mkdtempSync(join(tmpdir(), "spazia-csp-"));
+  // La copia vive en <tmp>/<raiz>/frontend para que las rutas relativas a ../contracts del producto resuelvan como en el repositorio.
+  const raiz = mkdtempSync(join(tmpdir(), "spazia-csp-"));
+  const work = join(raiz, "frontend");
   try {
+    mkdirSync(work);
+    if (existsSync(join(ROOT, "contracts"))) cpSync(join(ROOT, "contracts"), join(raiz, "contracts"), { recursive: true });
     const skip = ["node_modules", "dist", join("e2e", ".resultados")].map((d) => join(FRONTEND, d));
     cpSync(FRONTEND, work, { recursive: true, filter: (s) => !skip.some((d) => s === d || s.startsWith(d + sep)) });
     symlinkSync(join(FRONTEND, "node_modules"), join(work, "node_modules"), WIN ? "junction" : "dir");
@@ -205,6 +209,6 @@ test("PV-07 · R35 · si el hash del archivo no coincide con el guion, la constr
     assert.notEqual(b.status, 0, "la construcción terminó bien con un hash que no coincide con el guion previo al pintado");
     assert.match(b.stdout + b.stderr, /hash|sha256|csp|content-security/i, `la construcción falló sin nombrar el hash o la CSP:\n${tail(b.stdout + b.stderr)}`);
   } finally {
-    rmSync(work, { recursive: true, force: true });
+    rmSync(raiz, { recursive: true, force: true });
   }
 });
