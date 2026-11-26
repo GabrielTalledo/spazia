@@ -2,7 +2,7 @@
 // Base: el formulario de alta de espacio del MVP (feat/panel-moderno), en <dialog> nativo con validación por campo y resumen de errores.
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { X } from "lucide-react";
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Button } from "../../components/ui/Button";
 import { t } from "../../i18n";
 import {
@@ -16,6 +16,7 @@ import {
 } from "./api";
 import { DAYS, DEFAULT_HOURS, formatIntervals, parseIntervals, readHours, type Day, type OpeningHours } from "./hours";
 import { NativeSelect } from "./NativeSelect";
+import { Field } from "../../components/ui/Field";
 
 const KINDS: SpaceKind[] = ["court", "slab", "park", "pool", "other"];
 const STATUSES: SpaceStatus[] = ["draft", "active", "archived"];
@@ -23,39 +24,6 @@ const INPUT =
   "h-(--control-h) w-full rounded-control border border-border-strong bg-surface px-2.5 text-base text-fg aria-invalid:border-critical";
 
 type Errores = Partial<Record<string, string>>;
-
-function Campo({
-  id,
-  label,
-  error,
-  hint,
-  children,
-}: {
-  id: string;
-  label: string;
-  error?: string;
-  hint?: string;
-  children: ReactNode;
-}) {
-  return (
-    <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="text-sm font-medium text-fg">
-        {label}
-      </label>
-      {children}
-      {hint ? (
-        <p id={`${id}-hint`} className="text-xs text-fg-2">
-          {hint}
-        </p>
-      ) : null}
-      {error ? (
-        <p id={`${id}-err`} className="text-xs text-critical-fg">
-          {error}
-        </p>
-      ) : null}
-    </div>
-  );
-}
 
 export function SpaceForm({
   space,
@@ -153,7 +121,7 @@ export function SpaceForm({
           </p>
         ) : null}
         <div className="grid gap-3 sm:grid-cols-2">
-          <Campo id="f-name" label={t("spaces.form.name")} error={errores.name}>
+          <Field id="f-name" label={t("spaces.form.name")} error={errores.name}>
             <input
               id="f-name"
               value={f.name}
@@ -162,8 +130,8 @@ export function SpaceForm({
               className={INPUT}
               {...inv("name")}
             />
-          </Campo>
-          <Campo id="f-kind" label={t("spaces.form.kind")}>
+          </Field>
+          <Field id="f-kind" label={t("spaces.form.kind")}>
             <NativeSelect
               id="f-kind"
               value={f.kind}
@@ -175,8 +143,8 @@ export function SpaceForm({
                 </option>
               ))}
             </NativeSelect>
-          </Campo>
-          <Campo id="f-capacity" label={t("spaces.form.capacity")} error={errores.capacity}>
+          </Field>
+          <Field id="f-capacity" label={t("spaces.form.capacity")} error={errores.capacity}>
             <input
               id="f-capacity"
               inputMode="numeric"
@@ -185,17 +153,17 @@ export function SpaceForm({
               className={`num ${INPUT}`}
               {...inv("capacity")}
             />
-          </Campo>
-          <Campo id="f-timezone" label={t("spaces.form.timezone")}>
+          </Field>
+          <Field id="f-timezone" label={t("spaces.form.timezone")}>
             <input
               id="f-timezone"
               value={f.timezone}
               onChange={(e) => setF({ ...f, timezone: e.target.value })}
               className={INPUT}
             />
-          </Campo>
+          </Field>
         </div>
-        <Campo
+        <Field
           id="f-description"
           label={t("spaces.form.description")}
           hint={t("spaces.form.descriptionHint")}
@@ -209,7 +177,7 @@ export function SpaceForm({
             className="w-full rounded-control border border-border-strong bg-surface px-2.5 py-1.5 text-base text-fg aria-invalid:border-critical"
             {...inv("description")}
           />
-        </Campo>
+        </Field>
         <fieldset className="flex flex-col gap-2">
           <legend className="text-sm font-medium text-fg">{t("spaces.form.hours")}</legend>
           <p className="text-xs text-fg-2">{t("spaces.form.hoursHint")}</p>
@@ -247,7 +215,7 @@ export function SpaceForm({
             {t("spaces.form.public")}
           </label>
           {space ? (
-            <Campo id="f-status" label={t("spaces.form.status")}>
+            <Field id="f-status" label={t("spaces.form.status")}>
               <NativeSelect
                 id="f-status"
                 value={f.status}
@@ -259,7 +227,7 @@ export function SpaceForm({
                   </option>
                 ))}
               </NativeSelect>
-            </Campo>
+            </Field>
           ) : null}
         </div>
         <div className="flex justify-end gap-2">
