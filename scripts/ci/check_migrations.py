@@ -16,7 +16,7 @@ DEFAULT = ROOT / "backend" / "src" / "main" / "resources" / "db" / "migration"
 # Orden topológico de data-model §8.
 ORDER = {"shared": 1, "space": 2, "identity": 3, "devices": 4, "telemetry": 5, "occupancy": 6, "booking": 7,
          "alerting": 8, "notification": 9, "scheduling": 10, "reporting": 11, "operations": 12,
-         "integration": 13, "assistant": 14, "audit": 15}
+         "integration": 13, "assistant": 14, "audit": 15, "recommendation": 16}
 
 AUDIT = r'(?:public\.)?"?audit_log(?:_p\w*|_default)?"?(?![\w])'
 FORBIDDEN = [

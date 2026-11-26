@@ -512,8 +512,11 @@ Restricción: `ex_calendar_slot_overlap EXCLUDE USING gist (space_id WITH =, slo
 | hysteresis | real | — | |
 | severity | text | — | `ck_alert_rule_severity`: `low`, `medium`, `high` |
 | escalation_minutes | smallint | — | 30 por defecto, 5–120 (DLT-015) |
+| occupancy_ratio | real | sí | condición combinada con ocupación (F-02, DLT-007): nulo = regla solo ambiental; `ck_alert_rule_occupancy` (0 < r ≤ 1) |
 | enabled | boolean | — | |
 | created_at, updated_at | timestamptz | — | |
+
+Índice: `ix_alert_rule_enabled (space_id) WHERE enabled` (evaluación periódica de las reglas habilitadas de cada espacio, una consulta por espacio y tick; SPEC-012).
 
 #### `alert`
 Estados de RF-12: `open → acknowledged → closing → closed`, con silencio y escalamiento (FE-44).
@@ -1013,7 +1016,7 @@ Orden topológico de las migraciones iniciales `V1_<nn>__<module>_init.sql` (ADR
 | 13 | `integration` | `webhook`, `webhook_delivery`, `api_client` |
 | 14 | `assistant` | `ai_call`, `ai_conversation`, `ai_message` |
 | 15 | `audit` | `audit_log` |
-| — | `recommendation` | sin tablas en F0; su migración llega con su fase |
+| 16 | `recommendation` | sin `V1` (sin tablas en F0); `recommendation_text` llega en F2 (`V202611261210`) |
 
 Total: 47 tablas (35 del ER + 12 de SD-07). Tablas del marco, fuera del modelo de dominio: historial de migraciones y registro de publicación de eventos de Spring Modulith.
 
@@ -1043,6 +1046,8 @@ Las encuestas de FE-38 van a `notification` porque 06 §3 lo asigna así («dest
 - `identity` (`V202611261000`): `allowed_domain` (dominio en minúsculas, `ck_allowed_domain_format`); `allowed_email` (`uq_allowed_email_email`, correo en minúsculas ≤ 254, nota ≤ 120); `user_preference` (una fila por persona, `prefs` jsonb objeto con las claves de `PreferenceValues`, `version` ≥ 1 para la escritura con versión esperada). `app_user` suma el estado `pending` e `is_test_account`, con `ck_app_user_test_account` (solo el emisor reservado `urn:spazia:test-account`, ADR-0011); `user_session` suma `is_test`, con `ck_user_session_test_ttl` (≤ 2 h).
 - `space` (`V202611261010`): `space_map_layer` (PK `space_id`, `layer`; bandas jsonb de 2 a 6; solo guarda lo que el operador cambia, los valores por defecto los calcula el servidor, SD-02, ADR-0012). `space_photo` suma el estado `pending` y `upload_expires_at`; `ck_space_photo_size` (1 B a 10 MiB), `ck_space_photo_ready` (una foto lista tiene medidas y variantes) y `ck_space_photo_pending`; índice parcial `ix_space_photo_pending` (ADR-0013).
 - `booking` (`V202611261020`): `booking_policy.max_per_day_per_user` (por defecto 1 [SUPUESTO], `ck_booking_policy_daily`). X-03 y AP-10 se revisaron y no requieren cambios.
+- `alerting` (`V202611261200`, LOTE-F2-05): `alert_rule.occupancy_ratio` con `ck_alert_rule_occupancy` e índice parcial `ix_alert_rule_enabled`.
+- `recommendation` (`V202611261210`, LOTE-F2-05): `recommendation_text` (PK `space_id`, `recommendation_code`; texto 1–280 caracteres, `version` ≥ 1; sin fila rige el texto por defecto, FE-72, RF-14).
 
 FE-18 (plan de mantenimiento), FE-22 (mantenimiento que bloquea reservas), FE-57 (despliegue por etapas) y FE-59 (modos operativos) se resuelven con `scheduled_task`, `closure`, `model_deployment` y `command`, sin tablas nuevas.
 
