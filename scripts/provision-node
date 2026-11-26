@@ -7,6 +7,7 @@ si falta (clave 0600 fuera del repo) y asigna el espacio. Una segunda corrida no
 import argparse
 import json
 import os
+import secrets
 import sys
 import urllib.error
 import urllib.request
@@ -107,9 +108,13 @@ class RealIot:
         self.c = boto3.client("iot", region_name=region)
 
     def find_thing_by_seed_key(self, seed_key):
-        r = self.c.list_things(attributeName="seed_key", attributeValue=seed_key)
-        things = r.get("things", [])
-        return things[0]["thingName"] if things else None
+        # El filtro por atributo de ListThings no devolvió coincidencias en la nube real (T9, 2.ª corrida):
+        # se recorren las cosas y se compara el atributo aquí, para que el alta sea idempotente (R36).
+        for page in self.c.get_paginator("list_things").paginate():
+            for thing in page.get("things", []):
+                if thing.get("attributes", {}).get("seed_key") == seed_key:
+                    return thing["thingName"]
+        return None
 
     def thing_principals(self, name):
         return self.c.list_thing_principals(thingName=name).get("principals", [])
@@ -139,6 +144,10 @@ class RealApi:
         req = urllib.request.Request(self.base + path, data=data, method=method)
         req.add_header("Cookie", f"__Host-session={self.session}")
         req.add_header("Content-Type", "application/json")
+        if method != "GET":
+            # SPEC-003 R9: todo cambio de estado lleva Origin del dominio de la plataforma y token anti-CSRF.
+            req.add_header("Origin", self.base)
+            req.add_header("X-CSRF-Token", secrets.token_urlsafe(16))
         try:
             with urllib.request.urlopen(req, timeout=30) as r:  # noqa: S310
                 return json.load(r)
