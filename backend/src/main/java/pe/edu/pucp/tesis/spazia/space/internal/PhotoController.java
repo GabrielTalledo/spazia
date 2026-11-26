@@ -178,7 +178,7 @@ class PhotoController {
         Problem base = problems.build(request, 410, null);
         return ResponseEntity.status(410).contentType(MediaType.APPLICATION_PROBLEM_JSON).body(new Problem(base.type(),
                 "Esta forma de subir fotos ya no está disponible", 410,
-                "Pide la subida con photo-uploads y confirma la foto cuando termine.", base.correlationId(), null));
+                "Pide la subida con photo-uploads y confirma la foto cuando termine.", base.correlationId(), null, null));
     }
 
     /** Tamaño y firma del formato iguales a lo declarado y píxeles dentro del tope; el motivo del rechazo, o nulo (422). */
