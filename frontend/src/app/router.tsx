@@ -1,6 +1,6 @@
 // Enrutador (SPEC-005 §2.3): una ruta por entrada de la lista única; las rutas sin vista muestran el estado vacío de la guarda.
 import { lazy, Suspense, type ReactNode } from "react";
-import { createBrowserRouter, Navigate } from "react-router";
+import { Navigate, Route, Routes } from "react-router";
 import { Skeleton } from "../components/ui/Skeleton";
 import { adminViews } from "../features/admin/routes";
 import { alertsViews } from "../features/alerts/routes";
@@ -71,18 +71,33 @@ function Inicio() {
   return <Navigate to={firstRoute(role)} replace />;
 }
 
-export const router = createBrowserRouter([
-  { path: "/login", lazy: async () => ({ Component: (await import("../routes/LoginView")).LoginView }) },
-  {
-    element: <Shell />,
-    children: [
-      { path: "/", element: <Inicio /> },
-      ...ROUTES.filter((ruta) => ruta.path !== "/").map((ruta) => ({
-        // La ficha comparte ruta con la lista (parámetro opcional) para no perder filtros al abrirla.
-        path: ruta.path === "/ops/devices" ? "/ops/devices/:nodeId?" : ruta.path,
-        element: <Elemento route={ruta} />,
-      })),
-      { path: "*", element: <NotFound /> },
-    ],
-  },
-]);
+/** El ingreso es público y no comparte la cáscara: se descarga solo al visitarlo. */
+const LoginView = lazy(async () => ({ default: (await import("../routes/LoginView")).LoginView }));
+
+/** Rutas declarativas: la aplicación no usa cargadores ni acciones, así que el enrutador de datos no suma al paquete. */
+export function AppRoutes() {
+  return (
+    <Routes>
+      <Route
+        path="/login"
+        element={
+          <Suspense fallback={null}>
+            <LoginView />
+          </Suspense>
+        }
+      />
+      <Route element={<Shell />}>
+        <Route path="/" element={<Inicio />} />
+        {ROUTES.filter((ruta) => ruta.path !== "/").map((ruta) => (
+          <Route
+            key={ruta.path}
+            // La ficha comparte ruta con la lista (parámetro opcional) para no perder filtros al abrirla.
+            path={ruta.path === "/ops/devices" ? "/ops/devices/:nodeId?" : ruta.path}
+            element={<Elemento route={ruta} />}
+          />
+        ))}
+        <Route path="*" element={<NotFound />} />
+      </Route>
+    </Routes>
+  );
+}
