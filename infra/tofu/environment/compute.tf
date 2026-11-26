@@ -21,6 +21,7 @@ locals {
     queue_url       = local.persistent.ingest_queue_url
     log_group       = aws_cloudwatch_log_group.core.name
     allowed_origin  = "https://${aws_cloudfront_distribution.web[0].domain_name}"
+    iot_environment = var.environment
     health_seconds  = 300
     memory_limit_mb = 1536
 

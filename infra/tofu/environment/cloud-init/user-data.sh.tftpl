@@ -28,6 +28,7 @@ REGISTRY_HOST="${registry_host}"
 QUEUE_URL="${queue_url}"
 LOG_GROUP="${log_group}"
 ALLOWED_ORIGIN="${allowed_origin}"
+IOT_ENVIRONMENT="${iot_environment}"
 HEALTH_SECONDS="${health_seconds}"
 MEMORY_LIMIT_MB="${memory_limit_mb}"
 DB_HOST="${db_host}"
@@ -231,6 +232,12 @@ DB_MOUNT=()
   echo "SPAZIA_ALLOWED_ORIGIN=$ALLOWED_ORIGIN"
   echo "SPAZIA_PARAMETER_PATH=$PARAMETER_PATH"
   echo "SPAZIA_INGEST_QUEUE_URL=$QUEUE_URL"
+  # Gateway real de AWS IoT (R24, D-07): sin punto de datos el núcleo usaría el doble en memoria y las
+  # órdenes y la configuración no llegarían a los nodos. Los puntos se leen con iot:DescribeEndpoint.
+  echo "SPAZIA_IOT_DATA_ENDPOINT=$(aws iot describe-endpoint --endpoint-type iot:Data-ATS --query endpointAddress --output text)"
+  echo "SPAZIA_IOT_CONTROL_ENDPOINT=https://iot.$REGION.amazonaws.com"
+  echo "SPAZIA_IOT_ENVIRONMENT=$IOT_ENVIRONMENT"
+  echo "SPAZIA_IOT_REGION=$REGION"
   echo "SERVER_PORT=80"
   echo "AWS_REGION=$REGION"
 } > /run/spazia/core.env
