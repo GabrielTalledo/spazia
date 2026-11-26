@@ -1,5 +1,6 @@
 // Alternativa tabular de un gráfico (R11, SPEC-004 §2.9): «Ver datos» despliega una tabla con las mismas filas del gráfico.
 // Importado del prototipo y adaptado a tokens y al catálogo; los huecos salen como «Sin dato», nunca como 0 (INV-03).
+import { ChevronRight } from "lucide-react";
 import { t } from "../i18n";
 
 export interface ChartDataColumn<TRow> {
@@ -18,8 +19,9 @@ interface Props<TRow extends object> {
 export function ChartDataTable<TRow extends object>({ caption, columns, rows, limit = 500 }: Props<TRow>) {
   const shown = rows.slice(0, limit);
   return (
-    <details className="text-sm">
-      <summary className="inline-flex min-h-6 cursor-pointer items-center rounded-chip px-1 text-fg-2 select-none hover:text-fg">
+    <details className="group text-sm">
+      <summary className="inline-flex min-h-6 cursor-pointer items-center gap-1 rounded-chip text-xs font-medium text-accent underline underline-offset-2 select-none">
+        <ChevronRight size={14} aria-hidden="true" className="motion-fade transition-transform group-open:rotate-90" />
         {t("chart.viewData")}
       </summary>
       <div

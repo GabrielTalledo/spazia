@@ -66,9 +66,9 @@ export function ConditionCell({ variable, estado, fetchedAt, now, points, select
                 style={{ background: categoria.color }}
               />
               {categoria.label}
-              {isOrientative(variable.code) ? ` (${t("panel.orientative")})` : ""}
             </>
           ) : null}
+          {!sinDato && isOrientative(variable.code) ? ` · ${t("panel.orientativeValue")}` : ""}
         </span>
       </span>
     </button>

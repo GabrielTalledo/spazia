@@ -75,7 +75,7 @@ function Canvas({ metric, serie, label }: { metric: Metric; serie: NodeMetricSer
       const grafico = new UPlot(
         {
           width: Math.max(120, host.clientWidth),
-          height: 120,
+          height: 136,
           legend: { show: false },
           cursor: { drag: { x: false, y: false } },
           scales: {
@@ -92,7 +92,7 @@ function Canvas({ metric, serie, label }: { metric: Metric; serie: NodeMetricSer
               stroke: color("--fg-3"),
               grid: { stroke: color("--border"), width: 1 },
               ticks: { show: false },
-              size: 24,
+              size: 36,
             },
             {
               stroke: color("--fg-3"),
@@ -118,7 +118,11 @@ function Canvas({ metric, serie, label }: { metric: Metric; serie: NodeMetricSer
                   ctx.lineTo(u.bbox.left + u.bbox.width, y);
                   ctx.stroke();
                   ctx.fillStyle = color("--fg-2");
-                  ctx.fillText(l.label, u.bbox.left + 4, y - 3);
+                  ctx.textAlign = "left";
+                  // Si la línea queda pegada al tope, el rótulo va debajo para no salirse del área.
+                  const bajo = y - 14 < u.bbox.top;
+                  ctx.textBaseline = bajo ? "top" : "bottom";
+                  ctx.fillText(l.label, u.bbox.left + 4, bajo ? y + 3 : y - 3);
                 }
                 ctx.restore();
               },
@@ -128,7 +132,7 @@ function Canvas({ metric, serie, label }: { metric: Metric; serie: NodeMetricSer
         datos,
         host,
       );
-      const medir = new ResizeObserver(() => grafico.setSize({ width: Math.max(120, host.clientWidth), height: 120 }));
+      const medir = new ResizeObserver(() => grafico.setSize({ width: Math.max(120, host.clientWidth), height: 136 }));
       medir.observe(host);
       destruir = () => {
         medir.disconnect();
@@ -140,7 +144,7 @@ function Canvas({ metric, serie, label }: { metric: Metric; serie: NodeMetricSer
       destruir();
     };
   }, [metric, serie, tema]);
-  return <div ref={caja} role="img" aria-label={label} className="h-30 w-full" />;
+  return <div ref={caja} role="img" aria-label={label} className="h-34 w-full" />;
 }
 
 interface Props {

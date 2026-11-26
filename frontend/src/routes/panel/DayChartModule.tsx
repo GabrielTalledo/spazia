@@ -79,8 +79,11 @@ export function DayChartModule({ spaceId, variable, occupancy, low, high, now }:
       title={variable ? t("day.title", { name: nombre }) : t("panel.conditions")}
       actions={
         resumen && resumen.n > 0 ? (
-          <span className="num truncate text-sm text-fg-2">
+          <span className="num text-sm text-fg-2">
             {t("day.summary", { min: fmt(resumen.min), mean: fmt(resumen.mean), max: fmt(resumen.max), unit: unidad })}
+            {puntos && puntos.length > 0
+              ? ` · ${t("day.completeness", { pct: Math.round((resumen.n / puntos.length) * 100) })}`
+              : ""}
           </span>
         ) : undefined
       }

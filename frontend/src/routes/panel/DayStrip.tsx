@@ -33,8 +33,8 @@ export function DayStrip({ occupancy, low, high, now }: Props) {
   const horas = porHora(occupancy);
   const ahora = new Date(now).getHours();
   return (
-    <div className="flex flex-col gap-1">
-      <p className="text-xs text-fg-2">{t("day.strip")}</p>
+    <div className="flex flex-col">
+      <p className="mb-1 text-xs text-fg-2">{t("day.strip")}</p>
       <ol className="flex h-(--strip-h) gap-px" aria-label={t("day.strip")}>
         {Array.from({ length: 24 }, (_, h) => {
           const media = horas.get(h);
@@ -54,6 +54,13 @@ export function DayStrip({ occupancy, low, high, now }: Props) {
           );
         })}
       </ol>
+      <div aria-hidden="true" className="num relative h-4 text-xs text-fg-3">
+        {[0, 6, 12, 18].map((h) => (
+          <span key={h} className="absolute" style={{ left: `${(h / 24) * 100}%` }}>
+            {t("day.stripHour", { hour: h })}
+          </span>
+        ))}
+      </div>
     </div>
   );
 }

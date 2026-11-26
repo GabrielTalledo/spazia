@@ -73,7 +73,7 @@ export function OccupancyModule({ estado, now, capacity, perfil }: Props) {
   const Icono = estado?.level ? NIVEL[estado.level].icon : CircleCheck;
   return (
     <Module title={t("occ.title")} className="min-h-60">
-      <div className="grid min-h-0 flex-1 gap-3 md:grid-cols-[minmax(0,auto)_minmax(0,1fr)]">
+      <div className="@container grid min-h-0 flex-1 content-center gap-3 @lg:grid-cols-[auto_minmax(12rem,1fr)] @lg:items-center">
         {hayConteo && estado.level ? (
           <div className="flex items-center gap-3">
             {capacity ? (

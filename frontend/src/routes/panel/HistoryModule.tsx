@@ -1,5 +1,5 @@
 // Historial de ocupación (FE-42, RF-08, SPEC-008 R7): cinco rangos, granularidad rotulada por el servidor, huecos como huecos y tabla equivalente.
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { ChartDataTable } from "../../charts/ChartDataTable";
 import { LazyChart } from "../../charts/LazyChart";
 import { Button } from "../../components/ui/Button";
@@ -34,6 +34,15 @@ export function HistoryModule({ spaceId, range, onRange }: Props) {
       ],
     };
   }, [puntos]);
+  const [ocultas, setOcultas] = useState<ReadonlySet<string>>(new Set());
+  const visibles = useMemo(() => datos?.series.filter((s) => !ocultas.has(s.label)) ?? [], [datos, ocultas]);
+  const alternar = (label: string) =>
+    setOcultas((prev) => {
+      const sig = new Set(prev);
+      if (sig.has(label)) sig.delete(label);
+      else if (sig.size < (datos?.series.length ?? 1) - 1) sig.add(label);
+      return sig;
+    });
   const resumen = useMemo(() => (puntos ? occupancySummary(puntos) : null), [puntos]);
   const completitud = puntos ? completeness(puntos) : null;
   const gran = consulta.data ? t(`hist.gran.${consulta.data.granularity}`) : "";
@@ -80,9 +89,34 @@ export function HistoryModule({ spaceId, range, onRange }: Props) {
           {completitud !== null ? <span>{t("hist.completeness", { pct: Math.round(completitud * 100) })}</span> : null}
           {resumen.gaps > 0 ? <span>{t("hist.gaps", { n: resumen.gaps })}</span> : null}
         </p>
+        <ul aria-label={t("hist.legend")} className="flex flex-wrap gap-x-1">
+          {datos.series.map((s) => {
+            const activa = !ocultas.has(s.label);
+            return (
+              <li key={s.label}>
+                <button
+                  type="button"
+                  aria-pressed={activa}
+                  onClick={() => alternar(s.label)}
+                  className={cn(
+                    "motion-fade inline-flex min-h-6 items-center gap-1.5 rounded-chip px-1.5 text-xs hover:bg-hover",
+                    activa ? "text-fg" : "text-fg-3 line-through",
+                  )}
+                >
+                  <span
+                    aria-hidden="true"
+                    className="h-0.5 w-4 rounded-chip"
+                    style={{ background: activa ? `var(${s.token})` : "var(--grid)" }}
+                  />
+                  {s.label}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
         <LazyChart
           times={datos.times}
-          series={datos.series}
+          series={visibles}
           height={96}
           step
           ariaLabel={t("hist.aria", { gran, max: formatNumber(resumen.max ?? 0, 0), gaps: resumen.gaps })}

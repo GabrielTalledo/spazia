@@ -117,13 +117,13 @@ function ConfigForm({ node, view, admin, onSaved, onConflict }: FormProps) {
         intentar();
       }}
     >
-      <div className="grid grid-cols-1 gap-x-4 gap-y-2 sm:grid-cols-2">
+      <div className="grid grid-cols-1 items-start gap-x-4 gap-y-3 min-[900px]:grid-cols-2">
         {FIELDS.map((f) => {
           const mensaje = servidor[f.path] ?? errores[f.path];
           const id = `cfg-${f.path}`;
           if (f.type === "bool")
             return (
-              <label key={f.path} className="flex min-h-(--control-h) items-center gap-2 text-sm text-fg">
+              <label key={f.path} className="flex min-h-(--control-h) items-center gap-2 self-center text-sm text-fg">
                 <input
                   type="checkbox"
                   data-testid={`config-field-${f.path}`}
@@ -155,7 +155,10 @@ function ConfigForm({ node, view, admin, onSaved, onConflict }: FormProps) {
                 onChange={(e) => cambiar(f.path, e.target.value)}
                 className="num h-(--control-h) rounded-control border border-border-strong bg-surface px-2 text-base text-fg aria-invalid:border-critical"
               />
-              <span id={`${id}-msg`} className={mensaje ? "text-xs text-critical-fg" : "text-xs text-fg-3"}>
+              <span
+                id={`${id}-msg`}
+                className={mensaje ? "min-h-4 text-xs text-critical-fg" : "min-h-4 text-xs text-fg-3"}
+              >
                 {mensaje ?? (f.type === "int" ? t("devices.field.range", { min: f.min ?? "", max: f.max ?? "" }) : "")}
               </span>
             </div>
@@ -167,7 +170,7 @@ function ConfigForm({ node, view, admin, onSaved, onConflict }: FormProps) {
           {aviso}
         </p>
       ) : null}
-      <div className="flex gap-2">
+      <div className="mt-2 flex gap-2 border-t border-border pt-3">
         <Button type="submit" data-testid="config-save" disabled={guardar.isPending || !sucio}>
           {guardar.isPending ? t("devices.config.saving") : t("devices.config.save")}
         </Button>
