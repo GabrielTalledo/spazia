@@ -1,10 +1,26 @@
 // Función `t()` con clave tipada: único camino para que un texto llegue a la interfaz.
+import type { identityMessages } from "../features/identity/messages";
+import type { adminMessages } from "../features/admin/messages";
+import type { spacesMessages } from "../features/spaces/messages";
+import type { mapMessages } from "../features/map/messages";
+import type { alertsMessages } from "../features/alerts/messages";
+import type { recommendationsMessages } from "../features/recommendations/messages";
+import type { bookingsMessages } from "../features/bookings/messages";
 import type { devicesMessages } from "./devices";
 import { es, type MessageKey } from "./es";
 
 export type { MessageKey };
 /** Clave de cualquier catálogo: el común y los de las rutas cargadas bajo demanda (presupuesto del paquete inicial). */
-export type Key = MessageKey | keyof typeof devicesMessages;
+export type Key =
+  | MessageKey
+  | keyof typeof devicesMessages
+  | keyof typeof identityMessages
+  | keyof typeof adminMessages
+  | keyof typeof spacesMessages
+  | keyof typeof mapMessages
+  | keyof typeof alertsMessages
+  | keyof typeof recommendationsMessages
+  | keyof typeof bookingsMessages;
 export type Params = Record<string, string | number>;
 
 const extra: Record<string, string> = {};

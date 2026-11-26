@@ -22,5 +22,8 @@ Cada decisión que afecta a módulos, contratos, datos, nube o seguridad se regi
 | [ADR-0006](ADR-0006-encendido-de-prod-por-ventanas.md) | Encendido de `prod` por ventanas de prueba | proposed |
 | [ADR-0007](ADR-0007-origen-del-nucleo-sin-dominio.md) | Origen del núcleo por IP elástica y HTTP restringido mientras falte el dominio | proposed |
 | [ADR-0009](ADR-0009-conexion-y-bootstrap-de-la-base-en-la-nube.md) | Conexión del núcleo a la base de `prod` y *bootstrap* de roles con el usuario administrador | proposed |
+| [ADR-0011](ADR-0011-sesiones-de-prueba-por-orden-operativa.md) | Sesiones de prueba emitidas por una orden operativa, sin ruta HTTP | proposed |
+| [ADR-0012](ADR-0012-mapa-base-vectorial-con-respaldo-raster.md) | Mapa base vectorial con respaldo ráster sobre Leaflet y capas por polígono | proposed |
+| [ADR-0013](ADR-0013-procesamiento-de-fotos-al-subir.md) | Subida directa de fotos en dos pasos y procesamiento en el núcleo | proposed |
 
 **Estado.** Registro iniciado; las ADR de cada fase se añaden a la tabla al crearlas.

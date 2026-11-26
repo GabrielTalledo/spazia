@@ -1024,7 +1024,7 @@ Funcionalidades del catálogo que necesitan almacenamiento fuera de las 47. Cada
 | Tabla prevista | Módulo | FE o SD | Fase |
 |---|---|---|---|
 | `allowed_domain` | `identity` | FE-83 | F2 |
-| `allowed_email` (lista de correos permitidos), depende de DLT-027 (propuesto) | `identity` | SD-11 | F2 |
+| `allowed_email` (lista de correos permitidos, DLT-027 aceptado) | `identity` | SD-11 | F2 |
 | `user_preference` (apariencia, FE-95) | `identity` | FE-95 | F2 |
 | `channel_preference` y `consent` | `notification` | FE-30, FE-94 | F3 |
 | `indicator_goal` | `reporting` | FE-86 | F3 |
@@ -1037,7 +1037,12 @@ Funcionalidades del catálogo que necesitan almacenamiento fuera de las 47. Cada
 | `survey`, `survey_response` | `notification` | FE-38 | F5 |
 | `recommendation_rule` | `recommendation` | según su fase | según su fase |
 
-Las encuestas de FE-38 van a `notification` porque 06 §3 lo asigna así («destinatarios, canales, avisos, boletín, encuestas») y prevalece sobre este documento. `allowed_email` guarda la lista de correos permitidos de SD-11, administrada por `admin`; su nombre lo propone DLT-027, que sigue propuesto.
+Las encuestas de FE-38 van a `notification` porque 06 §3 lo asigna así («destinatarios, canales, avisos, boletín, encuestas») y prevalece sobre este documento. `allowed_email` guarda la lista de correos permitidos de SD-11, administrada por `admin`; su nombre lo fija DLT-027 (aceptado el 2026-11-25).
+
+**Creadas en F2 (LOTE-F2-01, contrato 1.5.0).** Con DLT-027 aceptado, los nombres de F2 dejan de ser supuestos:
+- `identity` (`V202611261000`): `allowed_domain` (dominio en minúsculas, `ck_allowed_domain_format`); `allowed_email` (`uq_allowed_email_email`, correo en minúsculas ≤ 254, nota ≤ 120); `user_preference` (una fila por persona, `prefs` jsonb objeto con las claves de `PreferenceValues`, `version` ≥ 1 para la escritura con versión esperada). `app_user` suma el estado `pending` e `is_test_account`, con `ck_app_user_test_account` (solo el emisor reservado `urn:spazia:test-account`, ADR-0011); `user_session` suma `is_test`, con `ck_user_session_test_ttl` (≤ 2 h).
+- `space` (`V202611261010`): `space_map_layer` (PK `space_id`, `layer`; bandas jsonb de 2 a 6; solo guarda lo que el operador cambia, los valores por defecto los calcula el servidor, SD-02, ADR-0012). `space_photo` suma el estado `pending` y `upload_expires_at`; `ck_space_photo_size` (1 B a 10 MiB), `ck_space_photo_ready` (una foto lista tiene medidas y variantes) y `ck_space_photo_pending`; índice parcial `ix_space_photo_pending` (ADR-0013).
+- `booking` (`V202611261020`): `booking_policy.max_per_day_per_user` (por defecto 1 [SUPUESTO], `ck_booking_policy_daily`). X-03 y AP-10 se revisaron y no requieren cambios.
 
 FE-18 (plan de mantenimiento), FE-22 (mantenimiento que bloquea reservas), FE-57 (despliegue por etapas) y FE-59 (modos operativos) se resuelven con `scheduled_task`, `closure`, `model_deployment` y `command`, sin tablas nuevas.
 
