@@ -1,8 +1,9 @@
-// Columna lateral del panel (06 §8, IUI-F1-05): alertas, mapa, ficha y recomendaciones. Se carga aparte del paquete inicial;
+// Columna lateral del panel (06 §8, IUI-F1-05): alertas, mapa, reservas de hoy, ficha y recomendaciones. Se carga aparte del paquete inicial;
 // desde 1600 px se abre en dos columnas. Las ranuras de alertas y recomendaciones las llenan sus lotes (F2-05).
 import { lazy, Suspense } from "react";
 import { Skeleton } from "../../components/ui/Skeleton";
 import { AlertsPanel } from "../../features/alerts/panel";
+import { BookingsPanel } from "../../features/bookings/panel";
 import { RecommendationsPanel } from "../../features/recommendations/panel";
 import { AboutModule } from "./AboutModule";
 
@@ -18,6 +19,7 @@ export default function PanelSide({ spaceId, slug }: { spaceId: string; slug: st
         <Suspense fallback={<Skeleton className="h-28" />}>
           <MapPanel spaceId={spaceId} slug={slug} />
         </Suspense>
+        <BookingsPanel />
       </div>
       <div className={COLUMNA}>
         <AboutModule spaceId={spaceId} />
