@@ -13,7 +13,7 @@
 | **SD** | SD-12, SD-13 |
 | **Otros IDs** | AA-04, RS-01, RS-09, RS-12, RG-05, RG-12, OC-03, OC-05, X-14, X-15; 03 §8, §9, §10, §13, §13.2; 06 §10 |
 | **Deltas activos** | DLT-003, DLT-008, DLT-013, DLT-020, DLT-022, DLT-030, DLT-031, DLT-032, DLT-033 |
-| **Deltas propuestos aquí** | encendido por ventanas frente a SD-13 «continuo desde el día 2» (costo, DAT-09); origen en HTTP:80 restringido a la CDN mientras AA-04 siga abierta (D-13). Ver §6 y ADR-0006 y ADR-0007 |
+| **Deltas propuestos aquí** | encendido por ventanas frente a SD-13 «continuo desde el día 2» (costo, DAT-09); origen en HTTP:80 restringido a la CDN mientras AA-04 siga abierta (D-13). Ver §6 y ADR-0006 y ADR-0007. La adenda R34 a R40 (ADR-0009) no requiere delta: cumple D-04, D-13 y D-20 sin cambiarlas |
 | **Fuentes leídas íntegras** | 03 tabla INV, D-01, D-03, D-12, D-13, D-14, D-19, D-20, §8 (origen), §9, §10, filas VI-01/04/05/11; SD-12, SD-13; 06 §10 y §12 (AA-04); DELTAS DLT-001 a DLT-034; SPEC-003 (R16 a R37, §2.6, §2.11); ADR-0001 a 0005; `infra/tofu/{bootstrap,persistent,environment}`; `.github/workflows/infra.yml`; `.dev/lotes/F1-PLAN.md` |
 
 Esta especificación refina para F1 lo que SPEC-003 fijó en F0 (R16 a R21, R25 a R37 y la tabla de parámetros §2.11); no lo repite. Cada «Decisión:» cita el paso del método de diseño de detalle (paso 1: el maestro; paso 2: documentación oficial; paso 3: ADR o DLT; paso 4: nunca contra una D-##).
@@ -81,6 +81,18 @@ Esta especificación refina para F1 lo que SPEC-003 fijó en F0 (R16 a R21, R25 
 | R32 | La CI debe planear `bootstrap`, `persistent` y `environment` en PR con `tesis-spazia-ci-plan` (`-lock=false`) y detectar deriva a diario con `-detailed-exitcode`, leyendo `power_on` de R24; ningún trabajo de la CI aplica la IaC. | SPEC-003 R30, R37, DLT-031 | Trabajo de deriva con salida 0 (EV) |
 | R33 | Cuando AA-04 se cierre, el sistema debe crear la zona y el registro del origen (TTL 60 s) hacia la IP elástica, emitir el certificado del origen por ACME DNS-01 al arrancar, guardarlo cifrado en Parameter Store, pasar el origen a HTTPS:443 y retirar la regla del puerto 80. | AA-04, D-13 | `tofu plan`; prueba TLS del origen desde la sonda (EV) |
 
+**Conexión y *bootstrap* de la base (adenda 2026-11-26, ADR-0009; extiende R7, R16, R17 y R19)**
+
+| R# | Requisito | IDs | Verificación |
+|---|---|---|---|
+| R34 | Cuando la instancia arranque con la base en RDS, el sistema debe entregar al núcleo `SPAZIA_DB_URL` = `jdbc:postgresql://<anfitrión>:<puerto>/spazia?sslmode=verify-full&sslrootcert=/etc/spazia/rds-ca.pem` (anfitrión y puerto de la base del entorno, pasados por la IaC), `SPAZIA_DB_APP_USER=spazia_app`, `SPAZIA_DB_OWNER_USER=spazia_owner` y sus contraseñas leídas de R36, por el archivo de entorno en memoria (como la cabecera de R7), y montar en solo lectura el paquete de CA regional de RDS descargado por HTTPS al arrancar. | D-20, D-13, ADR-0002 | `tofu test`: la plantilla recibe anfitrión y puerto de `aws_db_instance`; en ventana, `pg_stat_ssl.ssl = true` para las sesiones de `spazia_app` (EV) |
+| R35 | Mientras `power_on` sea verdadero, la base debe usar un grupo de parámetros propio de la familia `postgres18` con `rds.force_ssl=1`, `shared_preload_libraries` que incluya `pg_cron` y `cron.database_name=spazia`, para que `pg_cron` exista antes de la primera migración. | D-04, D-13, INV-14 | `tofu test` de los tres parámetros; en ventana, `pg_extension` lista `pg_cron`, `pg_partman` y `btree_gist`, y `cron.job` tiene los trabajos de las migraciones (EV) |
+| R36 | El sistema debe generar en `persistent` las contraseñas de `spazia_owner` y `spazia_app` (40 caracteres alfanuméricos) como valores efímeros y guardarlas como `SecureString` en `/tesis-spazia/prod/db/owner-password` y `/tesis-spazia/prod/db/app-password` con valor de solo escritura (`value_wo`, `value_wo_version` de la variable `db_role_password_version`), marcadas `spazia:protected=true` y con `prevent_destroy`; ningún valor entra al estado ni lo carga una persona. | SD-12, D-20, Constitución 12 | `tofu test`: tipo `SecureString`, sin `value` en el recurso; `tofu show -json` del estado sin el valor (búsqueda de la clave `value` vacía o nula) |
+| R37 | Cuando la instancia arranque, el sistema debe ejecutar una unidad única `spazia-db-init` antes del núcleo que descargue el paquete de CA, espere la base (hasta 10 min) y, si el modo de R38 está activo, aplique `bootstrap.sql` con el usuario administrador y fije las contraseñas de R36 como verificadores SCRAM-SHA-256; al terminar bien deja la marca `/run/spazia/db-ready`, sin la cual el núcleo no arranca; ejecutarla dos veces no cambia nada ni falla. | INV-13, INV-16, ADR-0002 | En ventana: dos arranques seguidos (reinicio de la unidad) terminan con éxito y los conteos de filas no cambian (EV) |
+| R38 | El sistema debe ofrecer `db_bootstrap` (`auto` por defecto, `always`, `never`); con `auto`, el modo está activo solo si la base del `apply` es nueva (sin `db_restore_snapshot_identifier` ni `db_restore_time`). | INV-13, SD-12 | `tofu test` con base nueva, restaurada y cada valor |
+| R39 | Solo mientras el modo de R38 esté activo, el rol de la instancia debe poder ejecutar `secretsmanager:GetSecretValue` sobre el ARN exacto del secreto administrado de la base; el límite de permisos admite `secretsmanager:GetSecretValue` y `secretsmanager:DescribeSecret` solo sobre `arn:aws:secretsmanager:us-east-1:<cuenta>:secret:rds!db-*`. | SD-12, INV-13, Constitución 13 | `tofu test` (sentencia presente o ausente según el modo; sin `*`); en ventana, `iam simulate-principal-policy` del rol: permitido con el modo activo y denegado tras `db_bootstrap=never` (EV) |
+| R40 | El sistema no debe poner la contraseña del administrador en el entorno del núcleo, ni ninguna contraseña en la línea de órdenes, en los datos de usuario, en el registro de arranque ni en los registros del contenedor; las credenciales del *bootstrap* viven en `/run/spazia/db-init/` con permisos 0600 y se borran al terminar. | Constitución 12, SD-12, ADR-0002 | `tofu test`: la plantilla no contiene `set -x` ni contraseñas; en ventana, el registro de la unidad solo tiene sus mensajes fijos y `core.env` no tiene `spazia_admin` (comprobación de presencia de claves, nunca de valores) (EV) |
+
 ### Criterios de aceptación
 
 - **Dado** `prod` encendido con datos sintéticos, **cuando** se termina la instancia del grupo, **entonces** la sonda detecta la falla, el grupo crea otra y la salud por la CDN vuelve en ≤ 10 min sin pérdida de filas (R9, R18; INV-13, INV-16; PV-05, CP-32).
@@ -109,7 +121,7 @@ Decisión: el origen se alcanza por una IP elástica del entorno que la instanci
 
 Decisión: el secreto de la cabecera del origen se genera en la IaC (dos valores) y no lo maneja ninguna persona · Motivo: es el patrón de la documentación oficial de la CDN para orígenes personalizados; queda en el estado, que ya está cifrado y restringido (SPEC-003 R36) (paso 2).
 
-Decisión: los secretos de §2.11 (conexión a la base, proveedor del asistente, correo del administrador semilla) no son recursos de la IaC · Motivo: así su valor nunca entra al estado; el tesista los carga y la verificación solo lista nombres (paso 1: SD-12, Constitución 12).
+Decisión: los secretos de §2.11 (conexión a la base, proveedor del asistente, correo del administrador semilla) no son recursos de la IaC · Motivo: así su valor nunca entra al estado; el tesista los carga y la verificación solo lista nombres (paso 1: SD-12, Constitución 12). **Revisada el 2026-11-26 por ADR-0009 para la base:** el anfitrión lo pasa la IaC (no es secreto) y las contraseñas de los roles las genera la IaC con valor de solo escritura (R36), que tampoco entra al estado; `/db/connection` deja de existir. El proveedor del asistente y el correo semilla siguen como estaban.
 
 ### 2.2 Flujo de una ventana
 
@@ -161,6 +173,8 @@ Ver `.dev/lotes/LOTE-F1-03/contrato.md` (tareas, orden de `apply`, paradas y rev
 | Conexión directa a la IP del origen y prueba desde la instancia | sin respuesta; 403 sin cabecera | R14, R30 |
 | Lectura con `spazia-read` de presupuesto, alarmas, base y parámetros (solo nombres) | presentes; base no pública | R11, R12, R19, R7 |
 | Ejecución de la CI en `main` | imagen ≤ 200 MB, web publicada | R29, R31 |
+| `tofu test` de `environment` y `persistent` con los casos de R34 a R40 | verde | R34 a R40 |
+| En ventana: estado de `spazia-db-init` y `spazia-core`, salud por la CDN, extensiones, `cron.job`, `pg_stat_ssl`, simulación de IAM antes y después de `db_bootstrap=never` | unidad terminada, 200, tres extensiones, trabajos agendados, TLS en todas las sesiones del núcleo, permitido → denegado | R34, R35, R37, R39 (INV-13, INV-14) |
 
 Evidencia prevista: una fila EV por ventana (costo leído), una por PV-05 y CP-32 (tiempos MEDIDOS) y una por INV-14; FIG prevista: diagrama de la nube de `prod` encendida y apagada.
 
@@ -175,4 +189,7 @@ El MVP desplegaba con llaves de larga vida y sin IaC. Se toma la lección (crede
 - **CDN lenta de crear y retirar** (varios minutos por ventana) [NO VERIFICADO]; si molesta, se evalúa dejarla deshabilitada en vez de retirarla.
 - **Tiempo de espera del flujo SSE** por la CDN: el núcleo debe enviar latidos antes del límite de respuesta del origen [SUPUESTO, SPEC-006].
 - **Olvidar cerrar una ventana:** lo cubren R27 y los avisos del presupuesto.
+- **Administrador al alcance del rol (R39).** Mientras el modo de R38 esté activo, el contenedor (red del anfitrión) podría leer el secreto del administrador con el rol de la instancia; se acota a ventanas con base nueva o forzadas y se retira con `db_bootstrap=never` tras comprobar el *bootstrap* (ADR-0009 §5).
+- **Base ya creada sin el grupo de parámetros.** Los parámetros estáticos de R35 exigen reiniciar la base; la primera migración no debe correr antes [SUPUESTO: la base de la ventana de F1 aún no tiene esquema, porque Flyway nunca conectó].
+- **Nombres por confirmar en la instancia** [NO VERIFICADO]: paquete del cliente `psql` en Amazon Linux 2023 (`postgresql17` u otro ≥ 16), URL del paquete de CA regional y etiqueta de RDS en su secreto administrado.
 - Pregunta abierta: ¿el tesista acepta el encendido por ventanas como modo de `prod` hasta DAT-09? (recomendación: sí, con el tope de §2.4).

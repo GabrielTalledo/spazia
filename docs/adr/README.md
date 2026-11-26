@@ -21,5 +21,6 @@ Cada decisión que afecta a módulos, contratos, datos, nube o seguridad se regi
 | [ADR-0005](ADR-0005-cliente-mqtt5-del-agente.md) | Cliente MQTT 5 del agente `spazia_node` | proposed |
 | [ADR-0006](ADR-0006-encendido-de-prod-por-ventanas.md) | Encendido de `prod` por ventanas de prueba | proposed |
 | [ADR-0007](ADR-0007-origen-del-nucleo-sin-dominio.md) | Origen del núcleo por IP elástica y HTTP restringido mientras falte el dominio | proposed |
+| [ADR-0009](ADR-0009-conexion-y-bootstrap-de-la-base-en-la-nube.md) | Conexión del núcleo a la base de `prod` y *bootstrap* de roles con el usuario administrador | proposed |
 
 **Estado.** Registro iniciado; las ADR de cada fase se añaden a la tabla al crearlas.
