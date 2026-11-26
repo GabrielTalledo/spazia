@@ -1,0 +1,240 @@
+#!/usr/bin/env python3
+"""Alta idempotente de nodos (SPEC-006 R36, 06 §9, LOTE-F1-08 decisión 9).
+
+Por semilla: busca el Thing por seed_key; si no existe, registerNode -> Thing con nombre node_id; repone el certificado
+si falta (clave 0600 fuera del repo) y asigna el espacio. Una segunda corrida no muta nada. Salida <= 10 líneas, sin secretos.
+"""
+import argparse
+import json
+import os
+import sys
+import urllib.error
+import urllib.request
+import uuid
+
+DOUBLE_ENV = "SPAZIA_PROVISION_DOUBLE"
+SESSION_ENV = "SPAZIA_ADMIN_SESSION"
+API_ENV = "SPAZIA_API_URL"
+MAX_LINES = 10
+
+
+class ProvisionError(Exception):
+    """Error de operación con mensaje claro en español."""
+
+
+# ---------------------------------------------------------------- doble inyectable
+class DoubleState:
+    def __init__(self, path):
+        self.path = path
+        try:
+            with open(path, encoding="utf-8") as f:
+                self.data = json.load(f)
+        except (FileNotFoundError, ValueError):
+            self.data = {}
+        for k in ("things", "certificates", "nodes"):
+            self.data.setdefault(k, {})
+        self.data.setdefault("calls", [])
+
+    def call(self, op, **kw):
+        self.data["calls"].append({"op": op, **kw})
+
+    def save(self):
+        with open(self.path, "w", encoding="utf-8") as f:
+            json.dump(self.data, f, indent=1)
+
+
+class DoubleIot:
+    def __init__(self, st):
+        self.st = st
+
+    def find_thing_by_seed_key(self, seed_key):
+        self.st.call("list_things_by_seed_key")
+        for name, t in self.st.data["things"].items():
+            if t.get("attributes", {}).get("seed_key") == seed_key:
+                return name
+        return None
+
+    def thing_principals(self, name):
+        self.st.call("list_thing_principals")
+        return list(self.st.data["things"][name].get("principals", []))
+
+    def create_thing(self, name, thing_type, seed_key):
+        self.st.call("create_thing", thing=name)
+        self.st.data["things"][name] = {"type": thing_type, "attributes": {"seed_key": seed_key}, "principals": []}
+
+    def create_certificate(self):
+        cert_id = uuid.uuid4().hex
+        self.st.call("create_certificate")
+        self.st.data["certificates"][cert_id] = {"status": "ACTIVE", "policies": []}
+        label = "PRIVATE " + "KEY"  # cuerpo ficticio con forma PEM; nunca una clave real
+        body = "ZG91YmxlLWtleS1tYXRlcmlhbC1wbGFjZWhvbGRlcg=="
+        pem = chr(10).join([f"-----BEGIN {label}-----", body, f"-----END {label}-----", ""])
+        return cert_id, cert_id, pem
+
+    def attach_policy(self, policy, principal):
+        self.st.call("attach_policy", policy=policy)
+        self.st.data["certificates"][principal]["policies"].append(policy)
+
+    def attach_principal(self, name, principal):
+        self.st.call("attach_principal", thing=name)
+        self.st.data["things"][name]["principals"].append(principal)
+
+
+class DoubleApi:
+    def __init__(self, st):
+        self.st = st
+
+    def register_node(self, is_emulated, hardware_model, has_camera):
+        node_id = str(uuid.uuid4())
+        self.st.call("register_node")
+        self.st.data["nodes"][node_id] = {"is_emulated": is_emulated, "space_id": None}
+        return node_id
+
+    def get_node_space(self, node_id):
+        self.st.call("get_node")
+        return self.st.data["nodes"][node_id].get("space_id")
+
+    def assign_node(self, node_id, space_id):
+        self.st.call("assign_node", node=node_id)
+        self.st.data["nodes"][node_id]["space_id"] = space_id
+
+
+# ---------------------------------------------------------------- clientes reales
+class RealIot:
+    def __init__(self, region):
+        import boto3  # extra «enroll» de edge/
+
+        self.c = boto3.client("iot", region_name=region)
+
+    def find_thing_by_seed_key(self, seed_key):
+        r = self.c.list_things(attributeName="seed_key", attributeValue=seed_key)
+        things = r.get("things", [])
+        return things[0]["thingName"] if things else None
+
+    def thing_principals(self, name):
+        return self.c.list_thing_principals(thingName=name).get("principals", [])
+
+    def create_thing(self, name, thing_type, seed_key):
+        self.c.create_thing(
+            thingName=name, thingTypeName=thing_type, attributePayload={"attributes": {"seed_key": seed_key}}
+        )
+
+    def create_certificate(self):
+        r = self.c.create_keys_and_certificate(setAsActive=True)
+        return r["certificateId"], r["certificateArn"], r["keyPair"]["PrivateKey"]
+
+    def attach_policy(self, policy, principal):
+        self.c.attach_policy(policyName=policy, target=principal)
+
+    def attach_principal(self, name, principal):
+        self.c.attach_thing_principal(thingName=name, principal=principal)
+
+
+class RealApi:
+    def __init__(self, base, session):
+        self.base, self.session = base.rstrip("/"), session
+
+    def _req(self, method, path, body=None):
+        data = json.dumps(body).encode() if body is not None else None
+        req = urllib.request.Request(self.base + path, data=data, method=method)
+        req.add_header("Cookie", f"__Host-session={self.session}")
+        req.add_header("Content-Type", "application/json")
+        try:
+            with urllib.request.urlopen(req, timeout=30) as r:  # noqa: S310
+                return json.load(r)
+        except urllib.error.HTTPError as e:
+            raise ProvisionError(f"La API rechazó {method} {path} con código {e.code}.") from None
+
+    def register_node(self, is_emulated, hardware_model, has_camera):
+        body = {"hardware_model": hardware_model, "has_camera": has_camera, "is_emulated": is_emulated}
+        return self._req("POST", "/api/v1/nodes", body)["node_id"]
+
+    def get_node_space(self, node_id):
+        return self._req("GET", f"/api/v1/nodes/{node_id}").get("space_id")
+
+    def assign_node(self, node_id, space_id):
+        self._req("PUT", f"/api/v1/nodes/{node_id}/assignment", {"space_id": space_id})
+
+
+# ---------------------------------------------------------------- lógica
+def save_key(key_dir, thing, cert_id, material):
+    """Escribe la clave privada con 0600 sin sobrescribir una existente."""
+    os.makedirs(key_dir, exist_ok=True)
+    path = os.path.join(key_dir, f"{thing}.key")
+    if os.path.exists(path):
+        path = os.path.join(key_dir, f"{thing}.{cert_id[:8]}.key")
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        f.write(material)
+    return path
+
+
+def provision_node(entry, iot, api, key_dir, env):
+    """Devuelve (thing_name, acciones) para una entrada de semilla."""
+    seed_key, space_id = entry["seed_key"], entry.get("space_id")
+    ttype = policy = f"tesis-spazia-{env}-node"
+    actions = []
+    thing = iot.find_thing_by_seed_key(seed_key)
+    if thing is None:
+        thing = api.register_node(
+            bool(entry.get("emulated", False)),
+            entry.get("hardware_model", "emulated" if entry.get("emulated") else "rpi4"),
+            bool(entry.get("has_camera", False)),
+        )
+        iot.create_thing(thing, ttype, seed_key)
+        actions += ["registro", "thing"]
+    if not iot.thing_principals(thing):
+        cert_id, principal, material = iot.create_certificate()
+        save_key(key_dir, thing, cert_id, material)
+        iot.attach_policy(policy, principal)
+        iot.attach_principal(thing, principal)
+        actions.append("certificado")
+    if api.get_node_space(thing) != space_id:
+        api.assign_node(thing, space_id)
+        actions.append("asignación")
+    return thing, actions
+
+
+def build_clients(session):
+    path = os.environ.get(DOUBLE_ENV)
+    if path:
+        st = DoubleState(path)
+        return DoubleIot(st), DoubleApi(st), st
+    base = os.environ.get(API_ENV)
+    if not base:
+        raise ProvisionError(f"Falta la variable {API_ENV} con la URL de la API.")
+    return RealIot(os.environ.get("AWS_REGION")), RealApi(base, session), None
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(description="Alta idempotente de nodos.")
+    p.add_argument("--seed-file", required=True)
+    p.add_argument("--key-dir", required=True)
+    p.add_argument("--env", default="prod")
+    a = p.parse_args(argv)
+    try:
+        session = os.environ.get(SESSION_ENV, "").strip()
+        if not session:
+            raise ProvisionError(f"Falta la sesión de administrador: defina la variable {SESSION_ENV}.")
+        with open(a.seed_file, encoding="utf-8") as f:
+            nodes = json.load(f)["nodes"]
+        iot, api, st = build_clients(session)
+        lines = []
+        try:
+            for e in nodes:
+                thing, acts = provision_node(e, iot, api, a.key_dir, a.env)
+                lines.append(f"{e['seed_key']}: {thing} {', '.join(acts) if acts else 'sin cambios'}")
+        finally:
+            if st:
+                st.save()
+        print("\n".join(lines[: MAX_LINES - 1]))
+        if len(lines) > MAX_LINES - 1:
+            print(f"... y {len(lines) - MAX_LINES + 1} nodos más")
+    except (ProvisionError, OSError, KeyError, ValueError) as e:
+        print(f"Error: {e}", file=sys.stderr)
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

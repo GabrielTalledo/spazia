@@ -7,13 +7,17 @@ name = "spazia-node"
 version = "0.1.0"
 description = "Agente del nodo de campo y emulador de Spazia"
 requires-python = ">=3.12"
-dependencies = ["awsiotsdk==1.31.0"]
+dependencies = ["awsiotsdk==1.31.0", "aiohttp==3.14.5"]
 
 [project.optional-dependencies]
 dev = ["pytest", "ruff", "jsonschema"]
+enroll = ["boto3==1.44.12"]
 
 [tool.setuptools.packages.find]
 include = ["spazia_node*"]
+
+[tool.setuptools.package-data]
+"spazia_node.emulator.ui" = ["static/*"]
 
 [tool.ruff]
 line-length = 120

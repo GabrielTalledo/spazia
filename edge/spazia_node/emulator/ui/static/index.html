@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Emulador de nodos · Spazia</title>
+  <link rel="stylesheet" href="/static/style.css?token={{token}}">
+</head>
+<body>
+  <a class="skip" href="#flota">Ir a la flota</a>
+  <header>
+    <h1>Emulador de nodos</h1>
+    <button id="theme" type="button" aria-pressed="false">Tema oscuro</button>
+  </header>
+  <p id="aviso" role="status" aria-live="polite"></p>
+  <main>
+    <section aria-labelledby="t-flota" class="panel">
+      <h2 id="t-flota">Flota</h2>
+      <form id="form-flota">
+        <label>Cantidad de nodos (1 a 50)
+          <input id="nodes" type="number" min="1" max="50" value="3" required></label>
+        <label>Escenario
+          <select id="scenario"></select></label>
+        <label>Semilla
+          <input id="seed" type="number" value="1"></label>
+        <button type="submit">Crear flota</button>
+      </form>
+    </section>
+    <section aria-labelledby="t-reloj" class="panel">
+      <h2 id="t-reloj">Reloj y escenario</h2>
+      <label>Velocidad del reloj: <output id="speed-out">60×</output>
+        <input id="speed" type="range" min="1" max="60" value="60"></label>
+      <label>Escenario en curso
+        <select id="scenario-live"></select></label>
+    </section>
+    <section aria-labelledby="t-fallas" class="panel">
+      <h2 id="t-fallas">Fallas</h2>
+      <form id="form-falla">
+        <label>Tipo de falla <select id="kind"></select></label>
+        <label>Nodo <select id="target"><option value="">Toda la flota</option></select></label>
+        <label>Inicio en (s) <input id="start" type="number" min="0" value="0"></label>
+        <label>Duración (s) <input id="duration" type="number" min="1" value="60"></label>
+        <button type="submit">Inyectar falla</button>
+      </form>
+    </section>
+    <section id="flota" aria-labelledby="t-vivo">
+      <h2 id="t-vivo">Vista en vivo</h2>
+      <p id="vacio">Aún no hay nodos. Cree una flota para empezar.</p>
+      <div id="nodes-view" class="grid"></div>
+    </section>
+  </main>
+  <script src="/static/app.js?token={{token}}"></script>
+</body>
+</html>

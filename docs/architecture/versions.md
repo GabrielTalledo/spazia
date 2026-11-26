@@ -47,6 +47,8 @@ Registro de la versión fijada de cada componente, con su fuente oficial y la fe
 | pytest | 9.2.0 | [PyPI](https://pypi.org/project/pytest/) | 2026-11-25 |
 | sqlfluff | 4.5.0 | [PyPI](https://pypi.org/project/sqlfluff/) | 2026-11-25 |
 | AWS IoT Device SDK for Python v2 (`awsiotsdk`) | 1.31.0 (publicada 2026-07-24; exige `awscrt==0.36.1`, `>=3.8`) | [PyPI](https://pypi.org/project/awsiotsdk/) | 2026-11-25 |
+| `aiohttp` (servidor y cliente de pruebas del agente) | 3.14.5 (publicada 2026-10-11) | [PyPI](https://pypi.org/project/aiohttp/) | 2026-11-25 |
+| `boto3` (solo el alta del nodo; `edge/requirements-enroll.txt`, fuera del agente real) | 1.44.12 (publicada 2026-11-25) | [PyPI](https://pypi.org/project/boto3/) | 2026-11-25 |
 | `awscrt` (extensión nativa del SDK, ARM64) | 0.36.1 (la última publicada es 0.38.2; la fija el SDK); ruedas `cp311-abi3` y `cp313-abi3` `manylinux2014_aarch64` publicadas 2026-07-22, sin compilar en el nodo | [PyPI](https://pypi.org/project/awscrt/0.36.1/) | 2026-11-25; carga en 3.13 x86-64 MEDIDO; en ARM64 real [NO VERIFICADO] |
 | ALPN de IoT Core para MQTT por 443 | `x-amzn-mqtt-ca` (puerto 443, autenticación con certificado X.509) | [AWS IoT Core: protocolos, puertos y ALPN](https://docs.aws.amazon.com/iot/latest/developerguide/protocols.html) | 2026-11-25 |
 | `jsonschema` (CI de contratos) | 4.26.0 | [PyPI](https://pypi.org/project/jsonschema/) | 2026-11-25 |
