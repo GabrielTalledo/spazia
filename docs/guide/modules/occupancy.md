@@ -28,4 +28,4 @@ Hoy solo `ModuleBoundariesTest` (Spring Modulith `verify()`, CP-03), que comprue
 ## 7. Decisiones
 D-02 (monolito modular), RNF-22 (fronteras verificadas); 03 §6. Dibujo de las dependencias: `docs/architecture/c4-components.md`.
 
-> Contrato 1.4.0 (a0e443c): se añadió la serie de latidos y el nombre del nodo a las respuestas; este módulo solo adaptó sus tipos de salida. Sin cambio de reglas ni de invariantes.
+> Contrato 1.4.0 (a0e443c): se añadió la serie de latidos y el nombre del nodo a las respuestas; este módulo cambió en consecuencia (ver a0e443c). Sin cambio de reglas ni de invariantes.
