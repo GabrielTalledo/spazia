@@ -21,12 +21,15 @@ class NodeStore {
     /** Nodo con su asignación vigente; {@code spaceId} y la ubicación son nulos si no está asignado. */
     record Row(UUID nodeId, String hardwareModel, boolean hasCamera, boolean emulated, String status, String linkState,
                String agentVersion, int configVersion, String modelVersion, Instant lastSeenAt, Instant createdAt, UUID spaceId,
-               Double lat, Double lon) {
+               Double lat, Double lon, String displayName, String quarantineState, Integer queueDepth) {
     }
 
     private static final String SELECT = """
             SELECT n.node_id, n.hardware_model, n.has_camera, n.is_emulated, n.status, n.link_state, n.agent_version, n.config_version,
-                   mv.version, n.last_seen_at, n.created_at, a.space_id, a.location_lat, a.location_lon
+                   mv.version, n.last_seen_at, n.created_at, a.space_id, a.location_lat, a.location_lon, n.display_name,
+                   n.quarantine_state,
+                   (SELECT h.queue_depth FROM node_heartbeat h WHERE h.node_id = n.node_id ORDER BY h.ts DESC LIMIT 1),
+                   n.updated_at
             FROM node n
             LEFT JOIN node_assignment a ON a.node_id = n.node_id AND a.valid @> now()
             LEFT JOIN model_version mv ON mv.model_version_id = n.model_version_id
@@ -68,14 +71,15 @@ class NodeStore {
     }
 
     /** Alta del nodo aprovisionado: {@code thing_name = node_id} (INV-06); el Thing lo crea el aprovisionamiento, no el núcleo. */
-    UUID insert(String hardwareModel, boolean hasCamera, boolean emulated) {
+    UUID insert(String hardwareModel, boolean hasCamera, boolean emulated, String displayName) {
         UUID nodeId = UUID.randomUUID();
         jdbc.sql("""
-                INSERT INTO node (node_id, thing_name, hardware_model, has_camera, is_emulated, status, agent_version, config_version)
-                VALUES (:id, :thing, :model, :camera, :emulated, 'provisioned', '', 0)
+                INSERT INTO node (node_id, thing_name, hardware_model, has_camera, is_emulated, status, agent_version, config_version,
+                                  display_name)
+                VALUES (:id, :thing, :model, :camera, :emulated, 'provisioned', '', 0, :display)
                 """)
                 .param("id", nodeId).param("thing", nodeId.toString()).param("model", hardwareModel)
-                .param("camera", hasCamera).param("emulated", emulated).update();
+                .param("camera", hasCamera).param("emulated", emulated).param("display", displayName).update();
         return nodeId;
     }
 
@@ -83,6 +87,10 @@ class NodeStore {
     /** La versión que el nodo confirmó aplicada; al publicar una nueva vuelve a la anterior hasta que el nodo la reporte (R24). */
     void setConfigVersion(UUID nodeId, int version) {
         jdbc.sql("UPDATE node SET config_version = ? WHERE node_id = ?").param(version).param(nodeId).update();
+    }
+
+    void updateDisplayName(UUID nodeId, String displayName) {
+        jdbc.sql("UPDATE node SET display_name = ?, updated_at = now() WHERE node_id = ?").param(displayName).param(nodeId).update();
     }
 
     void updateStatus(UUID nodeId, String status) {
@@ -122,7 +130,8 @@ class NodeStore {
         return new Row(rs.getObject(1, UUID.class), rs.getString(2), rs.getBoolean(3), rs.getBoolean(4), rs.getString(5),
                 rs.getString(6), rs.getString(7), rs.getInt(8), rs.getString(9), seen == null ? null : seen.toInstant(),
                 rs.getObject(11, OffsetDateTime.class).toInstant(), rs.getObject(12, UUID.class),
-                rs.getBigDecimal(13) == null ? null : rs.getDouble(13), rs.getBigDecimal(14) == null ? null : rs.getDouble(14));
+                rs.getBigDecimal(13) == null ? null : rs.getDouble(13), rs.getBigDecimal(14) == null ? null : rs.getDouble(14),
+                rs.getString(15), rs.getString(16), (Integer) rs.getObject(17));
     }
 
     private static OffsetDateTime utc(Instant instant) {

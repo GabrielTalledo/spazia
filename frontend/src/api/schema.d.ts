@@ -935,7 +935,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Cambiar estado del nodo */
+        /** Cambiar estado o nombre del nodo */
         patch: operations["updateNode"];
         trace?: never;
     };
@@ -1005,6 +1005,26 @@ export interface paths {
         };
         /** Latidos */
         get: operations["listHeartbeats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/nodes/{node_id}/heartbeats/series": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Serie agregada de una métrica de latido (≤ 500 puntos, hasta 30 días)
+         * @description El servidor elige la cubeta por amplitud: hasta 24 h cada 5 min, hasta 7 d cada 1 h y hasta 30 d cada 6 h. La ventana se recorta a 30 días; los huecos salen con mean, min y max nulos y n = 0 (INV-03). Misma autorización que getNode (INV-05): un operator ajeno recibe 404.
+         */
+        get: operations["getNodeMetricSeries"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1829,6 +1849,8 @@ export interface components {
             count_high?: number | null;
             level: ("low" | "medium" | "high") | null;
             ts: string | null;
+            /** @description Peor calidad entre las últimas capturas de las zonas (enum de occupancy/1); nulo si falta el dato. */
+            quality?: ("ok" | "low_confidence" | "degraded_light" | "skipped" | "fallback" | "error") | null;
         };
         CurrentConditions: {
             /** Format: uuid */
@@ -2127,6 +2149,12 @@ export interface components {
             model_version?: string | null;
             last_seen_at?: string | null;
             location?: components["schemas"]["NodeLocation"] | null;
+            /** @description Nombre legible asignado por el administrador; nulo si no tiene. */
+            display_name?: string | null;
+            /** @description Cola local del último latido; nulo si no hay latidos. */
+            queue_depth?: number | null;
+            /** @description Cuarentena por exceso de tasa (INV-15); nulo si no está en cuarentena. */
+            quarantine_state?: ("quarantined" | "cut") | null;
         };
         /** @description space_id nulo retira la asignación vigente. */
         NodeAssignment: {
@@ -2147,6 +2175,24 @@ export interface components {
             rssi_dbm?: number | null;
             inference_p95_ms?: number | null;
             valid_capture_ratio?: number | null;
+        };
+        NodeMetricSeries: {
+            /** @enum {string} */
+            metric: "cpu_pct" | "mem_pct" | "disk_pct" | "soc_temp_c" | "queue_depth" | "inference_p95_ms" | "valid_capture_ratio";
+            /**
+             * @description Ancho de cubeta en segundos (5 min, 1 h o 6 h).
+             * @enum {integer}
+             */
+            bucket_s: 300 | 3600 | 21600;
+            /**
+             * Format: date-time
+             * @description Inicio efectivo, ya recortado a 30 días.
+             */
+            from: string;
+            /** Format: date-time */
+            to: string;
+            /** @description Una cubeta por punto; los huecos traen mean, min y max nulos y n = 0. */
+            points: components["schemas"]["SeriesPoint"][];
         };
         NodeEvent: {
             /** @enum {string} */
@@ -2893,6 +2939,14 @@ export interface components {
         };
     };
     responses: {
+        /** @description El contenido no cambió desde el validador enviado en If-None-Match; sin cuerpo. */
+        NotModified: {
+            headers: {
+                ETag: components["headers"]["ETag"];
+                [name: string]: unknown;
+            };
+            content?: never;
+        };
         /** @description Petición inválida. */
         BadRequest: {
             headers: {
@@ -3059,6 +3113,12 @@ export interface components {
         variable_code: string;
         webhook_id: string;
         work_item_id: string;
+        /** @description ETag recibido antes; si el contenido no cambió la respuesta es 304 sin cuerpo. */
+        h_if_none_match: string;
+        /** @description Filtra por tipo de evento o acuse (valor exacto de kind). */
+        q_kind: string;
+        /** @description Métrica de latido a agregar. */
+        q_metric: "cpu_pct" | "mem_pct" | "disk_pct" | "soc_temp_c" | "queue_depth" | "inference_p95_ms" | "valid_capture_ratio";
         /** @description Cursor opaco de la página siguiente (OC-02). */
         q_cursor: string;
         /** @description Tamaño de página. */
@@ -3083,7 +3143,10 @@ export interface components {
         q_zone_id: string;
     };
     requestBodies: never;
-    headers: never;
+    headers: {
+        /** @description Validador del contenido (D-08, R22); el cliente lo devuelve en If-None-Match. */
+        ETag: string;
+    };
     pathItems: never;
 }
 export type $defs = Record<string, never>;
@@ -3709,7 +3772,10 @@ export interface operations {
     getCurrentConditions: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description ETag recibido antes; si el contenido no cambió la respuesta es 304 sin cuerpo. */
+                "If-None-Match"?: components["parameters"]["h_if_none_match"];
+            };
             path: {
                 space_id: components["parameters"]["space_id"];
             };
@@ -3720,12 +3786,14 @@ export interface operations {
             /** @description Hecho. */
             200: {
                 headers: {
+                    ETag: components["headers"]["ETag"];
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["CurrentConditions"];
                 };
             };
+            304: components["responses"]["NotModified"];
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
@@ -3746,7 +3814,10 @@ export interface operations {
                 /** @description Cursor opaco de la página siguiente (OC-02). */
                 cursor?: components["parameters"]["q_cursor"];
             };
-            header?: never;
+            header?: {
+                /** @description ETag recibido antes; si el contenido no cambió la respuesta es 304 sin cuerpo. */
+                "If-None-Match"?: components["parameters"]["h_if_none_match"];
+            };
             path: {
                 space_id: components["parameters"]["space_id"];
             };
@@ -3757,12 +3828,14 @@ export interface operations {
             /** @description Hecho. */
             200: {
                 headers: {
+                    ETag: components["headers"]["ETag"];
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["Series"];
                 };
             };
+            304: components["responses"]["NotModified"];
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
@@ -3783,7 +3856,10 @@ export interface operations {
                 /** @description Cursor opaco de la página siguiente (OC-02). */
                 cursor?: components["parameters"]["q_cursor"];
             };
-            header?: never;
+            header?: {
+                /** @description ETag recibido antes; si el contenido no cambió la respuesta es 304 sin cuerpo. */
+                "If-None-Match"?: components["parameters"]["h_if_none_match"];
+            };
             path: {
                 space_id: components["parameters"]["space_id"];
             };
@@ -3794,12 +3870,14 @@ export interface operations {
             /** @description Hecho. */
             200: {
                 headers: {
+                    ETag: components["headers"]["ETag"];
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["OccupancySeries"];
                 };
             };
+            304: components["responses"]["NotModified"];
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
@@ -5050,7 +5128,10 @@ export interface operations {
                 /** @description Tamaño de página. */
                 limit?: components["parameters"]["q_limit"];
             };
-            header?: never;
+            header?: {
+                /** @description ETag recibido antes; si el contenido no cambió la respuesta es 304 sin cuerpo. */
+                "If-None-Match"?: components["parameters"]["h_if_none_match"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -5059,6 +5140,7 @@ export interface operations {
             /** @description Hecho. */
             200: {
                 headers: {
+                    ETag: components["headers"]["ETag"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -5068,6 +5150,7 @@ export interface operations {
                     };
                 };
             };
+            304: components["responses"]["NotModified"];
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
@@ -5091,6 +5174,8 @@ export interface operations {
                      * @default false
                      */
                     is_emulated?: boolean;
+                    /** @description Nombre legible opcional (admin); nulo o vacío lo omite. */
+                    display_name?: string | null;
                 };
             };
         };
@@ -5114,7 +5199,10 @@ export interface operations {
     getNode: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description ETag recibido antes; si el contenido no cambió la respuesta es 304 sin cuerpo. */
+                "If-None-Match"?: components["parameters"]["h_if_none_match"];
+            };
             path: {
                 node_id: components["parameters"]["node_id"];
             };
@@ -5125,12 +5213,14 @@ export interface operations {
             /** @description Hecho. */
             200: {
                 headers: {
+                    ETag: components["headers"]["ETag"];
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["Node"];
                 };
             };
+            304: components["responses"]["NotModified"];
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
@@ -5151,6 +5241,8 @@ export interface operations {
                 "application/json": {
                     /** @enum {string} */
                     status?: "provisioned" | "active" | "maintenance" | "retired";
+                    /** @description Nombre legible (admin); nulo o vacío lo borra. Se exige status o display_name. */
+                    display_name?: string | null;
                 };
             };
         };
@@ -5293,6 +5385,45 @@ export interface operations {
             404: components["responses"]["NotFound"];
         };
     };
+    getNodeMetricSeries: {
+        parameters: {
+            query: {
+                /** @description Métrica de latido a agregar. */
+                metric: components["parameters"]["q_metric"];
+                /** @description Inicio del intervalo [from, to). */
+                from?: components["parameters"]["q_from"];
+                /** @description Fin del intervalo. */
+                to?: components["parameters"]["q_to"];
+            };
+            header?: {
+                /** @description ETag recibido antes; si el contenido no cambió la respuesta es 304 sin cuerpo. */
+                "If-None-Match"?: components["parameters"]["h_if_none_match"];
+            };
+            path: {
+                node_id: components["parameters"]["node_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NodeMetricSeries"];
+                };
+            };
+            304: components["responses"]["NotModified"];
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["Unprocessable"];
+        };
+    };
     listNodeEvents: {
         parameters: {
             query?: {
@@ -5300,6 +5431,8 @@ export interface operations {
                 from?: components["parameters"]["q_from"];
                 /** @description Fin del intervalo. */
                 to?: components["parameters"]["q_to"];
+                /** @description Filtra por tipo de evento o acuse (valor exacto de kind). */
+                kind?: components["parameters"]["q_kind"];
                 /** @description Cursor opaco de la página siguiente (OC-02). */
                 cursor?: components["parameters"]["q_cursor"];
                 /** @description Tamaño de página. */

@@ -45,7 +45,7 @@ class TelemetryQuery {
     record State(String code, Double value, String category, Instant ts, boolean stale, long ageSeconds) {
     }
 
-    record Occupancy(Integer count, Integer countLow, Integer countHigh, String level, Instant ts) {
+    record Occupancy(Integer count, Integer countLow, Integer countHigh, String level, Instant ts, String quality) {
     }
 
     record Current(UUID spaceId, List<State> states, Occupancy occupancy, long version) {
@@ -113,11 +113,11 @@ class TelemetryQuery {
     private Occupancy occupancyState(UUID space, Instant now, long period) {
         OccupancySnapshot s = occupancy.latest(space).orElse(null);
         if (s == null) {
-            return new Occupancy(null, null, null, null, null);
+            return new Occupancy(null, null, null, null, null, null);
         }
         boolean stale = Duration.between(s.ts(), now).getSeconds() > 2 * period;
-        return stale ? new Occupancy(null, null, null, null, s.ts())
-                : new Occupancy(s.count(), s.countLow(), s.countHigh(), s.level(), s.ts());
+        return stale ? new Occupancy(null, null, null, null, s.ts(), null)
+                : new Occupancy(s.count(), s.countLow(), s.countHigh(), s.level(), s.ts(), s.quality());
     }
 
     static long micros(Instant t) {

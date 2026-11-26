@@ -70,7 +70,7 @@ class TelemetryController {
                 String.valueOf(clock.instant().getEpochSecond() / CURRENT_WINDOW_S)));
         c.states().forEach(s -> parts.add(s.code() + ":" + s.stale()));
         TelemetryQuery.Occupancy o = c.occupancy();
-        parts.add("occ:" + o.count() + ":" + o.countLow() + ":" + o.countHigh() + ":" + o.level() + ":" + o.ts());
+        parts.add("occ:" + o.count() + ":" + o.countLow() + ":" + o.countHigh() + ":" + o.level() + ":" + o.ts() + ":" + o.quality());
         String etag = ETags.of(parts.toArray(String[]::new));
         return ETags.respond(ETags.matches(ifNoneMatch, etag) ? null : json.writeValueAsString(currentView(c)), etag, ifNoneMatch);
     }
@@ -167,6 +167,7 @@ class TelemetryController {
         occ.put("count_high", o.countHigh());
         occ.put("level", o.level());
         occ.put("ts", o.ts() == null ? null : o.ts().toString());
+        occ.put("quality", o.quality());
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("space_id", c.spaceId());
         out.put("variables", variables);
