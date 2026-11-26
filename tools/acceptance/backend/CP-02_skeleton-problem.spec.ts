@@ -192,13 +192,14 @@ test("CP-02 · R9 · cabeceras de seguridad en respuestas correctas y de error",
   for (const [label, res] of responses) assertSecurityHeaders(res, `respuesta ${label}`);
 });
 
-test("CP-02 · R7/INV-05 · las operaciones del contrato (123 en 1.4.0): solo 3 anónimas; el resto exige sesión", async () => {
+test("CP-02 · R7/INV-05 · las operaciones del contrato (las que declara el archivo): solo 3 anónimas; el resto exige sesión", async () => {
   const ops = catalog.ops;
-  // Las 123 operationId del contrato 1.4.0 (120 en 1.1.0, más 2 aditivas de F1-06 y 1 de F1-09, getNodeMetricSeries) son las de `paths` más las de `webhooks` (el webhook lo recibe un tercero; el núcleo no lo sirve).
-  // Eran 111; las 9 nuevas son aditivas por DLT-035 (polígono y ubicación) y DLT-036 (rutas espejo), SPEC-006 R1 a R5.
+  // El total esperado se deriva del propio archivo del contrato (cuenta textual de `operationId:`, independiente del catálogo analizado), no de una cifra fija: son las de `paths` más las de `webhooks` (el webhook lo recibe un tercero; el núcleo no lo sirve).
+  const expected = (readFileSync(OPENAPI, "utf-8").match(/^\s*operationId:/gm) ?? []).length;
+  assert.ok(expected > 0, "el contrato no declara operationId");
   const ids = [...ops, ...catalog.hooks].map((o) => o.id);
-  assert.equal(ids.length, 123, "el contrato debe tener 123 operaciones (paths + webhooks)");
-  assert.equal(new Set(ids).size, 123, "los operationId no se repiten");
+  assert.equal(ids.length, expected, `el contrato debe tener ${expected} operaciones (paths + webhooks)`);
+  assert.equal(new Set(ids).size, expected, "los operationId no se repiten");
   const anonymous = [...ops, ...catalog.hooks].filter((o) => o.anonymous).map((o) => `${o.method} ${o.path}`).sort();
   assert.deepEqual(anonymous, ["GET /api/v1/health", "GET /auth/callback", "GET /auth/login"]);
 
