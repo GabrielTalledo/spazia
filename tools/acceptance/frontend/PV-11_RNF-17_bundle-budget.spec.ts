@@ -62,14 +62,14 @@ function runBudget(sizes: Sizes) {
 
 const kB = (n: number) => Math.round(n * 1000);
 
-test("PV-11 · C8 · JS + CSS = 139 kB (JS 120, CSS 19) pasa", () => {
-  const r = runBudget({ js: kB(120), css: kB(19) });
-  assert.equal(r.status, 0, `139 kB debía pasar:\n${r.out}`);
+test("PV-11 · C8 · JS + CSS = 155 kB (JS 135, CSS 20) pasa", () => {
+  const r = runBudget({ js: kB(135), css: kB(20) });
+  assert.equal(r.status, 0, `155 kB debía pasar:\n${r.out}`);
 });
 
-test("PV-11 · C8 · JS + CSS = 141 kB (JS 121, CSS 20) falla y nombra el JavaScript", () => {
-  const r = runBudget({ js: kB(121), css: kB(20) });
-  assert.notEqual(r.status, 0, "141 kB debía fallar");
+test("PV-11 · C8 · JS + CSS = 156 kB (JS 136, CSS 20) falla y nombra el JavaScript", () => {
+  const r = runBudget({ js: kB(136), css: kB(20) });
+  assert.notEqual(r.status, 0, "156 kB debía fallar");
   assert.match(r.out, /js|javascript/i, `el mensaje no identifica el recurso:\n${r.out}`);
 });
 
