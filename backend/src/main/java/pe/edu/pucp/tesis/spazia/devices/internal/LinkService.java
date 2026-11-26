@@ -47,6 +47,13 @@ class LinkService {
         }
     }
 
+    /** Señal de vida de cualquier mensaje (R48): adelanta {@code last_seen_at} y devuelve el nodo a {@code online}. */
+    void touch(UUID nodeId, UUID spaceId, Instant receivedAt) {
+        jdbc.sql("UPDATE node SET last_seen_at = GREATEST(COALESCE(last_seen_at, :r), :r) WHERE node_id = :node")
+                .param("r", OffsetDateTime.ofInstant(receivedAt, ZoneOffset.UTC)).param("node", nodeId).update();
+        markOnline(nodeId, spaceId, receivedAt);
+    }
+
     /** Pasa a {@code offline} los nodos con más de 660 s sin señal y emite una sola vez cada transición; devuelve cuántos. */
     int sweepOffline() {
         Instant now = clock.instant();

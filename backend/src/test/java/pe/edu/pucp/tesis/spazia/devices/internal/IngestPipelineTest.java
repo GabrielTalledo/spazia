@@ -136,4 +136,18 @@ class IngestPipelineTest {
                 {"node_id":"%s","kind":"presence","presence_event":"%s","received_at":%d,"timestamp":%d}
                 """.formatted(node, event, System.currentTimeMillis(), timestamp);
     }
+
+    @Autowired
+    LinkService link;
+
+    @Test
+    @DisplayName("R48: el primer mensaje que no es latido devuelve el nodo de offline a online y el barrido no lo vuelve a cortar")
+    void anyMessageRevivesTheLink() {
+        UUID node = node(true);
+        jdbc.sql("UPDATE node SET link_state = 'offline', last_seen_at = now() - interval '2 hours' WHERE node_id = ?").param(node).update();
+        assertThat(processor.process(event(node, uuid7(), ""), Map.of(), null).accepted()).isTrue();
+        assertThat(jdbc.sql("SELECT link_state FROM node WHERE node_id = ?").param(node).query(String.class).single()).isEqualTo("online");
+        link.sweepOffline();
+        assertThat(jdbc.sql("SELECT link_state FROM node WHERE node_id = ?").param(node).query(String.class).single()).isEqualTo("online");
+    }
 }
