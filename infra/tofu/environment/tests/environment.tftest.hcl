@@ -153,9 +153,9 @@ run "r16_rol_de_la_instancia_acotado_por_arn" {
   assert {
     condition = alltrue(flatten([
       for s in data.aws_iam_policy_document.core.statement :
-      [for r in s.resources : r != "*" || length(setsubtract(s.actions, ["ecr:GetAuthorizationToken", "cloudwatch:PutMetricData", "ec2:DescribeAddresses", "ec2:DescribeInstances"])) == 0]
+      [for r in s.resources : r != "*" || length(setsubtract(s.actions, ["ecr:GetAuthorizationToken", "cloudwatch:PutMetricData", "ec2:DescribeAddresses", "ec2:DescribeInstances", "iot:DescribeEndpoint"])) == 0]
     ]))
-    error_message = "Solo ecr:GetAuthorizationToken, cloudwatch:PutMetricData, ec2:DescribeAddresses y ec2:DescribeInstances admiten «*» (H3)."
+    error_message = "Solo ecr:GetAuthorizationToken, cloudwatch:PutMetricData, ec2:DescribeAddresses, ec2:DescribeInstances e iot:DescribeEndpoint (no admite recurso) admiten «*» (H3)."
   }
 
   assert {
