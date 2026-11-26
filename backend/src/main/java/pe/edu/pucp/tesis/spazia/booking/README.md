@@ -12,4 +12,6 @@ Impide por construcción las reservas solapadas dentro de un mismo espacio.
 - La frontera se verifica en cada compilación con Spring Modulith.
 - Comentarios y documentación en español; identificadores en inglés (ver `CONVENCIONES.md`).
 
-**Estado.** Sin código todavía.
+**API pública.** `ExpectedConditionSource` (puerto de la condición esperada, FE-01), `ExpectedCondition` y el evento `ClosureScheduled` (FE-09, lo consume F3).
+
+**Estado.** LOTE-F2-06: política, disponibilidad, reservas (crear, cancelar, asistencia, listas), cierres y mantenimiento. Eventos y suscripción (FE-10) quedan para F3.
