@@ -14,6 +14,8 @@ Sin API pública propia: `occupancy/internal/OccupancyHandler` implementa `NodeM
 ### Serie y vista vigente
 `GET /api/v1/spaces/{id}/occupancy/series`: misma regla de granularidad y de 500 puntos que `telemetry` (`shared.Lttb`), huecos nulos con `n_valid = 0`. `zone_id` es opcional: sin él se suman las zonas por instante (el máximo es la suma de los máximos, cota superior; `n_valid`/`n_expected` el mayor entre zonas). Misma caché (`shared.SeriesCache`, invalidada por `OccupancyHandler`) y `ETag`/304. La capacidad y los umbrales se leen con `SpaceDirectory.profile`, no con SQL. `OccupancyViewImpl` implementa `shared.OccupancyView` para que `telemetry` arme `/current` sin una arista nueva entre módulos. El módulo declara `shared :: web` para usar la fábrica de errores RFC 9457.
 
+Un conteo que entra en medio de la serie (por ejemplo, un `backfill` intermedio) recalcula el nivel de los conteos posteriores de la zona hasta el primero que ya coincide; el ajuste es histórico y no publica `OccupancyLevelChanged`. Prueba: `OccupancyBackfillLevelTest`.
+
 ## 4. Eventos
 Publica `OccupancyLevelChanged` solo ante un cambio real de nivel; no consume. Las relaciones previstas están en `docs/architecture/c4-components.md`.
 

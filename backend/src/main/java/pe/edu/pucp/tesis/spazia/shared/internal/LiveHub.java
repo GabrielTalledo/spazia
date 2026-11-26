@@ -12,6 +12,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Supplier;
 import java.time.Duration;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
@@ -91,7 +92,7 @@ class LiveHub implements LiveStreams, DisposableBean {
         emitter.onError(e -> connections.remove(c));
         c.send(SseEmitter.event().reconnectTime(ThreadLocalRandom.current().nextLong(2000, 5001)));
         if (lastEventId != null) {
-            sender.execute(() -> replay(c, lastEventId));
+            c.enqueue(sender, () -> replay(c, lastEventId));
         }
         return emitter;
     }
@@ -117,17 +118,15 @@ class LiveHub implements LiveStreams, DisposableBean {
 
     /** Estado de una orden del nodo (evento {@code command}); sin ventana de unión: cada transición se entrega (D-08 L982). */
     void onCommand(UUID space, String data) {
-        sender.execute(() -> {
-            for (LiveConnection c : connections) {
-                if (c.wants(space)) {
-                    sender.execute(() -> {
-                        if (allowed(c, space)) {
-                            c.send(SseEmitter.event().name("command").data(data));
-                        }
-                    });
-                }
+        for (LiveConnection c : connections) {
+            if (c.wants(space)) {
+                c.enqueue(sender, () -> {
+                    if (allowed(c, space)) {
+                        c.send(SseEmitter.event().name("command").data(data));
+                    }
+                });
             }
-        });
+        }
     }
 
     private void closeWindow(UUID space) {
@@ -152,15 +151,31 @@ class LiveHub implements LiveStreams, DisposableBean {
         sendToAll(SseEmitter.event().name("resync").data("{}"));
     }
 
+    /**
+     * Encola el aviso en cada conexión interesada desde la hebra que lo emite, de modo que cada conexión lo entrega en el orden de
+     * emisión; el estado vigente se lee una sola vez, al primer envío, y se comparte entre las conexiones.
+     */
     private void fire(UUID space, long version) {
-        sender.execute(() -> {
-            String data = stateData(space, version);
-            for (LiveConnection c : connections) {
-                if (c.wants(space)) {
-                    sender.execute(() -> deliver(c, space, version, data));
-                }
+        Supplier<String> data = memo(() -> stateData(space, version));
+        for (LiveConnection c : connections) {
+            if (c.wants(space)) {
+                c.enqueue(sender, () -> deliver(c, space, version, data.get()));
             }
-        });
+        }
+    }
+
+    private static Supplier<String> memo(Supplier<String> source) {
+        return new Supplier<>() {
+            private String value;
+
+            @Override
+            public synchronized String get() {
+                if (value == null) {
+                    value = source.get();
+                }
+                return value;
+            }
+        };
     }
 
     private void deliver(LiveConnection c, UUID space, long version, String data) {
@@ -224,7 +239,7 @@ class LiveHub implements LiveStreams, DisposableBean {
 
     private void sendToAll(SseEmitter.SseEventBuilder event) {
         for (LiveConnection c : connections) {
-            sender.execute(() -> {
+            c.enqueue(sender, () -> {
                 if (!c.send(event)) {
                     connections.remove(c);
                 }

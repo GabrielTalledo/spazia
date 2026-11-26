@@ -55,6 +55,29 @@ class OccupancyStore {
                 .param(space).param(zone).param(utc(ts)).query(String.class).optional().orElse(null);
     }
 
+    /** Conteo no nulo posterior a un instante, con el nivel guardado, para recalcular la cadena de niveles. */
+    record Later(Instant ts, int count, String level) {
+    }
+
+    /** Nivel guardado de la captura exacta de la zona, o nulo si no lo tiene. */
+    String levelAt(UUID space, UUID zone, Instant ts) {
+        return jdbc.sql("SELECT level FROM occupancy_count WHERE space_id = ? AND zone_id = ? AND ts = ?")
+                .param(space).param(zone).param(utc(ts)).query(String.class).optional().orElse(null);
+    }
+
+    /** Conteos no nulos de la zona posteriores a {@code ts}, del más antiguo al más nuevo. */
+    java.util.List<Later> laterCounts(UUID space, UUID zone, Instant ts) {
+        return jdbc.sql("SELECT ts, count, level FROM occupancy_count WHERE space_id = ? AND zone_id = ? AND ts > ? "
+                        + "AND count IS NOT NULL ORDER BY ts")
+                .param(space).param(zone).param(utc(ts))
+                .query((rs, i) -> new Later(rs.getObject(1, OffsetDateTime.class).toInstant(), rs.getInt(2), rs.getString(3))).list();
+    }
+
+    void updateLevel(UUID space, UUID zone, Instant ts, String level) {
+        jdbc.sql("UPDATE occupancy_count SET level = ? WHERE space_id = ? AND zone_id = ? AND ts = ?")
+                .param(level).param(space).param(zone).param(utc(ts)).update();
+    }
+
     Outcome upsert(NodeMessage m, UUID zone, Instant ts, JsonNode c, UUID model, boolean skewed, Instant now, String level) {
         boolean existed = jdbc.sql("SELECT count(*) FROM occupancy_count WHERE space_id = ? AND zone_id = ? AND ts = ?")
                 .param(m.spaceId()).param(zone).param(utc(ts)).query(Long.class).single() > 0;
