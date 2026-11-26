@@ -1,0 +1,241 @@
+// Reservar (FE-01, FE-02, FE-22): días que permite la política, franjas del día con su estado y condición esperada,
+// y un resumen lateral donde se elige duración y personas antes de confirmar. Base: BookingWizard del MVP, adaptado.
+import { RefreshCw } from "lucide-react";
+import { useState } from "react";
+import { Button } from "../../components/ui/Button";
+import { Skeleton } from "../../components/ui/Skeleton";
+import { t } from "../../i18n";
+import { cn } from "../../lib/cn";
+import { Module, ModuleNote } from "../../routes/panel/Module";
+import { usePrefs } from "../../theme/usePrefs";
+import type { SpaceSummary } from "../../api/endpoints";
+import type { BookingPolicy } from "./api";
+import { useAvailability, useClosures, useCreateReservation, useMine } from "./hooks";
+import { addDays, bookableDays, describeError, durationOptions, formatDay, formatTime, type Message } from "./model";
+import { Proximas, Reglas, Resumen } from "./BookSide";
+import { Notice } from "./parts";
+import { Legend, SlotGrid, viewOf } from "./SlotGrid";
+
+interface Props {
+  space: SpaceSummary;
+  tz: string;
+  capacity?: number;
+  policy: BookingPolicy;
+  today: string;
+  day: string;
+  now: number;
+  onDay: (fecha: string) => void;
+  onMine: () => void;
+}
+
+export function BookTab({ space, tz, capacity, policy, today, day, now, onDay, onMine }: Props) {
+  const hour12 = usePrefs().hourFormat === "12h";
+  const hora = (iso: string) => formatTime(iso, tz, hour12);
+  const dias = bookableDays(today, policy.max_advance_days);
+  const disponibilidad = useAvailability(space.space_id, day);
+  const cierres = useClosures(space.space_id, day, 1, tz);
+  const mine = useMine();
+  const crear = useCreateReservation(space.space_id);
+
+  const [inicio, setInicio] = useState<number | null>(null);
+  const [cantidad, setCantidad] = useState(0);
+  const [personas, setPersonas] = useState(1);
+  const [error, setError] = useState<Message | null>(null);
+  const [hecho, setHecho] = useState<{ day: string; from: string; to: string } | null>(null);
+
+  const mias = (mine.data ?? []).filter((r) => r.space_id === space.space_id && r.status === "confirmed");
+  const franjas = (disponibilidad.data?.slots ?? []).filter((s) => s.status !== "outside_hours");
+  const vistas = franjas.map((s) => viewOf(s, now, mias, cierres.data ?? []));
+  const libres = vistas.filter((v) => v === "free").length;
+  const opciones = inicio === null ? [] : durationOptions(franjas, inicio, policy);
+  const tope = capacity && capacity > 0 ? capacity : 1000;
+
+  const limpiar = () => {
+    setInicio(null);
+    setCantidad(0);
+  };
+  const elegirDia = (fecha: string) => {
+    limpiar();
+    setError(null);
+    setHecho(null);
+    onDay(fecha);
+  };
+  const elegir = (i: number) => {
+    const ops = durationOptions(franjas, i, policy);
+    setInicio(i);
+    setCantidad(ops[0] ?? 0);
+    setError(null);
+    setHecho(null);
+  };
+  const confirmar = () => {
+    if (inicio === null || !cantidad) return;
+    const desde = franjas[inicio];
+    const hasta = franjas[inicio + cantidad - 1];
+    crear.mutate(
+      { starts_at: desde.starts_at, ends_at: hasta.ends_at, party_size: personas },
+      {
+        onSuccess: (r) => {
+          setHecho({ day, from: hora(r.starts_at ?? desde.starts_at), to: hora(r.ends_at ?? hasta.ends_at) });
+          limpiar();
+        },
+        onError: (e) => {
+          const m = describeError(e, policy, capacity);
+          setError(m);
+          if (m.key === "bookings.error.slotTaken") limpiar();
+        },
+      },
+    );
+  };
+
+  const rotuloDia = (fecha: string) =>
+    fecha === today ? t("bookings.days.today") : fecha === addDays(today, 1) ? t("bookings.days.tomorrow") : null;
+  const conteo =
+    libres === 0
+      ? t("bookings.slots.freeCount.none")
+      : libres === 1
+        ? t("bookings.slots.freeCount.one")
+        : t("bookings.slots.freeCount.other", { n: libres });
+
+  let rejilla;
+  if (disponibilidad.status === "pending") rejilla = <Skeleton className="h-56" />;
+  else if (disponibilidad.status === "error")
+    rejilla = (
+      <ModuleNote
+        title={t("bookings.loadError.title")}
+        hint={t("bookings.loadError.hint")}
+        action={
+          <Button variant="outline" onClick={() => void disponibilidad.refetch()}>
+            {t("state.retry")}
+          </Button>
+        }
+      />
+    );
+  else if (franjas.length === 0)
+    rejilla = <ModuleNote title={t("bookings.slots.closedDay")} hint={t("bookings.slots.closedDayHint")} />;
+  else
+    rejilla = <SlotGrid slots={franjas} views={vistas} start={inicio} count={cantidad} hora={hora} onPick={elegir} />;
+
+  return (
+    <div className="grid gap-(--gap) lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="flex min-w-0 flex-col gap-(--gap)">
+        <div role="group" aria-label={t("bookings.days.label")} className="flex snap-x gap-2 overflow-x-auto pb-1">
+          {dias.map((fecha) => {
+            const activo = fecha === day;
+            const extra = rotuloDia(fecha);
+            return (
+              <button
+                key={fecha}
+                type="button"
+                aria-pressed={activo}
+                aria-label={formatDay(fecha, "long")}
+                onClick={() => elegirDia(fecha)}
+                className={cn(
+                  "flex min-w-16 shrink-0 snap-start flex-col items-center rounded-control border px-2 py-1.5 transition-[background-color,border-color,transform] duration-(--dur-fast) ease-spazia motion-safe:active:scale-[0.97]",
+                  activo
+                    ? "border-accent bg-accent text-on-accent"
+                    : "border-border-strong bg-surface text-fg hover:bg-hover",
+                )}
+              >
+                <span className={cn("text-xs capitalize", activo ? "text-on-accent" : "text-fg-2")}>
+                  {extra ?? formatDay(fecha, "weekday")}
+                </span>
+                <span className="num text-title leading-tight">{formatDay(fecha, "number")}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <Module
+          title={t("bookings.slots.title", { day: formatDay(day, "long") })}
+          actions={
+            <div className="flex items-center gap-2">
+              {disponibilidad.status === "success" && franjas.length > 0 ? (
+                <span className="text-sm text-fg-2" aria-live="polite">
+                  {conteo}
+                </span>
+              ) : null}
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label={t("bookings.slots.refresh")}
+                onClick={() => void disponibilidad.refetch()}
+              >
+                <RefreshCw
+                  size={14}
+                  aria-hidden="true"
+                  className={disponibilidad.isFetching ? "motion-safe:animate-spin" : undefined}
+                />
+              </Button>
+            </div>
+          }
+        >
+          {rejilla}
+          <Legend />
+        </Module>
+      </div>
+
+      <aside className="flex min-w-0 flex-col gap-(--gap)">
+        <Module title={t("bookings.summary.title")} className="lg:sticky lg:top-0">
+          {hecho ? (
+            <div className="flex flex-col gap-2">
+              <Notice
+                kind="ok"
+                message={{
+                  key: "bookings.done.body",
+                  params: { day: formatDay(hecho.day, "long"), from: hecho.from, to: hecho.to },
+                }}
+              />
+              <div className="flex flex-wrap gap-2">
+                <Button onClick={onMine}>{t("bookings.done.mine")}</Button>
+                <Button variant="outline" onClick={() => setHecho(null)}>
+                  {t("bookings.done.another")}
+                </Button>
+              </div>
+            </div>
+          ) : inicio === null ? (
+            <>
+              {error ? <Notice kind="error" message={error} /> : null}
+              <ModuleNote title={t("bookings.summary.empty")} hint={t("bookings.summary.emptyHint")} />
+            </>
+          ) : (
+            <Resumen
+              slots={franjas}
+              inicio={inicio}
+              cantidad={cantidad}
+              opciones={opciones}
+              policy={policy}
+              personas={personas}
+              tope={tope}
+              error={error}
+              busy={crear.isPending}
+              day={day}
+              hora={hora}
+              onCantidad={setCantidad}
+              onPersonas={setPersonas}
+              onConfirm={confirmar}
+              onClear={() => {
+                limpiar();
+                setError(null);
+              }}
+            />
+          )}
+        </Module>
+
+        <Module title={t("bookings.rules.title")}>
+          <Reglas policy={policy} />
+        </Module>
+
+        <Module
+          title={t("bookings.upcoming.title")}
+          actions={
+            <Button variant="ghost" onClick={onMine}>
+              {t("bookings.upcoming.all")}
+            </Button>
+          }
+        >
+          <Proximas lista={mias} now={now} hora={hora} tz={tz} />
+        </Module>
+      </aside>
+    </div>
+  );
+}

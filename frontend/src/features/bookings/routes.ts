@@ -1,4 +1,6 @@
-// Vistas de las reservas por ruta de la lista única (app/routes.ts); las declara LOTE-F2-06.
+// Vistas de las reservas por ruta de la lista única (app/routes.ts); la vista se carga bajo demanda (presupuesto del paquete).
 import type { FeatureViews } from "../../app/featureViews";
 
-export const bookingsViews: FeatureViews = {};
+export const bookingsViews: FeatureViews = {
+  "/bookings": () => import("./BookingsView"),
+};

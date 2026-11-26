@@ -59,7 +59,7 @@ export const ROUTES: AppRoute[] = [
     icon: "bookings",
     access: todos,
     phase: "F2",
-    built: false,
+    built: true,
   },
   {
     path: "/assistant",
