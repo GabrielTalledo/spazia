@@ -27,6 +27,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 import pe.edu.pucp.tesis.spazia.shared.LiveStateSource;
+import pe.edu.pucp.tesis.spazia.shared.HopLog;
 import pe.edu.pucp.tesis.spazia.shared.LiveStreams;
 import pe.edu.pucp.tesis.spazia.shared.SpaceAccessPolicy;
 import tools.jackson.databind.json.JsonMapper;
@@ -157,9 +158,15 @@ class LiveHub implements LiveStreams, DisposableBean {
      */
     private void fire(UUID space, long version) {
         Supplier<String> data = memo(() -> stateData(space, version));
+        List<String> traces = HopLog.drain(space);
         for (LiveConnection c : connections) {
             if (c.wants(space)) {
-                c.enqueue(sender, () -> deliver(c, space, version, data.get()));
+                c.enqueue(sender, () -> {
+                    deliver(c, space, version, data.get());
+                    if (!traces.isEmpty()) {
+                        HopLog.markAll("sse_send", traces, System.currentTimeMillis(), version);
+                    }
+                });
             }
         }
     }

@@ -20,6 +20,7 @@ import pe.edu.pucp.tesis.spazia.devices.NodeMessage;
 import pe.edu.pucp.tesis.spazia.devices.NodeMessageHandler;
 import pe.edu.pucp.tesis.spazia.devices.RejectReason;
 import pe.edu.pucp.tesis.spazia.devices.RejectedMessageException;
+import pe.edu.pucp.tesis.spazia.shared.HopLog;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
@@ -65,11 +66,13 @@ class IngestPipeline implements MessageProcessor {
             Parsed parsed = parse(body, attributes, sentToQueueAt);
             MDC.put("msg_id", parsed.body.path("msg_id").asString(""));
             MDC.put("traceparent", parsed.body.path("traceparent").asString(""));
+            hopMarks(parsed, sentToQueueAt);
             // La presencia la emite IoT Core, no el nodo: no cuenta para su tasa (INV-15).
             if (!parsed.kind.equals("presence") && !rateGuard.admit(parsed.nodeId, parsed.receivedAt)) {
                 throw new RejectedMessageException(RejectReason.RATE_LIMITED, "nodo " + parsed.nodeId + " sobre su tasa");
             }
             HandlerResult result = transaction.execute(status -> deliver(parsed));
+            HopLog.mark("commit", MDC.get("traceparent"), clock.millis(), null);
             metrics.duplicates(result.duplicates());
             for (RejectReason reason : result.rejected()) {
                 metrics.rejected(reason);
@@ -88,6 +91,16 @@ class IngestPipeline implements MessageProcessor {
             MDC.remove("msg_id");
             MDC.remove("traceparent");
         }
+    }
+
+    /** Marcas de ingesta (regla de IoT Core), cola (SentTimestamp) y recepción del consumidor (DLT-020). */
+    private void hopMarks(Parsed p, Instant sentToQueueAt) {
+        String trace = MDC.get("traceparent");
+        HopLog.mark("ingest", trace, p.receivedAt.toEpochMilli(), null);
+        if (sentToQueueAt != null) {
+            HopLog.mark("sqs_sent", trace, sentToQueueAt.toEpochMilli(), null);
+        }
+        HopLog.mark("consumer_recv", trace, clock.millis(), null);
     }
 
     private Result rejected(RejectReason reason, String detail) {
