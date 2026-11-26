@@ -115,3 +115,17 @@ Se consultaron en solo lectura las lecciones y defectos del prototipo; no se cop
 
 - Pregunta abierta: retención de reservas (12 meses propuestos), de conversaciones (30 días propuestos) y plazo para anonimizar cuentas inactivas (⟦COMPLETAR⟧ en el diseño). No bloquea: los valores propuestos rigen hasta la respuesta.
 - Pregunta abierta: tope diario de correo (DLT-015 ⟦COMPLETAR⟧); no cambia el esquema, solo el valor de configuración.
+
+## Método de las decisiones de detalle (AUD-F0-09)
+
+Cada [SUPUESTO] de esta SPEC cita su paso de `procesos/diseno_detalle.md`: paso 1 = el maestro; paso 2 = documentación oficial con «Decisión:»; paso 3 = ADR o DLT; paso 4 = nunca contra una D-##. Solo anota; no cambia el fondo. El detalle por tabla está en `docs/architecture/data-model.md` (sección «Método de las decisiones de detalle»).
+
+- Lista de tipos de espacio · pasos 1 y 2. Decisión: lista cerrada con `other`. Motivo: nace de las plantillas de FE-81 y el `CHECK` es lo idiomático en PostgreSQL.
+- Estados de `reservation` · pasos 1 y 2. Decisión: cinco estados finitos. Motivo: derivan del flujo de reservas y de FE-22.
+- Purga por lotes de las tablas de bajo volumen · paso 2. Decisión: procedimiento por tabla con `COMMIT` por lote. Motivo: evita transacciones largas.
+- Retención de `command`, `notification`, `task_run`, `webhook_delivery` y `report` · paso 2. Decisión: valores propuestos hasta la respuesta del tesista. Motivo: acotan el crecimiento sin cambiar el esquema.
+- `rate_bucket` como `UNLOGGED` · paso 2. Decisión: tabla sin registro anticipado. Motivo: son datos descartables; perderlos solo reinicia los cupos.
+- Ciclo de 60 s de AP-25 · paso 2. Decisión: 60 s. Motivo: coincide con el periodo de agregación y evita sondeos más frecuentes. [NO VERIFICADO contra el maestro: confirmar el vínculo con el periodo de AP-25]
+- `last_seen_at` una vez por minuto · paso 2. Decisión: escritura espaciada. Motivo: evita una escritura por petición.
+- `ai_call.space_id` obligatorio · paso 1. Decisión: toda pregunta se hace en el contexto de un espacio. Motivo: el aislamiento por espacio (INV-02) y el presupuesto del asistente por espacio.
+- Nombres de las tablas de las fases · paso 3. Decisión: migraciones aditivas por módulo. Motivo: DLT-023 a DLT-025 (propuestos).

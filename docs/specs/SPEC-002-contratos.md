@@ -114,3 +114,12 @@ Marcas: [SUPUESTO] decide sin respaldo directo del diseño; las cifras llevan ME
 - El modelo de datos (SPEC-001) no lista `threshold_crossed` entre los tipos de `node_event`, mientras que `event.v1` sí lo admite; debe alinearse.
 - `reason` por tipo y `publishing.idle_every_s` para la cadencia en reposo quedan en DLT-034 (propuesto); [SUPUESTO] fuera de horario los minutos cerrados viajan en un solo `periodic` (lo confirma PV-11); `update_config` de clase mantenimiento; recursos de la API pública (espacios, condiciones actuales, series, ocupación, disponibilidad y eventos).
 - La compatibilidad solo protege desde que los contratos estén en la rama principal.
+
+## Método de las decisiones de detalle (AUD-F0-09)
+
+Cada [SUPUESTO] de esta SPEC cita su paso de `procesos/diseno_detalle.md`: paso 1 = el maestro; paso 2 = documentación oficial con «Decisión:»; paso 3 = ADR o DLT; paso 4 = nunca contra una D-##. Solo anota; no cambia el fondo.
+
+- Rutas que D-09 no fija (`DELETE /api/v1/auth/sessions/current`, `POST /api/v1/auth/totp-enrollment`, `GET /api/v1/health`) · paso 2. Decisión: recursos en sustantivo y el verbo HTTP como acción. Motivo: es la práctica de RFC 9110 y de la guía de OpenAPI; no contradicen ninguna D-##.
+- Minutos cerrados fuera de horario en un solo `periodic` · pasos 1 y 3. Decisión: un único mensaje periódico. Motivo: reduce el tráfico MQTT y lo confirma PV-11; `reason` por tipo y `publishing.idle_every_s` quedan en DLT-034 (propuesto).
+- `update_config` de clase mantenimiento · paso 1. Decisión: clase mantenimiento. Motivo: cambia la configuración del nodo, como las demás órdenes de mantenimiento.
+- Recursos de la API pública · pasos 1 y 2. Decisión: solo lectura con alcances `space:read` y `aggregates:read`. Motivo: mínimo privilegio; RFC 6749 §3.3 define los alcances.

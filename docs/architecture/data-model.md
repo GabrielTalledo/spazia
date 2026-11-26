@@ -1042,3 +1042,22 @@ Las encuestas de FE-38 van a `notification` porque 06 §3 lo asigna así («dest
 FE-18 (plan de mantenimiento), FE-22 (mantenimiento que bloquea reservas), FE-57 (despliegue por etapas) y FE-59 (modos operativos) se resuelven con `scheduled_task`, `closure`, `model_deployment` y `command`, sin tablas nuevas.
 
 **Registro de publicaciones de eventos (`event_publication`, módulo shared, LOTE-F1-06).** Tabla del marco Spring Modulith, sin `space_id`; restricción `ck_event_publication_status` sobre `status`; índices `event_publication_serialized_event_hash_idx` y `event_publication_by_completion_date_idx`. La retención de `node_heartbeat` y `node_event` es de 30 días por filas (`purge_node_heartbeat`, `purge_node_event`); `partman` mantiene particiones de 90 días.
+
+## Método de las decisiones de detalle (AUD-F0-09)
+
+Cada [SUPUESTO] de este documento es una decisión de detalle y cita su paso de `procesos/diseno_detalle.md` («Método»): paso 1 = el maestro lo dice; paso 2 = documentación oficial, con «Decisión:» y su motivo; paso 3 = ADR o DLT; paso 4 = nunca contra una D-##. Esta sección solo anota; no cambia ningún valor ni el esquema.
+
+| Decisión de detalle | Paso | Decisión y motivo |
+|---|---|---|
+| `statement_timeout` de 5 s (conexiones) | 2 | Decisión: 5 s por consulta. Motivo: PostgreSQL documenta `statement_timeout` para acotar consultas colgadas; respeta el pool de 10 de DLT-008. |
+| Lista `ck_space_kind` (`court`, `slab`, `park`, `pool`, `other`) | 1 y 2 | Decisión: lista cerrada con `other`. Motivo: parte de las plantillas de FE-81 (paso 1); un `CHECK` es la forma idiomática de PostgreSQL para una lista pequeña y estable (paso 2). |
+| Estados de `reservation` (`ck_reservation_status`) | 1 y 2 | Decisión: cinco estados finitos. Motivo: derivan del flujo de reservas y de FE-22 (paso 1); se expresan con `CHECK` (paso 2). |
+| `notification.recipient_id` es un `app_user` | 1 | Decisión: el destinatario es un usuario. Motivo: resuelve CFL-024; `recipient_rule_id` conserva la regla que lo eligió. |
+| `scopes` de `api_client` (`space:read`, `aggregates:read`) | 1 y 2 | Decisión: dos alcances mínimos. Motivo: mínimo privilegio (paso 1); el patrón de alcances de OAuth 2.0, RFC 6749 §3.3 (paso 2). |
+| `last_seen_at` una vez por minuto | 2 | Decisión: escritura espaciada. Motivo: evita una escritura por petición; basta para detectar inactividad. |
+| Caducidad absoluta de sesión: 7 días (`user`), 12 h (`operator`, `admin`) | 1 y 2 | Decisión: tope absoluto además del de inactividad. Motivo: roles y sensibilidad de D-09 (paso 1); ASVS 5.0 pide caducidad absoluta de sesión (paso 2). |
+| `rate_bucket` como tabla `UNLOGGED` | 2 | Decisión: sin registro de escritura anticipada. Motivo: PostgreSQL documenta `UNLOGGED` para datos descartables; perderla solo reinicia los cupos. |
+| Sin vencimiento de `reading_day`, `occupancy_day`, `indicator_day` | 1 | Decisión: la capa tibia no se purga. Motivo: volumen diario bajo (D-04) y valor histórico; se revisa con PV-03. |
+| Purga por lotes `purge_<tabla>(p_batch)` con `COMMIT` | 2 | Decisión: lotes de 1000. Motivo: los procedimientos con `COMMIT` por lote evitan transacciones largas y bloqueos prolongados. |
+| Retención de `command`, `notification`, `task_run` (90 días), `webhook_delivery` (30 días) y `report` (2 años) | 2 | Decisión: valores propuestos hasta que el tesista responda la pregunta abierta de retención. Motivo: acotan el crecimiento sin cambiar el esquema, solo la configuración. |
+| Tablas de las fases (FE-18, 22, 57, 59) | 3 | Decisión: migraciones aditivas por módulo. Motivo: DLT-023 a DLT-025 (propuestos); no tocan tablas existentes. |

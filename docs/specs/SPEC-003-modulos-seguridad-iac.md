@@ -290,3 +290,18 @@ Según el diseño (03 §8 y lecciones registradas), el prototipo guardaba un *to
 - Salida 443 abierta desde la instancia: riesgo aceptado en D-13; mitigado por SSRF en *webhooks* y dependencias verificadas.
 - `style-src 'self'` puede chocar con estilos en línea de componentes; si ocurre, se usa `style-src-attr` acotado y se registra.
 - Pregunta abierta: dominio permitido del piloto ⟦COMPLETAR⟧ (acción del tesista).
+
+## Método de las decisiones de detalle (AUD-F0-09)
+
+Cada [SUPUESTO] y cada valor de §2.7 que lo lleve cita su paso de `procesos/diseno_detalle.md`: paso 1 = el maestro; paso 2 = documentación oficial con «Decisión:»; paso 3 = ADR o DLT; paso 4 = nunca contra una D-##. Solo anota; no cambia el fondo.
+
+| Decisión de detalle | Paso | Decisión y motivo |
+|---|---|---|
+| Límites de aplicación: lectura 120/min, escritura 30/min, reservas 10/min, órdenes 10/min por usuario y 30/min por nodo | 1 y 2 | Decisión: valores iniciales. Motivo: D-13 fija el límite menor y RNF-13 exige límite por sujeto (paso 1); responder 429 con `Retry-After` es lo que define RFC 6585 (paso 2). Se ajustan con PV-07 sin relajarla. |
+| Sin sesión, por IP: 150/min | 1 | Decisión: 150/min. Motivo: PV-07 (c) pide soportar 50 usuarios con al menos 2 peticiones de ingreso cada uno. |
+| API pública: 60/min y 10 000/día por clave | 2 | Decisión: dos ventanas. Motivo: la corta frena ráfagas y la diaria acota el abuso, según OWASP API Security Top 10 2023 (API4). |
+| `vpc_cidr` `10.40.0.0/16` | 2 | Decisión: bloque privado de RFC 1918 con espacio para subredes. Motivo: la documentación de Amazon VPC recomienda un bloque amplio. Se ajusta si choca con otra red. |
+| Revalidación de TOTP a los 10 min | 1 y 2 | Decisión: 10 min. Motivo: D-09 exige TOTP en acciones sensibles (paso 1); ASVS 5.0 pide reautenticación reciente para ellas (paso 2). |
+| Caché de rol y espacios ≤ 5 s | 1 | Decisión: 5 s con invalidación por `NOTIFY`. Motivo: D-09 dice «pocos segundos». |
+| Flujo SSE cerrado en ≤ 5 s al retirar el espacio | 1 y 2 | Decisión: 5 s. Motivo: coincide con la caché de rol (D-09), así que el cierre cabe en su ventana de invalidación. |
+| Administrador semilla (R12) y contenido de `shared` | 3 | Decisión: se propone como suplemento. Motivo: no están en los maestros; pasa por DLT si el tesista lo acepta. |
