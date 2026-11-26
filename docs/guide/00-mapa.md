@@ -31,3 +31,5 @@ Esta página indica, para cada módulo del núcleo, dónde están su código, su
 | Nodo de borde | `edge/` | `edge/tests/` | [`edge.md`](edge.md) | [`../runbooks/node-install.md`](../runbooks/node-install.md) |
 | Emulador de nodos y alta idempotente | `edge/spazia_node/emulator/`, `edge/spazia_node/transport/emulation.py`, `edge/spazia_node/transport/local_queue.py`, `scripts/provision-node` | `edge/tests/test_emulator_*.py`, `scripts/test_provision_node.py` | [`emulator.md`](emulator.md) | [`../runbooks/node-provisioning.md`](../runbooks/node-provisioning.md) |
 | Infraestructura como código | `infra/tofu/{bootstrap,persistent,environment}/`, `.github/workflows/infra.yml` | `infra/tofu/*/tests/*.tftest.hcl` | [`infra.md`](infra.md) | [`../runbooks/remote-state.md`](../runbooks/remote-state.md) |
+
+> F1: el módulo devices suma la serie de latidos y el nombre del nodo (contrato 1.4.0); ver `docs/guide/modules/devices.md`.

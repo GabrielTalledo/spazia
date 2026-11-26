@@ -86,3 +86,5 @@ LOTE-F1-02: *bootstrap* fuera de Flyway, una migración por módulo, una base po
 8. **¿Por qué los roles y las extensiones no los crea Flyway?** `pg_partman` y `pg_cron` requieren superusuario y Flyway corre como `spazia_owner`. Ver `db/bootstrap/bootstrap.sql`.
 
 Código: `backend/src/main/java/pe/edu/pucp/tesis/spazia/shared/`; base: `backend/src/main/resources/db/`; pruebas: `backend/src/test/java/pe/edu/pucp/tesis/support/` y `.../shared/schema/`.
+
+> Contrato 1.4.0 (a0e443c): se añadió la serie de latidos y el nombre del nodo a las respuestas; este módulo solo adaptó sus tipos de salida. Sin cambio de reglas ni de invariantes.
