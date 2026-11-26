@@ -122,7 +122,7 @@ export const ROUTES: AppRoute[] = [
     icon: "devices",
     access: operacion,
     phase: "F1",
-    built: false,
+    built: true,
   },
   {
     path: "/ops/detection",

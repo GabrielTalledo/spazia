@@ -95,7 +95,7 @@ export function Shell() {
                 inert={bloqueada}
                 className="min-w-0 flex-1 overflow-y-auto p-(--gap) outline-none"
               >
-                <div className="mx-auto w-full max-w-(--content-max)">
+                <div className="mx-auto h-full w-full max-w-(--content-max)">
                   <Outlet />
                 </div>
               </main>
