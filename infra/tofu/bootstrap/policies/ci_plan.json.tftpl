@@ -145,7 +145,8 @@
       "Sid": "LeerAsociacionesSsm",
       "Effect": "Allow",
       "Action": [
-        "ssm:DescribeAssociation"
+        "ssm:DescribeAssociation",
+        "ssm:ListTagsForResource"
       ],
       "Resource": "arn:aws:ssm:us-east-1:${account_id}:association/*"
     },
