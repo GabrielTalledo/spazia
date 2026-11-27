@@ -7,6 +7,7 @@ import { t } from "../../i18n";
 import { FIELD } from "../bookings/parts";
 import { Switch } from "../notifications/parts";
 import { NativeSelect } from "../spaces/NativeSelect";
+import { useDraftNotices } from "./hooks";
 import type { ScheduledTask, TaskKind, TaskWrite } from "./api";
 import {
   DEFAULT_SCHEDULE,
@@ -31,7 +32,11 @@ interface Space {
 }
 
 function initial(task: ScheduledTask | null, spaces: Space[], current: string): Form {
-  const params = (task?.params ?? {}) as { period?: Form["report"]["period"]; format?: Form["report"]["format"] };
+  const params = (task?.params ?? {}) as {
+    period?: Form["report"]["period"];
+    format?: Form["report"]["format"];
+    notice_id?: string;
+  };
   const schedule = task ? scheduleOf(task) : DEFAULT_SCHEDULE;
   return {
     kind: task?.kind ?? "report",
@@ -41,6 +46,7 @@ function initial(task: ScheduledTask | null, spaces: Space[], current: string): 
     keepCadence: Boolean(task) && !schedule,
     enabled: task?.enabled ?? true,
     report: { period: params.period ?? "weekly", format: params.format ?? "pdf" },
+    noticeId: params.notice_id ?? "",
   };
 }
 
@@ -69,6 +75,8 @@ export function TaskForm({
   const global = GLOBAL_ONLY.includes(f.kind);
   const obligatorio = needsSpace(f.kind, role);
   const esInforme = f.kind === "report";
+  const esAviso = f.kind === "notice";
+  const avisos = useDraftNotices(f.spaceId, esAviso);
 
   const enviar = () => {
     const e = validateTask(f, obligatorio);
@@ -147,7 +155,7 @@ export function TaskForm({
             disabled={Boolean(task)}
             aria-invalid={Boolean(errores.space)}
             value={f.spaceId}
-            onChange={(e) => cambiar({ spaceId: e.target.value })}
+            onChange={(e) => cambiar({ spaceId: e.target.value, noticeId: "" })}
           >
             {obligatorio ? <option value="">{t("tasks.form.spaceChoose")}</option> : null}
             {obligatorio ? null : <option value="">{t("tasks.platform")}</option>}
@@ -249,6 +257,45 @@ export function TaskForm({
           ) : null}
         </div>
       )}
+      {esAviso ? (
+        <Field id={`${id}-a`} label={t("tasks.form.notice")} hint={t("tasks.form.noticeHint")}>
+          {f.spaceId === "" ? (
+            <p className="text-xs text-fg-2">{t("tasks.err.space")}</p>
+          ) : avisos.isPending ? (
+            <p role="status" className="text-xs text-fg-2">
+              {t("tasks.form.noticeLoading")}
+            </p>
+          ) : avisos.isError ? (
+            <p role="alert" className="text-xs text-critical-fg">
+              {t("tasks.form.noticeError")}
+            </p>
+          ) : avisos.data.length === 0 ? (
+            <p role="status" className="rounded-control bg-sunken p-2 text-xs text-fg-2">
+              {t("tasks.form.noticeEmpty")}
+            </p>
+          ) : (
+            <NativeSelect
+              id={`${id}-a`}
+              aria-describedby={`${id}-a-hint`}
+              aria-invalid={Boolean(errores.notice)}
+              value={f.noticeId}
+              onChange={(e) => cambiar({ noticeId: e.target.value })}
+            >
+              <option value="">{t("tasks.form.noticeChoose")}</option>
+              {avisos.data.map((n) => (
+                <option key={n.notice_id} value={n.notice_id}>
+                  {n.title}
+                </option>
+              ))}
+            </NativeSelect>
+          )}
+          {errores.notice ? (
+            <p role="alert" className="text-xs text-critical-fg">
+              {t(errores.notice)}
+            </p>
+          ) : null}
+        </Field>
+      ) : null}
       {esInforme ? (
         <div className="grid gap-3 sm:grid-cols-2">
           <Field id={`${id}-p`} label={t("tasks.form.reportPeriod")}>

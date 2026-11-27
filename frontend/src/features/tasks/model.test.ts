@@ -10,6 +10,7 @@ import {
   fromCron,
   kindsFor,
   needsSpace,
+  paramsOf,
   scheduleOf,
   toCadence,
   validateTask,
@@ -26,6 +27,7 @@ const form = (c: Partial<TaskForm> = {}): TaskForm => ({
   keepCadence: false,
   enabled: true,
   report: { period: "weekly", format: "pdf" },
+  noticeId: "",
   ...c,
 });
 
@@ -102,5 +104,14 @@ describe("tipos por rol", () => {
     expect(needsSpace("report", "admin")).toBe(true);
     expect(needsSpace("recalc", "admin")).toBe(false);
     expect(needsSpace("notice", "operator")).toBe(true);
+  });
+});
+
+describe("tareas de aviso", () => {
+  it("envía el aviso elegido y lo exige", () => {
+    const f = form({ kind: "notice", noticeId: "n1" });
+    expect(paramsOf(f)).toEqual({ notice_id: "n1" });
+    expect(validateTask(form({ kind: "notice", noticeId: "" }), true).notice).toBe("tasks.err.notice");
+    expect(validateTask(f, true).notice).toBeUndefined();
   });
 });

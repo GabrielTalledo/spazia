@@ -9,6 +9,7 @@ export type TaskRun = Schemas["TaskRun"];
 export type TaskKind = ScheduledTask["kind"];
 export type RunStatus = TaskRun["status"];
 export type TaskWrite = Partial<ScheduledTask>;
+export type Notice = Schemas["Notice"];
 type TaskPage = operations["listScheduledTasks"]["responses"][200]["content"]["application/json"];
 type RunPage = operations["listTaskRuns"]["responses"][200]["content"]["application/json"];
 
@@ -32,3 +33,9 @@ export const updateTask = (task: ScheduledTask, body: TaskWrite, admin: boolean)
 
 export const listRuns = (taskId: string, cursor?: string, o?: GetOptions) =>
   getJson<RunPage>(withQuery(`/api/v1/scheduled-tasks/${encodeURIComponent(taskId)}/runs`, { limit: 20, cursor }), o);
+
+/** Avisos del espacio; el personal recibe también los borradores, que son los únicos que se pueden programar. */
+export const listDraftNotices = async (spaceId: string, o?: GetOptions) =>
+  (await getJson<Notice[]>(`/api/v1/spaces/${encodeURIComponent(spaceId)}/notices`, o)).filter(
+    (n) => n.status === "draft" && n.notice_id,
+  );
