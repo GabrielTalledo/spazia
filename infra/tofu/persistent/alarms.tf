@@ -97,7 +97,7 @@ resource "aws_cloudwatch_metric_alarm" "dlq_not_empty" {
   statistic           = "Maximum"
   period              = 60
   evaluation_periods  = 1
-  threshold           = 1
+  threshold           = var.alarm_dlq_messages_min
   comparison_operator = "GreaterThanOrEqualToThreshold"
   treat_missing_data  = "notBreaching"
   alarm_actions       = local.alarm_actions

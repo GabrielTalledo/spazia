@@ -95,10 +95,45 @@ resource "aws_s3_bucket_versioning" "this" {
   }
 }
 
-# Respaldos: los volcados semanales se conservan weekly_dumps_kept semanas y las
-# versiones no vigentes una semana más (DLT-008, D-04 (e)).
+# Respaldos (DLT-008, D-04 (e)): los volcados diarios se conservan daily_dumps_kept_days días y los
+# semanales weekly_dumps_kept semanas; las versiones no vigentes, una semana más.
 resource "aws_s3_bucket_lifecycle_configuration" "backups" {
   bucket = aws_s3_bucket.this["backups"].id
+
+  rule {
+    id     = "daily-dumps-retention"
+    status = "Enabled"
+
+    filter {
+      prefix = "daily/"
+    }
+
+    expiration {
+      days = var.daily_dumps_kept_days
+    }
+
+    noncurrent_version_expiration {
+      noncurrent_days = 7
+    }
+
+    abort_incomplete_multipart_upload {
+      days_after_initiation = 7
+    }
+  }
+
+  # Marca del último volcado fallido (status/last-failure.json, FE-97): solo se conserva la vigente.
+  rule {
+    id     = "status-markers"
+    status = "Enabled"
+
+    filter {
+      prefix = "status/"
+    }
+
+    noncurrent_version_expiration {
+      noncurrent_days = 1
+    }
+  }
 
   rule {
     id     = "weekly-dumps-retention"

@@ -94,3 +94,11 @@ Código: `backend/src/main/java/pe/edu/pucp/tesis/spazia/shared/`; base: `backen
 - `Problem` y `ProblemFactory` admiten un código de error opcional; `LiveHub`, `LiveListener` y `LiveNotifier` retransmiten también los cambios de alertas y de espacios por el flujo en vivo; `ChainFilters` y `HopLog` ajustan la correlación de la cadena.
 
 Pregunta de defensa: **¿por qué la auditoría viaja como evento y no como llamada a `audit`?** Para que los módulos de bajo nivel no dependan de `audit` (sin ciclos) y el registro siga atado a la misma transacción.
+
+## F3 · Métricas y SLO (LOTE-F3-07)
+- `shared/metrics` (interfaz nombrada `metrics`): `PlatformMetrics` registra en Micrometer la latencia y los 5xx de la API (`ApiTimingFilter`) y el retraso de la ingesta en ventanas móviles (`RollingWindow`); `PlatformHealthService` arma `getPlatformHealth` (`/api/v1/platform-health`, solo admin) con los SLO de D-19, RNF-01 y RNF-08 (c). Metas en `spazia.metrics.slo.*` (`SloProperties`); latencia y errores son [SUPUESTO] hasta PV-03.
+- Otros módulos aportan cifras con `PlatformSignals` y el estado de alarmas y sonda con `ExternalHealthSource`; sin implementación, la métrica es `null` (INV-03), nunca 0.
+- `shared/metrics/backup` (FE-97, DLT-008, CP-30): `getBackupStatus` (`/api/v1/backups`) lee el depósito de respaldos (`S3BackupCatalog`; sin `SPAZIA_BACKUP_BUCKET`, todo «missing») y la réplica externa (DAT-01); `pitr_latest_restorable` queda `null` porque el núcleo no consulta RDS. `/api/v1/backup-drills` registra y cierra ensayos: 400 por forma, 422 si «passed» no trae RTO ≤ 30 min y RPO ≤ 5 min o el fin no cuadra con el resultado, 409 si ya estaba cerrado; cada cambio se audita con `AuditRequested`. La tabla `backup_drill` es de la migración de `operations`; vive aquí porque `operations` no admite `shared :: web`.
+- Pruebas: `PlatformHealthServiceTest`, `BackupStatusServiceTest`, `BackupDrillRulesTest`.
+
+Pregunta de defensa: **¿por qué un SLO sin dato tiene `met = null`?** Declarar «cumplido» o «incumplido» sin muestras suficientes sería una cifra inventada; la vista muestra «sin dato».
