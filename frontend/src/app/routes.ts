@@ -205,7 +205,7 @@ export const ROUTES: AppRoute[] = [
     icon: "backup",
     access: solo,
     phase: "F3",
-    built: false,
+    built: true,
   },
   {
     path: "/profile",
