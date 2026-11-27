@@ -645,9 +645,10 @@ Avisos publicados (FE-99, FE-32).
 | object_key | text | sí | hasta `ready` |
 | origin_kind, origin_id | text, uuid | — | `user` o `task` (referencia lógica) |
 | created_at | timestamptz | — | |
+| claimed_at | timestamptz | sí | cuándo una réplica lo reclamó; un reporte a pedido en curso más de 15 min pasa a `failed` (SR-04) |
 | finished_at | timestamptz | sí | |
 
-Índice: `ix_report_space (space_id, created_at DESC)` (AP-30).
+Índices: `ix_report_space (space_id, created_at DESC)` (AP-30); `uq_report_task_origin (origin_id) WHERE origin_kind = 'task'` (un reporte por ejecución programada; inserción idempotente, SR-03).
 
 #### `indicator_day`
 | Columna | Tipo | Nulo | Regla |

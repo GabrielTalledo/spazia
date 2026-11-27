@@ -43,6 +43,26 @@ class ReportStore {
                 .param("st", r.status()).param("ok", r.originKind()).param("oid", r.originId()).param("at", utc(r.createdAt())).update();
     }
 
+    /** Inserta el reporte de una ejecución programada; falso si otra réplica ya lo creó (índice único parcial, SR-03). */
+    boolean insertForTask(Report r) {
+        return jdbc.sql("""
+                INSERT INTO report (report_id, space_id, kind, period_start, period_end, format, sections, status, origin_kind, origin_id,
+                                    created_at, claimed_at)
+                VALUES (:id, :s, :k, :ps, :pe, :f, :sec, :st, 'task', :oid, :at, :at)
+                ON CONFLICT (origin_id) WHERE origin_kind = 'task' DO NOTHING
+                """).param("id", r.id()).param("s", r.spaceId()).param("k", r.kind()).param("ps", r.periodStart())
+                .param("pe", r.periodEnd()).param("f", r.format()).param("sec", r.sections().toArray(String[]::new))
+                .param("st", r.status()).param("oid", r.originId()).param("at", utc(r.createdAt())).update() == 1;
+    }
+
+    /** Reportes a pedido en curso desde antes de {@code staleBefore}: la réplica cayó; pasan a fallidos para pedirlos de nuevo (SR-04). */
+    int failStaleRunning(Instant staleBefore, Instant now) {
+        return jdbc.sql("""
+                UPDATE report SET status = 'failed', finished_at = :now
+                 WHERE status = 'running' AND origin_kind = 'user' AND claimed_at < :before
+                """).param("now", utc(now)).param("before", utc(staleBefore)).update();
+    }
+
     Optional<Report> find(UUID spaceId, UUID id) {
         return jdbc.sql("SELECT " + COLUMNS + " FROM report WHERE report_id = :id AND space_id = :s").param("id", id).param("s", spaceId)
                 .query(ReportStore::map).optional();
@@ -74,7 +94,7 @@ class ReportStore {
                  LIMIT 1
                  FOR UPDATE SKIP LOCKED
                 """).query(UUID.class).optional();
-        id.ifPresent(r -> jdbc.sql("UPDATE report SET status = 'running' WHERE report_id = :id").param("id", r).update());
+        id.ifPresent(r -> jdbc.sql("UPDATE report SET status = 'running', claimed_at = now() WHERE report_id = :id").param("id", r).update());
         return id.flatMap(r -> jdbc.sql("SELECT " + COLUMNS + " FROM report WHERE report_id = :id").param("id", r)
                 .query(ReportStore::map).optional());
     }
@@ -83,9 +103,10 @@ class ReportStore {
         jdbc.sql("UPDATE report SET status = :st WHERE report_id = :id").param("st", status).param("id", id).update();
     }
 
-    void ready(UUID id, String objectKey, Instant now) {
-        jdbc.sql("UPDATE report SET status = 'ready', object_key = :k, finished_at = :now WHERE report_id = :id")
-                .param("k", objectKey).param("now", utc(now)).param("id", id).update();
+    /** Marca listo solo una vez; falso si otra réplica ya lo dejó listo (así el aviso sale una sola vez). */
+    boolean ready(UUID id, String objectKey, Instant now) {
+        return jdbc.sql("UPDATE report SET status = 'ready', object_key = :k, finished_at = :now WHERE report_id = :id AND status <> 'ready'")
+                .param("k", objectKey).param("now", utc(now)).param("id", id).update() == 1;
     }
 
     void failed(UUID id, Instant now) {

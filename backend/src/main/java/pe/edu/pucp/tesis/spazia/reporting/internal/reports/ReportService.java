@@ -49,6 +49,9 @@ class ReportService {
         this.ttl = Duration.ofMinutes(ttlMinutes);
     }
 
+    /** Plazo de un reclamo: pasado este tiempo en curso, el reporte a pedido se da por perdido (SR-04). */
+    private static final Duration CLAIM_LEASE = Duration.ofMinutes(15);
+
     /** Reporte a pedido: queda en cola y lo genera el trabajador. */
     ReportStore.Report request(UUID space, String kind, LocalDate from, LocalDate to, String format, List<String> sections, UUID actor) {
         ReportStore.Report r = new ReportStore.Report(UUID.randomUUID(), space, kind, from, to, format, ordered(sections), "queued",
@@ -70,9 +73,12 @@ class ReportService {
         ReportStore.Report r = existing.orElseGet(() -> {
             ReportStore.Report fresh = new ReportStore.Report(UUID.randomUUID(), space, kind, from, to, format, ordered(sections),
                     "running", null, "task", taskRunId, clock.instant(), null);
-            store.insert(fresh);
-            return fresh;
+            // Si otra réplica lo creó primero, el índice único lo impide y se relee la fila ganadora (SR-03).
+            return store.insertForTask(fresh) ? fresh : store.byTaskRun(taskRunId).orElseThrow();
         });
+        if ("ready".equals(r.status())) {
+            return r;
+        }
         return generate(r);
     }
 
@@ -84,7 +90,9 @@ class ReportService {
             storage.put(key, file, ReportRenderer.contentType(r.format()));
             Instant now = clock.instant();
             tx.executeWithoutResult(s -> {
-                store.ready(r.id(), key, now);
+                if (!store.ready(r.id(), key, now)) {
+                    return;
+                }
                 events.publishEvent(new ReportReady(r.spaceId(), r.id(), r.kind(), r.periodStart(), r.periodEnd(), r.format(),
                         r.originKind(), "task".equals(r.originKind()) ? r.originId() : null, downloadPath(r.spaceId(), r.id())));
             });
@@ -97,7 +105,11 @@ class ReportService {
 
     /** Genera el siguiente reporte en cola; falso si no había. */
     boolean generateNext() {
-        Optional<ReportStore.Report> next = tx.execute(s -> store.claimQueued());
+        Instant now = clock.instant();
+        Optional<ReportStore.Report> next = tx.execute(s -> {
+            store.failStaleRunning(now.minus(CLAIM_LEASE), now);
+            return store.claimQueued();
+        });
         if (next == null || next.isEmpty()) {
             return false;
         }

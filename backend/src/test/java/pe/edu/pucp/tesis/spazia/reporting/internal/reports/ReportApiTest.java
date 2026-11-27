@@ -167,4 +167,39 @@ class ReportApiTest {
         assertThat(JSON.readTree(signed.getContentAsString()).path("expires_at").isMissingNode()).isFalse();
         assertThat(mvc.perform(get(download, space, id)).andReturn().getResponse().getStatus()).isEqualTo(401);
     }
+
+    @Autowired
+    ReportStore store;
+
+    private ReportStore.Report row(UUID space, String origin, UUID originId, String status) {
+        return new ReportStore.Report(UUID.randomUUID(), space, "custom", java.time.LocalDate.now(), java.time.LocalDate.now(), "pdf",
+                List.of("summary"), status, null, origin, originId, Instant.now(), null);
+    }
+
+    @Test
+    @DisplayName("SR-03: el índice único deja un solo reporte por ejecución programada aunque dos réplicas lo inserten")
+    void taskReportIsUniquePerRun() {
+        UUID space = space();
+        UUID run = UUID.randomUUID();
+        assertThat(store.insertForTask(row(space, "task", run, "running"))).isTrue();
+        assertThat(store.insertForTask(row(space, "task", run, "running"))).isFalse();
+        assertThat(jdbc.sql("SELECT count(*) FROM report WHERE origin_kind = 'task' AND origin_id = :r").param("r", run)
+                .query(Long.class).single()).isEqualTo(1L);
+        assertThat(store.byTaskRun(run)).isPresent();
+    }
+
+    @Test
+    @DisplayName("SR-04: un reporte a pedido en curso más allá del plazo pasa a fallido; uno reciente no")
+    void orphanRunningReportExpires() {
+        UUID space = space();
+        ReportStore.Report orphan = row(space, "user", UUID.randomUUID(), "running");
+        ReportStore.Report fresh = row(space, "user", UUID.randomUUID(), "running");
+        store.insert(orphan);
+        store.insert(fresh);
+        jdbc.sql("UPDATE report SET claimed_at = now() - interval '1 hour' WHERE report_id = :id").param("id", orphan.id()).update();
+        jdbc.sql("UPDATE report SET claimed_at = now() WHERE report_id = :id").param("id", fresh.id()).update();
+        store.failStaleRunning(Instant.now().minus(Duration.ofMinutes(15)), Instant.now());
+        assertThat(store.find(space, orphan.id()).orElseThrow().status()).isEqualTo("failed");
+        assertThat(store.find(space, fresh.id()).orElseThrow().status()).isEqualTo("running");
+    }
 }

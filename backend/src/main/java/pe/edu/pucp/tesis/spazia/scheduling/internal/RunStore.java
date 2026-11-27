@@ -73,24 +73,31 @@ class RunStore {
                 """).param("now", utc(now)).param("before", utc(staleBefore)).update();
     }
 
-    void succeed(UUID runId, Instant now) {
-        finish(runId, "succeeded", null, null, now);
+    /** Fija el inicio real del intento justo antes de correr el manejador: la espera detrás de otras no cuenta como antigüedad (SR-02). */
+    void begin(UUID runId, int attempt, Instant now) {
+        jdbc.sql("UPDATE task_run SET started_at = :now WHERE task_run_id = :id AND attempt = :a AND status = 'running'")
+                .param("now", utc(now)).param("id", runId).param("a", attempt).update();
     }
 
-    void skip(UUID runId, String reason, Instant now) {
-        finish(runId, "skipped", reason, null, now);
+    void succeed(UUID runId, int attempt, Instant now) {
+        finish(runId, attempt, "succeeded", null, null, now);
     }
 
-    void fail(UUID runId, String error, Instant retryAt, Instant now) {
-        finish(runId, "failed", error, retryAt, now);
+    void skip(UUID runId, int attempt, String reason, Instant now) {
+        finish(runId, attempt, "skipped", reason, null, now);
     }
 
-    private void finish(UUID runId, String status, String error, Instant retryAt, Instant now) {
+    void fail(UUID runId, int attempt, String error, Instant retryAt, Instant now) {
+        finish(runId, attempt, "failed", error, retryAt, now);
+    }
+
+    /** Solo cierra el intento que la llamó: una ejecución vieja, ya dada por interrumpida, no pisa al reintento (CP-13, D-16). */
+    private void finish(UUID runId, int attempt, String status, String error, Instant retryAt, Instant now) {
         jdbc.sql("""
                 UPDATE task_run SET status = :st, finished_at = :now, error = :err, retry_at = :retry
-                 WHERE task_run_id = :id AND status = 'running'
+                 WHERE task_run_id = :id AND status = 'running' AND attempt = :a
                 """).param("st", status).param("now", utc(now)).param("err", error).param("retry", utc(retryAt)).param("id", runId)
-                .update();
+                .param("a", attempt).update();
     }
 
     /** Historial de una tarea por {@code (scheduled_for, id)} descendente (ix_task_run_task). */

@@ -177,4 +177,30 @@ class SchedulerTest {
                 .header("X-CSRF-Token", "t").contentType(MediaType.APPLICATION_JSON).content(notice)).andReturn().getResponse()
                 .getStatus()).isEqualTo(201);
     }
+
+    private String status(UUID runId) {
+        return jdbc.sql("SELECT status FROM task_run WHERE task_run_id = :id").param("id", runId).query(String.class).single();
+    }
+
+    @Test
+    @DisplayName("SR-02 / CP-13: un intento viejo no pisa al reintento, y el inicio real evita que una ejecución viva se dé por interrumpida")
+    void staleAttemptDoesNotOverwriteRetry() {
+        UUID task = dueTask(space(), "notice", person("admin"));
+        UUID run = UUID.randomUUID();
+        Instant old = Instant.now().minusSeconds(3600);
+        assertThat(runs.open(run, task, old, old)).isTrue();
+        // Reclamada hace una hora pero aún sin empezar a correr: al fijar el inicio real ya no vence.
+        runs.begin(run, 1, Instant.now());
+        runs.failStale(Instant.now().minusSeconds(900), Instant.now());
+        assertThat(status(run)).isEqualTo("running");
+        // Vence de verdad, pasa a reintento (intento 2) y el intento 1 tardío no puede cerrarlo.
+        runs.failStale(Instant.now().plusSeconds(60), Instant.now());
+        assertThat(status(run)).isEqualTo("failed");
+        runs.claimRetries(Instant.now().plusSeconds(1), 1000);
+        assertThat(status(run)).isEqualTo("running");
+        runs.succeed(run, 1, Instant.now());
+        assertThat(status(run)).isEqualTo("running");
+        runs.succeed(run, 2, Instant.now());
+        assertThat(status(run)).isEqualTo("succeeded");
+    }
 }
