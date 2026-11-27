@@ -10,6 +10,7 @@ import type { statsMessages } from "../features/stats/messages";
 import type { reportsMessages } from "../features/reports/messages";
 import type { tasksMessages } from "../features/tasks/messages";
 import type { notificationsMessages } from "../features/notifications/messages";
+import type { recommendationTextsMessages } from "../features/recommendations/texts/messages";
 import type { auditMessages } from "../features/audit/messages";
 import type { opsMessages } from "../features/ops/messages";
 import type { devicesMessages } from "./devices";
@@ -31,6 +32,7 @@ export type Key =
   | keyof typeof reportsMessages
   | keyof typeof tasksMessages
   | keyof typeof notificationsMessages
+  | keyof typeof recommendationTextsMessages
   | keyof typeof auditMessages
   | keyof typeof opsMessages;
 export type Params = Record<string, string | number>;

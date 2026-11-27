@@ -4,6 +4,7 @@ import type { Ref } from "react";
 import { useLocation } from "react-router";
 import { Button } from "../components/ui/Button";
 import { AccountMenu } from "../features/identity/AccountMenu";
+import { NoticeBell } from "../features/notifications/NoticeBell";
 import { t } from "../i18n";
 import { setPref } from "../theme/store";
 import { usePrefs } from "../theme/usePrefs";
@@ -47,6 +48,7 @@ export function Header({ movil, alAbrirMenu, menuRef, bloqueada }: Props) {
       {pathname === "/panel" ? <SpaceSelect /> : null}
       <span className="flex-1" />
       <ConnectionStatus />
+      <NoticeBell />
       <AccountMenu id={me.user_id} name={me.display_name} roleLabel={t(`role.${me.role}`)} />
     </header>
   );
