@@ -830,7 +830,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Tareas programadas */
+        /** Tareas programadas (global, solo administrador; el operador usa la ruta del espacio, DLT-036) */
         get: operations["listScheduledTasks"];
         put?: never;
         /** Programar tarea */
