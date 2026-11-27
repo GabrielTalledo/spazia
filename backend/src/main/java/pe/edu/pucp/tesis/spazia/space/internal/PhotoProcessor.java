@@ -59,7 +59,7 @@ class PhotoProcessor {
         if (row == null) {
             return;
         }
-        String base = "photos/" + row.spaceId() + "/" + row.photoId() + "/";
+        String base = CloudFrontPhotoSigner.MEDIA_PREFIX + row.spaceId() + "/" + row.photoId() + "/";
         try {
             ImageProcessor.Variants v = ImageProcessor.process(storage.read(row.objectKey()));
             storage.write(base + "thumb.jpg", v.thumb());

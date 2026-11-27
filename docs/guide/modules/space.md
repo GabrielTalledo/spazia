@@ -16,6 +16,9 @@ Ninguno publicado ni consumido todavía. Las relaciones previstas están en `doc
 
 `SpaceDirectory` (LOTE-F1-05) suma `profile(spaceId)` (`SpaceProfile`: capacidad, umbrales de ocupación, zona horaria y `OpeningHours`) y `variableUnit`, para que otros módulos no lean la tabla `space`.
 
+## 4.1. Almacén de fotos (D-22, ADR-0013)
+`PhotoStorage` tiene dos adaptadores que elige `spazia.photos.storage`: `local` (por defecto; disco, para desarrollo y pruebas) y `s3` (nube; `S3PhotoConfig`). En `s3` las subidas prefirmadas solo van a `incoming/` y las variantes sin EXIF solo a `media/`, el único prefijo que lee la CDN; `CloudFrontPhotoSigner` firma con política fija y solo claves `media/` (el original lleva el EXIF del autor). La clave privada (PEM PKCS#8) se lee una vez de Parameter Store (SecureString) y solo vive en memoria; si falta configuración o la clave es inválida, el núcleo no arranca. Variables: `SPAZIA_PHOTOS_STORAGE`, `SPAZIA_PHOTOS_BUCKET`, `SPAZIA_PHOTOS_REGION`, `SPAZIA_PHOTOS_BASE_URL` (por defecto el origen permitido), `SPAZIA_PHOTOS_KEY_PAIR_ID` y `SPAZIA_PHOTOS_PRIVATE_KEY_PARAMETER` (por defecto `$SPAZIA_PARAMETER_PATH/photos/signing-private-key`). Pruebas: `S3PhotoStorageTest` y `CloudFrontPhotoSignerTest`, con dobles en memoria y sin AWS real.
+
 ## 5. Invariantes que protege
 Es la raíz de datos: todo lo operativo cuelga de un `space_id`. Protege (con pruebas de esquema de `shared/schema/`) que ninguna tabla operativa exista sin `space_id` y que el alcance por espacio se respete.
 
