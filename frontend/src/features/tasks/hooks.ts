@@ -1,11 +1,21 @@
 // Ganchos de las tareas programadas: lista paginada por cursor, alta y cambio con la caché al día, e historial de ejecuciones
 // que se refresca solo mientras alguna siga en curso (FE-118).
-import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { createTask, listRuns, listTasks, updateTask, type ScheduledTask, type TaskRun, type TaskWrite } from "./api";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  createTask,
+  listDraftNotices,
+  listRuns,
+  listTasks,
+  updateTask,
+  type ScheduledTask,
+  type TaskRun,
+  type TaskWrite,
+} from "./api";
 
 export const tkeys = {
   all: ["tasks"] as const,
   list: (admin: boolean, spaceId: string) => ["tasks", "list", admin, spaceId] as const,
+  notices: (spaceId: string) => ["tasks", "notices", spaceId] as const,
   runs: (taskId: string) => ["tasks", "runs", taskId] as const,
 };
 
@@ -41,3 +51,11 @@ export function useSaveTask(admin: boolean) {
     onSuccess: () => void qc.invalidateQueries({ queryKey: tkeys.all }),
   });
 }
+
+export const useDraftNotices = (spaceId: string, enabled: boolean) =>
+  useQuery({
+    queryKey: tkeys.notices(spaceId),
+    queryFn: ({ signal }) => listDraftNotices(spaceId, { signal }),
+    enabled: enabled && spaceId !== "",
+    staleTime: 10_000,
+  });

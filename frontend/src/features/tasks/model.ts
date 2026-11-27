@@ -162,15 +162,18 @@ export interface TaskForm {
   keepCadence: boolean;
   enabled: boolean;
   report: { period: "daily" | "weekly" | "monthly"; format: "pdf" | "xlsx" | "csv" };
+  /** Aviso en borrador que se publicará (solo tipo aviso); `""` = sin elegir. */
+  noticeId: string;
 }
 
-export type TaskErrors = Partial<Record<"title" | "space" | "date" | "time", Key>>;
+export type TaskErrors = Partial<Record<"title" | "space" | "date" | "time" | "notice", Key>>;
 
 export function validateTask(f: TaskForm, spaceNeeded: boolean, now = new Date()): TaskErrors {
   const e: TaskErrors = {};
   const title = f.title.trim();
   if (title.length < 1 || title.length > 80) e.title = "tasks.err.title";
   if (spaceNeeded && !f.spaceId) e.space = "tasks.err.space";
+  if (f.kind === "notice" && !f.noticeId) e.notice = "tasks.err.notice";
   if (f.keepCadence) return e;
   if (!hm(f.schedule.time)) e.time = "tasks.err.time";
   if (f.schedule.freq === "once") {
@@ -181,9 +184,10 @@ export function validateTask(f: TaskForm, spaceNeeded: boolean, now = new Date()
   return e;
 }
 
-/** Los tipos de reporte llevan formato y periodo; el resto no tiene parámetros que elegir. */
+/** Los informes llevan formato y periodo; los avisos, cuál publicar; el resto no tiene parámetros que elegir. */
 export function paramsOf(f: TaskForm, previos: Record<string, unknown> = {}): Record<string, unknown> {
   if (f.kind === "report") return { ...previos, period: f.report.period, format: f.report.format };
+  if (f.kind === "notice") return { ...previos, notice_id: f.noticeId };
   return previos;
 }
 
