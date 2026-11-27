@@ -30,3 +30,8 @@ Protege la idempotencia de la ingesta (un reenvío no duplica lecturas) y que la
 D-02 (monolito modular), RNF-22 (fronteras verificadas); D-05. Dibujo de las dependencias: `docs/architecture/c4-components.md`.
 
 > Contrato 1.4.0 (a0e443c): se añadió la serie de latidos y el nombre del nodo a las respuestas; este módulo cambió en consecuencia (ver a0e443c). Sin cambio de reglas ni de invariantes.
+
+## F2 · Índice de condición y vista de lectura
+`ComfortIndex` (FE-40, RF-11) calcula el índice explicable: máximo entre la severidad del IUV (escala OMS) y la del calor (índice de calor NWS, regresión de Rothfusz, CP-08), subido un escalón con ocupación alta, e informa qué componente decide; es una función pura y sin dato no cuenta (INV-03). `ReadingsView` y `JdbcReadingsView` son el puerto de lectura que usan otros módulos en lugar de consultar las tablas; `TelemetryController` expone el índice con la condición actual.
+
+Pregunta de defensa: **¿por qué un puerto de lectura y no consultar `reading_minute`?** Las fronteras de Modulith impiden leer tablas de otro módulo.

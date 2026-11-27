@@ -1,6 +1,6 @@
 # Módulo `recommendation`
 
-**Estado.** Esqueleto: solo existen el paquete y su declaración de fronteras. Sin lógica ni tablas todavía (SPEC-005; el contenido llega en F1).
+**Estado.** Implementado en LOTE-F2-05 (reglas versionadas y consejos por espacio, FE-72). Los textos editables viven en la migración `V202611261210`.
 
 ## 1. Responsabilidad
 Recomendaciones de horario y condiciones por reglas con norma y sus textos. Fuente: 03 §6. Qué no hace: no lee tablas de otro módulo ni usa clases de `internal` ajenas.
@@ -22,3 +22,15 @@ Hoy solo `ModuleBoundariesTest` (Spring Modulith `verify()`, CP-03), que comprue
 
 ## 7. Decisiones
 D-02 (monolito modular), RNF-22 (fronteras verificadas); 03 §6. Dibujo de las dependencias: `docs/architecture/c4-components.md`.
+
+## 4. F2 · Consejos por reglas con norma
+**Qué hace.** `RecommendationRules` define reglas versionadas: protección solar según el IUV de la OMS y la Ley 30102 (RS-05), e hidratación y sombra según el índice de calor. Cada regla declara su versión y su fuente. `RecommendationController` sirve el consejo vigente de un espacio y `HourlyExpectedCondition` entrega la condición esperada por hora al módulo `booking` (puerto `ExpectedConditionSource`).
+**Por qué.** Reglas con norma citada son explicables y verificables; no hay modelo opaco.
+**Tablas.** `V202611261210__recommendation_text.sql`: textos por defecto, editables por espacio.
+**Invariante.** Sin dato, el componente no cuenta; nunca se interpreta como cero (INV-03).
+
+## Preguntas de defensa
+1. **¿De dónde sale cada consejo?** De una regla con versión y fuente (OMS, Ley 30102, índice de calor); el texto se edita por espacio sin cambiar la regla.
+2. **¿Por qué `recommendation` conoce a `booking`?** Solo para mostrar la condición esperada en la hora reservada, por un puerto; la dependencia está declarada y CP-03 la verifica.
+
+Código: `backend/src/main/java/pe/edu/pucp/tesis/spazia/recommendation/`.
