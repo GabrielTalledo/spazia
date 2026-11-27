@@ -5,6 +5,7 @@ export type Rol = "user" | "operator" | "admin";
 
 /** Responde /api/v1/me con una sesión del rol pedido, sin núcleo detrás. */
 export async function conSesion(page: Page, rol: Rol) {
+  await page.addInitScript(() => window.localStorage.setItem("spazia.session", "1"));
   await page.route("**/api/v1/me", (ruta) =>
     ruta.fulfill({
       json: {

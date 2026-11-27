@@ -4,7 +4,7 @@ import { Hourglass, LogIn, ShieldCheck, ShieldX, TriangleAlert } from "lucide-re
 import { useEffect, useState, type ReactNode } from "react";
 import { Navigate, useNavigate, useSearchParams } from "react-router";
 import { usePageTitle } from "../app/usePageTitle";
-import { probeSession, type SessionProbe } from "../app/useSession";
+import { markSessionHint, probeSession, type SessionProbe } from "../app/useSession";
 import { Button } from "../components/ui/Button";
 import { Skeleton } from "../components/ui/Skeleton";
 import { loginUrl, logout } from "../features/identity/api";
@@ -17,7 +17,7 @@ type Estado = SessionProbe | { step: "loading" };
 function GoogleButton({ returnTo, label }: { returnTo: string; label: string }) {
   return (
     <Button asChild className="h-10 w-full">
-      <a href={loginUrl(returnTo)}>
+      <a href={loginUrl(returnTo)} onClick={() => markSessionHint(true)}>
         <LogIn size={16} aria-hidden="true" />
         {label}
       </a>
