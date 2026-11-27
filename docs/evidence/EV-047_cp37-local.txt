@@ -1,0 +1,8 @@
+CP-37 / CP-11 en local (NO en la nube) · 2026-11-27 · JDK 21, Postgres local de la prueba
+Comando: ./mvnw -B -ntp test -Dtest=NotificationDeliveryTest,ResendEmailChannelTest   (backend/)
+NotificationDeliveryTest: 4 de 4 pasan
+  platformFirstThenBudgetAndRetryWindow (INV-10/CP-37): correo caido y presupuesto agotado -> aviso en plataforma antes del canal; espera presupuesto (waitingBudget 1, 2 el mismo dia, 1 al dia siguiente); vence a las 24 h; sin duplicados
+  oneNoticePerEpisodeAndDigestAcrossSpaces (CP-11): un aviso por episodio, resumen entre espacios
+  quietHoursDeferMediumButNotHigh, closureReachesEachAffectedOnce: pasan
+ResendEmailChannelTest.sendsWithKeyAndReportsProviderFailure: ERROR de entorno ("Unable to establish loopback connection", PipeImpl en Windows al abrir el servidor HTTP del doble); no es fallo de producto; 0 de 1 ejecutada
+No se levanto compose con clave invalida: el mecanismo de prueba del propio codigo (reloj y presupuesto inyectados) cubre el reintento de 24 h.
