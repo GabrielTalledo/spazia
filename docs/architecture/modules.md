@@ -25,8 +25,8 @@ Monolito modular con Spring Modulith (03 D-02, D-03), paquete raíz `pe.edu.pucp
 | 8 | `booking` | Política de reservas, calendario, reservas, cierres y eventos | `BookingQuery`, `ClosureService`; `/api/v1/spaces/{space_id}/booking-policy`, `/availability`, `/reservations/**`, `/closures/**`, `/events/**`; `/api/v1/me/reservations` | `ReservationConfirmed`, `ReservationCancelled`, `ClosureDeclared` | `SpaceArchived` | `booking_policy`, `calendar_slot`, `reservation`, `closure`, `event` | — |
 | 9 | `alerting` | Reglas, evaluación, alertas con estado, escalada y reglas de destinatarios | `AlertQuery`; `/api/v1/spaces/{space_id}/alerts/**`, `/alert-rules/**`, `/recipient-rules/**` | `AlertRaised`, `AlertEscalated`, `AlertAcknowledged`, `AlertResolved` | `SpaceStateChanged`, `OccupancyLevelChanged`, `NodeStatusChanged`, `NodeQuarantined`, `CertificateExpiring`, `DeploymentRolledBack` | `alert_rule`, `alert`, `recipient_rule` | — |
 | 10 | `notification` | Entrega por canal con reintentos, bandeja, avisos públicos | `NotificationService`, `NoticeService`; `/api/v1/me/notifications/**`, `/api/v1/spaces/{space_id}/notices/**` | `NoticePublished` | `AlertRaised`, `AlertEscalated`, `ClosureDeclared`, `ReservationConfirmed`, `ReservationCancelled`, `ReportReady`, `WorkItemAssigned` | `notification`, `notice` | `NotificationChannel` (correo transaccional, plataforma, Telegram) |
-| 11 | `scheduling` | Planificador propio con `FOR UPDATE SKIP LOCKED`, una ejecución por ventana, reintentos | SPI `TaskHandler` (cada módulo registra sus tipos de tarea); `/api/v1/scheduled-tasks/**` (incluye `runs`; escrituras globales solo `admin`) y `/api/v1/spaces/{space_id}/scheduled-tasks/**` (rutas espejo de `operator`, DLT-036) | `TaskRunFailed` | — | `scheduled_task`, `task_run` | — |
-| 12 | `reporting` | Reportes diarios y semanales, indicadores diarios, exportaciones | `ReportQuery`, `IndicatorQuery`; implementa `TaskHandler` (reporte, boletín, recálculo de indicadores); `/api/v1/spaces/{space_id}/reports/**`, `/api/v1/spaces/{space_id}/indicators` | `ReportReady` | — | `report`, `indicator_day` | — |
+| 11 | `scheduling` | Planificador propio con `FOR UPDATE SKIP LOCKED`, una ejecución por ventana, reintentos | SPI `ScheduledTaskHandler` (cada módulo registra sus tipos de tarea); `/api/v1/scheduled-tasks/**` (incluye `runs`; escrituras globales solo `admin`) y `/api/v1/spaces/{space_id}/scheduled-tasks/**` (rutas espejo de `operator`, DLT-036) | `TaskRunFailed` | — | `scheduled_task`, `task_run` | — |
+| 12 | `reporting` | Reportes diarios y semanales, indicadores diarios, exportaciones | `ReportQuery`, `IndicatorQuery`; implementa `ScheduledTaskHandler` (reporte, boletín, recálculo de indicadores); `/api/v1/spaces/{space_id}/reports/**`, `/api/v1/spaces/{space_id}/indicators` | `ReportReady` | — | `report`, `indicator_day` | — |
 | 13 | `operations` | Tablero de tareas de operación ligado a alertas, nodos y espacios | `WorkItemService`; `/api/v1/spaces/{space_id}/work-items/**` | `WorkItemAssigned` | `AlertRaised`, `NodeQuarantined` | `work_item` | — |
 | 14 | `integration` | API pública de solo lectura agregada, claves de cliente, *webhooks* con bandeja de salida | `/api/public/v1/**`, `/api/v1/api-clients/**`, `/api/v1/spaces/{space_id}/webhooks/**` | — | `AlertRaised`, `AlertResolved`, `OccupancyLevelChanged`, `ClosureDeclared`, `NoticePublished` | `webhook`, `webhook_delivery`, `api_client` | `WebhookTransport` (HTTP saliente con firma HMAC-SHA256 y defensa SSRF) |
 | 15 | `assistant` | Conversaciones, herramientas T-01 a T-21, verificador de cifras, cuotas y topes en USD | `/api/v1/assistant/**` (mensaje por POST, respuesta por SSE) | — | — | `ai_call`, `ai_conversation`, `ai_message` | `LanguageModelPort` (adaptador de API directa; rutas alternas configurables; modo sin IA, INV-09) |
@@ -42,7 +42,7 @@ flowchart BT
   space --> shared
   audit --> shared
   identity --> space & audit
-  devices --> space & audit
+  devices --> space & audit & scheduling
   telemetry --> space & devices
   occupancy --> space & devices
   booking --> space & audit
@@ -50,7 +50,7 @@ flowchart BT
   scheduling --> space & audit
   reporting --> space & telemetry & occupancy & booking & alerting & devices & scheduling
   notification --> space & audit & identity & alerting & booking & reporting & operations & scheduling
-  operations --> space & audit & identity & alerting & devices
+  operations --> space & audit & identity & alerting & devices & scheduling
   integration --> space & audit & telemetry & occupancy & booking & alerting & notification
   recommendation --> space & telemetry & occupancy & booking
   assistant --> space & audit & telemetry & occupancy & booking & alerting & reporting & devices & recommendation
@@ -64,7 +64,7 @@ El diagrama se genera de la tabla: cada flecha es una dependencia permitida y to
 | `space` | `shared` |
 | `audit` | `shared` |
 | `identity` | `shared`, `space`, `audit` |
-| `devices` | `shared`, `space`, `audit` |
+| `devices` | `shared`, `space`, `audit`, `scheduling` |
 | `telemetry` | `shared`, `space`, `devices` |
 | `occupancy` | `shared`, `space`, `devices` |
 | `booking` | `shared`, `space`, `audit` |
@@ -72,12 +72,12 @@ El diagrama se genera de la tabla: cada flecha es una dependencia permitida y to
 | `scheduling` | `shared`, `space`, `audit` |
 | `reporting` | `shared`, `space`, `telemetry`, `occupancy`, `booking`, `alerting`, `devices`, `scheduling` |
 | `notification` | `shared`, `space`, `audit`, `identity`, `alerting`, `booking`, `reporting`, `operations`, `scheduling` |
-| `operations` | `shared`, `space`, `audit`, `identity`, `alerting`, `devices` |
+| `operations` | `shared`, `space`, `audit`, `identity`, `alerting`, `devices`, `scheduling` |
 | `integration` | `shared`, `space`, `audit`, `telemetry`, `occupancy`, `booking`, `alerting`, `notification` |
 | `recommendation` | `shared`, `space`, `telemetry`, `occupancy`, `booking` |
 | `assistant` | `shared`, `space`, `audit`, `telemetry`, `occupancy`, `booking`, `alerting`, `reporting`, `devices`, `recommendation` |
 
-`devices`, `telemetry`, `occupancy`, `notification` y `reporting` registran además sus tipos de tarea en `scheduling` mediante el SPI `TaskHandler`, lo que agrega `scheduling` a sus dependencias permitidas cuando se implementen (F3). Ninguna de esas aristas crea ciclos porque `scheduling` solo depende de `shared`, `space` y `audit`.
+`devices`, `telemetry`, `occupancy`, `notification`, `reporting` y `operations` registran además sus tipos de tarea en `scheduling` mediante el SPI `ScheduledTaskHandler`, lo que agrega `scheduling` a sus dependencias permitidas cuando se implementen (F3; `devices` y `operations` la declaran desde LOTE-F3-01). El reparto de tipos está en el javadoc de `TaskType`. Ninguna de esas aristas crea ciclos porque `scheduling` solo depende de `shared`, `space` y `audit`.
 
 ## 4. Ingreso del nodo
 
