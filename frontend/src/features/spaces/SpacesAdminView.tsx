@@ -49,7 +49,10 @@ export default function SpacesAdminView() {
   return (
     <div className="flex flex-col gap-(--gap)">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="num text-sm text-fg-2">{lista.data ? t("spaces.count", { n: espacios.length }) : ""}</p>
+        <div className="grid gap-1">
+          <h1 className="text-title font-semibold text-fg">{t("route.spaces")}</h1>
+          <p className="num text-sm text-fg-2">{lista.data ? t("spaces.count", { n: espacios.length }) : ""}</p>
+        </div>
         {nuevo}
       </div>
       <p role="status" className="min-h-5 text-sm text-ok-fg">

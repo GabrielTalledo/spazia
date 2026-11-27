@@ -11,6 +11,7 @@ import { ChannelCard } from "../notifications/ChannelCard";
 import { AccountCard } from "./AccountCard";
 import { OptionGroup } from "./OptionGroup";
 import { AppearanceModule, LayoutModule, TypographyModule } from "./PreferencesPanel";
+import { PrivacyPanel } from "./privacy/PrivacyPanel";
 import { useTotpGuard } from "./TotpDialog";
 import "./registerMessages";
 
@@ -72,6 +73,7 @@ export default function ProfileView() {
         <TypographyModule prefs={prefs} />
         <ChannelCard />
       </div>
+      <PrivacyPanel />
       {dialog}
     </div>
   );

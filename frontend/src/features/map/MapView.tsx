@@ -46,9 +46,15 @@ export default function MapView() {
       return s;
     });
 
+  const titulo = <h1 className="text-title font-semibold text-fg">{t("route.map")}</h1>;
   if (status === "pending") return <Skeleton className="h-[32rem]" />;
   if (espacios.length === 0)
-    return <EmptyState icon={MapPinned} title={t("spaces.empty.title")} hint={t("spaces.empty.hint")} />;
+    return (
+      <div className="flex flex-col gap-(--gap)">
+        {titulo}
+        <EmptyState icon={MapPinned} title={t("spaces.empty.title")} hint={t("spaces.empty.hint")} />
+      </div>
+    );
   const todos = elegido === "all" && espacios.length > 1;
   const activo = espacios.find((e) => e.slug === elegido) ?? espacios[0];
 
@@ -74,6 +80,7 @@ export default function MapView() {
   );
   return (
     <div className="flex flex-col gap-(--gap)">
+      {titulo}
       {barra}
       {todos ? (
         <AllSpaces layer={capa} onOpen={(slug) => cambiar(SPACE_PARAM, slug)} />

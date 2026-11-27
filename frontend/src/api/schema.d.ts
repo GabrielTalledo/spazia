@@ -69,7 +69,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Exportar mis datos (ARCO) */
+        /**
+         * Exportar mis datos (ARCO)
+         * @description Sin parámetros devuelve el enlace y su vigencia; con download=true entrega el archivo adjunto mis-datos.json (03 §8) y deja una fila de auditoría.
+         */
         get: operations["exportMyData"];
         put?: never;
         post?: never;
@@ -3079,7 +3082,10 @@ export interface components {
         };
         /** @description Exportación de datos personales (ARCO). */
         DataExport: {
-            /** Format: uri */
+            /**
+             * Format: uri-reference
+             * @description Ruta autenticada del archivo (GET /api/v1/me/data-export?download=true).
+             */
             url: string;
             /** Format: date-time */
             expires_at: string;
@@ -4546,7 +4552,9 @@ export interface operations {
     };
     exportMyData: {
         parameters: {
-            query?: never;
+            query?: {
+                download?: boolean;
+            };
             header?: never;
             path?: never;
             cookie?: never;

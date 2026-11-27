@@ -13,6 +13,7 @@ import type { notificationsMessages } from "../features/notifications/messages";
 import type { recommendationTextsMessages } from "../features/recommendations/texts/messages";
 import type { auditMessages } from "../features/audit/messages";
 import type { opsMessages } from "../features/ops/messages";
+import type { privacyMessages } from "../features/identity/privacy/messages";
 import type { devicesMessages } from "./devices";
 import { es, type MessageKey } from "./es";
 
@@ -22,6 +23,7 @@ export type Key =
   | MessageKey
   | keyof typeof devicesMessages
   | keyof typeof identityMessages
+  | keyof typeof privacyMessages
   | keyof typeof adminMessages
   | keyof typeof spacesMessages
   | keyof typeof mapMessages

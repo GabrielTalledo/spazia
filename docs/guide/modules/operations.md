@@ -1,6 +1,6 @@
 # Módulo `operations`
 
-**Estado.** Esqueleto: solo existen el paquete y su declaración de fronteras. Sin lógica ni tablas todavía (SPEC-005; el contenido llega en F1).
+**Estado.** Desde LOTE-F3-06 aloja los manejadores del planificador de plataforma: `PARTITION_MAINTENANCE` y `PURGE` (SD-09, DLT-025). El tablero de tareas sigue pendiente.
 
 ## 1. Responsabilidad
 Tablero de tareas de operadores e incidencias. Fuente: 06 §3, D-24. Qué no hace: no lee tablas de otro módulo ni usa clases de `internal` ajenas.
@@ -22,3 +22,6 @@ Hoy solo `ModuleBoundariesTest` (Spring Modulith `verify()`, CP-03), que comprue
 
 ## 7. Decisiones
 D-02 (monolito modular), RNF-22 (fronteras verificadas); D-24. Dibujo de las dependencias: `docs/architecture/c4-components.md`.
+
+## F3 · Mantenimiento y retención (LOTE-F3-06)
+`PartitionMaintenanceHandler` llama a `maintain_log_partitions()` (función con privilegios del dueño): crea las particiones diarias de `app_log`, aplica la retención de 30 días y de 1 año en `audit_log`. `RetentionPurgeHandler` borra por lotes de 1000 (máx. 500 lotes por ejecución) `ai_call` a 90 días, `ai_conversation` vencida, sesiones vencidas y reservas de más de 12 meses (03 §8, DAT-03). Ambos son idempotentes por ventana. Prueba: `RetentionAndPartitionsTest`. Especificación: `SPEC-018`.
