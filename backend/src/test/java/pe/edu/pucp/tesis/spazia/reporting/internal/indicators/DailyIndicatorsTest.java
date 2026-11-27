@@ -67,12 +67,17 @@ class DailyIndicatorsTest {
     }
 
     @Test
-    @DisplayName("INV-03: con nodo asignado pero sin lecturas, todo indicador con completitud 0 tiene valor nulo, nunca 0.0")
+    @DisplayName("INV-03: con nodo asignado y sin lecturas, todo indicador con completitud 0 es nulo, salvo IND-22 e IND-24, cuyo 0 % es una medida")
     void zeroCompletenessNeverCarriesValue() {
         Map<String, DailyIndicators.Value> v = DailyIndicators.compute(inputs(Map.of(), Map.of(), List.of(), true));
-        assertThat(v.get("IND-24").value()).isNull();
+        // IND-24 = 0 % con nodo asignado y sin latidos es una medida (02 §6): un día caído, no ausencia de dato.
+        assertThat(v.get("IND-24").value()).isZero();
+        // IND-22 = 0 % con una variable ambiental asignada y ningún dato también es una medida; sin variables asignadas, nulo.
+        assertThat(DailyIndicators.compute(inputs(Map.of("uv_index", Map.of()), Map.of(), List.of(), true)).get("IND-22").value())
+                .isZero();
+        assertThat(v.get("IND-22").value()).isNull();
         v.forEach((code, value) -> {
-            if (value.completeness() == 0) {
+            if (value.completeness() == 0 && !DailyIndicators.isCoverageMeasure(code)) {
                 assertThat(value.value()).as(code).isNull();
             }
         });
