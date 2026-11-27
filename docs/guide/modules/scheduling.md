@@ -1,24 +1,36 @@
 # Módulo `scheduling`
 
-**Estado.** Esqueleto: solo existen el paquete y su declaración de fronteras. Sin lógica ni tablas todavía (SPEC-005; el contenido llega en F1).
+**Estado.** F3: planificador implementado (SPEC-014, LOTE-F3-02).
 
 ## 1. Responsabilidad
-Planificador de tareas con una ejecución por ventana y bloqueo por fila. Fuente: 06 §3, D-16. Qué no hace: no lee tablas de otro módulo ni usa clases de `internal` ajenas.
+Programa tareas periódicas o de fecha fija por espacio o globales y las ejecuta una sola vez por ventana aunque haya varias réplicas. Fuente: 06 §3, D-16, SD-09, FE-118. Qué no hace: no implementa las tareas. Cada módulo dueño aporta su `ScheduledTaskHandler`; por ejemplo, `reporting` aporta REPORT, BULLETIN y RECALC.
 
 ## 2. API
-API pública vacía por ahora (el paquete raíz `pe.edu.pucp.tesis.spazia.scheduling` solo contiene `package-info.java`; la implementación irá en `scheduling/internal/`). Dependencias permitidas, declaradas con `@ApplicationModule(allowedDependencies = …)`: `shared`, `space`, `audit`. La prueba de módulos (CP-03) falla ante una dependencia fuera de esa lista, un ciclo o un acceso a `internal` ajeno.
+- SPI pública: `ScheduledTaskHandler` (`type()` y `run(TaskContext)`) y el catálogo `TaskType`. Una excepción del manejador programa el reintento.
+- Rutas REST (OpenAPI 1.6.0):
+  - `GET|POST /scheduled-tasks` y `PATCH /scheduled-tasks/{id}`: escritura solo de `admin`. `operator` lee con `space_id`.
+  - `GET /scheduled-tasks/{id}/runs`: historial.
+  - `GET|POST /spaces/{id}/scheduled-tasks` y `PATCH /spaces/{id}/scheduled-tasks/{id}`: `operator` solo con `report`, `bulletin`, `notice` y `command`.
+- Dependencias permitidas: `shared`, `shared :: web`, `space`, `audit`.
 
 ## 3. Tablas
-Sin tablas todavía. El modelo de datos está en `docs/specs/SPEC-001-modelo-datos.md`; las migraciones entran con el módulo en F1.
+- `scheduled_task`: expresión de cinco campos o `run_at`, zona horaria y `next_run_at`.
+- `task_run`: una fila por ventana con `uq_task_run_window`, estado, intento, error y `retry_at`.
 
 ## 4. Eventos
-Ninguno publicado ni consumido todavía. Las relaciones previstas están en `docs/architecture/c4-components.md`.
+No publica eventos. Audita altas y cambios con `AuditTrail` (`scheduled_task.created` y `scheduled_task.updated`).
 
-## 5. Invariantes que protegerá
-Protegerá que una tarea programada corra una sola vez por ventana aun con varias instancias.
+## 5. Invariantes que protege
+- Una ventana, una ejecución: la transacción corta reclama con `FOR UPDATE SKIP LOCKED`, abre la ejecución con `ON CONFLICT DO NOTHING` y avanza `next_run_at`. El manejador corre fuera del bloqueo.
+- Hay 3 reintentos con espera exponencial desde 60 s. Una ejecución en curso por más de 15 min pasa a fallida con reintento.
 
 ## 6. Pruebas
-Hoy solo `ModuleBoundariesTest` (Spring Modulith `verify()`, CP-03), que comprueba las fronteras de este módulo junto con las de los demás. Las pruebas de dominio llegan con la implementación.
+- `SchedulerTest`:
+  - CP-13: dos motores concurrentes dejan una ejecución.
+  - Una falla deja el intento y `retry_at`, y el reintento sube el intento.
+  - `operator` recibe 403 con una purga o en un espacio ajeno, y 404 si el espacio no existe.
+- `ModuleBoundariesTest` (CP-03).
 
 ## 7. Decisiones
-D-02 (monolito modular), RNF-22 (fronteras verificadas); D-16. Dibujo de las dependencias: `docs/architecture/c4-components.md`.
+- D-02, D-16, RNF-22, DLT-017, DLT-036 y DLT-037.
+- Configuración `spazia.scheduling.*`: `poll-enabled`, `poll-interval-ms`, `batch-size`, `retry-base-seconds`, `stale-minutes` y `min-period-minutes`.

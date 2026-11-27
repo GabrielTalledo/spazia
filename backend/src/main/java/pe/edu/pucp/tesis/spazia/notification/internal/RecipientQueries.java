@@ -68,6 +68,16 @@ class RecipientQueries {
                 """).param("space", spaceId).param("ids", reservationIds).query(UUID.class).list();
     }
 
+    /** Administradores activos y operadores asignados al espacio, que reciben los reportes listos (F-05). */
+    List<UUID> reportRecipients(UUID spaceId) {
+        return jdbc.sql("""
+                SELECT u.app_user_id FROM app_user u
+                 WHERE u.status = 'active' AND (u.role = 'admin' OR (u.role = 'operator' AND EXISTS (
+                       SELECT 1 FROM space_assignment sa WHERE sa.app_user_id = u.app_user_id AND sa.space_id = :space)))
+                 ORDER BY u.app_user_id
+                """).param("space", spaceId).query(UUID.class).list();
+    }
+
     /** Dirección de correo de una persona activa. */
     Optional<String> email(UUID userId) {
         return jdbc.sql("SELECT email FROM app_user WHERE app_user_id = ? AND status = 'active'").param(userId).query(String.class)

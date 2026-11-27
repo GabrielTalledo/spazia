@@ -9,6 +9,7 @@ import java.util.UUID;
 import org.springframework.stereotype.Component;
 import pe.edu.pucp.tesis.spazia.alerting.AlertChanged;
 import pe.edu.pucp.tesis.spazia.booking.ClosureScheduled;
+import pe.edu.pucp.tesis.spazia.reporting.ReportReady;
 import pe.edu.pucp.tesis.spazia.space.SpaceDirectory;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -81,6 +82,19 @@ class NotificationPlanner {
         return created;
     }
 
+    /** Reporte listo (F-05, FE-73): un aviso por administrador u operador del espacio, con el enlace autenticado de descarga. */
+    int onReport(ReportReady e, Instant now) {
+        String payload = reportPayload(e);
+        int created = 0;
+        for (UUID person : recipients.reportRecipients(e.spaceId())) {
+            created += platform(e.spaceId(), "report", e.reportId(), null, person, null, "initial", "report_ready", payload, now);
+            if ("email".equals(store.preferredChannel(person)) && consented(person)) {
+                created += email(e.spaceId(), "report", e.reportId(), null, person, null, "initial", "report_ready", payload, now, now);
+            }
+        }
+        return created;
+    }
+
     private boolean consented(UUID person) {
         return store.consent(person, "email").orElse(false);
     }
@@ -122,6 +136,14 @@ class NotificationPlanner {
         m.put("body", "Tu reserva quedó liberada porque el espacio no estará disponible en ese horario. Elige otro horario en el panel.");
         m.put("starts_at", e.startsAt().toString());
         m.put("ends_at", e.endsAt().toString());
+        return json.writeValueAsString(m);
+    }
+
+    private String reportPayload(ReportReady e) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("title", "Tu reporte está listo");
+        m.put("body", "El reporte del " + e.periodStart() + " al " + e.periodEnd() + " ya se puede descargar desde el panel.");
+        m.put("download_path", e.downloadPath());
         return json.writeValueAsString(m);
     }
 }
