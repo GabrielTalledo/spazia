@@ -1,6 +1,6 @@
 # Módulo `alerting`
 
-**Estado.** Esqueleto: solo existen el paquete y su declaración de fronteras. Sin lógica ni tablas todavía (SPEC-005; el contenido llega en F1).
+**Estado.** Implementado en LOTE-F2-05 (reglas, evaluación, ciclo de vida, vista consultable y eventos). La entrega por correo y por *webhook* llega en F3.
 
 ## 1. Responsabilidad
 Reglas, evaluación y ciclo de vida de las alertas. Fuente: 03 §6. Qué no hace: no lee tablas de otro módulo ni usa clases de `internal` ajenas.
@@ -22,3 +22,17 @@ Hoy solo `ModuleBoundariesTest` (Spring Modulith `verify()`, CP-03), que comprue
 
 ## 7. Decisiones
 D-02 (monolito modular), RNF-22 (fronteras verificadas); 03 §6. Dibujo de las dependencias: `docs/architecture/c4-components.md`.
+
+## 4. F2 · Reglas, evaluación y ciclo de vida
+**Qué hace.** `RuleController` administra las reglas por espacio (`RuleValidator` comprueba variable, umbral y permanencia contra el catálogo). `AlertEngine` evalúa cada espacio con una consulta por *tick* y con el evento `ThresholdCrossed` de `devices`; `AlertLifecycle` es una función pura del estado, la señal y el reloj: abierta, reconocida, en cierre y cerrada (RF-12, INV-11, X-11). Una entrada nueva durante el cierre reabre el mismo episodio y la permanencia de salida corre con el reloj aunque no lleguen datos, de modo que ninguna alerta queda pegada.
+**Por qué.** Separar la regla pura del almacenamiento (`AlertStore`, `AlertTransitions`) permite probar las transiciones sin base y defender que el episodio es único (`uq_alert_open_rule`, índice único parcial ya existente).
+**Eventos.** Publica `AlertChanged` (`opened`, `acknowledged`, `escalated`, `closing`, `reopened`, `silenced`, `closed`) con la marca `quiet` para el silencio nocturno (INV-10, DLT-015). Consume `ThresholdCrossed`.
+**Tablas.** `alert`, `alert_rule`; migración `V202611261200__alert_rule_occupancy_ratio.sql`: columna `occupancy_ratio` (condición combinada con ocupación, DLT-007; nula = regla ambiental) e índice parcial `ix_alert_rule_enabled`.
+**Decisión.** La alerta siempre queda registrada y visible aunque esté silenciada; el silencio solo evita el aviso externo.
+
+## Preguntas de defensa
+1. **¿Cómo se evita una alerta por cada lectura?** Un episodio abierto por regla (índice único parcial) y permanencia de entrada y de salida; ver `AlertLifecycle`.
+2. **¿Qué pasa si el nodo deja de enviar datos con la alerta abierta?** El reloj cierra la alerta tras la permanencia de salida; no depende de que lleguen lecturas.
+3. **¿Por qué un `backfill` no abre alertas?** `ThresholdCrossed` solo se publica con envío en vivo (R15).
+
+Código: `backend/src/main/java/pe/edu/pucp/tesis/spazia/alerting/`.

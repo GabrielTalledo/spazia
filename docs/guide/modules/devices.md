@@ -50,3 +50,8 @@ Dependencias permitidas: `shared`, `space`, `audit` (CP-03).
 D-02, RNF-22; D-05, D-07, D-08, D-27; ADR-0004; DLT-016, DLT-020, DLT-028, DLT-036, DLT-037. Dibujo de las dependencias: `docs/architecture/c4-components.md`.
 
 > Contrato 1.4.0 (a0e443c): se añadió la serie de latidos y el nombre del nodo a las respuestas; este módulo cambió en consecuencia (ver a0e443c). Sin cambio de reglas ni de invariantes.
+
+## F2 · Cambios
+`ThresholdCrossed` (nuevo evento): se publica una sola vez por mensaje y solo en vivo; alimenta a `alerting` (F-02, INV-11). La migración `V202611261100__node_desired_config_version.sql` añade `node.desired_config_version` (aditiva, nula): permite calcular `Node.config_sync` sin consultar el *Shadow* por nodo, que sigue siendo la fuente de la configuración. `DeviceGateway` añade la escritura condicionada por versión y `ShadowVersionConflictException` (409) cuando la versión del *Shadow* cambió.
+
+Pregunta de defensa: **¿por qué guardar la versión deseada si ya existe el *Shadow*?** Para listar nodos sin una llamada a AWS por fila; el *Shadow* manda y la columna solo indica si hay desfase.

@@ -1,6 +1,6 @@
 # Módulo `space`
 
-**Estado.** Esquema y semilla (LOTE-F1-02); variables por espacio FE-82 y `SpaceDirectory` (LOTE-F1-04). El resto del dominio llega en lotes posteriores de F1.
+**Estado.** Catálogo, polígono, capas del mapa, zonas y fotos en dos pasos implementados en LOTE-F2-04; esquema y variables (F1).
 
 ## 1. Responsabilidad
 Espacios, zonas, variables habilitadas, geografía y fotos. Fuente: 06 §3, D-22. Qué no hace: no lee tablas de otro módulo ni usa clases de `internal` ajenas.
@@ -34,3 +34,13 @@ D-02 (monolito modular), RNF-22 (fronteras verificadas); D-22; `slug` opaco de 1
 3. **¿Por qué el catálogo se siembra con un archivo repetible?** Una migración `R__` se reaplica cuando cambia y usa *upsert*, de modo que el catálogo es idempotente.
 
 Código: `backend/src/main/java/pe/edu/pucp/tesis/spazia/space/`.
+
+## F2 · Catálogo, mapa y fotos
+`SpaceController`, `ZoneController`, `BoundaryController` y `MapLayerController` administran espacios, zonas, polígono (`Polygons`, `SpaceGeometry`) y capas del mapa. `SpaceArchived` avisa a identidad y reservas. La migración `V202611261010__space_map_layers_and_uploads.sql` agrega capas, el estado `pending` de las fotos y su vencimiento.
+**Fotos (ADR-0013).** `POST …/photo-uploads` devuelve una URL PUT prefirmada de vida corta hacia el prefijo `incoming/`; tras la confirmación, `PhotoProcessor` e `ImageProcessor` validan, eliminan EXIF y generan miniatura y tamaño medio. Se sirven por la CDN con URL firmadas (`CloudFrontPhotoSigner`, política fija y grupo de claves; `Photo.url_expires_at`); la clave privada vive en un parámetro cifrado y en la IaC solo va la pública. Ninguna imagen de cámara entra en este flujo (INV-07).
+**Origen de la CDN.** El respaldo de la SPA es una función de la CDN (`spa-fallback`) que reescribe a `/index.html` las rutas sin extensión solo en el comportamiento del depósito web; sustituye al antiguo `custom_error_response` global, que convertía los 401, 403 y 404 de la API en `index.html` con 200 (ADR-0010).
+
+## Preguntas de defensa
+1. **¿Por qué subir directo al almacén?** Evita cargar la memoria de la instancia con imágenes y deja el procesamiento reconstruible desde la base (ADR-0013).
+2. **¿Para qué firmar las URL de la CDN?** El depósito es privado; la firma limita quién y hasta cuándo ve una foto.
+3. **¿Por qué el respaldo SPA solo en el origen web?** Para que los errores de `/api/*` y `/auth/*` lleguen como errores y no como una página HTML con 200.

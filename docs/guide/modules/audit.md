@@ -1,6 +1,6 @@
 # Módulo `audit`
 
-**Estado.** Puerta de escritura `AuditTrail` mínima (LOTE-F1-04, para `node.cut`); consulta y traductor de `42501` llegan en lotes posteriores.
+**Estado.** Puerta `AuditTrail` (LOTE-F1-04) y, desde LOTE-F2-04, escucha de `AuditRequested` para registrar acciones de personas.
 
 ## 1. Responsabilidad
 Registro de auditoría solo inserción y su consulta; los demás módulos escriben aquí. Fuente: 06 §3, D-18. Qué no hace: no lee tablas de otro módulo ni usa clases de `internal` ajenas.
@@ -24,3 +24,8 @@ Hoy solo `ModuleBoundariesTest` (Spring Modulith `verify()`, CP-03), que comprue
 D-02 (monolito modular), RNF-22 (fronteras verificadas); D-18. Dibujo de las dependencias: `docs/architecture/c4-components.md`.
 
 > Lote 06 (ac08fdb): `AuditTrail` suma `user(...)`, que registra acciones de una persona (`actor_kind = user`, con su `actor_id`), por ejemplo la cuarentena manual de un nodo (DLT-028). `system(...)` conserva su comportamiento.
+
+## F2 · Registro por evento
+`AuditRequestListener` escribe cada `AuditRequested` publicado desde `shared`, de forma síncrona y dentro de la transacción del publicador (DLT-019): si la operación se revierte, la auditoría también. Lo usan, entre otros, `space` (`SpaceAudit`) e `identity`.
+
+Pregunta de defensa: **¿qué garantiza que no se pierda una auditoría?** Se escribe en la misma transacción que el cambio y la tabla solo admite inserciones.
