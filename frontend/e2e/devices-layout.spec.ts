@@ -21,6 +21,7 @@ const nodo = (id: string) => ({
   online: true,
   agent_version: "1.4.2",
   config_version: 3,
+  config_sync: "pending",
   last_seen_at: new Date(Date.now() - 40_000).toISOString(),
   display_name: id === NODO ? NOMBRE_LARGO : "Nodo de la cancha sur con nombre largo",
   queue_depth: 4,
