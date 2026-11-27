@@ -26,6 +26,7 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--fault", action="append", default=[], metavar="KIND[:opción=valor]...")
     parser.add_argument("--speed", type=float, help="reloj de 1 a 60 veces")
     parser.add_argument("--backfill", type=int, metavar="DAYS", help="reenvío histórico, sustituye a --minutes")
+    parser.add_argument("--continuous", action="store_true", help="sin fin y en tiempo real, hasta Ctrl+C")
     parser.add_argument("--sink", choices=("file", "local-queue"), default="file")
     parser.add_argument("--queue-url")
     parser.add_argument("--node-ids", help="identificadores de nodo separados por comas")
@@ -45,6 +46,8 @@ def _settings(args: argparse.Namespace) -> FleetSettings:
         raise ValueError(f"escenario desconocido «{args.scenario}»; válidos: {', '.join(SCENARIOS)}")
     if args.speed is not None and not 1 <= args.speed <= 60:
         raise ValueError("--speed debe estar entre 1 y 60")
+    if args.continuous and (args.speed not in (None, 1) or args.backfill is not None):
+        raise ValueError("--continuous corre en tiempo real: no admite --speed distinto de 1 ni --backfill")
     if args.minutes < 1 or (args.backfill is not None and args.backfill < 1):
         raise ValueError("--minutes y --backfill deben ser positivos")
     if args.sink == "local-queue" and not args.queue_url:
@@ -62,7 +65,8 @@ def _settings(args: argparse.Namespace) -> FleetSettings:
         out=args.out,
         scenario=args.scenario,
         faults=faults,
-        speed=args.speed,
+        speed=1.0 if args.continuous else args.speed,
+        continuous=args.continuous,
         sink=args.sink,
         queue_url=args.queue_url,
         node_ids=ids,
@@ -84,7 +88,10 @@ def main(argv: list[str] | None = None) -> int:
             print("error: la interfaz web del emulador aún no está disponible", file=sys.stderr)
             return 2
         return run_ui(settings, port=args.port, bind=args.bind)
-    asyncio.run(run_fleet(settings))
+    try:
+        asyncio.run(run_fleet(settings))
+    except KeyboardInterrupt:  # el modo continuo termina con Ctrl+C
+        print("emulación detenida")
     destination = settings.out if settings.sink == "file" else "la cola local"
     print(f"{settings.nodes} nodos emulados; salida en {destination}")
     return 0

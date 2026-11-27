@@ -97,6 +97,10 @@ class ThresholdWatcher:
         self._recent: list[deque[tuple[float, datetime]]] = [deque(maxlen=3) for _ in rules]
         self._crossed: set[int] = set()
 
+    def active(self) -> bool:
+        """Hay al menos una regla cruzada que aún no se rearmó (la alarma local sigue vigente)."""
+        return bool(self._crossed)
+
     def observe(self, sample: dict[str, float | None], at: datetime) -> list[dict]:
         """Devuelve los cruces nuevos (detalle de `threshold_crossed`) que provoca esta muestra."""
         events = []

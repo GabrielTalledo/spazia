@@ -21,7 +21,8 @@ interface Props {
 }
 
 export function ConfigBadge({ node }: { node: DeviceNode }) {
-  const alDia = typeof node.config_version === "number";
+  if (!node.config_sync) return <span className="text-sm text-fg-2">{t("devices.config.unknown")}</span>;
+  const alDia = node.config_sync === "in_sync";
   const Icono = alDia ? CircleCheck : Clock;
   return (
     <span className={cn("inline-flex items-center gap-1 text-sm", alDia ? "text-ok-fg" : "text-fg-2")}>

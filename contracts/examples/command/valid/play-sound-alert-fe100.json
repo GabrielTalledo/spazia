@@ -1,0 +1,12 @@
+{
+  "v": 1,
+  "command_id": "0193a5c4-1a00-7000-a000-0000000000a1",
+  "type": "play_sound",
+  "issued_at": "2026-11-14T15:20:00Z",
+  "expires_at": "2026-11-14T15:21:00Z",
+  "attempt": 1,
+  "params": {
+    "pattern": "alert",
+    "repetitions": 3
+  }
+}

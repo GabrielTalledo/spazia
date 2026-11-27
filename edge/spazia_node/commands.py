@@ -209,7 +209,7 @@ def default_handlers(agent) -> dict[str, Handler]:
     ctl = agent.ctl
 
     async def display_message(params: dict) -> str | None:
-        ctl.display.show([params["text"]])
+        agent.show_notice([params["text"]], int(params["ttl_s"]))  # con vigencia: vuelve solo a la página normal
         return None
 
     async def play_sound(params: dict) -> str | None:
@@ -217,7 +217,7 @@ def default_handlers(agent) -> dict[str, Handler]:
         return None
 
     async def clear_display(_params: dict) -> str | None:
-        ctl.display.show([])
+        agent.clear_notice()
         return None
 
     async def sync_time(_params: dict) -> str | None:
