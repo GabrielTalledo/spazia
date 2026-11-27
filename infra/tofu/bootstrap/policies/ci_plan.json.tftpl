@@ -121,10 +121,15 @@
         "cloudfront:GetResponseHeadersPolicy",
         "cloudfront:DescribeFunction",
         "cloudfront:GetFunction",
-        "cloudfront:GetKeyGroup",
-        "cloudfront:GetPublicKey"
+        "cloudfront:GetKeyGroup"
       ],
       "Resource": "arn:aws:cloudfront::${account_id}:*"
+    },
+    {
+      "Sid": "LeerClavePublicaDeCloudFront",
+      "Effect": "Allow",
+      "Action": "cloudfront:GetPublicKey",
+      "Resource": "*"
     },
     {
       "Sid": "LeerDocumentosSsmDeSpazia",
