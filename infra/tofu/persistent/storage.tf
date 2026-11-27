@@ -1,5 +1,5 @@
-# Depósitos de prod (SPEC-007 R5; DLT-008, SD-12, RS-12): web, artefactos, respaldos y
-# fotos. Todos cifrados, con bloqueo de acceso público, política que exige TLS,
+# Depósitos de prod (SPEC-007 R5; DLT-008, SD-12, RS-12): web, artefactos, respaldos,
+# fotos y reportes (ADR-0015). Todos cifrados, con bloqueo de acceso público, política que exige TLS,
 # spazia:protected y prevent_destroy.
 
 locals {
@@ -8,6 +8,7 @@ locals {
     artifacts = { name = local.names.artifacts_bucket, versioned = true }
     backups   = { name = local.names.backups_bucket, versioned = true }
     photos    = { name = local.names.photos_bucket, versioned = true }
+    reports   = { name = local.names.reports_bucket, versioned = false }
   }
 
   # TLS obligatorio en todos; la web, además, la lee la CDN por control de acceso de
@@ -157,6 +158,29 @@ resource "aws_s3_bucket_lifecycle_configuration" "backups" {
   }
 
   depends_on = [aws_s3_bucket_versioning.this]
+}
+
+# Reportes generados: se conservan 30 días (la descarga firmada dura minutos, ADR-0015); luego se
+# borran solos para no acumular datos personales fuera del plazo de retención.
+resource "aws_s3_bucket_lifecycle_configuration" "reports" {
+  bucket = aws_s3_bucket.this["reports"].id
+
+  rule {
+    id     = "reports-expiry"
+    status = "Enabled"
+
+    filter {
+      prefix = "reports/"
+    }
+
+    expiration {
+      days = 30
+    }
+
+    abort_incomplete_multipart_upload {
+      days_after_initiation = 1
+    }
+  }
 }
 
 # Las fotos llevan su propia política (photos.tf): además de TLS admite la lectura de la CDN

@@ -29,6 +29,7 @@ locals {
     repository_arn   = "arn:${local.partition}:ecr:${var.region}:${local.account_id}:repository/${local.name_prefix}-core"
     repository_url   = "${local.account_id}.dkr.ecr.${var.region}.amazonaws.com/${local.name_prefix}-core"
     web_bucket       = "${local.name_prefix}-web"
+    reports_bucket   = "${local.name_prefix}-reports"
     parameter_path   = "/${local.project}/${var.environment}"
     buckets = {
       artifacts = "${local.name_prefix}-artifacts"
