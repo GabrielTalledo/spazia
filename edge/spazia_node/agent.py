@@ -50,6 +50,7 @@ class Agent:
         publisher: Publisher,
         *,
         state_dir: Path | None = None,
+        zone_id: str | None = None,
     ) -> None:
         self.node_id = node_id
         self.ctl = ctl = guard_controllers(ctl, self.emit_event)  # una falla del equipo no tumba el agente
@@ -70,7 +71,8 @@ class Agent:
         self._normal_lines: list[str] = []
         self._configure()
         self._batch = ReadingsBatcher(queue)
-        self._zone_id = str(uuid.uuid5(uuid.NAMESPACE_URL, f"zone:{node_id}"))
+        # Zona del conteo: la del espacio real si se indica; el núcleo descarta conteos de zonas ajenas al espacio.
+        self._zone_id = zone_id or str(uuid.uuid5(uuid.NAMESPACE_URL, f"zone:{node_id}"))
         self._seq = 0
         self._started = self.last_tick = ctl.clock.now()  # last_tick: progreso del bucle para el watchdog
         self._high_signalled = False

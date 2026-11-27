@@ -35,6 +35,7 @@ class FleetSettings:
     sink: str = "file"
     queue_url: str | None = None
     node_ids: list[str] | None = None
+    zone_ids: list[str] | None = None  # zona real de cada nodo (sin ella el núcleo descarta el conteo)
     backfill_days: int | None = None
     # Sin fin y en tiempo real: la plataforma ve datos frescos y continuos (defecto de `/current` entre lotes).
     continuous: bool = False
@@ -98,6 +99,7 @@ def build_fleet(settings: FleetSettings, plan: FaultPlan | None = None) -> list[
             build_publisher(settings, i, sender),
             settings.speed,
             baseline_dropouts=not plan.specs,
+            zone_id=settings.zone_ids[i] if settings.zone_ids else None,
         )
         for i in range(settings.nodes)
     ]
