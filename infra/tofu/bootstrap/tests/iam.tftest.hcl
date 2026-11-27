@@ -230,7 +230,7 @@ run "rol_de_plan_solo_lectura" {
     condition = alltrue(flatten([
       for st in jsondecode(aws_iam_policy.ci_plan.policy).Statement : [
         for r in flatten([st.Resource]) : (
-          strcontains(r, "tesis-spazia") || strcontains(r, "tesis_spazia") || can(regex("^arn:aws:(iam|kms|budgets|cloudfront)[^*]*:111111111111:", r))
+          strcontains(r, "tesis-spazia") || strcontains(r, "tesis_spazia") || can(regex("^arn:aws:(iam|kms|budgets|cloudfront)[^*]*:111111111111:", r)) || r == "arn:aws:ssm:us-east-1:111111111111:association/*"
           || (r == "*" && contains([["ssm:DescribeParameters"], ["cloudfront:GetPublicKey", "cloudfront:GetKeyGroup"]], flatten([st.Action])))
         )
       ] if st.Effect == "Allow"
@@ -241,10 +241,10 @@ run "rol_de_plan_solo_lectura" {
   assert {
     condition = alltrue(flatten([
       for st in jsondecode(aws_iam_policy.ci_plan.policy).Statement : [
-        for r in flatten([st.Resource]) : !startswith(r, "arn:aws:ssm:") || contains(["arn:aws:ssm:us-east-1:111111111111:parameter/tesis-spazia/prod/*", "arn:aws:ssm:us-east-1:111111111111:document/tesis-spazia-*"], r)
+        for r in flatten([st.Resource]) : !startswith(r, "arn:aws:ssm:") || contains(["arn:aws:ssm:us-east-1:111111111111:parameter/tesis-spazia/prod/*", "arn:aws:ssm:us-east-1:111111111111:document/tesis-spazia-*", "arn:aws:ssm:us-east-1:111111111111:association/*"], r)
       ] if st.Effect == "Allow"
     ]))
-    error_message = "El rol de plan solo lee parámetros bajo /tesis-spazia/prod/ y documentos tesis-spazia-*."
+    error_message = "El rol de plan solo lee parámetros bajo /tesis-spazia/prod/, documentos tesis-spazia-* y asociaciones."
   }
 
   assert {
