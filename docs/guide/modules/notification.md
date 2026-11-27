@@ -24,3 +24,11 @@ INV-10: el aviso en la plataforma se inserta antes de cualquier canal externo y 
 
 ## 7. Configuración
 `spazia.notification.email.provider` (`none` = doble en memoria, `resend`), `from`, `api-key-parameter` (nombre en SSM, nunca la clave), `daily-budget` (80), `retry-window-hours` (24), `max-attempts` (3), `dispatch-interval-ms` (30 000).
+
+## Preguntas de defensa
+1. **¿Por qué el aviso en la plataforma se inserta antes que el correo?** INV-10: la bandeja es la fuente de verdad y el correo es un canal externo que puede fallar o agotar su presupuesto; el aviso nunca depende de él.
+2. **¿Cómo se evita el aviso duplicado ante la reentrega de un evento?** Índices únicos por persona, canal y episodio (`uq_notification_dedup`, `uq_notification_alert_recipient_channel`).
+3. **¿Qué impide superar el presupuesto diario de correo?** Un contador atómico en `notification_email_budget` (80 por defecto); superado el tope el correo queda diferido y la bandeja sigue funcionando.
+4. **¿Por qué el correo entra por un puerto?** `NotificationChannel` aísla al proveedor (ADR-0016): cambiar de proveedor o probar con el doble en memoria no toca la lógica de avisos.
+
+Código: `backend/src/main/java/pe/edu/pucp/tesis/spazia/notification/`.

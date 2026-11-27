@@ -1,24 +1,24 @@
 # Módulo `alerting`
 
-**Estado.** Implementado en LOTE-F2-05 (reglas, evaluación, ciclo de vida, vista consultable y eventos). La entrega por correo y por *webhook* llega en F3.
+**Estado.** Implementado en LOTE-F2-05 (reglas, evaluación, ciclo de vida, vista consultable y eventos). En F3 la entrega por bandeja y correo la hace `notification` (LOTE-F3-04) y se suma la alarma local por regla (LOTE-F3-05). El *webhook* de salida sigue pendiente (`integration` no tiene código).
 
 ## 1. Responsabilidad
 Reglas, evaluación y ciclo de vida de las alertas. Fuente: 03 §6. Qué no hace: no lee tablas de otro módulo ni usa clases de `internal` ajenas.
 
 ## 2. API
-API pública vacía por ahora (el paquete raíz `pe.edu.pucp.tesis.spazia.alerting` solo contiene `package-info.java`; la implementación irá en `alerting/internal/`). Dependencias permitidas, declaradas con `@ApplicationModule(allowedDependencies = …)`: `shared`, `space`, `audit`, `telemetry`, `occupancy`, `devices`. La prueba de módulos (CP-03) falla ante una dependencia fuera de esa lista, un ciclo o un acceso a `internal` ajeno.
+API pública: el evento `AlertChanged`; el resto está en `alerting/internal/`. Dependencias permitidas, declaradas con `@ApplicationModule(allowedDependencies = …)`: `shared`, `shared :: web`, `space`, `audit`, `telemetry`, `occupancy`, `devices`. La prueba de módulos (CP-03) falla ante una dependencia fuera de esa lista, un ciclo o un acceso a `internal` ajeno.
 
 ## 3. Tablas
-Sin tablas todavía. El modelo de datos está en `docs/specs/SPEC-001-modelo-datos.md`; las migraciones entran con el módulo en F1.
+`alert`, `alert_rule` y `recipient_rule` (destinatarios por rol o por persona y silencio activable, `V202611261300`; la lee `notification`). F3 añade el índice `ix_alert_space_opened (space_id, opened_at)` (`V202611271401`) para los indicadores y la exportación por espacio.
 
 ## 4. Eventos
-Ninguno publicado ni consumido todavía. Las relaciones previstas están en `docs/architecture/c4-components.md`.
+Ver §4 de F2: publica `AlertChanged` y consume `ThresholdCrossed`.
 
 ## 5. Invariantes que protegerá
-Protegerá el ciclo de vida de la alerta (abre, reconoce, cierra) y que reaccione a eventos sin leer tablas ajenas.
+Ciclo de vida de la alerta (abre, reconoce, cierra), un episodio abierto por regla (`uq_alert_open_rule`) y reacción a eventos sin leer tablas ajenas (INV-11).
 
 ## 6. Pruebas
-Hoy solo `ModuleBoundariesTest` (Spring Modulith `verify()`, CP-03), que comprueba las fronteras de este módulo junto con las de los demás. Las pruebas de dominio llegan con la implementación.
+Ver §4 y §5: pruebas del ciclo de vida y del motor, `LocalAlarmListenerTest` y `ModuleBoundariesTest` (CP-03).
 
 ## 7. Decisiones
 D-02 (monolito modular), RNF-22 (fronteras verificadas); 03 §6. Dibujo de las dependencias: `docs/architecture/c4-components.md`.

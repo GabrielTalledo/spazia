@@ -1,6 +1,6 @@
 # Módulo `devices`
 
-**Estado.** Implementado (LOTE-F1-04 y LOTE-F1-06; SPEC-006 R11 a R18, R25 a R28 y R45 a R47): ingesta, nodos y asignación, configuración por *Shadow*, órdenes con reintentos y vigencia, estado de enlace, latidos y eventos consultables, y corte y reactivación manual con TOTP. Capturas (`/snapshots`) y despliegues quedan para F3.
+**Estado.** Implementado (LOTE-F1-04 y LOTE-F1-06; SPEC-006 R11 a R18, R25 a R28 y R45 a R47): ingesta, nodos y asignación, configuración por *Shadow*, órdenes con reintentos y vigencia, estado de enlace, latidos y eventos consultables, y corte y reactivación manual con TOTP. En F3 se añaden reenvío de órdenes, mensajes de pantalla, alta guiada y alarma local (LOTE-F3-05, SPEC-017; ver «F3 · Cambios»); las capturas de cámara (`/snapshots`) y los despliegues de modelos siguen pendientes.
 
 ## 1. Responsabilidad
 Nodos, configuración, órdenes, eventos, vistas de la cámara, modelos y despliegues; concentra las tres vías hacia el nodo y la cuarentena de un nodo desbocado. Fuente: 06 §3, D-05, D-07, D-27. Qué no hace: no guarda lecturas ni conteos (los entrega a `telemetry` y `occupancy` por el puerto `NodeMessageHandler`), no lee tablas de otro módulo ni usa clases de `internal` ajenas.
@@ -12,7 +12,7 @@ Paquete raíz `pe.edu.pucp.tesis.spazia.devices`:
 - `DeviceGateway`: puerto hacia AWS IoT (publicar órdenes, *Shadow* de configuración, activar y desactivar el certificado); lo cumple `AwsDeviceGateway` con el perfil de nube y `InMemoryDeviceGateway` en local y pruebas (decisión 10: sin `iot:Create*`, `Attach*` ni `Delete*`).
 - Eventos `NodeQuarantined(nodeId, state, at)`, `NodeStatusChanged` (enlace) y `CommandCompleted` (orden terminada), persistidos con el registro de eventos de Modulith.
 
-Dependencias permitidas: `shared`, `space`, `audit` (CP-03).
+Dependencias permitidas: `shared`, `shared :: web`, `space`, `audit` y, desde F3, `scheduling` (CP-03).
 
 **Consola (OpenAPI 1.4.0, SPEC-009).** `Node` suma `display_name` (columna nueva, nula), `queue_depth` (del último latido) y `quarantine_state`; `registerNode` y `updateNode` aceptan `display_name` (admin). `GET /nodes/{node_id}/heartbeats/series?metric&from&to` agrega una métrica en cubetas de 5 min (≤ 24 h), 1 h (≤ 7 d) o 6 h (≤ 30 d), con huecos de `mean` nulo y `n = 0`, ventana recortada a 30 días, 422 si `from ≥ to` y la misma autorización que `getNode` (operador ajeno: 404, INV-05). `listNodeEvents` acepta `kind`. `listNodes`, `getNode` y la serie llevan `ETag` y responden 304 con `If-None-Match`.
 
@@ -38,7 +38,7 @@ Dependencias permitidas: `shared`, `space`, `audit` (CP-03).
 - **Autorización** (INV-05, DLT-036, DLT-037): en rutas espejo el `operator` no asignado al espacio recibe 403 y un nodo de otro espacio, 404; en rutas globales las lecturas del `operator` se acotan a sus espacios (404 fuera de ellos) y las escrituras son del `admin`.
 
 ## 6. Tablas
-`node` (`presence_event`, `presence_at`, `quarantine_state`, `quarantined_at`, estado de enlace), `node_event`, `node_heartbeat`, `command`, `node_assignment` (lectura), `model_version` (lectura), `rate_bucket` (alcances `node_msg`, `node_burst`) y `event_publication` (registro de eventos de Modulith, en `shared`). Migraciones: `V1_04`, `V202611251200`, `V202611251300`, `V202611251400` (`display_name`) y `shared/V202611251301`. Detalle en `docs/architecture/data-model.md` §3.2 y §3.14.
+`node` (`presence_event`, `presence_at`, `quarantine_state`, `quarantined_at`, estado de enlace), `node_event`, `node_heartbeat`, `command`, `node_assignment` (lectura), `model_version` (lectura), `rate_bucket` (alcances `node_msg`, `node_burst`) y `event_publication` (registro de eventos de Modulith, en `shared`). Migraciones: `V1_04`, `V202611251200`, `V202611251300`, `V202611251400` (`display_name`), `shared/V202611251301` y, en F2 y F3, `V202611261100` (versión deseada), `V202611261340` (`display_message`), `V202611261345` (`node_onboarding`) y `V202611261410` (origen `system` de las órdenes). Detalle en `docs/architecture/data-model.md` §3.2 y §3.14.
 
 ## 7. Métricas
 `ingest_messages_total{outcome}`, `ingest_duplicates_total`, `ingest_rejected_total{reason}`, `ingest_quarantined_nodes` y el estado del circuito. El registro lleva `msg_id` y `traceparent` en el MDC, sin datos personales.
