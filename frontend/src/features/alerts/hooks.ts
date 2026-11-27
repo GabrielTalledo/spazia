@@ -10,12 +10,15 @@ import { useVariables } from "../../routes/panel/hooks/usePanelData";
 import {
   acknowledgeAlert,
   closeAlert,
+  createAlertRule,
   getAlert,
   listAlertRules,
   listAlerts,
   silenceAlert,
+  updateAlertRule,
   type Alert,
   type AlertRule,
+  type AlertRuleBody,
   type AlertSilence,
 } from "./api";
 import { asAlert, matchesState, upsertAlert, type StateFilterId, type VariableInfo } from "./model";
@@ -116,5 +119,22 @@ export function useAlertAction(spaceId: string) {
       void qc.invalidateQueries({ queryKey: akeys.detail(spaceId, alertId) });
       void qc.invalidateQueries({ queryKey: akeys.all(spaceId), refetchType: "active" });
     },
+  });
+}
+
+/** Crea o cambia una regla (FE-43) y la escribe en la lista del espacio para verla al instante. */
+export function useSaveAlertRule(spaceId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ ruleId, body }: { ruleId: string | null; body: AlertRuleBody }) =>
+      ruleId ? updateAlertRule(spaceId, ruleId, body) : createAlertRule(spaceId, body),
+    onSuccess: (regla) =>
+      qc.setQueryData<AlertRule[]>(akeys.rules(spaceId), (lista) => {
+        if (!lista) return [regla];
+        const resto = lista.filter((r) => r.alert_rule_id !== regla.alert_rule_id);
+        return resto.length === lista.length
+          ? [...lista, regla]
+          : lista.map((r) => (r.alert_rule_id === regla.alert_rule_id ? regla : r));
+      }),
   });
 }

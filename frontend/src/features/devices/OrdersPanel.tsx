@@ -1,17 +1,51 @@
-// Órdenes del nodo (RF-04, INV-08): envío con confirmación para las que interrumpen y lista con su vigencia;
-// una orden vencida se muestra como «Vencida» y nunca se ofrece reenviarla como la misma.
+// Órdenes del nodo (RF-04, FE-56, FE-100, INV-08): envío con confirmación para las que interrumpen y registro con su vigencia;
+// el reenvío conserva la misma orden (hasta 3 veces, solo mientras vige) y el registro es de solo lectura (FE-61).
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Info, RotateCw } from "lucide-react";
 import { useState } from "react";
+import { Badge, type BadgeTone } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
 import { t, type Key } from "../../i18n";
-import { listCommands, sendCommand, type CommandType, type DeviceCommand, type DeviceNode } from "./api";
+import {
+  WriteError,
+  listCommands,
+  resendCommand,
+  sendCommand,
+  type CommandType,
+  type DeviceCommand,
+  type DeviceNode,
+} from "./api";
 import { useNow } from "./hooks";
 import { formatTime } from "./model";
+import { useCommandAuthors, type Author } from "./useCommandAuthors";
 
-const SENDABLE: CommandType[] = ["sync_time", "flush_queue", "clear_display", "restart_service"];
-const KNOWN = new Set<string>([...SENDABLE, "display_message", "play_sound", "run_validation_capture"]);
+const SENDABLE: CommandType[] = ["sync_time", "flush_queue", "clear_display", "play_sound", "restart_service"];
+const MAX_RESENDS = 3;
+const STATE_TONE: Record<string, BadgeTone> = {
+  created: "nodata",
+  sent: "accent",
+  received: "accent",
+  executing: "accent",
+  succeeded: "ok",
+  failed: "critical",
+  expired: "warn",
+};
+/** Reenviar solo aplica mientras la orden espera al nodo y le quedan reenvíos (INV-08). */
+export const canResend = (c: Pick<DeviceCommand, "state" | "attempts" | "expires_at">, ahora: number) =>
+  (c.state === "created" || c.state === "sent") &&
+  (c.attempts ?? 1) - 1 < MAX_RESENDS &&
+  new Date(c.expires_at).getTime() > ahora;
+const KNOWN = new Set<string>([
+  ...SENDABLE,
+  "display_message",
+  "play_sound",
+  "run_validation_capture",
+  "capture_config_image",
+]);
 const cmdLabel = (tipo: string) => t((KNOWN.has(tipo) ? `devices.cmd.${tipo}` : "devices.events.other") as Key);
 const TERMINAL = new Set(["succeeded", "failed", "expired"]);
+const authorText = (a: Author) =>
+  a.kind === "person" ? a.name : t(a.kind === "platform" ? "devices.orders.byPlatform" : "devices.orders.byUnknown");
 
 /** Vigencia legible: «vence en 40 s», «vence en 4 min» o «Vencida» (INV-08). */
 export function validity(c: Pick<DeviceCommand, "state" | "expires_at">, ahora: number): string {
@@ -44,7 +78,19 @@ export function OrdersPanel({ node, admin }: { node: DeviceNode; admin: boolean 
     onError: () => setAviso({ ok: false, texto: t("devices.orders.error") }),
     onSettled: () => setConfirmando(false),
   });
+  const reenviar = useMutation({
+    mutationFn: (commandId: string) => resendCommand(node.node_id, node.space_id, admin, commandId),
+    onSuccess: () => setAviso({ ok: true, texto: t("devices.orders.resent") }),
+    onError: (e) =>
+      setAviso({
+        ok: false,
+        texto: t(e instanceof WriteError && e.status === 409 ? "devices.orders.resendRefused" : "devices.orders.error"),
+      }),
+    onSettled: () => void cliente.invalidateQueries({ queryKey: clave }),
+  });
   const ordenes = lista.data?.items ?? [];
+  // La autoría solo se consulta si hay órdenes que mostrar (evita lecturas inútiles del registro).
+  const autor = useCommandAuthors(admin && ordenes.length > 0);
   return (
     <section className="flex flex-col gap-2" aria-labelledby="ord-title">
       <h3 id="ord-title" className="text-base font-semibold text-fg">
@@ -93,6 +139,7 @@ export function OrdersPanel({ node, admin }: { node: DeviceNode; admin: boolean 
           </Button>
         </div>
       ) : null}
+      {lista.isError ? <p className="text-sm text-critical-fg">{t("devices.orders.loadError")}</p> : null}
       {aviso ? (
         <p role="status" className={aviso.ok ? "text-sm text-ok-fg" : "text-sm text-critical-fg"}>
           {aviso.texto}
@@ -112,21 +159,37 @@ export function OrdersPanel({ node, admin }: { node: DeviceNode; admin: boolean 
                 <th scope="col" className="px-2 font-medium">
                   {t("devices.orders.colState")}
                 </th>
+                {admin ? (
+                  <th scope="col" className="px-2 font-medium">
+                    {t("devices.orders.colBy")}
+                  </th>
+                ) : null}
                 <th scope="col" className="px-2 font-medium">
                   {t("devices.orders.colSent")}
                 </th>
                 <th scope="col" className="px-2 font-medium">
                   {t("devices.orders.colValid")}
                 </th>
+                <th scope="col" className="px-2 text-right font-medium">
+                  {t("devices.orders.colActions")}
+                </th>
               </tr>
             </thead>
             <tbody>
               {ordenes.map((c) => (
-                <tr key={c.command_id} className="h-(--row-h) border-t border-border">
+                <tr key={c.command_id} className="h-(--row-h) border-t border-border hover:bg-sunken">
                   <td className="px-2">{cmdLabel(c.type)}</td>
-                  <td className={c.state === "expired" ? "px-2 text-nodata-fg" : "px-2"}>
-                    {t(`devices.cmdState.${c.state}` as Key)}
+                  <td className="px-2 whitespace-nowrap">
+                    <Badge tone={STATE_TONE[c.state] ?? "nodata"}>{t(`devices.cmdState.${c.state}` as Key)}</Badge>
+                    {(c.attempts ?? 1) > 1 ? (
+                      <span className="num ml-1 text-xs text-fg-2">
+                        {t("devices.orders.attempts", { n: (c.attempts ?? 1) - 1, max: MAX_RESENDS })}
+                      </span>
+                    ) : null}
                   </td>
+                  {admin ? (
+                    <td className="max-w-40 truncate px-2 text-fg-2">{authorText(autor(c.command_id))}</td>
+                  ) : null}
                   <td className="num px-2 whitespace-nowrap text-fg-2">{formatTime(c.created_at)}</td>
                   <td
                     className="num px-2 whitespace-nowrap text-fg-2"
@@ -134,12 +197,33 @@ export function OrdersPanel({ node, admin }: { node: DeviceNode; admin: boolean 
                   >
                     {validity(c, ahora)}
                   </td>
+                  <td className="px-2 text-right">
+                    {canResend(c, ahora) ? (
+                      <Button
+                        variant="ghost"
+                        disabled={reenviar.isPending}
+                        onClick={() => {
+                          setAviso(null);
+                          reenviar.mutate(c.command_id);
+                        }}
+                      >
+                        <RotateCw size={14} aria-hidden="true" />
+                        {t("devices.orders.resend")}
+                      </Button>
+                    ) : c.state === "failed" ? (
+                      <span className="text-xs text-fg-2">{t("devices.orders.failedHint")}</span>
+                    ) : null}
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
       )}
+      <p className="flex items-start gap-1 text-xs text-fg-2">
+        <Info size={14} aria-hidden="true" className="mt-px shrink-0" />
+        {t("devices.orders.immutable")}
+      </p>
     </section>
   );
 }

@@ -11,15 +11,17 @@ import { ConfigTab } from "./ConfigTab";
 import { EventsTab } from "./EventsTab";
 import { useDeviceNode } from "./hooks";
 import { NodeStatusCard } from "./NodeStatusCard";
+import { ScreenTab } from "./ScreenTab";
 import { QuarantinePanel } from "./QuarantinePanel";
 import { TelemetryTab, RANGES, type Range } from "./TelemetryTab";
 
-const TABS = ["config", "telemetry", "events"] as const;
+const TABS = ["config", "telemetry", "events", "screen"] as const;
 type Tab = (typeof TABS)[number];
 const TAB_LABEL: Record<Tab, Key> = {
   config: "devices.tab.config",
   telemetry: "devices.tab.telemetry",
   events: "devices.tab.events",
+  screen: "devices.tab.screen",
 };
 
 export function MissingNode() {
@@ -128,6 +130,7 @@ export function NodeSheet({ nodeId, name, admin, wide }: Props) {
         {tab === "telemetry" ? (
           <TelemetryTab nodeId={nodeId} range={rango} onRange={(r) => poner({ range: r })} />
         ) : null}
+        {tab === "screen" ? <ScreenTab node={node} /> : null}
         {tab === "events" ? <EventsTab node={node} admin={admin} /> : null}
       </div>
     </article>

@@ -45,6 +45,8 @@ def apply_desired(base: NodeConfig, desired: dict) -> NodeConfig:
         active=schedule.get("active", "07:00-22:00"),
         tz=schedule.get("tz", "America/Lima"),
         offline_rules=list(alarms.get("offline_rules", [])),
+        local_display=alarms.get("local_display", True),
+        local_sound=alarms.get("local_sound", True),
         vision_every_s=vision.get("every_s", 60),
     )
 

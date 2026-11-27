@@ -5,11 +5,12 @@ import java.util.UUID;
 /**
  * Regla de alerta (FE-43, RF-12): umbral con histéresis por operador y, si {@code occupancyRatio} no es nulo, la condición combinada de
  * F-02 (ocupación ≥ proporción de la capacidad, DLT-007). {@code entered} decide si el valor está en condición y {@code cleared} si ya
- * salió con histéresis; entre ambos queda una banda donde la alerta no abre ni cierra (INV-11, CP-05).
+ * salió con histéresis; entre ambos queda una banda donde la alerta no abre ni cierra (INV-11, CP-05). {@code localAlarm} es
+ * {@code none}, {@code display} o {@code display_sound}: la alarma local del nodo al abrirse la alerta (FE-100).
  */
 record AlertRule(UUID alertRuleId, UUID spaceId, String source, String variableCode, String operator, Double thresholdLow,
                  Double thresholdHigh, int holdSeconds, double hysteresis, String severity, int escalationMinutes, boolean enabled,
-                 Double occupancyRatio) {
+                 Double occupancyRatio, String localAlarm) {
 
     boolean isVariable() {
         return "variable".equals(source);
