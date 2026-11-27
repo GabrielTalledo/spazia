@@ -22,7 +22,7 @@ output "ingest_dlq_arn" {
 }
 
 output "bucket_arns" {
-  description = "ARN de los depósitos (web, artifacts, backups, photos) para los roles del entorno."
+  description = "ARN de los depósitos (web, artifacts, backups, photos, reports) para los roles del entorno."
   value       = { for k, b in aws_s3_bucket.this : k => b.arn }
 }
 

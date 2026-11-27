@@ -240,6 +240,7 @@ DB_MOUNT=()
 %{ if pitr_window_days != "" ~}
   echo "SPAZIA_BACKUP_PITRWINDOWDAYS=${pitr_window_days}"
 %{ endif ~}
+  echo "SPAZIA_REPORTS_BUCKET=${reports_bucket}"
 %{ if mail_provider != "none" ~}
   echo "SPAZIA_MAIL_PROVIDER=${mail_provider}"
   echo "SPAZIA_MAIL_FROM=${mail_from}"
