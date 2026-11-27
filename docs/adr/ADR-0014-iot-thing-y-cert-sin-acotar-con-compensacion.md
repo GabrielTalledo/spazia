@@ -41,3 +41,10 @@ Reabrir si el aprovisionamiento pasa a nombres con prefijo, o si IoT admite etiq
 
 - `tofu test` de `persistent` (regla y objetivo existentes; el patrón excluye al rol del núcleo).
 - [NO VERIFICADO] disparo real: tras el `apply`, `UpdateCertificate` con el rol de despliegue sobre un certificado de prueba debería producir el aviso.
+
+## 8. Enmienda (FE-52, 2026-11-27): aprovisionador con IAM propia
+
+El alta guiada de nodos necesita `CreateThing`, `CreateCertificateFromCsr` y `AttachPolicy`, que el rol del núcleo no tiene (RNF-12, `IotLeastPrivilegeTest`). Se despliega la función `tesis-spazia-<entorno>-node-provisioner` (`persistent/node_provisioner.tf`, código en `persistent/node_provisioner/`) con rol propio bajo el límite de permisos:
+- Acciones: `iot:CreateThing`, `iot:DescribeThing`, `iot:AttachThingPrincipal` (things por UUID, INV-06), `iot:AttachPolicy` (política `tesis-spazia-<entorno>-node` y `cert/*`) e `iot:CreateCertificateFromCsr` (no admite recurso). Sin `iot:Update*` ni `Delete*`, sin IAM y sin comodines de acción.
+- El núcleo solo recibe `lambda:InvokeFunction` sobre esa función (`environment/iam.tf`) y la invoca con `CloudNodeProvisioner`; la función valida UUID, identificador de certificado (64 hexadecimales) y tamaño de la CSR.
+- Riesgo residual: quien invoque la función puede emitir certificados vinculados a la política del nodo; se acota porque solo el rol del núcleo puede invocarla y el certificado nace atado a un *thing* por UUID. Condición de cambio: igual que el §6.

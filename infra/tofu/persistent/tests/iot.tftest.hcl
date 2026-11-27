@@ -175,3 +175,28 @@ run "rol_de_las_reglas_solo_envia_a_las_colas" {
     error_message = "El rol de las reglas debe asumirlo solo IoT."
   }
 }
+
+run "aprovisionador_de_nodos_acotado" {
+  command = plan
+
+  assert {
+    condition     = aws_lambda_function.node_provisioner.function_name == "tesis-spazia-prod-node-provisioner"
+    error_message = "El aprovisionador lleva el prefijo tesis-spazia (FE-52, ADR-0014)."
+  }
+
+  assert {
+    condition = alltrue([
+      for s in data.aws_iam_policy_document.node_provisioner.statement :
+      s.sid == "IssueCertificate" || !contains(s.resources, "*")
+    ])
+    error_message = "Solo CreateCertificateFromCsr (no admite recurso) puede llevar comodín total."
+  }
+
+  assert {
+    condition = alltrue([
+      for s in data.aws_iam_policy_document.node_provisioner.statement :
+      alltrue([for a in s.actions : !endswith(a, "*") && !startswith(a, "iam:") && !startswith(a, "iot:Delete") && !startswith(a, "iot:Update")])
+    ])
+    error_message = "Sin comodines de acción, sin IAM y sin borrar ni actualizar en IoT."
+  }
+}

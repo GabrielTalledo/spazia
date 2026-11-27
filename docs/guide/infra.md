@@ -63,6 +63,7 @@ flowchart LR
 - **Copia fuera de la cuenta (DAT-01).** `persistent/backups_offsite.tf`: con `backup_offsite = { bucket_arn, account_id }` crea un rol de réplica con prefijo y límite de permisos, sin comodines, y la réplica a `STANDARD_IA` sin replicar borrados. Sin destino no se crea nada y la copia queda [NO VERIFICADO]. En `environment`, `backup_offsite_enabled` avisa al núcleo.
 - **PITR (DLT-041).** `db_backup_retention_days` (1 en el plan gratuito, con `-var`); la restauración a un instante usa `db_restore_source_automated_backups_arn` + `db_restore_time`, y a una instantánea, `db_restore_snapshot_identifier`. El ensayo (CP-30) se registra en `/api/v1/backup-drills`; RTO ≤ 30 min y RPO ≤ 5 min se miden en la nube.
 - **Umbrales de DLT-020** como variables de `persistent`: `alarm_dlq_messages_min`, `alarm_queue_oldest_age_seconds`, `probe_silence_intervals`. DLT-043: el `ignore_changes` de `minimum_protocol_version` sigue hasta AA-04 (lo comprueba `environment/tests/backup_mail.tftest.hcl`).
+- **Aprovisionador de nodos** (`persistent/node_provisioner.tf`, ADR-0014 §8): Lambda con rol propio y acotado; el núcleo solo tiene `lambda:InvokeFunction` sobre ella.
 - Pruebas: `environment/tests/backup_mail.tftest.hcl`, `persistent/tests/{storage,probe}.tftest.hcl`.
 
 Pregunta de defensa: **¿por qué el volcado es una orden de SSM y no un contenedor aparte?** No suma cómputo ni engorda los datos de usuario (tope de 16 KiB); corre en la instancia que ya tiene red hacia la base y rol con permisos mínimos sobre el depósito.

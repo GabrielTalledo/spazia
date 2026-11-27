@@ -12,6 +12,7 @@ import software.amazon.awssdk.services.iot.IotClient;
 import software.amazon.awssdk.services.iot.IotClientBuilder;
 import software.amazon.awssdk.services.iotdataplane.IotDataPlaneClient;
 import software.amazon.awssdk.services.iotdataplane.IotDataPlaneClientBuilder;
+import software.amazon.awssdk.services.lambda.LambdaClient;
 
 /**
  * Cableado del adaptador de AWS IoT (decisión 1 del lote): solo se activa con {@code SPAZIA_IOT_DATA_ENDPOINT}. En la nube rige la
@@ -41,6 +42,12 @@ class IotConfig {
             builder.credentialsProvider(fake());
         }
         return builder.build();
+    }
+
+    /** Cliente de Lambda solo para invocar al aprovisionador de nodos (ADR-0014); el rol del núcleo no tiene otro permiso de Lambda. */
+    @Bean(destroyMethod = "close")
+    LambdaClient lambdaClient(IotProperties props) {
+        return LambdaClient.builder().region(Region.of(props.region())).build();
     }
 
     @Bean
