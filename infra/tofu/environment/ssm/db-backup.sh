@@ -1,6 +1,7 @@
 set -euo pipefail
 # Volcado lógico de la base (DLT-008, SD-09): pg_dump -Fc con el cliente de la versión del servidor, subido cifrado
 # (SSE) al depósito versionado de respaldos. Diario en daily/; los domingos (UTC) se copia a weekly/. Sin secretos en pantalla.
+# Se excluyen los datos de las tablas de cron: tienen RLS y el dueño no puede leerlos (pg_dump fallaba); su definición sí va.
 . /etc/spazia/core.conf
 export AWS_DEFAULT_REGION="$REGION"
 BUCKET='{{ bucket }}'
@@ -21,7 +22,7 @@ PW=""
 chmod 600 "$WORK/pgpass"
 PGRUN=(docker run --rm --user 0:0 --network host -e PGPASSFILE=/work/pgpass -e PGSSLMODE=verify-full -e PGSSLROOTCERT=/etc/spazia/rds-ca.pem --volume "$WORK":/work --volume /etc/spazia/rds-ca.pem:/etc/spazia/rds-ca.pem:ro "$IMAGE")
 START=$(date +%s)
-"${PGRUN[@]}" pg_dump --format=custom --no-password --host "$DB_HOST" --port "$DB_PORT" --username spazia_owner --dbname "$DB_NAME" --file /work/dump
+"${PGRUN[@]}" pg_dump --format=custom --no-password --host "$DB_HOST" --port "$DB_PORT" --username spazia_owner --dbname "$DB_NAME" --exclude-table-data='cron.*' --file /work/dump
 "${PGRUN[@]}" pg_restore --list /work/dump > /dev/null
 SIZE=$(stat -c %s "$WORK/dump")
 SUM=$(sha256sum "$WORK/dump" | cut -d' ' -f1)
