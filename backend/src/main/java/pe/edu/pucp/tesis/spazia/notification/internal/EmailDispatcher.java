@@ -101,7 +101,7 @@ class EmailDispatcher {
 
     private enum Kind { SEND, WAIT, EXPIRED }
 
-    private record Batch(Kind kind, List<UUID> ids, String to, int count, int attempts) {
+    private record Batch(Kind kind, List<UUID> ids, String to, int count, int attempts, List<String> payloads) {
     }
 
     private List<Batch> claim(Instant now, int limit) {
@@ -123,7 +123,7 @@ class EmailDispatcher {
             }
             if (!expired.isEmpty()) {
                 store.markFailed(expired, "Sin entrega por correo dentro de 24 h; el aviso sigue en la plataforma");
-                out.add(new Batch(Kind.EXPIRED, expired, null, 0, attempts));
+                out.add(new Batch(Kind.EXPIRED, expired, null, 0, attempts, List.of()));
             }
             if (live.isEmpty()) {
                 continue;
@@ -134,27 +134,26 @@ class EmailDispatcher {
                 out.add(new Batch(Kind.EXPIRED, live, null, 0, attempts));
             } else if (to.isEmpty()) {
                 store.markFailed(live, "La persona ya no tiene una cuenta activa");
-                out.add(new Batch(Kind.EXPIRED, live, null, 0, attempts));
+                out.add(new Batch(Kind.EXPIRED, live, null, 0, attempts, List.of()));
             } else if (!store.consumeBudget(day, limit)) {
                 Instant tomorrow = day.plusDays(1).atStartOfDay(LIMA).toInstant();
                 Instant until = e.getValue().stream().map(d -> d.retryUntil() != null ? d.retryUntil() : d.createdAt().plus(window))
                         .min(Instant::compareTo).orElse(now);
                 store.markPendingBudget(live, tomorrow.isBefore(until) ? tomorrow : until, until);
-                out.add(new Batch(Kind.WAIT, live, null, 0, attempts));
+                out.add(new Batch(Kind.WAIT, live, null, 0, attempts, List.of()));
             } else {
                 store.markSending(live, UUID.randomUUID(), now.plus(LEASE));
-                out.add(new Batch(Kind.SEND, live, to.get(), live.size(), attempts + 1));
+                out.add(new Batch(Kind.SEND, live, to.get(), live.size(), attempts + 1,
+                        e.getValue().stream().filter(d -> live.contains(d.id())).map(NotificationStore.Due::payload).toList()));
             }
         }
         return out;
     }
 
     private boolean deliver(Batch b, Instant now) {
-        String subject = b.count() == 1 ? "Spazia: tienes un aviso nuevo" : "Spazia: tienes " + b.count() + " avisos nuevos";
-        String text = "Tienes avisos nuevos en la plataforma. Revísalos aquí: " + link
-                + "\n\nRecibes este correo porque aceptaste los avisos por correo. Puedes cambiarlo en tus preferencias.";
+        EmailTemplate.Rendered mail = EmailTemplate.render(b.payloads(), link);
         try {
-            email.send(new NotificationChannel.Message(b.to(), subject, text));
+            email.send(new NotificationChannel.Message(b.to(), mail.subject(), mail.text(), mail.html()));
             store.markSent(b.ids(), now);
             return true;
         } catch (NotificationChannel.DeliveryFailed ex) {
