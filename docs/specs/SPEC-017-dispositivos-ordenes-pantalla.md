@@ -27,16 +27,18 @@ Marcas: [SUPUESTO], «Pregunta abierta:», [NECESITA ACLARACIÓN]. Cifras con ME
 - **R5 (FE-117, SD-09).** Cuando el planificador ejecuta una tarea `command`, el manejador de `devices` debe emitir la orden (o crear el mensaje programado) una sola vez por `task_run_id`.
 - **R6 (FE-52, RNF-10).** Cuando el `admin` inicia un alta, el sistema debe recorrer `register → certificate → policy → assignment → first_publish` sin saltos, devolver el certificado solo en esa respuesta, cerrar el alta (`done`, nodo `active`) con la primera publicación y dejarla `failed` (`first_publish_timeout`) a los 15 min sin ella.
 - **R7 (defecto QA F2).** Cuando se consulta la configuración de un nodo sin configuración deseada, el sistema debe responder la de fábrica (versión 1), no 404.
+- **R8 (FE-100, F-02, DLT-019).** Cuando se pide la alarma local de una alerta, el sistema debe emitir a cada nodo del espacio `display_message` y, si la regla lo pide, `play_sound` (origen `system`, `origin_id` = `alert_id`, auditadas); al cerrarse, `clear_display` a esos nodos; una repetición del mismo episodio no emite otra orden.
+- **R9 (FE-100, OpenAPI 1.7.0).** Cuando se abre una alerta cuya regla tiene `local_alarm` distinto de `none`, el sistema debe pedir la alarma local (sonido solo con `display_sound`) y, al cerrarse, `clear_display`; con `none` no emite órdenes.
 
-**Criterios.** R1, R2 y R3: `DeviceOrdersApiTest.resendKeepsCommandIdThenConflictsAndAuditIsAppendOnly`. R4: `displayMessageCreateAndCancel`. R6 y R7: `onboardingCompletesOnFirstPublishAndConfigHasDefault`. CP-16 de punta a punta: escenario protegido del `qa`.
+**Criterios.** R1, R2 y R3: `DeviceOrdersApiTest.resendKeepsCommandIdThenConflictsAndAuditIsAppendOnly`. R4: `displayMessageCreateAndCancel`. R6 y R7: `onboardingCompletesOnFirstPublishAndConfigHasDefault`. R8: `LocalAlarmsTest.openThenCloseIsIdempotentPerEpisode`. R9: `LocalAlarmListenerTest`. CP-16 de punta a punta: escenario protegido del `qa`.
 
-**Fuera de alcance.** FE-100 en la nube (ver §4); CP-17 en banco (F5); PV-04 (LOTE-F3-08).
+**Fuera de alcance.** CP-17 en banco (F5); PV-04 (LOTE-F3-08).
 
 ## 2. Diseño
 
-- **Contratos.** OpenAPI 1.6.0 sin cambios; ejemplo nuevo `contracts/examples/command/valid/play-sound-alert-fe100.json`.
-- **Módulo `devices`.** `CommandResendController` (rutas espejo y global), `DisplayMessageController`/`Service`/`Store`, `OnboardingController`/`Service`, puerto `NodeProvisioner` (`InMemoryNodeProvisioner` en local; `CloudNodeProvisioner` falla cerrado en la nube), `CommandTaskHandler` (SPI `ScheduledTaskHandler`, tipo `COMMAND`). Dependencias: `shared`, `space`, `audit`, `scheduling`.
-- **Datos.** `display_message` y `node_onboarding` (migraciones del LOTE-F3-01); `command.origin_kind` admite `user` y `task`.
+- **Contratos.** OpenAPI 1.7.0: campo opcional `local_alarm` en `AlertRule` (DPR-019); ejemplo nuevo `contracts/examples/command/valid/play-sound-alert-fe100.json`.
+- **Módulo `devices`.** `CommandResendController` (rutas espejo y global), `DisplayMessageController`/`Service`/`Store`, `OnboardingController`/`Service`, puerto `NodeProvisioner` (`InMemoryNodeProvisioner` en local; `CloudNodeProvisioner` falla cerrado en la nube), `CommandTaskHandler` (SPI `ScheduledTaskHandler`, tipo `COMMAND`), API pública `LocalAlarms` (`LocalAlarmService`). Dependencias: `shared`, `space`, `audit`, `scheduling`.
+- **Datos.** `display_message` y `node_onboarding` (migraciones del LOTE-F3-01); `command.origin_kind` admite `user`, `task` y `system` (`V202611261410__command_system_origin.sql`, con `uq_command_system_origin` parcial para la idempotencia por episodio).
 - **Barridos** (`DeviceSweeps`): mensajes cada 5 s (`FOR UPDATE SKIP LOCKED`: dos réplicas no emiten dos veces), altas cada 60 s.
 - **Seguridad.** Órdenes, reenvíos y mensajes: `operator` en sus espacios (ajeno 403; nodo de otro espacio 404) y `admin`; alta solo `admin`. El rol del núcleo no crea ni vincula en IoT (`IotLeastPrivilegeTest`).
 
@@ -47,8 +49,10 @@ Marcas: [SUPUESTO], «Pregunta abierta:», [NECESITA ACLARACIÓN]. Cifras con ME
 | T1 | Reenvío con tope y auditoría | R1–R3 | `DeviceOrdersApiTest` |
 | T2 | Mensajes y manejador del planificador | R4, R5 | `DeviceOrdersApiTest` |
 | T3 | Alta por pasos y configuración de fábrica | R6, R7 | `DeviceOrdersApiTest` |
+| T4 | Alarma local por regla desde la nube | R8 | `LocalAlarmsTest` |
+| T5 | Campo de la regla y oyente en `alerting` | R9 | `LocalAlarmListenerTest` |
 
 ## 4. Pendientes
 
 - **Aprovisionador de la nube [NECESITA ACLARACIÓN].** RNF-12 y la tabla de riesgos de 03 prohíben al rol del núcleo crear y vincular; el alta en la nube exige un aprovisionador con IAM propia acotada (`iot:CreateThing`, `CreateCertificateFromCsr`, `AttachThingPrincipal` y `AttachPolicy` solo sobre `policy/tesis-spazia-<entorno>-node`), invocado por el núcleo (función en `functions/` y su rol en `infra/`). Hasta entonces el alta en la nube queda `failed` en `certificate` (`certificate_failed`).
-- **FE-100 en la nube.** El nodo ya aplica la alarma local por `alarms.offline_rules` (LOTE-F3-05, `edge`). La orden desde una regla de `alerting` (aviso al abrir, `clear_display` al cerrar) exige una migración aditiva que admita un origen de sistema en `ck_command_origin` y un oyente de `AlertChanged` en `alerting` que llame a una API pública de `devices`; ambos fuera de los archivos de este lote.
+- **FE-100 (resuelto, DPR-019).** El oyente vive en `alerting` (`LocalAlarmListener`): en `devices` crearía el ciclo `alerting ↔ devices`. La regla lleva `local_alarm` (OpenAPI 1.7.0).

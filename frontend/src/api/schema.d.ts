@@ -2628,6 +2628,12 @@ export interface components {
             /** @default 30 */
             escalation_minutes: number;
             enabled: boolean;
+            /**
+             * @description Alarma local en el nodo del espacio al abrirse la alerta (FE-100, F-02); display muestra el aviso en la pantalla y display_sound además emite el patrón sonoro. Al cerrarse la alerta la pantalla vuelve al estado normal.
+             * @default none
+             * @enum {string}
+             */
+            local_alarm: "none" | "display" | "display_sound";
         };
         RecipientRule: {
             /** Format: uuid */

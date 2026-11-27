@@ -1,6 +1,6 @@
 // Vista `/ops/alerts` para operador y administrador: resumen, lista filtrable por estado y severidad y detalle con el ciclo de
-// la alerta y sus acciones (reconocer, silenciar con duración y cerrar), cada una con confirmación. Se mantiene al día con el
-// evento `alert` del flujo, sin sondeo. Base: vista de alertas del MVP (lista, detalle y contadores), adaptada a los tokens,
+// la alerta y sus acciones (reconocer, silenciar con duración y cerrar), cada una con confirmación, y la pestaña «Reglas» con el
+// editor de reglas (FE-43, FE-100). Se mantiene al día con el evento `alert` del flujo, sin sondeo. Base: vista de alertas del MVP (lista, detalle y contadores), adaptada a los tokens,
 // al catálogo y al contrato de Spazia.
 import { BellOff, ChevronLeft, CircleCheck, SearchX, TriangleAlert, X } from "lucide-react";
 import { useId, useState, type ReactNode } from "react";
@@ -36,6 +36,8 @@ import {
   durationMessage,
   formatValue,
   isSilenced,
+  LOCAL_ALARM,
+  localAlarmOf,
   problemMessage,
   SEVERITIES,
   SEVERITY,
@@ -49,13 +51,24 @@ import {
   type StateFilterId,
   type VariableInfo,
 } from "./model";
-import { AlertLine, formatTime, SEVERITY_EDGE, SeverityBadge, StateBadge, text } from "./parts";
+import {
+  AlertLine,
+  AlertTabs,
+  formatTime,
+  SEVERITY_EDGE,
+  SeverityBadge,
+  StateBadge,
+  text,
+  type AlertTab,
+} from "./parts";
+import { RulesPanel } from "./RulesPanel";
 
 registerMessages(alertsMessages);
 
 const SEV_PARAM = "sev";
 const STATE_PARAM = "state";
 const ALERT_PARAM = "alert";
+const TAB_PARAM = "tab";
 type SevFilter = AlertSeverity | "all";
 
 const esFiltroEstado = (v: string | null): v is StateFilterId => STATE_FILTERS.some((f) => f === v);
@@ -140,11 +153,13 @@ function Contenido({
   const estado: StateFilterId = esFiltroEstado(crudoEstado) ? crudoEstado : "active";
   const severidad: SevFilter = esFiltroSeveridad(crudoSev) ? crudoSev : "all";
   const alertId = params.get(ALERT_PARAM);
+  const tab: AlertTab = params.get(TAB_PARAM) === "rules" ? "rules" : "alerts";
+  const enAlertas = tab === "alerts";
 
   const ancha = useMediaQuery("(min-width: 1024px)");
   const ahora = useNow();
-  const activas = useAlertList(spaceId, "active");
-  const lista = useAlertList(spaceId, estado);
+  const activas = useAlertList(spaceId, "active", enAlertas);
+  const lista = useAlertList(spaceId, estado, enAlertas);
   const reglas = useAlertRules(spaceId);
   const variable = useVariableInfo(spaceId);
   useAlertStream();
@@ -224,49 +239,75 @@ function Contenido({
       </div>
     );
 
+  const pestanas = (
+    <AlertTabs
+      tab={tab}
+      panelId="al-panel"
+      onTab={(v) => cambiar({ [TAB_PARAM]: v === "rules" ? "rules" : null, [ALERT_PARAM]: null })}
+    />
+  );
+  if (!enAlertas) {
+    return (
+      <Marco subtitle={t("alerts.rules.subtitle", { space: spaceName })}>
+        {pestanas}
+        <div role="tabpanel" id="al-panel" aria-labelledby="al-tab-rules" className="flex min-h-0 flex-1 flex-col">
+          <RulesPanel spaceId={spaceId} wide={ancha} />
+        </div>
+      </Marco>
+    );
+  }
+
   return (
     <Marco subtitle={t("alerts.subtitle", { space: spaceName })}>
-      {fichaSola ? null : (
-        <>
-          {activas.status === "success" ? <Resumen alertas={activas.data} /> : <Skeleton className="h-10" />}
-          <Filtros
-            estado={estado}
-            severidad={severidad}
-            onEstado={(v) => cambiar({ [STATE_PARAM]: v === "active" ? null : v })}
-            onSeveridad={(v) => cambiar({ [SEV_PARAM]: v === "all" ? null : v })}
-          />
-        </>
-      )}
+      {fichaSola ? null : pestanas}
       <div
-        className={
-          alertId && ancha
-            ? "grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(0,1fr)] grid-rows-[minmax(0,1fr)] gap-(--gap) 2xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"
-            : "min-h-0 flex-1"
-        }
+        role="tabpanel"
+        id="al-panel"
+        aria-labelledby="al-tab-alerts"
+        className="flex min-h-0 flex-1 flex-col gap-(--gap)"
       >
-        {fichaSola ? null : <div className="relative h-full min-h-0 overflow-y-auto">{listaUi}</div>}
-        {alertId ? (
-          <div className="relative h-full min-h-0 overflow-y-auto">
-            <Detalle
-              key={alertId}
-              spaceId={spaceId}
-              alertId={alertId}
-              desde={lista.data?.find((a) => a.alert_id === alertId)}
-              reglas={reglas.data}
-              variable={variable}
-              ahora={ahora}
-              ancha={ancha}
-              onClose={() => cambiar({ [ALERT_PARAM]: null })}
+        {fichaSola ? null : (
+          <>
+            {activas.status === "success" ? <Resumen alertas={activas.data} /> : <Skeleton className="h-10" />}
+            <Filtros
+              estado={estado}
+              severidad={severidad}
+              onEstado={(v) => cambiar({ [STATE_PARAM]: v === "active" ? null : v })}
+              onSeveridad={(v) => cambiar({ [SEV_PARAM]: v === "all" ? null : v })}
             />
-          </div>
-        ) : null}
+          </>
+        )}
+        <div
+          className={
+            alertId && ancha
+              ? "grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(0,1fr)] grid-rows-[minmax(0,1fr)] gap-(--gap) 2xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"
+              : "min-h-0 flex-1"
+          }
+        >
+          {fichaSola ? null : <div className="relative h-full min-h-0 overflow-y-auto">{listaUi}</div>}
+          {alertId ? (
+            <div className="relative h-full min-h-0 overflow-y-auto">
+              <Detalle
+                key={alertId}
+                spaceId={spaceId}
+                alertId={alertId}
+                desde={lista.data?.find((a) => a.alert_id === alertId)}
+                reglas={reglas.data}
+                variable={variable}
+                ahora={ahora}
+                ancha={ancha}
+                onClose={() => cambiar({ [ALERT_PARAM]: null })}
+              />
+            </div>
+          ) : null}
+        </div>
       </div>
     </Marco>
   );
 }
 
 /** Cambiar de filtro o de alerta reemplaza la entrada del historial solo para los filtros; abrir una alerta deja volver atrás. */
-const k_replace = (cambios: Record<string, string | null>) => !(ALERT_PARAM in cambios);
+const k_replace = (cambios: Record<string, string | null>) => !(ALERT_PARAM in cambios) || TAB_PARAM in cambios;
 
 function Resumen({ alertas }: { alertas: Alert[] }) {
   const r = summarize(alertas);
@@ -519,6 +560,8 @@ function Detalle({
                 ? t("alerts.detail.hold", { n: Math.max(1, Math.round(regla.hold_seconds / 60)) })
                 : t("alerts.detail.holdNone")}
             </dd>
+            <dt className="text-fg-2">{t("alerts.detail.localAlarm")}</dt>
+            <dd className="text-fg">{t(LOCAL_ALARM[localAlarmOf(regla)])}</dd>
           </>
         ) : null}
       </dl>
