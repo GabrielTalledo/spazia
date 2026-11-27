@@ -244,3 +244,14 @@ export function menuFor(role: Role, routes: AppRoute[] = ROUTES): AppRoute[] {
 
 /** Ruta inicial: la primera entrada visible; evita dejar al usuario en un estado vacío al abrir «/». */
 export const firstRoute = (role: Role) => menuFor(role)[0]?.path ?? "/panel";
+
+/**
+ * Enlaces que la plataforma pone en sus correos (RF-13, FE-108): el correo apunta a «/notificaciones», que aquí se resuelve a la
+ * bandeja de avisos. Quien no tiene sesión pasa antes por el ingreso y vuelve a esta misma dirección.
+ */
+export const LINK_ALIASES: Readonly<Record<string, string>> = { "/notificaciones": "/notices" };
+
+/** Dirección de ingreso: solo los enlaces de correo conservan a dónde volver; el resto vuelve al inicio como siempre. */
+export function loginPath(pathname: string): string {
+  return pathname in LINK_ALIASES ? `/login?return_to=${encodeURIComponent(pathname)}` : "/login";
+}

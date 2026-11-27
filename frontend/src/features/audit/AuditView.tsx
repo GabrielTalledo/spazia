@@ -6,8 +6,7 @@ import { useId, useMemo, useState, type FormEvent } from "react";
 import { useSpaces } from "../../app/useSpaces";
 import { Button } from "../../components/ui/Button";
 import { registerMessages, t, type Key } from "../../i18n";
-import { listUsers } from "../admin/api";
-import { dayToIso, listAuditLogs, type AuditEntry, type AuditFilters } from "./api";
+import { dayToIso, listAllUsers, listAuditLogs, type AuditEntry, type AuditFilters } from "./api";
 import { auditMessages } from "./messages";
 import { CAMPO, Campo, Estados, formatWhen } from "./parts";
 
@@ -42,10 +41,9 @@ export default function AuditView() {
   const [borrador, setBorrador] = useState<Borrador>(VACIO);
   const [aplicado, setAplicado] = useState<Borrador>(VACIO);
   const { espacios } = useSpaces();
-  const personas = useQuery({ queryKey: ["audit", "people"], queryFn: () => listUsers(), staleTime: 60_000 });
+  const personas = useQuery({ queryKey: ["audit", "people"], queryFn: listAllUsers, staleTime: 60_000 });
   const nombres = useMemo(
-    () =>
-      new Map((personas.data?.items ?? []).flatMap((u) => (u.user_id ? [[u.user_id, u.display_name] as const] : []))),
+    () => new Map((personas.data ?? []).flatMap((u) => (u.user_id ? [[u.user_id, u.display_name] as const] : []))),
     [personas.data],
   );
   const lugares = useMemo(() => new Map(espacios.map((s) => [s.space_id, s.name])), [espacios]);

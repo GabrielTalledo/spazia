@@ -14,6 +14,7 @@ import { TopNotice } from "./ConnectionStatus";
 import { Header } from "./Header";
 import { Sidebar } from "./Sidebar";
 import { useMediaQuery } from "./useMediaQuery";
+import { loginPath } from "./routes";
 import { MeContext, useSessionLoader } from "./useSession";
 
 /** Esqueleto de la cáscara mientras se lee la sesión: cabecera, barra y un módulo (IUI-F0-05). */
@@ -57,7 +58,7 @@ export function Shell() {
     return () => window.removeEventListener("keydown", alTeclear);
   });
 
-  if (estado.status === "anonymous") return <Navigate to="/login" replace />;
+  if (estado.status === "anonymous") return <Navigate to={loginPath(pathname)} replace />;
   if (estado.status === "loading") return <ShellSkeleton />;
   if (estado.status === "error") {
     return (

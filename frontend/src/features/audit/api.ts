@@ -1,4 +1,5 @@
 // Lecturas de auditoría y registros con los tipos generados de contracts/openapi (X-26): ninguna forma se declara a mano.
+import { listUsers } from "../admin/api";
 import { getJson, withQuery } from "../../api/http";
 import type { components, operations } from "../../api/schema";
 
@@ -9,6 +10,8 @@ type AuditPage = operations["listAuditLogs"]["responses"][200]["content"]["appli
 type LogPage = operations["listAppLogs"]["responses"][200]["content"]["application/json"];
 
 export const PAGE_SIZE = 50;
+/** Tope de seguridad al recorrer personas: 200 páginas de 50 cubren 10 000 cuentas, muy por encima de cualquier espacio. */
+const MAX_PEOPLE_PAGES = 200;
 
 export interface AuditFilters {
   actor_id?: string;
@@ -47,3 +50,22 @@ export function dayToIso(dia: string, finDeDia = false): string | undefined {
   if (finDeDia) d.setDate(d.getDate() + 1);
   return d.toISOString();
 }
+
+/** Recorre todas las páginas con su cursor y junta los elementos (el selector de persona no puede quedarse en la primera). */
+export async function collectPages<T>(
+  fetchPage: (cursor?: string) => Promise<{ items: T[]; next_cursor?: string | null }>,
+  maxPages = MAX_PEOPLE_PAGES,
+): Promise<T[]> {
+  const todos: T[] = [];
+  let cursor: string | undefined;
+  for (let n = 0; n < maxPages; n++) {
+    const pagina = await fetchPage(cursor);
+    todos.push(...pagina.items);
+    if (!pagina.next_cursor) break;
+    cursor = pagina.next_cursor;
+  }
+  return todos;
+}
+
+/** Todas las personas del sistema (el servidor solo ofrece paginación por cursor en `/users`). */
+export const listAllUsers = () => collectPages((cursor) => listUsers(cursor));
