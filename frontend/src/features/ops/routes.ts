@@ -4,5 +4,6 @@ import type { FeatureViews } from "../../app/featureViews";
 
 export const opsViews: FeatureViews = {
   "/ops/logs": () => import("./LogsView"),
+  "/admin/costs": () => import("./CostsView"),
   "/admin/backup": () => import("./HealthView"),
 };

@@ -78,7 +78,16 @@ export default function DevicesView() {
           }
         />
       ) : null}
-      {alta ? null : !fichaSola && status === "success" && nodes.length > 0 ? <FleetSummary nodes={nodes} /> : null}
+      {alta || fichaSola ? null : status === "pending" ? (
+        // Reserva el alto de la franja de resumen: al llegar los nodos la lista no se desplaza (RNF-17).
+        <div aria-hidden="true" className="grid grid-cols-2 gap-(--gap) sm:grid-cols-4">
+          {Array.from({ length: 4 }, (_, i) => (
+            <Skeleton key={i} className="h-9" />
+          ))}
+        </div>
+      ) : status === "success" && nodes.length > 0 ? (
+        <FleetSummary nodes={nodes} />
+      ) : null}
       <div
         hidden={alta}
         className={

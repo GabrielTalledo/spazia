@@ -19,3 +19,8 @@ export const listDrills = (o?: GetOptions) => getJson<DrillPage>(withQuery("/api
 export const recordDrill = (body: BackupDrillWrite) => sendJson<BackupDrill>("POST", "/api/v1/backup-drills", body);
 export const updateDrill = (id: string, body: BackupDrillWrite) =>
   sendJson<BackupDrill>("PATCH", `/api/v1/backup-drills/${encodeURIComponent(id)}`, body);
+
+export type CostSummary = Schemas["CostSummary"];
+/** Costos del mes por servicio (FE-93); sin mes, el servidor responde el mes en curso. */
+export const getCosts = (month: string | undefined, o?: GetOptions) =>
+  getJson<CostSummary>(withQuery("/api/v1/costs", { month }), o);
