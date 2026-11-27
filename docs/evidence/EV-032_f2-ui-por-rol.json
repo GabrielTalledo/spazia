@@ -1,0 +1,428 @@
+[
+ {
+  "rol": "anon",
+  "ruta": "/login",
+  "final": "/login",
+  "lcp_ms": 1076,
+  "cls": 0,
+  "overflow": false,
+  "h": [
+   "Ingresa a Spazia"
+  ],
+  "errores_consola": 0,
+  "err0": "",
+  "http_malos": [],
+  "vetado": "",
+  "uuid_visible": false,
+  "axe": []
+ },
+ {
+  "rol": "anon",
+  "ruta": "/",
+  "final": "/login",
+  "lcp_ms": 1052,
+  "cls": 0,
+  "overflow": false,
+  "h": [
+   "Ingresa a Spazia"
+  ],
+  "errores_consola": 0,
+  "err0": "",
+  "http_malos": [],
+  "vetado": "",
+  "uuid_visible": false,
+  "axe": []
+ },
+ {
+  "rol": "user",
+  "ruta": "/panel",
+  "final": "/panel",
+  "lcp_ms": 1420,
+  "cls": 0.064,
+  "overflow": false,
+  "h": [
+   "Cancha 1",
+   "Otra condición, últimas 24 horas",
+   "Ocupación"
+  ],
+  "errores_consola": 0,
+  "err0": "",
+  "http_malos": [],
+  "vetado": "QA F2 espacio de prueba",
+  "uuid_visible": false,
+  "axe": []
+ },
+ {
+  "rol": "user",
+  "ruta": "/map",
+  "final": "/map",
+  "lcp_ms": 1472,
+  "cls": 0,
+  "overflow": false,
+  "h": [
+   "Este espacio aún no tiene su contorno en el mapa",
+   "Ficha del espacio",
+   "Fotos"
+  ],
+  "errores_consola": 0,
+  "err0": "",
+  "http_malos": [],
+  "vetado": "Cuenta de prueba user",
+  "uuid_visible": false,
+  "axe": [
+   "page-has-heading-one:moderate:1"
+  ]
+ },
+ {
+  "rol": "user",
+  "ruta": "/bookings",
+  "final": "/bookings",
+  "lcp_ms": 1356,
+  "cls": 0.128,
+  "overflow": false,
+  "h": [
+   "Reservas",
+   "Disponibilidad · jueves, 26 de noviembre",
+   "Tu reserva"
+  ],
+  "errores_consola": 0,
+  "err0": "",
+  "http_malos": [],
+  "vetado": "Cuenta de prueba user",
+  "uuid_visible": false,
+  "axe": [
+   "label-content-name-mismatch:serious:15"
+  ]
+ },
+ {
+  "rol": "user",
+  "ruta": "/profile",
+  "final": "/profile",
+  "lcp_ms": 1280,
+  "cls": 0,
+  "overflow": false,
+  "h": [
+   "Perfil y preferencias",
+   "Cuenta de prueba user",
+   "Preajustes"
+  ],
+  "errores_consola": 0,
+  "err0": "",
+  "http_malos": [],
+  "vetado": "Cuenta de prueba user",
+  "uuid_visible": false,
+  "axe": []
+ },
+ {
+  "rol": "operator",
+  "ruta": "/panel",
+  "final": "/panel",
+  "lcp_ms": 1300,
+  "cls": 0.014,
+  "overflow": false,
+  "h": [
+   "QA F2 espacio 215715",
+   "Otra condición, últimas 24 horas",
+   "Ocupación"
+  ],
+  "errores_consola": 0,
+  "err0": "",
+  "http_malos": [],
+  "vetado": "Cuenta de prueba operator",
+  "uuid_visible": false,
+  "axe": []
+ },
+ {
+  "rol": "operator",
+  "ruta": "/map",
+  "final": "/map",
+  "lcp_ms": 1388,
+  "cls": 0,
+  "overflow": false,
+  "h": [
+   "Código QR de QA F2 espacio 215715",
+   "Ficha del espacio",
+   "Fotos"
+  ],
+  "errores_consola": 0,
+  "err0": "",
+  "http_malos": [],
+  "vetado": "Cuenta de prueba operator",
+  "uuid_visible": false,
+  "axe": [
+   "page-has-heading-one:moderate:1"
+  ]
+ },
+ {
+  "rol": "operator",
+  "ruta": "/bookings",
+  "final": "/bookings",
+  "lcp_ms": 1332,
+  "cls": 0.3,
+  "overflow": false,
+  "h": [
+   "Reservas",
+   "Disponibilidad · jueves, 26 de noviembre",
+   "Tu reserva"
+  ],
+  "errores_consola": 0,
+  "err0": "",
+  "http_malos": [],
+  "vetado": "Cuenta de prueba operator",
+  "uuid_visible": false,
+  "axe": [
+   "label-content-name-mismatch:serious:16"
+  ]
+ },
+ {
+  "rol": "operator",
+  "ruta": "/ops/alerts",
+  "final": "/ops/alerts",
+  "lcp_ms": 1324,
+  "cls": 0.012,
+  "overflow": false,
+  "h": [
+   "Alertas",
+   "Sin alertas activas"
+  ],
+  "errores_consola": 0,
+  "err0": "",
+  "http_malos": [],
+  "vetado": "Cuenta de prueba operator",
+  "uuid_visible": false,
+  "axe": []
+ },
+ {
+  "rol": "operator",
+  "ruta": "/ops/devices",
+  "final": "/ops/devices",
+  "lcp_ms": 1364,
+  "cls": 0.033,
+  "overflow": false,
+  "h": [
+   "Dispositivos"
+  ],
+  "errores_consola": 1,
+  "err0": "Failed to load resource: the server responded with a status of 404 ()",
+  "http_malos": [
+   "404 /api/v1/nodes/e786d4e2-71e4-4553-bbad-73aadbd88386/config"
+  ],
+  "vetado": "Cuenta de prueba operator",
+  "uuid_visible": false,
+  "axe": []
+ },
+ {
+  "rol": "operator",
+  "ruta": "/profile",
+  "final": "/profile",
+  "lcp_ms": 1260,
+  "cls": 0,
+  "overflow": false,
+  "h": [
+   "Perfil y preferencias",
+   "Cuenta de prueba operator",
+   "Preajustes"
+  ],
+  "errores_consola": 0,
+  "err0": "",
+  "http_malos": [],
+  "vetado": "Cuenta de prueba operator",
+  "uuid_visible": false,
+  "axe": []
+ },
+ {
+  "rol": "admin",
+  "ruta": "/panel",
+  "final": "/panel",
+  "lcp_ms": 1212,
+  "cls": 0.047,
+  "overflow": false,
+  "h": [
+   "Cancha 1",
+   "Otra condición, últimas 24 horas",
+   "Ocupación"
+  ],
+  "errores_consola": 0,
+  "err0": "",
+  "http_malos": [],
+  "vetado": "QA F2 espacio de prueba",
+  "uuid_visible": false,
+  "axe": []
+ },
+ {
+  "rol": "admin",
+  "ruta": "/map",
+  "final": "/map",
+  "lcp_ms": 1548,
+  "cls": 0,
+  "overflow": false,
+  "h": [
+   "Código QR de Cancha 1",
+   "Este espacio aún no tiene su contorno en el mapa",
+   "Ficha del espacio"
+  ],
+  "errores_consola": 0,
+  "err0": "",
+  "http_malos": [],
+  "vetado": "Cuenta de prueba admin",
+  "uuid_visible": false,
+  "axe": [
+   "page-has-heading-one:moderate:1"
+  ]
+ },
+ {
+  "rol": "admin",
+  "ruta": "/bookings",
+  "final": "/bookings",
+  "lcp_ms": 1408,
+  "cls": 0.128,
+  "overflow": false,
+  "h": [
+   "Reservas",
+   "Disponibilidad · jueves, 26 de noviembre",
+   "Tu reserva"
+  ],
+  "errores_consola": 0,
+  "err0": "",
+  "http_malos": [],
+  "vetado": "Cuenta de prueba admin",
+  "uuid_visible": false,
+  "axe": [
+   "label-content-name-mismatch:serious:15"
+  ]
+ },
+ {
+  "rol": "admin",
+  "ruta": "/ops/alerts",
+  "final": "/ops/alerts",
+  "lcp_ms": 1452,
+  "cls": 0.013,
+  "overflow": false,
+  "h": [
+   "Alertas",
+   "Sin alertas activas"
+  ],
+  "errores_consola": 0,
+  "err0": "",
+  "http_malos": [],
+  "vetado": "Cuenta de prueba admin",
+  "uuid_visible": false,
+  "axe": []
+ },
+ {
+  "rol": "admin",
+  "ruta": "/ops/devices",
+  "final": "/ops/devices",
+  "lcp_ms": 1316,
+  "cls": 0.091,
+  "overflow": false,
+  "h": [
+   "Dispositivos"
+  ],
+  "errores_consola": 3,
+  "err0": "Failed to load resource: the server responded with a status of 404 ()",
+  "http_malos": [
+   "404 /api/v1/nodes/0801bde9-d9b3-4751-b95c-cf4eea873ef9/config",
+   "404 /api/v1/nodes/e786d4e2-71e4-4553-bbad-73aadbd88386/config",
+   "404 /api/v1/nodes/4781595a-17c1-4d06-b93f-87f397d0e938/config"
+  ],
+  "vetado": "Cuenta de prueba admin",
+  "uuid_visible": false,
+  "axe": []
+ },
+ {
+  "rol": "admin",
+  "ruta": "/admin/users",
+  "final": "/admin/users",
+  "lcp_ms": 1268,
+  "cls": 0,
+  "overflow": false,
+  "h": [
+   "Usuarios y roles"
+  ],
+  "errores_consola": 0,
+  "err0": "",
+  "http_malos": [],
+  "vetado": "Cuenta de prueba admin",
+  "uuid_visible": false,
+  "axe": []
+ },
+ {
+  "rol": "admin",
+  "ruta": "/admin/spaces",
+  "final": "/admin/spaces",
+  "lcp_ms": 1508,
+  "cls": 0.002,
+  "overflow": false,
+  "h": [
+   "Código QR de Cancha 1",
+   "Código QR de Cancha 2",
+   "Código QR de Cancha 3"
+  ],
+  "errores_consola": 0,
+  "err0": "",
+  "http_malos": [],
+  "vetado": "Cuenta de prueba admin",
+  "uuid_visible": false,
+  "axe": [
+   "page-has-heading-one:moderate:1"
+  ]
+ },
+ {
+  "rol": "admin",
+  "ruta": "/profile",
+  "final": "/profile",
+  "lcp_ms": 1308,
+  "cls": 0,
+  "overflow": false,
+  "h": [
+   "Perfil y preferencias",
+   "Cuenta de prueba admin",
+   "Preajustes"
+  ],
+  "errores_consola": 0,
+  "err0": "",
+  "http_malos": [],
+  "vetado": "Cuenta de prueba admin",
+  "uuid_visible": false,
+  "axe": []
+ },
+ {
+  "rol": "user",
+  "ruta": "/admin/spaces",
+  "final": "/admin/spaces",
+  "lcp_ms": 932,
+  "cls": 0,
+  "overflow": false,
+  "h": [
+   "No encontramos esta página"
+  ],
+  "errores_consola": 0,
+  "err0": "",
+  "http_malos": [],
+  "vetado": "Cuenta de prueba user",
+  "uuid_visible": false,
+  "axe": [
+   "page-has-heading-one:moderate:1"
+  ]
+ },
+ {
+  "rol": "operator",
+  "ruta": "/admin/users",
+  "final": "/admin/users",
+  "lcp_ms": 888,
+  "cls": 0,
+  "overflow": false,
+  "h": [
+   "No encontramos esta página"
+  ],
+  "errores_consola": 0,
+  "err0": "",
+  "http_malos": [],
+  "vetado": "Cuenta de prueba operator",
+  "uuid_visible": false,
+  "axe": [
+   "page-has-heading-one:moderate:1"
+  ]
+ }
+]
