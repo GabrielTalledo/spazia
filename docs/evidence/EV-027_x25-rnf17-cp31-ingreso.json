@@ -1,0 +1,134 @@
+{
+ "base": "https://d1g2zzruwt6jg.cloudfront.net",
+ "role": "anon",
+ "runs": 5,
+ "ts": "2026-11-26T23:56:19.776Z",
+ "results": [
+  {
+   "viewport": "1366",
+   "route": "/",
+   "final": "/login",
+   "status": 200,
+   "lcp_p75_ms": 1280,
+   "cls_p75": 0,
+   "inp_p75_ms": 16,
+   "interactions": [
+    2,
+    1,
+    2,
+    2,
+    1
+   ],
+   "overflow_runs": 0,
+   "console_errors": [
+    "Failed to load resource: the server responded with a status of 401 ()"
+   ],
+   "axe": []
+  },
+  {
+   "viewport": "1366",
+   "route": "/panel",
+   "final": "/login",
+   "status": 200,
+   "lcp_p75_ms": 1444,
+   "cls_p75": 0,
+   "inp_p75_ms": 16,
+   "interactions": [
+    1,
+    2,
+    2,
+    2,
+    2
+   ],
+   "overflow_runs": 0,
+   "console_errors": [
+    "Failed to load resource: the server responded with a status of 401 ()"
+   ],
+   "axe": []
+  },
+  {
+   "viewport": "1366",
+   "route": "/login",
+   "final": "/login",
+   "status": 200,
+   "lcp_p75_ms": 1360,
+   "cls_p75": 0,
+   "inp_p75_ms": 16,
+   "interactions": [
+    2,
+    2,
+    1,
+    3,
+    4
+   ],
+   "overflow_runs": 0,
+   "console_errors": [
+    "Failed to load resource: the server responded with a status of 401 ()"
+   ],
+   "axe": []
+  },
+  {
+   "viewport": "390",
+   "route": "/",
+   "final": "/login",
+   "status": 200,
+   "lcp_p75_ms": 2540,
+   "cls_p75": 0,
+   "inp_p75_ms": 16,
+   "interactions": [
+    4,
+    4,
+    2,
+    3,
+    2
+   ],
+   "overflow_runs": 0,
+   "console_errors": [
+    "Failed to load resource: the server responded with a status of 401 ()"
+   ],
+   "axe": []
+  },
+  {
+   "viewport": "390",
+   "route": "/panel",
+   "final": "/login",
+   "status": 200,
+   "lcp_p75_ms": 2680,
+   "cls_p75": 0,
+   "inp_p75_ms": 24,
+   "interactions": [
+    3,
+    3,
+    2,
+    3,
+    2
+   ],
+   "overflow_runs": 0,
+   "console_errors": [
+    "Failed to load resource: the server responded with a status of 401 ()"
+   ],
+   "axe": []
+  },
+  {
+   "viewport": "390",
+   "route": "/login",
+   "final": "/login",
+   "status": 200,
+   "lcp_p75_ms": 2524,
+   "cls_p75": 0,
+   "inp_p75_ms": 24,
+   "interactions": [
+    3,
+    4,
+    3,
+    3,
+    4
+   ],
+   "overflow_runs": 0,
+   "console_errors": [
+    "Failed to load resource: the server responded with a status of 401 ()"
+   ],
+   "axe": []
+  }
+ ]
+}

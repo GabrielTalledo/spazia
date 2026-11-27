@@ -1,0 +1,7 @@
+EV-028 · 2026-11-26 · CDN https://d1g2zzruwt6jg.cloudfront.net · main 9655474 (MEDIDO con curl; valores de cookies y client_id omitidos)
+GET /auth/login -> 302 accounts.google.com/o/oauth2/v2/auth; cookie __Host-oidc Secure HttpOnly SameSite=Lax Max-Age=600
+  response_type=code, scope=openid email profile, state, nonce, code_challenge, code_challenge_method=S256 presentes
+  redirect_uri=http://localhost:8080/auth/callback   <- no es el dominio de la CDN (falla)
+GET /auth/login?hd=gmail.com -> 400 application/problem+json (dominio por parametro rechazado)
+GET /auth/callback?code=abc&state=xyz -> 200 text/html, server AmazonS3, x-cache "Error from cloudfront"
+  (el origen respondio 403 y la CDN lo sustituyo por index.html: cdn.tf custom_error_response 403->200)
