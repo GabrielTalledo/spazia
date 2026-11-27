@@ -61,6 +61,42 @@ variable "weekly_dumps_kept" {
   default     = 4
 }
 
+variable "daily_dumps_kept_days" {
+  description = "Días que se conservan los volcados lógicos diarios del prefijo daily/ (DLT-008)."
+  type        = number
+  default     = 7
+
+  validation {
+    condition     = var.daily_dumps_kept_days >= 2 && var.daily_dumps_kept_days <= 35
+    error_message = "Los volcados diarios se conservan entre 2 y 35 días."
+  }
+}
+
+variable "backup_offsite" {
+  description = "Copia fuera de la cuenta (DAT-01): depósito de destino en otra cuenta, con versionado y con una política que permita la replicación. Null omite la copia y queda [NO VERIFICADO]."
+  type = object({
+    bucket_arn = string
+    account_id = string
+  })
+  default = null
+
+  validation {
+    condition     = var.backup_offsite == null ? true : can(regex("^arn:aws:s3:::[a-z0-9.-]{3,63}$", var.backup_offsite.bucket_arn)) && can(regex("^[0-9]{12}$", var.backup_offsite.account_id))
+    error_message = "backup_offsite exige el ARN de un depósito S3 y un identificador de cuenta de 12 dígitos."
+  }
+}
+
+variable "alarm_dlq_messages_min" {
+  description = "Mensajes visibles en la cola de fallidos desde los que se alarma (DLT-020, D-05): 1 = «no vacía»."
+  type        = number
+  default     = 1
+
+  validation {
+    condition     = var.alarm_dlq_messages_min >= 1
+    error_message = "El umbral de la cola de fallidos debe ser al menos 1."
+  }
+}
+
 variable "image_versions_kept" {
   description = "Imágenes conservadas por repositorio; incluye siempre la vigente y la anterior para la reversión (INV-12)."
   type        = number

@@ -20,12 +20,19 @@ resource "aws_ssm_document" "issue_test_sessions" {
         default        = "user,operator,admin"
         allowedPattern = "^[a-z]+(,[a-z]+)*$"
       }
+      # Con adminOnly=true solo se publica el parámetro del administrador; los otros tokens se descartan sin salir del directorio temporal.
+      adminOnly = {
+        type          = "String"
+        description   = "true publica solo la sesión del administrador"
+        default       = "false"
+        allowedValues = ["true", "false"]
+      }
     }
     mainSteps = [{
       action = "aws:runShellScript"
       name   = "issueTestSessions"
       inputs = {
-        timeoutSeconds = "120"
+        timeoutSeconds = "300"
         runCommand = [
           "set -euo pipefail",
           ". /etc/spazia/core.conf",
@@ -35,7 +42,8 @@ resource "aws_ssm_document" "issue_test_sessions" {
           "CA=(); if [ -f /etc/spazia/rds-ca.pem ]; then CA=(--volume /etc/spazia/rds-ca.pem:/etc/spazia/rds-ca.pem:ro); fi",
           # El registro del comando va a stdout y no lleva tokens; si falla, solo sus causas pasan a stderr.
           "docker run --rm --network host --memory 512m --memory-swap 512m --env-file /run/spazia/core.env \"$${CA[@]}\" -e SPAZIA_ISSUE_TEST_SESSIONS=true -e SPAZIA_TEST_SESSIONS_DIR=/out -e SPRING_MAIN_WEB_APPLICATION_TYPE=none -e SPAZIA_INGEST_QUEUE_URL= -e SPAZIA_DEVICES_SWEEPS_ENABLED=false -e SERVER_PORT=0 --volume \"$OUT\":/out \"$REPOSITORY_URL@$DIGEST\" >\"$OUT/run.log\" 2>&1 || { grep -oE '(Caused by|Unable to|No qualifying bean|APPLICATION FAILED)[^\\\\\"]{0,240}' \"$OUT/run.log\" | sort -u | head -n 20 >&2; exit 1; }",
-          "for ROLE in $(echo '{{ roles }}' | tr ',' ' '); do aws ssm put-parameter --name \"$PARAMETER_PATH/test-sessions/$ROLE\" --type SecureString --overwrite --value \"file://$OUT/$ROLE.json\" >/dev/null; done",
+          "ROLES='{{ roles }}'; if [ '{{ adminOnly }}' = true ]; then ROLES=admin; fi",
+          "for ROLE in $(echo \"$ROLES\" | tr ',' ' '); do aws ssm put-parameter --name \"$PARAMETER_PATH/test-sessions/$ROLE\" --type SecureString --overwrite --value \"file://$OUT/$ROLE.json\" >/dev/null; done",
         ]
       }
     }]

@@ -234,6 +234,18 @@ DB_MOUNT=()
 %{ if photos_key_pair_id != "" ~}
   printf 'SPAZIA_PHOTOS_%s\n' STORAGE=s3 BUCKET=${photos_bucket} KEY_PAIR_ID=${photos_key_pair_id} PRIVATE_KEY_PARAMETER=${photos_private_key_ssm} BASE_URL=$ALLOWED_ORIGIN
 %{ endif ~}
+%{ if backup_bucket != "" ~}
+  printf 'SPAZIA_BACKUP_%s\n' BUCKET=${backup_bucket} REGION=$REGION OFFSITEENABLED=${backup_offsite}
+%{ endif ~}
+%{ if pitr_window_days != "" ~}
+  echo "SPAZIA_BACKUP_PITRWINDOWDAYS=${pitr_window_days}"
+%{ endif ~}
+%{ if mail_provider != "none" ~}
+  echo "SPAZIA_MAIL_PROVIDER=${mail_provider}"
+  echo "SPAZIA_MAIL_FROM=${mail_from}"
+  echo "SPAZIA_MAIL_DAILY_BUDGET=${mail_daily_budget}"
+  echo "SPAZIA_MAIL_API_KEY_PARAMETER=$PARAMETER_PATH/notification/email-api-key"
+%{ endif ~}
   echo "SERVER_PORT=80"
   echo "AWS_REGION=$REGION"
 } > /run/spazia/core.env

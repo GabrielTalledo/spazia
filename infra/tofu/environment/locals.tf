@@ -90,3 +90,10 @@ check "power_on_profiles" {
     error_message = "En prod la base siempre toma instantánea final antes de destruirse (INV-13)."
   }
 }
+
+check "mail_requires_sender" {
+  assert {
+    condition     = var.mail_provider == "none" || var.mail_from != ""
+    error_message = "Con un proveedor de correo real, mail_from es obligatorio (AA-06)."
+  }
+}
