@@ -65,6 +65,16 @@ run "r34_anfitrion_y_puerto_vienen_de_la_base" {
   }
 
   assert {
+    condition = (
+      anytrue([for c in yamldecode(aws_ssm_document.issue_test_sessions[0].content).mainSteps[0].inputs.runCommand :
+      strcontains(c, "CA=(--volume /etc/spazia/rds-ca.pem:/etc/spazia/rds-ca.pem:ro)")]) &&
+      anytrue([for c in yamldecode(aws_ssm_document.issue_test_sessions[0].content).mainSteps[0].inputs.runCommand :
+      strcontains(c, "docker run") && strcontains(c, "--env-file /run/spazia/core.env \"$${CA[@]}\"")])
+    )
+    error_message = "La orden de sesiones de prueba reutiliza SPAZIA_DB_URL con verify-full: debe montar la misma CA que el núcleo (R34, ADR-0011)."
+  }
+
+  assert {
     condition     = output.db_wiring.ca_bundle_url == "https://truststore.pki.rds.amazonaws.com/us-east-1/us-east-1-bundle.pem"
     error_message = "El paquete de CA debe ser el regional de RDS por HTTPS (R34)."
   }

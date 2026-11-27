@@ -10,6 +10,10 @@ import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
 public class SpaziaApplication {
 
   public static void main(String[] args) {
-    SpringApplication.run(SpaziaApplication.class, args);
+    var context = SpringApplication.run(SpaziaApplication.class, args);
+    // La orden de sesiones de prueba (SD-11) es de una sola pasada: cierra el contexto y termina el proceso con su código.
+    if (context.getEnvironment().getProperty("spazia.identity.issue-test-sessions", Boolean.class, false)) {
+      System.exit(SpringApplication.exit(context));
+    }
   }
 }

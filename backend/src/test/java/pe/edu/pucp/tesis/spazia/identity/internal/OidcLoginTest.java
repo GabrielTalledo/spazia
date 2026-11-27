@@ -126,14 +126,29 @@ class OidcLoginTest {
         String right = TotpService.code(totp.secretOf(id), Instant.now().getEpochSecond() / 30);
         var verified = mvc.perform(withSession(post("/api/v1/auth/sessions/totp"), in[2]).content("{\"code\":\"" + right + "\"}")).andReturn().getResponse();
         assertThat(verified.getStatus()).isEqualTo(200);
-        assertThat(mapper.readTree(verified.getContentAsString()).path("recovery_codes").size()).isEqualTo(10);
+        var recovery = mapper.readTree(verified.getContentAsString()).path("recovery_codes");
+        assertThat(recovery.size()).isEqualTo(10);
+        // Dos códigos erróneos que no coinciden con ningún código de recuperación ni con un TOTP vigente (pasos -1 a +2).
+        java.util.Set<String> taken = new java.util.HashSet<>();
+        recovery.forEach(n -> taken.add(n.asString()));
+        long nowStep = Instant.now().getEpochSecond() / 30;
+        for (long st = nowStep - 1; st <= nowStep + 2; st++) {
+            taken.add(TotpService.code(totp.secretOf(id), st));
+        }
+        java.util.List<String> wrong = new java.util.ArrayList<>();
+        for (int n = 1; wrong.size() < 2; n++) {
+            String candidate = String.format("%06d", n);
+            if (!taken.contains(candidate)) {
+                wrong.add(candidate);
+            }
+        }
         String rotated = cookie(verified.getHeaders("Set-Cookie"), "__Host-session");
         assertThat(rotated).isNotEqualTo(in[2]);
         assertThat(mvc.perform(withSession(post("/api/v1/allowed-emails"), rotated).content(body)).andReturn().getResponse().getStatus()).isEqualTo(201);
         assertThat(mvc.perform(withSession(post("/api/v1/allowed-emails"), rotated).content(body)).andReturn().getResponse().getStatus()).isEqualTo(409);
 
         for (int i = 0; i < 5; i++) {
-            assertThat(mvc.perform(withSession(post("/api/v1/auth/sessions/totp"), rotated).content("{\"code\":\"" + (i % 2 == 0 ? "000001" : "000002") + "\"}"))
+            assertThat(mvc.perform(withSession(post("/api/v1/auth/sessions/totp"), rotated).content("{\"code\":\"" + wrong.get(i % 2) + "\"}"))
                     .andReturn().getResponse().getStatus()).isEqualTo(i < 4 ? 403 : 429);
         }
         String after = TotpService.code(totp.secretOf(id), Instant.now().getEpochSecond() / 30 + 1);

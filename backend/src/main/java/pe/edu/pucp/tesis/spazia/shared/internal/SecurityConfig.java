@@ -1,6 +1,7 @@
 package pe.edu.pucp.tesis.spazia.shared.internal;
 
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -15,9 +16,11 @@ import pe.edu.pucp.tesis.spazia.shared.web.ProblemFactory;
 
 /**
  * Cadena de filtros del núcleo (SPEC-005 §2.2). Spring Security solo aporta la cadena; la
- * autorización por contrato y el anti-CSRF son propios hasta la sesión real (SPEC-003 tarea 5).
+ * autorización por contrato y el anti-CSRF son propios hasta la sesión real (SPEC-003 tarea 5). Solo con servidor web: la orden
+ * operativa de sesiones de prueba arranca sin web (SD-11).
  */
 @Configuration
+@ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
 class SecurityConfig {
 
   @Bean
