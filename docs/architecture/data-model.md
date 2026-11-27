@@ -473,7 +473,7 @@ Restricción: `ex_calendar_slot_overlap EXCLUDE USING gist (space_id WITH =, slo
 | cancelled_at | timestamptz | sí | aún no ocurrido |
 | created_at | timestamptz | — | |
 
-Índice: `ix_reservation_user (app_user_id, status, starts_at DESC)` (AP-13). Cancelar cambia `reservation.status` y `calendar_slot.status` en la misma transacción.
+Índices: `ix_reservation_user (app_user_id, status, starts_at DESC)` (AP-13); `ix_reservation_space_start (space_id, starts_at)` (estadísticas y exportación de reservas por espacio, SPEC-015). Cancelar cambia `reservation.status` y `calendar_slot.status` en la misma transacción.
 
 #### `closure`
 | Columna | Tipo | Nulo | Regla |
@@ -536,7 +536,7 @@ Estados de RF-12: `open → acknowledged → closing → closed`, con silencio y
 | escalated_at | timestamptz | sí | aún no ocurrido |
 | updated_at | timestamptz | — | |
 
-Índices: `ix_alert_active (space_id, opened_at DESC, alert_id) WHERE state <> 'closed'` (AP-09, cursor `(opened_at, alert_id)`); `uq_alert_open_rule (space_id, alert_rule_id) WHERE state <> 'closed'` (AP-10: una alerta abierta por regla).
+Índices: `ix_alert_active (space_id, opened_at DESC, alert_id) WHERE state <> 'closed'` (AP-09, cursor `(opened_at, alert_id)`); `uq_alert_open_rule (space_id, alert_rule_id) WHERE state <> 'closed'` (AP-10: una alerta abierta por regla); `ix_alert_space_opened (space_id, opened_at)` (indicadores y exportación de alertas por espacio, abiertas y cerradas, SPEC-015).
 
 #### `recipient_rule`
 | Columna | Tipo | Nulo | Regla |

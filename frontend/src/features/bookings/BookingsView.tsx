@@ -6,6 +6,7 @@ import { useSearchParams } from "react-router";
 import { Button } from "../../components/ui/Button";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { Skeleton } from "../../components/ui/Skeleton";
+import { SlotGridSkeleton } from "./SlotGrid";
 import { useMe } from "../../app/useSession";
 import { registerMessages, t, type Key } from "../../i18n";
 import { cn } from "../../lib/cn";
@@ -77,8 +78,27 @@ export default function BookingsView() {
     return (
       <section className="flex flex-col gap-(--gap)">
         {encabezado}
-        <Skeleton className="h-10" />
-        <Skeleton className="h-80" />
+        {/* Esqueleto con la forma real: pestañas, cinta de días y rejilla con su resumen (sin salto de diseño, CLS). */}
+        <div aria-hidden="true" className="flex flex-col gap-(--gap)">
+          <Skeleton className="h-(--control-h) w-full max-w-md" />
+          <div className="grid gap-(--gap) lg:grid-cols-[minmax(0,1fr)_20rem]">
+            <div className="flex min-w-0 flex-col gap-(--gap)">
+              <div className="flex gap-2 overflow-hidden">
+                {Array.from({ length: 8 }, (_, i) => (
+                  <Skeleton key={i} className="h-14 min-w-16" />
+                ))}
+              </div>
+              <div className="rounded-card border border-border bg-surface p-(--pad-card)">
+                <Skeleton className="mb-3 h-5 w-48" />
+                <SlotGridSkeleton />
+              </div>
+            </div>
+            <Skeleton className="h-48" />
+          </div>
+        </div>
+        <span className="sr-only" role="status">
+          {t("state.loading")}
+        </span>
       </section>
     );
   if (status === "error" || politica.status === "error")
