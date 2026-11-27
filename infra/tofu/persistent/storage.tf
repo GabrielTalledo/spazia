@@ -160,8 +160,8 @@ resource "aws_s3_bucket_lifecycle_configuration" "backups" {
   depends_on = [aws_s3_bucket_versioning.this]
 }
 
-# Reportes generados: se conservan 30 días (la descarga firmada dura minutos, ADR-0015); luego se
-# borran solos para no acumular datos personales fuera del plazo de retención.
+# Reportes generados: el archivo vive lo mismo que su fila `report` (2 años, data-model §5); la descarga
+# firmada dura minutos (ADR-0015). Pasado el plazo se borra solo para no acumular datos fuera de la retención.
 resource "aws_s3_bucket_lifecycle_configuration" "reports" {
   bucket = aws_s3_bucket.this["reports"].id
 
@@ -174,7 +174,7 @@ resource "aws_s3_bucket_lifecycle_configuration" "reports" {
     }
 
     expiration {
-      days = 30
+      days = 730
     }
 
     abort_incomplete_multipart_upload {
