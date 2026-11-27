@@ -44,6 +44,18 @@ resource "aws_cloudfront_function" "out_of_service" {
   code    = file("${path.module}/functions/out-of-service.js")
 }
 
+# Respaldo de la web de página única solo para el origen S3 (ADR-0010): sustituye al antiguo
+# custom_error_response global, que convertía los 401/403/404 de la API en index.html 200.
+resource "aws_cloudfront_function" "spa_fallback" {
+  count = local.cdn_enabled ? 1 : 0
+
+  name    = "${local.name_prefix}-spa-fallback"
+  runtime = "cloudfront-js-2.0"
+  comment = "Rutas del cliente a /index.html solo en el origen de la web"
+  publish = true
+  code    = file("${path.module}/functions/spa-fallback.js")
+}
+
 # Claves de las URL firmadas de /media/* (ADR-0013). Solo la pública entra a la IaC.
 resource "aws_cloudfront_public_key" "photos" {
   count = local.photos_enabled ? 1 : 0
@@ -120,6 +132,11 @@ resource "aws_cloudfront_distribution" "web" {
     compress                   = true
     cache_policy_id            = local.caching_optimized_id
     response_headers_policy_id = local.web_response_headers_policy_id
+
+    function_association {
+      event_type   = "viewer-request"
+      function_arn = aws_cloudfront_function.spa_fallback[0].arn
+    }
   }
 
   # La API, la sesión y el flujo en vivo: al núcleo, sin caché, con todo lo del visitante.
@@ -159,14 +176,6 @@ resource "aws_cloudfront_distribution" "web" {
       cache_policy_id        = local.caching_optimized_id
       trusted_key_groups     = [aws_cloudfront_key_group.photos[0].id]
     }
-  }
-
-  # El depósito devuelve 403 para rutas del cliente (router de la web): se sirve la página.
-  custom_error_response {
-    error_code            = 403
-    response_code         = 200
-    response_page_path    = "/index.html"
-    error_caching_min_ttl = 0
   }
 
   restrictions {

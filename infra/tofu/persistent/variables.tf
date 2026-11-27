@@ -133,3 +133,14 @@ variable "photo_incoming_expire_days" {
     error_message = "La caducidad de incoming/ debe estar entre 1 y 7 días."
   }
 }
+
+variable "identity_key_version" {
+  description = "Versión de las claves de identidad (TOTP y cookie de ingreso). Subirla las regenera y reescribe; invalida los TOTP inscritos."
+  type        = number
+  default     = 1
+
+  validation {
+    condition     = var.identity_key_version >= 1 && floor(var.identity_key_version) == var.identity_key_version
+    error_message = "identity_key_version debe ser un entero positivo."
+  }
+}

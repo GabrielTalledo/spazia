@@ -1,7 +1,6 @@
 #!/bin/bash
-# Arranque de la instancia del núcleo (SPEC-007 R17, R34, R37, R40; D-03, D-14, SD-13): asocia la
-# IP elástica, prepara la base (unidad spazia-db-init), baja la imagen por resumen y la ejecuta con
-# reinicio y reversión por systemd (SPEC-003 §2.8). Sin estado local: todo sale de Parameter Store.
+# Arranque del núcleo (SPEC-007 R17, R34, R37, R40; D-03, D-14, SD-13): IP elástica, base, imagen por
+# resumen y reinicio/reversión por systemd (SPEC-003 §2.8). Sin estado local: todo sale de Parameter Store.
 set -euo pipefail
 exec > >(tee -a /var/log/spazia-boot.log) 2>&1
 
@@ -207,6 +206,7 @@ docker pull "$REPOSITORY_URL@$DIGEST"
 install -d -m 700 /run/spazia
 SECRET=$(aws ssm get-parameter --name "$PARAMETER_PATH/edge/origin-verify" --with-decryption --query Parameter.Value --output text)
 umask 077
+g() { aws ssm get-parameter --name "$PARAMETER_PATH/identity/$1" --with-decryption --query Parameter.Value --output text 2>/dev/null || :; }
 DB_MOUNT=()
 {
   if [ -n "$DB_HOST" ]; then
@@ -217,6 +217,10 @@ DB_MOUNT=()
     echo "SPAZIA_DB_OWNER_PASSWORD=$(aws ssm get-parameter --name "$PARAMETER_PATH/db/owner-password" --with-decryption --query Parameter.Value --output text)"
     DB_MOUNT=(--volume /etc/spazia/rds-ca.pem:/etc/spazia/rds-ca.pem:ro)
   fi
+  echo "SPAZIA_OIDC_REDIRECT_URI=$ALLOWED_ORIGIN/auth/callback"
+  echo "SPAZIA_TOTP_KEY=$(g totp-key)"
+  echo "SPAZIA_STATE_KEY=$(g state-key)"
+  echo "SPAZIA_OIDC_CLIENT_SECRET=$(g oidc-client-secret)"
   echo "SPAZIA_ORIGIN_SECRET_ENABLED=true"
   echo "SPAZIA_ORIGIN_SECRET=$(echo "$SECRET" | jq -r .current)"
   echo "SPAZIA_ORIGIN_SECRET_PREVIOUS=$(echo "$SECRET" | jq -r .next)"
