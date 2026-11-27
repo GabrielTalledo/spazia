@@ -15,8 +15,12 @@ public interface NotificationChannel {
      */
     void send(Message message);
 
-    /** Mensaje con enlace a la plataforma y sin el detalle del aviso (D-17). */
-    record Message(String to, String subject, String text) {
+    /** Mensaje con enlace a la plataforma y sin el detalle del aviso (D-17); {@code html} es opcional y {@code text} es su alternativa. */
+    record Message(String to, String subject, String text, String html) {
+
+        public Message(String to, String subject, String text) {
+            this(to, subject, text, null);
+        }
     }
 
     /** El proveedor rechazó el mensaje o no respondió; {@code reason} es un texto breve sin datos personales. */

@@ -49,6 +49,9 @@ class ResendEmailChannel implements NotificationChannel {
         body.put("to", List.of(message.to()));
         body.put("subject", message.subject());
         body.put("text", message.text());
+        if (message.html() != null) {
+            body.put("html", message.html());
+        }
         HttpRequest request = HttpRequest.newBuilder(endpoint).timeout(TIMEOUT)
                 .header("Authorization", "Bearer " + key()).header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(body))).build();
