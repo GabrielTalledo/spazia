@@ -31,7 +31,10 @@ resource "aws_ssm_document" "issue_test_sessions" {
           ". /etc/spazia/core.conf",
           "DIGEST=$(aws ssm get-parameter --name \"$PARAMETER_PATH/core/image/current\" --query Parameter.Value --output text)",
           "OUT=$(mktemp -d /run/spazia/ts.XXXXXX); chmod 1777 \"$OUT\"; trap 'rm -rf \"$OUT\"' EXIT",
-          "docker run --rm --network host --memory 512m --memory-swap 512m --env-file /run/spazia/core.env -e SPAZIA_ISSUE_TEST_SESSIONS=true -e SPAZIA_TEST_SESSIONS_DIR=/out -e SPRING_MAIN_WEB_APPLICATION_TYPE=none -e SERVER_PORT=0 --volume \"$OUT\":/out \"$REPOSITORY_URL@$DIGEST\" >/dev/null 2>&1",
+          # Con RDS, SPAZIA_DB_URL exige la CA montada como en el núcleo (verify-full); sin ella Flyway no conecta.
+          "CA=(); if [ -f /etc/spazia/rds-ca.pem ]; then CA=(--volume /etc/spazia/rds-ca.pem:/etc/spazia/rds-ca.pem:ro); fi",
+          # El registro del comando va a stdout y no lleva tokens; si falla, solo sus causas pasan a stderr.
+          "docker run --rm --network host --memory 512m --memory-swap 512m --env-file /run/spazia/core.env \"$${CA[@]}\" -e SPAZIA_ISSUE_TEST_SESSIONS=true -e SPAZIA_TEST_SESSIONS_DIR=/out -e SPRING_MAIN_WEB_APPLICATION_TYPE=none -e SPAZIA_INGEST_QUEUE_URL= -e SPAZIA_DEVICES_SWEEPS_ENABLED=false -e SERVER_PORT=0 --volume \"$OUT\":/out \"$REPOSITORY_URL@$DIGEST\" >\"$OUT/run.log\" 2>&1 || { grep -oE '(Caused by|Unable to|No qualifying bean|APPLICATION FAILED)[^\\\\\"]{0,240}' \"$OUT/run.log\" | sort -u | head -n 20 >&2; exit 1; }",
           "for ROLE in $(echo '{{ roles }}' | tr ',' ' '); do aws ssm put-parameter --name \"$PARAMETER_PATH/test-sessions/$ROLE\" --type SecureString --overwrite --value \"file://$OUT/$ROLE.json\" >/dev/null; done",
         ]
       }
