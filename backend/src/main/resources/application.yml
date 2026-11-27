@@ -83,7 +83,11 @@ spazia:
   reports:
     bucket: ${SPAZIA_REPORTS_BUCKET:}
     prefix: ${SPAZIA_REPORTS_PREFIX:reports/}
+    region: ${SPAZIA_REPORTS_REGION:${SPAZIA_INGEST_REGION:us-east-1}}
     download-ttl-minutes: 15
+    # Generación de reportes en cola (FE-73, LOTE-F3-02): cada réplica reclama con SKIP LOCKED; las pruebas lo apagan.
+    worker-enabled: ${SPAZIA_REPORTS_WORKER_ENABLED:true}
+    worker-interval-ms: 30000
     export-max-rows: ${SPAZIA_EXPORT_MAX_ROWS:200000}
   # Identidad (LOTE-F2-03, SPEC-003 R6 a R13). El secreto del cliente OIDC y las claves llegan por variable; ver el runbook de identidad.
   identity:
