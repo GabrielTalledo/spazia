@@ -18,8 +18,13 @@ export const formatNumber = (valor: number, digitos = 1) => numero(digitos).form
 const NOMBRES: Record<string, MessageKey> = {
   uv_index: "variable.uvIndex",
   temp_c: "variable.tempC",
+  temperature: "variable.tempC",
   rh: "variable.rh",
+  relative_humidity: "variable.rh",
   heat_index: "variable.heatIndex",
+  wind_speed: "variable.windMs",
+  pressure: "variable.pressureHpa",
+  noise: "variable.noiseDb",
   wind_ms: "variable.windMs",
   pressure_hpa: "variable.pressureHpa",
   noise_db: "variable.noiseDb",

@@ -1,6 +1,7 @@
 // Rejilla de franjas del día (FE-01, FE-22): cada franja dice su estado con palabra y color, y su condición esperada.
 // Solo las libres son botones; las demás se leen pero no se eligen. Base: rejilla de horas del BookingWizard del MVP.
 import { t, type Key } from "../../i18n";
+import { Skeleton } from "../../components/ui/Skeleton";
 import { cn } from "../../lib/cn";
 import type { Closure, Reservation, Slot } from "./api";
 import { LEVEL_KEY } from "./BookSide";
@@ -61,20 +62,24 @@ export function SlotGrid({ slots, views, start, count, hora, onPick }: Props) {
         const v = views[i];
         const elegida = start !== null && i >= start && i < start + Math.max(count, 1);
         const nivel = s.expected_condition?.level ?? null;
-        const tiempo = `${hora(s.starts_at)} – ${hora(s.ends_at)}`;
-        const aria = nivel
-          ? t("bookings.slot.ariaCondition", { time: tiempo, status: t(VIEW[v].key), level: t(LEVEL_KEY[nivel]) })
-          : t("bookings.slot.aria", { time: tiempo, status: t(VIEW[v].key) });
+        // El nombre accesible sale del propio contenido: lo visible (hora, estado, nivel) más texto solo para lectores
+        // de pantalla (fin de la franja y «condición esperada»), para que nombre y texto visible coincidan (WCAG 2.5.3).
         const contenido = (
           <>
-            <span className="num text-sm font-semibold">{hora(s.starts_at)}</span>
+            <span className="num text-sm font-semibold">
+              {hora(s.starts_at)}
+              <span className="sr-only">{` – ${hora(s.ends_at)}, `}</span>
+            </span>
             <span className={cn("text-xs", elegida ? "text-on-accent" : "")}>
               {elegida ? t("bookings.slot.selected") : t(VIEW[v].key)}
             </span>
             {nivel && v !== "past" ? (
-              <Tag tone={LEVEL_TONE[nivel]} className="mt-0.5 self-start">
-                {t(LEVEL_KEY[nivel])}
-              </Tag>
+              <>
+                <span className="sr-only">{`. ${t("bookings.slot.conditionLabel")} `}</span>
+                <Tag tone={LEVEL_TONE[nivel]} className="mt-0.5 self-start">
+                  {t(LEVEL_KEY[nivel])}
+                </Tag>
+              </>
             ) : null}
           </>
         );
@@ -86,7 +91,6 @@ export function SlotGrid({ slots, views, start, count, hora, onPick }: Props) {
               <button
                 type="button"
                 aria-pressed={elegida}
-                aria-label={aria}
                 onClick={() => onPick(i)}
                 className={cn(
                   base,
@@ -97,9 +101,7 @@ export function SlotGrid({ slots, views, start, count, hora, onPick }: Props) {
                 {contenido}
               </button>
             ) : (
-              <div aria-label={aria} role="group" className={cn(base, VIEW[v].cls)}>
-                {contenido}
-              </div>
+              <div className={cn(base, VIEW[v].cls)}>{contenido}</div>
             )}
           </li>
         );
@@ -119,6 +121,17 @@ export function Legend() {
         ))}
       </ul>
       <p className="text-xs text-fg-3">{t("bookings.legend.condition")}</p>
+    </div>
+  );
+}
+
+/** Esqueleto con la forma de la rejilla (mismas columnas y alto de franja): al cargar no hay salto de diseño (CLS). */
+export function SlotGridSkeleton() {
+  return (
+    <div aria-hidden="true" className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
+      {Array.from({ length: 12 }, (_, i) => (
+        <Skeleton key={i} className="min-h-16 rounded-inner" />
+      ))}
     </div>
   );
 }

@@ -3,7 +3,6 @@
 import { RefreshCw } from "lucide-react";
 import { useState } from "react";
 import { Button } from "../../components/ui/Button";
-import { Skeleton } from "../../components/ui/Skeleton";
 import { t } from "../../i18n";
 import { cn } from "../../lib/cn";
 import { Module, ModuleNote } from "../../routes/panel/Module";
@@ -14,7 +13,7 @@ import { useAvailability, useClosures, useCreateReservation, useMine } from "./h
 import { addDays, bookableDays, describeError, durationOptions, formatDay, formatTime, type Message } from "./model";
 import { Proximas, Reglas, Resumen } from "./BookSide";
 import { Notice } from "./parts";
-import { Legend, SlotGrid, viewOf } from "./SlotGrid";
+import { Legend, SlotGrid, SlotGridSkeleton, viewOf } from "./SlotGrid";
 
 interface Props {
   space: SpaceSummary;
@@ -97,7 +96,7 @@ export function BookTab({ space, tz, capacity, policy, today, day, now, onDay, o
         : t("bookings.slots.freeCount.other", { n: libres });
 
   let rejilla;
-  if (disponibilidad.status === "pending") rejilla = <Skeleton className="h-56" />;
+  if (disponibilidad.status === "pending") rejilla = <SlotGridSkeleton />;
   else if (disponibilidad.status === "error")
     rejilla = (
       <ModuleNote
@@ -127,7 +126,6 @@ export function BookTab({ space, tz, capacity, policy, today, day, now, onDay, o
                 key={fecha}
                 type="button"
                 aria-pressed={activo}
-                aria-label={formatDay(fecha, "long")}
                 onClick={() => elegirDia(fecha)}
                 className={cn(
                   "flex min-w-16 shrink-0 snap-start flex-col items-center rounded-control border px-2 py-1.5 transition-[background-color,border-color,transform] duration-(--dur-fast) ease-spazia motion-safe:active:scale-[0.97]",
@@ -139,7 +137,12 @@ export function BookTab({ space, tz, capacity, policy, today, day, now, onDay, o
                 <span className={cn("text-xs capitalize", activo ? "text-on-accent" : "text-fg-2")}>
                   {extra ?? formatDay(fecha, "weekday")}
                 </span>
-                <span className="num text-title leading-tight">{formatDay(fecha, "number")}</span>
+                <span className="num text-title leading-tight">
+                  <span className="sr-only"> </span>
+                  {formatDay(fecha, "number")}
+                </span>
+                {/* Nombre accesible = texto visible + la fecha completa, solo para lectores de pantalla (WCAG 2.5.3). */}
+                <span className="sr-only">{`, ${formatDay(fecha, "long")}`}</span>
               </button>
             );
           })}
@@ -149,11 +152,10 @@ export function BookTab({ space, tz, capacity, policy, today, day, now, onDay, o
           title={t("bookings.slots.title", { day: formatDay(day, "long") })}
           actions={
             <div className="flex items-center gap-2">
-              {disponibilidad.status === "success" && franjas.length > 0 ? (
-                <span className="text-sm text-fg-2" aria-live="polite">
-                  {conteo}
-                </span>
-              ) : null}
+              {/* El conteo ocupa siempre su lugar: aparecer al cargar no desplaza el encabezado (CLS). */}
+              <span className="min-w-[9rem] text-right text-sm text-fg-2" aria-live="polite">
+                {disponibilidad.status === "success" && franjas.length > 0 ? conteo : ""}
+              </span>
               <Button
                 variant="ghost"
                 size="icon"
