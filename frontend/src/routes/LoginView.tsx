@@ -93,11 +93,25 @@ export function LoginView() {
       </AuthLayout>
     );
   }
-  return <SignIn estado={estado} error={params.get("error")} returnTo={returnTo} alReintentar={recomprobar} />;
+  return (
+    <SignIn
+      estado={estado}
+      ended={params.get("ended") === "1"}
+      error={params.get("error")}
+      returnTo={returnTo}
+      alReintentar={recomprobar}
+    />
+  );
 }
 
-function SignIn(props: { estado: Estado; error: string | null; returnTo: string; alReintentar: () => void }) {
-  const { estado, error, returnTo, alReintentar } = props;
+function SignIn(props: {
+  estado: Estado;
+  ended: boolean;
+  error: string | null;
+  returnTo: string;
+  alReintentar: () => void;
+}) {
+  const { estado, ended, error, returnTo, alReintentar } = props;
   let aviso: ReactNode = null;
   if (estado.step === "error") {
     aviso = (
@@ -128,6 +142,11 @@ function SignIn(props: { estado: Estado; error: string | null; returnTo: string;
   if (aviso) return aviso;
   return (
     <AuthLayout title={t("login.signInTitle")} description={t("login.hint")}>
+      {ended ? (
+        <p role="status" className="rounded-control bg-warn-bg px-3 py-2 text-sm text-warn-fg">
+          {t("login.ended")}
+        </p>
+      ) : null}
       <GoogleButton returnTo={returnTo} label={t("login.withGoogle")} />
       <p className="text-xs text-fg-3">{t("login.invitationOnly")}</p>
     </AuthLayout>

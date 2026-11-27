@@ -4,13 +4,20 @@ import { createContext, useCallback, useContext, useEffect, useState } from "rea
 import type { Me } from "../api/types";
 
 export type SessionState =
-  { status: "loading" } | { status: "anonymous" } | { status: "error" } | { status: "ready"; me: Me };
+  { status: "loading" } | { status: "anonymous"; ended?: boolean } | { status: "error" } | { status: "ready"; me: Me };
 
 /** Paso del ingreso según el servidor: sin sesión, cuenta en espera, falta el código o sesión plena. */
 export type SessionProbe =
-  { step: "none" } | { step: "pending" } | { step: "totp"; me: Me } | { step: "active"; me: Me } | { step: "error" };
+  | { step: "none"; ended?: boolean }
+  | { step: "pending" }
+  | { step: "totp"; me: Me }
+  | { step: "active"; me: Me }
+  | { step: "error" };
 
 const HINT = "spazia.session";
+/** Espera de cada lectura de la sesión y esperas crecientes entre reintentos: el esqueleto dura ≤ ~10 s (A2). */
+const SONDEO_MS = 3000;
+export const ESPERAS_REINTENTO_MS = [1000, 2000] as const;
 
 /** Marca que este navegador inició o tiene sesión: la cookie es HttpOnly y no se puede leer desde la página. */
 export function markSessionHint(activa: boolean) {
@@ -37,10 +44,12 @@ export async function probeSession(): Promise<SessionProbe> {
     const respuesta = await fetch("/api/v1/me", {
       headers: { Accept: "application/json" },
       credentials: "same-origin",
+      signal: AbortSignal.timeout(SONDEO_MS),
     });
     if (respuesta.status === 401) {
+      // Había marca de sesión y el servidor la rechazó: la sesión terminó (se avisa en el ingreso, A3).
       markSessionHint(false);
-      return { step: "none" };
+      return { step: "none", ended: true };
     }
     if (!respuesta.ok) return { step: "error" };
     const me = (await respuesta.json()) as Me;
@@ -59,7 +68,7 @@ export async function fetchMe(): Promise<SessionState> {
   const paso = await probeSession();
   if (paso.step === "active") return { status: "ready", me: paso.me };
   if (paso.step === "error") return { status: "error" };
-  return { status: "anonymous" };
+  return { status: "anonymous", ended: paso.step === "none" && paso.ended === true };
 }
 
 export function useSessionLoader() {
@@ -67,9 +76,19 @@ export function useSessionLoader() {
   const [intento, setIntento] = useState(0);
   useEffect(() => {
     let vigente = true;
-    void fetchMe().then((nuevo) => vigente && setEstado(nuevo));
+    let temporizador: ReturnType<typeof setTimeout> | undefined;
+    // Un fallo de red o un 5xx se reintenta con espera creciente antes de mostrar el error.
+    const leer = (n: number) =>
+      void fetchMe().then((nuevo) => {
+        if (!vigente) return;
+        const espera = ESPERAS_REINTENTO_MS[n];
+        if (nuevo.status === "error" && espera !== undefined) temporizador = setTimeout(() => leer(n + 1), espera);
+        else setEstado(nuevo);
+      });
+    leer(0);
     return () => {
       vigente = false;
+      clearTimeout(temporizador);
     };
   }, [intento]);
   const reintentar = useCallback(() => {

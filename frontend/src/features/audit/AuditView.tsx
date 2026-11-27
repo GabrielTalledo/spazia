@@ -24,12 +24,33 @@ const accionTexto = (a: string) => {
   return clave in auditMessages ? t(clave as Key) : t("audit.act.other");
 };
 
-function Fila({ e, quien, lugar }: { e: AuditEntry; quien: string; lugar: string }) {
+/** Une las filas seguidas idénticas del mismo segundo (misma persona, acción, espacio y motivo) en una con su cuenta. */
+export function agrupar(filas: AuditEntry[]): { e: AuditEntry; veces: number }[] {
+  const grupos: { e: AuditEntry; veces: number }[] = [];
+  for (const e of filas) {
+    const previo = grupos[grupos.length - 1];
+    const igual =
+      previo &&
+      previo.e.ts.slice(0, 19) === e.ts.slice(0, 19) &&
+      previo.e.actor_id === e.actor_id &&
+      previo.e.action === e.action &&
+      previo.e.space_id === e.space_id &&
+      (previo.e.reason ?? "") === (e.reason ?? "");
+    if (igual) previo.veces += 1;
+    else grupos.push({ e, veces: 1 });
+  }
+  return grupos;
+}
+
+function Fila({ e, quien, lugar, veces }: { e: AuditEntry; quien: string; lugar: string; veces: number }) {
   return (
     <li className={`grid items-baseline gap-x-3 gap-y-0.5 px-(--pad-card) py-2 md:items-center ${COLUMNAS}`}>
       <span className="num text-xs text-fg-2">{formatWhen(e.ts)}</span>
       <span className="min-w-0 truncate text-sm text-fg">{quien}</span>
-      <span className="min-w-0 text-sm font-medium text-fg md:truncate">{accionTexto(e.action)}</span>
+      <span className="min-w-0 text-sm font-medium text-fg md:truncate">
+        {accionTexto(e.action)}
+        {veces > 1 ? <span className="num ml-1.5 text-xs text-fg-3">{t("audit.times", { n: veces })}</span> : null}
+      </span>
       <span className="min-w-0 truncate text-xs text-fg-2">{lugar}</span>
       <span className="min-w-0 truncate text-xs text-fg-2">{e.reason ?? ""}</span>
     </li>
@@ -192,10 +213,11 @@ export default function AuditView() {
             <span>{t("audit.col.reason")}</span>
           </div>
           <ul aria-label={t("audit.list")} className="divide-y divide-border">
-            {filas.map((e) => (
+            {agrupar(filas).map(({ e, veces }) => (
               <Fila
                 key={e.audit_log_id}
                 e={e}
+                veces={veces}
                 quien={e.actor_id ? (nombres.get(e.actor_id) ?? t("audit.deletedPerson")) : t("audit.system")}
                 lugar={(e.space_id && lugares.get(e.space_id)) || t("audit.noSpace")}
               />

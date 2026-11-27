@@ -58,18 +58,24 @@ export function Shell() {
     return () => window.removeEventListener("keydown", alTeclear);
   });
 
-  if (estado.status === "anonymous") return <Navigate to={loginPath(pathname)} replace />;
+  if (estado.status === "anonymous") return <Navigate to={loginPath(pathname, estado.ended)} replace />;
   if (estado.status === "loading") return <ShellSkeleton />;
   if (estado.status === "error") {
     return (
-      <main className="p-2">
-        <EmptyState
-          icon={TriangleAlert}
-          title={t("state.errorTitle")}
-          hint={t("state.errorHint")}
-          action={<Button onClick={reintentar}>{t("state.retry")}</Button>}
-        />
-      </main>
+      <div className="flex h-dvh flex-col bg-bg">
+        <header className="flex h-(--header-h) shrink-0 items-center gap-2 border-b border-border bg-surface px-(--gap)">
+          <span aria-hidden="true" className="inline-block size-3 rounded-chip bg-accent" />
+          <span className="font-display text-title font-semibold text-fg">{t("app.name")}</span>
+        </header>
+        <main className="flex flex-1 items-center justify-center p-(--gap)">
+          <EmptyState
+            icon={TriangleAlert}
+            title={t("state.serviceTitle")}
+            hint={t("state.serviceHint")}
+            action={<Button onClick={reintentar}>{t("state.retry")}</Button>}
+          />
+        </main>
+      </div>
     );
   }
   const bloqueada = movil && abierta;

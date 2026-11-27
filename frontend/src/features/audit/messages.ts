@@ -20,6 +20,7 @@ export const auditMessages = {
   "audit.col.space": "Espacio",
   "audit.col.reason": "Motivo",
   "audit.list": "Historial de acciones",
+  "audit.times": "×{n}",
   "audit.count": "{n} acciones cargadas",
   "audit.loadMore": "Cargar más",
   "audit.system": "La plataforma",
@@ -32,6 +33,14 @@ export const auditMessages = {
   "audit.error": "No pudimos cargar la auditoría",
 
   "audit.act.other": "Otra acción",
+  "audit.act.alert_rule.created": "Creó una regla de alerta", // permitido-termino: clave de catálogo
+  "audit.act.alert_rule.updated": "Cambió una regla de alerta", // permitido-termino: clave de catálogo
+  "audit.act.backup_drill.recorded": "Registró un ensayo de restauración", // permitido-termino: clave de catálogo
+  "audit.act.backup_drill.updated": "Actualizó un ensayo de restauración", // permitido-termino: clave de catálogo
+  "audit.act.node.onboarding": "Dio de alta un nodo",
+  "audit.act.node.quarantine": "Puso un nodo en cuarentena",
+  "audit.act.node.release": "Sacó un nodo de cuarentena",
+  "audit.act.report.requested": "Pidió un reporte",
   "audit.act.booking_policy.set": "Cambió las reglas de reserva", // permitido-termino: clave de catálogo
   "audit.act.closure.cancel": "Canceló un cierre del espacio",
   "audit.act.closure.create": "Creó un cierre del espacio",
