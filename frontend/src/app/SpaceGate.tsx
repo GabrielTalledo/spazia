@@ -1,5 +1,5 @@
 // Guarda del espacio (SPEC-008 R1, R2, R13, FE-98): resuelve el slug de la URL, muestra esqueleto, error, vacío por rol o «no encontrada»;
-// con `space=all` y dos o más espacios muestra la vista conjunta, que se descarga aparte.
+// con `space=all` y dos o más espacios muestra la vista conjunta, que se descarga aparte; con uno solo redirige a ese espacio.
 import { Building2, TriangleAlert } from "lucide-react";
 import { lazy, Suspense, type ReactNode } from "react";
 import { Link, Navigate, useSearchParams } from "react-router";
@@ -62,7 +62,7 @@ export function SpaceGate({ children }: { children: ReactNode }) {
   const slug = params.get(SPACE_PARAM);
   const activo = slug ? espacios.find((e) => e.slug === slug) : undefined;
   const todos = slug === ALL_SPACES && espacios.length > 1;
-  const noEncontrado = status === "success" && espacios.length > 0 && Boolean(slug) && !activo && !todos;
+  const noEncontrado = status === "success" && espacios.length > 0 && Boolean(slug) && !activo && slug !== ALL_SPACES;
   usePageTitle(t(noEncontrado ? "state.notFound" : "route.panel"));
 
   if (status === "pending") return <PanelSkeleton />;
@@ -81,6 +81,10 @@ export function SpaceGate({ children }: { children: ReactNode }) {
   }
   if (espacios.length === 0) return <SinEspacios />;
   if (!slug) return <Navigate to={`?${SPACE_PARAM}=${encodeURIComponent(espacios[0].slug)}`} replace />;
+  // Con un solo espacio no hay vista conjunta: «todos» equivale a ese espacio (defecto QA de F2).
+  if (slug === ALL_SPACES && espacios.length === 1) {
+    return <Navigate to={`?${SPACE_PARAM}=${encodeURIComponent(espacios[0].slug)}`} replace />;
+  }
   if (todos) {
     return (
       <Suspense fallback={<PanelSkeleton />}>

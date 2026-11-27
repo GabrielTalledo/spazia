@@ -28,6 +28,8 @@ class NodeConfig:
     active: str = "07:00-22:00"
     tz: str = "America/Lima"
     offline_rules: list[dict] = field(default_factory=list)
+    local_display: bool = True  # alarma local en la pantalla y con el zumbador (node-config/2, alarms)
+    local_sound: bool = True
     # Niveles de ocupación (cambio de nivel = envío inmediato) [SUPUESTO: límites medio y alto].
     occupancy_levels: tuple[int, int] = (10, 25)
     # Posición del cabezal y la cámara, con la forma de `mount` de shadow-reported (D-28).

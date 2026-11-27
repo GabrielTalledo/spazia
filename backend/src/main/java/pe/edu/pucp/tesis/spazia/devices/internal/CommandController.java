@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import com.networknt.schema.Error;
+import pe.edu.pucp.tesis.spazia.audit.AuditTrail;
 import pe.edu.pucp.tesis.spazia.devices.internal.NodeAccess.Caller;
 import pe.edu.pucp.tesis.spazia.shared.Cursor;
 import pe.edu.pucp.tesis.spazia.shared.web.FieldIssue;
@@ -47,9 +48,10 @@ class CommandController {
     private final TransactionTemplate transaction;
     private final Clock clock;
     private final JsonMapper json;
+    private final AuditTrail audit;
 
     CommandController(CommandService commands, NodeSchemaValidator validator, NodeStore nodes, NodeAccess access,
-                      ProblemFactory problems, JdbcClient jdbc, TransactionTemplate transaction, Clock clock, JsonMapper json) {
+                      ProblemFactory problems, JdbcClient jdbc, TransactionTemplate transaction, Clock clock, JsonMapper json, AuditTrail audit) {
         this.commands = commands;
         this.validator = validator;
         this.nodes = nodes;
@@ -59,6 +61,7 @@ class CommandController {
         this.transaction = transaction;
         this.clock = clock;
         this.json = json;
+        this.audit = audit;
     }
 
     @PostMapping("/api/v1/nodes/{node_id}/commands")
@@ -147,6 +150,9 @@ class CommandController {
                     .header("Retry-After", Integer.toString(wait.get())).body(problems.build(request, 429, null));
         }
         CommandStore.Row row = commands.issue(node.nodeId(), node.spaceId(), body.path("type").asString(), body.path("params"), caller.userId());
+        // Registro inalterable de la acción IoT (FE-61, DLT-019): quién, qué orden y a qué nodo.
+        transaction.executeWithoutResult(s -> audit.user("command.issue", "command", row.commandId(), node.spaceId(), caller.userId(),
+                Map.of("node_id", node.nodeId().toString(), "type", row.kind(), "class", row.commandClass())));
         return ResponseEntity.accepted().body(view(row));
     }
 

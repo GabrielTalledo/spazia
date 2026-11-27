@@ -95,7 +95,7 @@ export const ROUTES: AppRoute[] = [
     icon: "stats",
     access: usuarioReducido,
     phase: "F3",
-    built: false,
+    built: true,
   },
   {
     path: "/ops/comms",

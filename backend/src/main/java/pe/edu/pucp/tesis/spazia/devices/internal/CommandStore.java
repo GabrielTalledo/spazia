@@ -51,14 +51,14 @@ class CommandStore {
         this.json = json;
     }
 
-    void insert(UUID id, UUID nodeId, UUID spaceId, String kind, String commandClass, JsonNode params, UUID origin, Instant now,
-                Instant expires) {
+    void insert(UUID id, UUID nodeId, UUID spaceId, String kind, String commandClass, JsonNode params, String originKind, UUID origin,
+                Instant now, Instant expires) {
         jdbc.sql("""
                 INSERT INTO command (command_id, node_id, space_id, kind, class, params, state, origin_kind, origin_id, created_at, expires_at)
-                VALUES (:id, :node, :space, :kind, :class, :params::jsonb, 'created', 'user', :origin, :now, :expires)
+                VALUES (:id, :node, :space, :kind, :class, :params::jsonb, 'created', :originKind, :origin, :now, :expires)
                 """)
                 .param("id", id).param("node", nodeId).param("space", spaceId, Types.OTHER).param("kind", kind)
-                .param("class", commandClass).param("params", params.toString()).param("origin", origin)
+                .param("class", commandClass).param("params", params.toString()).param("originKind", originKind).param("origin", origin)
                 .param("now", utc(now)).param("expires", utc(expires)).update();
     }
 
@@ -98,12 +98,15 @@ class CommandStore {
                 .param("detail", detail, Types.VARCHAR).param("id", commandId).param("preds", predecessors).update() > 0;
     }
 
-    /** Registra el envío: {@code sent_at} es el del último envío y {@code attempts} cuenta los reenvíos (0 a 3, distinto de {@code attempt}). */
+    /**
+     * Registra el envío: {@code sent_at} es el del último envío y {@code attempts} cuenta los reenvíos (0 a 3, distinto de
+     * {@code attempt}); un cuarto reenvío no se registra (INV-08, DLT-016).
+     */
     boolean markSent(UUID commandId, Instant now, boolean resend) {
         return jdbc.sql("""
                 UPDATE command SET state = CASE WHEN state = 'created' THEN 'sent' ELSE state END, sent_at = :now,
                     attempts = attempts + CASE WHEN :resend THEN 1 ELSE 0 END
-                WHERE command_id = :id AND state IN ('created', 'sent')
+                WHERE command_id = :id AND state IN ('created', 'sent') AND (NOT :resend OR attempts < 3)
                 """).param("now", utc(now)).param("resend", resend).param("id", commandId).update() > 0;
     }
 

@@ -30,6 +30,11 @@ D-02 (monolito modular), RNF-22 (fronteras verificadas); 03 §6. Dibujo de las d
 **Tablas.** `alert`, `alert_rule`; migración `V202611261200__alert_rule_occupancy_ratio.sql`: columna `occupancy_ratio` (condición combinada con ocupación, DLT-007; nula = regla ambiental) e índice parcial `ix_alert_rule_enabled`.
 **Decisión.** La alerta siempre queda registrada y visible aunque esté silenciada; el silencio solo evita el aviso externo.
 
+## 5. F3 · Alarma local por regla (LOTE-F3-05, SPEC-017 R8–R9)
+**Qué hace.** `alert_rule.local_alarm` (`none`, `display`, `display_sound`; OpenAPI 1.7.0, `V202611261420__alert_rule_local_alarm.sql`) decide si la alerta avisa en el nodo. `LocalAlarmListener` escucha `AlertChanged` tras confirmar la transacción (`@ApplicationModuleListener`, registro de publicaciones): `opened` llama a `LocalAlarms.raise` de `devices` (severidad low→info, medium→warning, high→critical; texto en español sin identificadores) y `closed` a `LocalAlarms.clear`.
+**Por qué.** El oyente vive en `alerting` porque `alerting` ya depende de `devices`; ponerlo en `devices` crearía un ciclo. La idempotencia por episodio la garantiza `devices` (`uq_command_system_origin`), así que la reentrega del evento no duplica órdenes.
+**Prueba.** `LocalAlarmListenerTest`.
+
 ## Preguntas de defensa
 1. **¿Cómo se evita una alerta por cada lectura?** Un episodio abierto por regla (índice único parcial) y permanencia de entrada y de salida; ver `AlertLifecycle`.
 2. **¿Qué pasa si el nodo deja de enviar datos con la alerta abierta?** El reloj cierra la alerta tras la permanencia de salida; no depende de que lleguen lecturas.

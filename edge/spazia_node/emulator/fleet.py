@@ -36,6 +36,8 @@ class FleetSettings:
     queue_url: str | None = None
     node_ids: list[str] | None = None
     backfill_days: int | None = None
+    # Sin fin y en tiempo real: la plataforma ve datos frescos y continuos (defecto de `/current` entre lotes).
+    continuous: bool = False
     sender: Sender | None = None  # inyectable en pruebas; por defecto SQS por `queue_url`
     now: Callable[[], datetime] = lambda: datetime.now(UTC)  # noqa: E731
 
@@ -47,6 +49,8 @@ class FleetSettings:
 def start_time(settings: FleetSettings) -> datetime:
     """Inicio del reloj simulado: fijo en archivo; con cola local, atrás para que `ts` no pase del reloj real."""
     now = settings.now().replace(second=0, microsecond=0)
+    if settings.continuous:  # tiempo real con cualquier sumidero: `ts` coincide con el reloj
+        return now
     if settings.backfill_days:
         return now - timedelta(days=settings.backfill_days)
     if settings.sink == "local-queue":
@@ -99,10 +103,12 @@ def build_fleet(settings: FleetSettings, plan: FaultPlan | None = None) -> list[
     ]
 
 
-async def _run(node: EmulatedNode, minutes: int) -> None:
+async def _run(node: EmulatedNode, minutes: int, continuous: bool = False) -> None:
     try:
-        for _ in range(minutes):
+        done = 0
+        while continuous or done < minutes:
             await node.step()
+            done += 1
     finally:
         node.close()
 
@@ -110,7 +116,7 @@ async def _run(node: EmulatedNode, minutes: int) -> None:
 async def run_fleet(settings: FleetSettings) -> list[Path]:
     """Corre la flota completa y devuelve los archivos de salida (vacío con la cola local)."""
     nodes = build_fleet(settings)
-    await asyncio.gather(*(_run(node, settings.total_minutes) for node in nodes))
+    await asyncio.gather(*(_run(node, settings.total_minutes, settings.continuous) for node in nodes))
     if settings.sink != "file":
         return []
     return [settings.out / f"emu-node-{i + 1:02d}.jsonl" for i in range(settings.nodes)]

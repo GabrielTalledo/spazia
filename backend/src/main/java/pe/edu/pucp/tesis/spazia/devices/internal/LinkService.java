@@ -43,7 +43,21 @@ class LinkService {
         int rows = jdbc.sql("UPDATE node SET link_state = 'online' WHERE node_id = ? AND link_state IS DISTINCT FROM 'online'")
                 .param(nodeId).update();
         if (rows > 0) {
+            completeOnboarding(nodeId, receivedAt);
             events.publishEvent(new NodeStatusChanged(nodeId, spaceId, "online", receivedAt));
+        }
+    }
+
+    /** Primera publicación de un nodo en alta (FE-52, RNF-10): cierra el alta y pasa el nodo de {@code provisioned} a {@code active}. */
+    private void completeOnboarding(UUID nodeId, Instant at) {
+        OffsetDateTime t = OffsetDateTime.ofInstant(at, ZoneOffset.UTC);
+        int done = jdbc.sql("""
+                UPDATE node_onboarding SET status = 'completed', step = 'done', first_published_at = :t, finished_at = :t
+                WHERE node_id = :node AND status = 'in_progress' AND step = 'first_publish'
+                """).param("t", t).param("node", nodeId).update();
+        if (done > 0) {
+            jdbc.sql("UPDATE node SET status = 'active', updated_at = now() WHERE node_id = ? AND status = 'provisioned'")
+                    .param(nodeId).update();
         }
     }
 
