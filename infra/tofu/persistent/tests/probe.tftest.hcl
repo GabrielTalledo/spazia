@@ -162,6 +162,70 @@ run "ventana_configurable" {
   }
 }
 
+run "dlt020_umbrales_de_la_cola_y_de_la_sonda_son_variables" {
+  command = plan
+
+  variables {
+    alarm_dlq_messages_min         = 3
+    alarm_queue_oldest_age_seconds = 120
+    probe_silence_intervals        = 5
+  }
+
+  assert {
+    condition     = aws_cloudwatch_metric_alarm.dlq_not_empty.threshold == 3 && aws_cloudwatch_metric_alarm.queue_oldest_age.threshold == 120
+    error_message = "Los umbrales de la cola de fallidos y de la antigüedad salen de variables (DLT-020)."
+  }
+
+  assert {
+    condition     = aws_cloudwatch_metric_alarm.probe_silence.evaluation_periods == 5 && aws_cloudwatch_metric_alarm.probe_silence.treat_missing_data == "breaching"
+    error_message = "El silencio de la sonda cuenta los intervalos de la variable y trata el dato ausente como falla (INV-16)."
+  }
+}
+
+run "dat01_copia_fuera_de_la_cuenta_con_destino" {
+  command = plan
+
+  variables {
+    backup_offsite = {
+      bucket_arn = "arn:aws:s3:::destino-respaldos-externo"
+      account_id = "222222222222"
+    }
+  }
+
+  assert {
+    condition = (
+      length(aws_s3_bucket_replication_configuration.backups) == 1
+      && one(aws_s3_bucket_replication_configuration.backups[0].rule).id == "offsite-copy"
+      && one(one(aws_s3_bucket_replication_configuration.backups[0].rule).destination).account == "222222222222"
+      && one(one(aws_s3_bucket_replication_configuration.backups[0].rule).delete_marker_replication).status == "Disabled"
+    )
+    error_message = "Con destino, el depósito de respaldos se replica a la otra cuenta y no replica borrados."
+  }
+
+  assert {
+    condition     = startswith(aws_iam_role.backups_replication[0].name, "tesis-spazia-") && endswith(aws_iam_role.backups_replication[0].permissions_boundary, ":policy/tesis-spazia-boundary")
+    error_message = "El rol de réplica lleva el prefijo del proyecto y el límite de permisos."
+  }
+
+  assert {
+    condition     = alltrue([for s in data.aws_iam_policy_document.backups_replication[0].statement : !contains(s.resources, "*") && !anytrue([for a in s.actions : endswith(a, ":*")])])
+    error_message = "El rol de réplica no admite comodines de acción ni de recurso."
+  }
+}
+
+run "dat01_destino_invalido_falla" {
+  command = plan
+
+  variables {
+    backup_offsite = {
+      bucket_arn = "no-es-un-arn"
+      account_id = "222222222222"
+    }
+  }
+
+  expect_failures = [var.backup_offsite]
+}
+
 run "avisos_llegan_al_correo" {
   command = plan
 

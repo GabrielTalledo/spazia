@@ -255,3 +255,60 @@ variable "photo_signing_public_key_pem" {
     error_message = "La clave pública debe estar en PEM (-----BEGIN PUBLIC KEY-----)."
   }
 }
+
+variable "mail_provider" {
+  description = "Proveedor de correo de las notificaciones (D-17, AA-06): none = doble en memoria y todo va a la plataforma; resend = envío real con la clave de /tesis-spazia/<entorno>/notification/email-api-key."
+  type        = string
+  default     = "none"
+
+  validation {
+    condition     = contains(["none", "resend"], var.mail_provider)
+    error_message = "mail_provider admite none o resend."
+  }
+}
+
+variable "mail_from" {
+  description = "Remitente verificado del correo (AA-06). Obligatorio con mail_provider distinto de none."
+  type        = string
+  default     = ""
+
+  validation {
+    condition     = var.mail_from == "" || can(regex("^[A-Za-z0-9._%+ <>@-]{3,120}$", var.mail_from))
+    error_message = "mail_from debe ser una dirección de correo, con nombre opcional."
+  }
+}
+
+variable "mail_daily_budget" {
+  description = "Tope diario de correos del plan gratuito (DAT-02): 80 según 03; 200 según DAT-02 si el tesista lo confirma."
+  type        = number
+  default     = 80
+
+  validation {
+    condition     = var.mail_daily_budget >= 1 && var.mail_daily_budget <= 200
+    error_message = "El tope diario de correos debe estar entre 1 y 200."
+  }
+}
+
+variable "backup_enabled" {
+  description = "Volcado lógico programado de la base mientras el núcleo está encendido (DLT-008)."
+  type        = bool
+  default     = true
+}
+
+variable "backup_schedule" {
+  description = "Programación del volcado diario en UTC (expresión cron de SSM); por defecto 08:00 UTC = 03:00 en Lima, fuera del horario activo."
+  type        = string
+  default     = "cron(0 8 * * ? *)"
+}
+
+variable "backup_pg_image" {
+  description = "Imagen con pg_dump y pg_restore de la versión del servidor (18). Espejo de las imágenes oficiales en ECR Público [NO VERIFICADO: fijar el resumen tras el primer volcado]."
+  type        = string
+  default     = "public.ecr.aws/docker/library/postgres:18-alpine"
+}
+
+variable "backup_offsite_enabled" {
+  description = "Indica al núcleo que persistent replica los respaldos fuera de la cuenta (backup_offsite, DAT-01); con false la vista muestra la copia externa como ausente."
+  type        = bool
+  default     = false
+}

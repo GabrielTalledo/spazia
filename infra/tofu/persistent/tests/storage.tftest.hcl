@@ -131,8 +131,18 @@ run "r5_depositos_cifrados_sin_acceso_publico_y_con_tls" {
   }
 
   assert {
-    condition     = one(one(aws_s3_bucket_lifecycle_configuration.backups.rule).expiration).days == 28
-    error_message = "Con weekly_dumps_kept = 4, los volcados caducan a los 28 días (DLT-008)."
+    condition     = one([for r in aws_s3_bucket_lifecycle_configuration.backups.rule : one(r.expiration).days if r.id == "weekly-dumps-retention"]) == 28
+    error_message = "Con weekly_dumps_kept = 4, los volcados semanales caducan a los 28 días (DLT-008)."
+  }
+
+  assert {
+    condition     = one([for r in aws_s3_bucket_lifecycle_configuration.backups.rule : one(r.expiration).days if r.id == "daily-dumps-retention"]) == 7
+    error_message = "Los volcados diarios se conservan 7 días por defecto (DLT-008)."
+  }
+
+  assert {
+    condition     = length(aws_s3_bucket_replication_configuration.backups) == 0 && length(aws_iam_role.backups_replication) == 0
+    error_message = "Sin backup_offsite no hay copia fuera de la cuenta (DAT-01 queda [NO VERIFICADO])."
   }
 
   assert {

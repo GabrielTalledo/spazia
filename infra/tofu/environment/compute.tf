@@ -25,6 +25,17 @@ locals {
     health_seconds  = 300
     memory_limit_mb = 1536
 
+    # Estado del respaldo en la vista del administrador (FE-97, ADR-0017): depósito, copia externa (DAT-01) y
+    # ventana de recuperación a un instante (DLT-041), solo con base administrada.
+    backup_bucket    = var.backup_enabled ? local.persistent.buckets.backups : ""
+    backup_offsite   = var.backup_offsite_enabled
+    pitr_window_days = local.rds_enabled ? tostring(var.db_backup_retention_days) : ""
+
+    # Correo de las notificaciones (D-17, AA-06): solo nombres y topes; la clave vive en Parameter Store.
+    mail_provider     = var.mail_provider
+    mail_from         = var.mail_from
+    mail_daily_budget = var.mail_daily_budget
+
     # Fotos en S3 con entrega firmada por la CDN (ADR-0013): con clave, core.env lleva SPAZIA_PHOTOS_*
     # (spazia.photos.*: storage, bucket, key-pair-id, private-key-parameter, base-url); sin ella, almacén local.
     photos_bucket          = local.persistent.buckets.photos
