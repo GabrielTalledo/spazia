@@ -35,7 +35,7 @@
 
 - **Contratos.** `GET /audit-logs` y `GET /app-logs` ya existían; `GET /me/data-export` suma el parámetro `download=true` (descarga) y `DataExport.url` pasa a `uri-reference` (aditivo, OpenAPI 1.6.x).
 - **Módulos.** `shared.logging` (appender y escritor; `TraceIds` público), `audit` (consultas), `operations` (manejadores del planificador), `identity.internal.privacy` (exportar y borrar). `audit` suma `shared :: web` y `shared :: logging`.
-- **Datos y migraciones.** `V202611271000`: `maintain_log_partitions()` (SECURITY DEFINER, solo ejecutable por la aplicación).
+- **Datos y migraciones.** `V202611271410`: `maintain_log_partitions()` (SECURITY DEFINER, solo ejecutable por la aplicación).
 - **Eventos.** Ninguno nuevo.
 - **Seguridad por rol y espacio.** El alcance del operador sale de `space_assignment` en cada petición. Los registros sin `space_id` solo los ve `admin`.
 - **Resiliencia.** Cola acotada de 10 000; si está llena se descarta y se cuenta; si la base falla, el lote va a la salida estándar (D-18).
