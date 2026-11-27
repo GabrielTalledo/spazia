@@ -67,6 +67,18 @@ class DailyIndicatorsTest {
     }
 
     @Test
+    @DisplayName("INV-03: con nodo asignado pero sin lecturas, todo indicador con completitud 0 tiene valor nulo, nunca 0.0")
+    void zeroCompletenessNeverCarriesValue() {
+        Map<String, DailyIndicators.Value> v = DailyIndicators.compute(inputs(Map.of(), Map.of(), List.of(), true));
+        assertThat(v.get("IND-24").value()).isNull();
+        v.forEach((code, value) -> {
+            if (value.completeness() == 0) {
+                assertThat(value.value()).as(code).isNull();
+            }
+        });
+    }
+
+    @Test
     @DisplayName("Sin datos los indicadores son nulos, no cero, e IND-18 no se calcula nunca")
     void absentDataIsNull() {
         Map<String, DailyIndicators.Value> v = DailyIndicators.compute(inputs(Map.of(), Map.of(), List.of(), false));

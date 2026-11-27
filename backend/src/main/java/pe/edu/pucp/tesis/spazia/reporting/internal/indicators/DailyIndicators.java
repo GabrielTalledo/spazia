@@ -53,6 +53,8 @@ public final class DailyIndicators {
         reservations(in, active, out);
         alerts(in, out);
         quality(in, active, out);
+        // INV-03: sin cobertura (completitud 0) no hay valor, ni siquiera cero.
+        out.replaceAll((code, v) -> v.completeness() <= 0 ? new Value(null, 0) : v);
         return out;
     }
 
