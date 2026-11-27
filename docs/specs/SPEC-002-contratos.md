@@ -123,3 +123,17 @@ Cada [SUPUESTO] de esta SPEC cita su paso de `procesos/diseno_detalle.md`: paso 
 - Minutos cerrados fuera de horario en un solo `periodic` · pasos 1 y 3. Decisión: un único mensaje periódico. Motivo: reduce el tráfico MQTT y lo confirma PV-11; `reason` por tipo y `publishing.idle_every_s` quedan en DLT-034 (propuesto). (paso 1: 04 PV-11; paso 3: DLT-034, aceptado el 2026-11-25 en la compuerta F0)
 - `update_config` de clase mantenimiento · paso 1. Decisión: clase mantenimiento. Motivo: cambia la configuración del nodo, como las demás órdenes de mantenimiento. (paso 1: SD-04 sobre 03 D-07, clases interactiva y de mantenimiento; paso 3: DLT-016)
 - Recursos de la API pública · pasos 1 y 2. Decisión: solo lectura con alcances `space:read` y `aggregates:read`. Motivo: mínimo privilegio; RFC 6749 §3.3 define los alcances. (paso 1: 03 D-23, API pública con clave de cliente, y RNF-13; paso 2: OAuth 2.0, RFC 6749 §3.3)
+
+## Adenda 1.6.0 (LOTE-F3-01)
+
+Cambio aditivo del contrato para todo F3 (CP-01: ninguna operación, esquema, propiedad ni valor de enumeración se retira; ningún campo nuevo obligatorio en esquemas previos). AsyncAPI y JSON Schema no cambian: `display_message` ya existe en `command.v1` (texto 1–140, severidad, `ttl_s` 5–3600). 134 → 164 `operationId` (163 bajo `paths` más 1 *webhook*).
+
+- R1. Cuando una ruta de F3 opere sobre un espacio, el contrato debe ubicarla bajo `/api/v1/spaces/{space_id}/…`; las escrituras globales son solo de `admin` (DLT-036).
+- R2. `notification` (LOTE-F3-04): `markAllNotificationsRead`, `getNotificationSettings`, `updateNotificationSettings`, `listMyNotificationConsents`, `getEmailBudget`; `Notification` suma `source_id`, `stage` y los orígenes `closure`, `report`, `bulletin`; `listMyNotifications` suma `unread`; `RecipientRule` suma `target_user_id` y `quiet_enabled`.
+- R3. `reporting` (LOTE-F3-03): `listIndicatorDefinitions`, `compareIndicators`, `getSpacePattern`, `getSpaceDataQuality`, `getNodeDataQuality`, `getReservationStats`, `listReservationUsage`, `getWeeklyReservationUsage`, `listIndicatorGoals`, `setIndicatorGoal`, `deleteIndicatorGoal`, `exportSpaceData`; `ReportCreate` suma `daily`, `xlsx` y `sections`; `listIndicators` admite `user` (subconjunto de audiencia user).
+- R4. `scheduling` (LOTE-F3-02): `ScheduledTask` suma `run_at`, `title`, los tipos `partition_maintenance` y `daily_ops_report`; `cron_expr` deja de ser obligatorio y admite null (exactamente uno de ambos); `TaskRun` suma `retry_at`.
+- R5. `devices` (LOTE-F3-05): `listNodeOnboardings`, `startNodeOnboarding`, `getNodeOnboarding`, `listDisplayMessages`, `createDisplayMessage`, `cancelDisplayMessage`, `resendSpaceNodeCommand`, `resendNodeCommand`; `CommandCreate.type` suma `capture_config_image`.
+- R6. `operations` y `audit` (LOTE-F3-06/07): `getBackupStatus`, `listBackupDrills`, `recordBackupDrill`, `updateBackupDrill`, `getPlatformHealth`; `listAuditLogs` suma `actor_id` y `action`; `listAppLogs`, `correlation_id` y `msg_id`.
+- R7. Toda cifra que puede faltar se declara `number|null` (INV-03); las fracciones calculadas siempre (completitud, cobertura) llevan `x-never-missing`.
+
+Verificación: `python -X utf8 scripts/ci/validate_contracts.py`, CP-01 (`node --experimental-strip-types --test tools/acceptance/contracts/*.spec.ts`) y `SkeletonProblemTest` (164 operaciones, todas rechazan sin sesión salvo las tres anónimas).

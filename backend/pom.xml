@@ -24,6 +24,9 @@
     <awssdk.version>2.59.9</awssdk.version>
     <resilience4j.version>2.4.0</resilience4j.version>
     <json-schema-validator.version>3.0.9</json-schema-validator.version>
+    <!-- Reportes PDF y Excel (LOTE-F3-01, ADR-0015). -->
+    <openpdf.version>3.0.6</openpdf.version>
+    <fastexcel.version>0.20.3</fastexcel.version>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
   </properties>
 
@@ -113,6 +116,17 @@
     <dependency>
       <groupId>io.micrometer</groupId>
       <artifactId>micrometer-core</artifactId>
+    </dependency>
+    <!-- Reportes en PDF y exportación a Excel sin plantillas externas (ADR-0015). -->
+    <dependency>
+      <groupId>com.github.librepdf</groupId>
+      <artifactId>openpdf</artifactId>
+      <version>${openpdf.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.dhatim</groupId>
+      <artifactId>fastexcel</artifactId>
+      <version>${fastexcel.version}</version>
     </dependency>
 
     <dependency>

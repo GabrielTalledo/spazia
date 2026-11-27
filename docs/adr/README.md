@@ -27,5 +27,8 @@ Cada decisión que afecta a módulos, contratos, datos, nube o seguridad se regi
 | [ADR-0012](ADR-0012-mapa-base-vectorial-con-respaldo-raster.md) | Mapa base vectorial con respaldo ráster sobre Leaflet y capas por polígono | proposed |
 | [ADR-0013](ADR-0013-procesamiento-de-fotos-al-subir.md) | Subida directa de fotos en dos pasos y procesamiento en el núcleo | proposed |
 | [ADR-0014](ADR-0014-iot-thing-y-cert-sin-acotar-con-compensacion.md) | `thing/*` y `cert/*` del rol del núcleo: imposibilidad de acotar y compensación (AUD-F1-13) | proposed |
+| [ADR-0015](ADR-0015-reportes-pdf-y-excel-en-el-nucleo.md) | Reportes en PDF y exportación a Excel en el núcleo con OpenPDF y fastexcel | proposed |
+| [ADR-0016](ADR-0016-puerto-de-correo-con-presupuesto-diario.md) | Puerto de correo con presupuesto diario, espera por presupuesto y proveedor intercambiable | proposed |
+| [ADR-0017](ADR-0017-volcado-logico-programado-y-ensayo-de-restauracion.md) | Volcado lógico programado y ensayo de restauración registrado | proposed |
 
 **Estado.** Registro iniciado; las ADR de cada fase se añaden a la tabla al crearlas.
