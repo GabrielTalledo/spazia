@@ -21,6 +21,7 @@ import pe.edu.pucp.tesis.spazia.devices.NodeMessageHandler;
 import pe.edu.pucp.tesis.spazia.devices.RejectReason;
 import pe.edu.pucp.tesis.spazia.devices.RejectedMessageException;
 import pe.edu.pucp.tesis.spazia.shared.HopLog;
+import pe.edu.pucp.tesis.spazia.shared.LogSpace;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
@@ -130,6 +131,12 @@ class IngestPipeline implements MessageProcessor {
         if (space == null && !presence) {
             throw new RejectedMessageException(RejectReason.UNASSIGNED_NODE, "nodo " + p.nodeId + " sin asignación vigente");
         }
+        try (LogSpace ignored = LogSpace.open(space)) {
+            return dispatch(p, space, presence);
+        }
+    }
+
+    private HandlerResult dispatch(Parsed p, UUID space, boolean presence) {
         NodeMessageHandler handler = handlers.get(p.kind);
         if (handler == null) {
             // Sin manejador el mensaje no puede perderse: se reintenta y, agotados los recibos, pasa a la cola de fallidos.
