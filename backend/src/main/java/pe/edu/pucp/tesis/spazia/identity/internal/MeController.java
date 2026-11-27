@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 import pe.edu.pucp.tesis.spazia.audit.AuditTrail;
+import pe.edu.pucp.tesis.spazia.identity.internal.privacy.PrivacyService;
 import pe.edu.pucp.tesis.spazia.shared.LiveStreams;
 import pe.edu.pucp.tesis.spazia.shared.web.FieldIssue;
 import pe.edu.pucp.tesis.spazia.shared.web.ProblemFactory;
@@ -42,11 +43,12 @@ class MeController {
     private final LiveStreams streams;
     private final AuditTrail audit;
     private final PreferenceSchema schema;
+    private final PrivacyService privacy;
     private final JsonMapper mapper;
     private final Clock clock;
 
     MeController(IdentityAccess access, ProfileService profiles, ProblemFactory problems, JdbcClient jdbc, TransactionTemplate tx,
-                 SessionService sessions, LiveStreams streams, AuditTrail audit, PreferenceSchema schema, JsonMapper mapper, Clock clock) {
+                 SessionService sessions, LiveStreams streams, AuditTrail audit, PreferenceSchema schema, PrivacyService privacy, JsonMapper mapper, Clock clock) {
         this.access = access;
         this.profiles = profiles;
         this.problems = problems;
@@ -56,6 +58,7 @@ class MeController {
         this.streams = streams;
         this.audit = audit;
         this.schema = schema;
+        this.privacy = privacy;
         this.mapper = mapper;
         this.clock = clock;
     }
@@ -70,7 +73,7 @@ class MeController {
                 .orElseGet(() -> problems.response(request, 401, null));
     }
 
-    /** Baja ARCO: anonimiza la cuenta, borra sus sesiones, factor y preferencias, y cierra sus flujos en vivo (RNF-13). */
+    /** Baja ARCO: borra sus datos personales según 03 §8, anonimiza la cuenta, verifica que no quede nada y cierra sus flujos en vivo (RNF-13, CP-29). */
     @DeleteMapping("/api/v1/me")
     ResponseEntity<?> deleteMyAccount(HttpServletRequest request) {
         Optional<ResponseEntity<?>> denied = access.requireRole(request, "user", "operator", "admin");
@@ -83,16 +86,8 @@ class MeController {
                     "SELECT count(*) FROM app_user WHERE role = 'admin' AND status = 'active'").query(Integer.class).single() <= 1) {
                 return 409;
             }
-            jdbc.sql("""
-                    UPDATE app_user SET status = 'anonymized', email = 'anonimo-' || app_user_id || '@invalid',
-                           display_name = 'Persona eliminada', subject = 'anonymized-' || app_user_id, updated_at = now()
-                    WHERE app_user_id = ?
-                    """).param(id).update();
-            sessions.deleteAll(id);
-            jdbc.sql("DELETE FROM totp_factor WHERE app_user_id = ?").param(id).update();
-            jdbc.sql("DELETE FROM user_preference WHERE app_user_id = ?").param(id).update();
-            jdbc.sql("DELETE FROM space_assignment WHERE app_user_id = ?").param(id).update();
-            audit.user("identity.account.anonymized", "app_user", id, null, id, Map.of());
+            Map<String, Integer> deleted = privacy.eraseAndVerify(id);
+            audit.user("identity.account.anonymized", "app_user", id, null, id, Map.of("verified", true, "deleted", deleted));
             return 204;
         });
         if (status != null && status == 409) {

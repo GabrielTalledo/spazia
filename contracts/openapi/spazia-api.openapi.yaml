@@ -139,6 +139,13 @@ paths:
       tags:
       - identity
       summary: Exportar mis datos (ARCO)
+      description: Sin parámetros devuelve el enlace y su vigencia; con download=true entrega el archivo adjunto mis-datos.json (03 §8) y deja una fila de auditoría.
+      parameters:
+      - name: download
+        in: query
+        required: false
+        schema:
+          type: boolean
       x-roles:
       - user
       - operator
@@ -7966,7 +7973,8 @@ components:
       properties:
         url:
           type: string
-          format: uri
+          format: uri-reference
+          description: Ruta autenticada del archivo (GET /api/v1/me/data-export?download=true).
         expires_at:
           type: string
           format: date-time

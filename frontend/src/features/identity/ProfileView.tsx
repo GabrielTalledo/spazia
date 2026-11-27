@@ -10,6 +10,7 @@ import { usePrefs } from "../../theme/usePrefs";
 import { AccountCard } from "./AccountCard";
 import { OptionGroup } from "./OptionGroup";
 import { AppearanceModule, LayoutModule, TypographyModule } from "./PreferencesPanel";
+import { PrivacyPanel } from "./privacy/PrivacyPanel";
 import { useTotpGuard } from "./TotpDialog";
 import "./registerMessages";
 
@@ -70,6 +71,7 @@ export default function ProfileView() {
         <LayoutModule prefs={prefs} />
         <TypographyModule prefs={prefs} />
       </div>
+      <PrivacyPanel />
       {dialog}
     </div>
   );

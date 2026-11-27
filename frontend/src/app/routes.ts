@@ -140,7 +140,7 @@ export const ROUTES: AppRoute[] = [
     icon: "logs",
     access: operadorReducido,
     phase: "F3",
-    built: false,
+    built: true,
   },
   {
     path: "/admin/users",
@@ -187,7 +187,7 @@ export const ROUTES: AppRoute[] = [
     icon: "audit",
     access: solo,
     phase: "F3",
-    built: false,
+    built: true,
   },
   {
     path: "/admin/costs",
