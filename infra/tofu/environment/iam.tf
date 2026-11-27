@@ -148,6 +148,13 @@ data "aws_iam_policy_document" "core" {
     resources = ["arn:${local.partition}:iot:${var.region}:${local.account_id}:cert/*"]
   }
 
+  # Alta de nodos (FE-52, ADR-0014): el núcleo no crea en IoT; invoca al aprovisionador, que tiene su propia IAM.
+  statement {
+    sid       = "InvokeNodeProvisioner"
+    actions   = ["lambda:InvokeFunction"]
+    resources = ["arn:${local.partition}:lambda:${var.region}:${local.account_id}:function:${local.name_prefix}-node-provisioner"]
+  }
+
   # Acciones sin recurso (H3, lista cerrada).
   statement {
     sid       = "IotDescribeEndpoint"
