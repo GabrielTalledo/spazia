@@ -32,3 +32,10 @@ INV-05 (rol y alcance siempre del servidor): `SpaceAccessTest`; PV-07(a), revoca
 
 ## 8. Decisiones
 D-02, RNF-22, D-09, D-11, SD-11/ADR-0011, DLT-027, DLT-028. `/auth/callback` queda exento del control de parámetros no declarados (el proveedor añade `scope`, `authuser`, `prompt`). Dibujo de las dependencias: `docs/architecture/c4-components.md`.
+
+## F2 · Verificación en el entorno desplegado
+Las sesiones de prueba por rol se emiten con una orden operativa dentro de la instancia, sin ruta HTTP (ADR-0011, SD-11): el TOTP no se omite y los identificadores van a parámetros cifrados. El ingreso OIDC real de producción sigue [NO VERIFICADO] hasta registrar la fila EV-### correspondiente.
+
+## Preguntas de defensa
+1. **¿Por qué no hay ruta HTTP para sesiones de prueba?** Una ruta así, ante un fallo de autorización, entregaría sesiones reales; la orden operativa no expone superficie (ADR-0011).
+2. **¿Por qué las acciones del administrador exigen TOTP reciente?** D-13: una sesión robada no basta para cambiar roles o listas de acceso.

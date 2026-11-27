@@ -88,3 +88,9 @@ LOTE-F1-02: *bootstrap* fuera de Flyway, una migración por módulo, una base po
 Código: `backend/src/main/java/pe/edu/pucp/tesis/spazia/shared/`; base: `backend/src/main/resources/db/`; pruebas: `backend/src/test/java/pe/edu/pucp/tesis/support/` y `.../shared/schema/`.
 
 > Contrato 1.4.0 (a0e443c): se añadió la serie de latidos y el nombre del nodo a las respuestas; este módulo cambió en consecuencia (ver a0e443c). Sin cambio de reglas ni de invariantes.
+
+## F2 · Cambios
+- `AuditRequested` (DLT-019): los módulos que solo dependen de `shared` solicitan auditoría y `audit` la escribe de forma síncrona, en la transacción del publicador.
+- `Problem` y `ProblemFactory` admiten un código de error opcional; `LiveHub`, `LiveListener` y `LiveNotifier` retransmiten también los cambios de alertas y de espacios por el flujo en vivo; `ChainFilters` y `HopLog` ajustan la correlación de la cadena.
+
+Pregunta de defensa: **¿por qué la auditoría viaja como evento y no como llamada a `audit`?** Para que los módulos de bajo nivel no dependan de `audit` (sin ciclos) y el registro siga atado a la misma transacción.
