@@ -223,7 +223,13 @@ test("el operador recorre las seis secciones sin fallas de accesibilidad ni tér
       await expect(page.getByRole("group", { name: /Mapa de calor/ })).toBeVisible();
     }
     if (p === "quality") await expect(page.getByText("Nodo de la tribuna")).toBeVisible();
-    if (p === "reservations") await expect(page.getByText(t("stats.res.state.noShow"))).toBeVisible();
+    if (p === "reservations") {
+      // El rótulo se repite de forma legítima (encabezado, leyenda, filas): se comprueba cada uso por rol.
+      await expect(page.getByRole("columnheader", { name: t("stats.res.colNoShow") })).toBeVisible();
+      await expect(
+        page.getByRole("list", { name: t("stats.res.byState") }).getByText(t("stats.res.state.noShow")),
+      ).toBeVisible();
+    }
     await sinFallas(page);
   }
 });
