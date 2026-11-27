@@ -25,6 +25,12 @@ locals {
     health_seconds  = 300
     memory_limit_mb = 1536
 
+    # Fotos en S3 con entrega firmada por la CDN (ADR-0013): con clave, core.env lleva SPAZIA_PHOTOS_*
+    # (spazia.photos.*: storage, bucket, key-pair-id, private-key-parameter, base-url); sin ella, almacén local.
+    photos_bucket          = local.persistent.buckets.photos
+    photos_key_pair_id     = local.photos_enabled ? aws_cloudfront_public_key.photos[0].id : ""
+    photos_private_key_ssm = local.photos_private_key_param
+
     # Conexión a la base y bootstrap (R34, R37, R40; ADR-0009): sin secretos, solo ubicación y modo.
     db_host              = local.rds_enabled ? aws_db_instance.this[0].address : ""
     db_port              = local.rds_enabled ? aws_db_instance.this[0].port : 5432

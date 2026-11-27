@@ -179,4 +179,10 @@ resource "aws_cloudfront_distribution" "web" {
     cloudfront_default_certificate = true
     minimum_protocol_version       = "TLSv1.2_2021"
   }
+
+  # DLT-043: con el certificado por defecto de *.cloudfront.net, CloudFront fija TLSv1 y el plan
+  # mostraría deriva perpetua. Se retira en el mismo cambio que fije el certificado ACM de AA-04.
+  lifecycle {
+    ignore_changes = [viewer_certificate[0].minimum_protocol_version]
+  }
 }
