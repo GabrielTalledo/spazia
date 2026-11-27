@@ -1,0 +1,4 @@
+CP-11 parcial (aviso de reporte listo, prod, 2026-11-27): destinatarios y unicidad por fuente/etapa
+admin 200 avisos= 3 duplicados (misma fuente y etapa)= 0
+operator 200 avisos= 2 duplicados (misma fuente y etapa)= 0
+user 200 avisos= 0 duplicados (misma fuente y etapa)= 0
