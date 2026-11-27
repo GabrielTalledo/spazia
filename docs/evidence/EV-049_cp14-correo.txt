@@ -1,0 +1,7 @@
+CP-14 · prod · 2026-11-27 ~19:20 (Lima) · sesion admin SD-11
+Destinatario: operador preasignado (correo de prueba autorizado por el tesista), canal email, consentimiento, asignado a b001
+POST /spaces/b001/reports (pdf, summary, 26-27 nov) -> 202; report llega a ready
+/email-budget: antes used=0 pending=0; a ~40 s used=1 pending=0; a ~70 s used=1 pending=0 (un envio contado, ninguno diferido por presupuesto)
+Bandeja admin: aviso de plataforma del reporte (source_id = report_id) presente
+Pendiente: confirmacion del tesista de que el correo llego a su bandeja
+Entrega confirmada por el tesista a las 16:04 (Resend onboarding@resend.dev); correo generico con enlace a /notificaciones, sin PDF adjunto. Enlace de descarga no probado.
