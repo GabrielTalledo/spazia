@@ -2,9 +2,11 @@ package pe.edu.pucp.tesis.spazia.scheduling;
 
 import java.time.Instant;
 import java.time.ZoneId;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import pe.edu.pucp.tesis.spazia.shared.web.FieldIssue;
 
 /**
  * Interfaz de proveedor del planificador (SPI, modules.md §2). Cada módulo dueño de un {@link TaskType} publica un bean que la
@@ -16,6 +18,15 @@ public interface ScheduledTaskHandler {
 
   /** Tipo que atiende; el motor rechaza dos manejadores para el mismo tipo al arrancar. */
   TaskType type();
+
+  /**
+   * Valida los parámetros al guardar la tarea (SR-01); los problemas se devuelven como 400. Por defecto no exige nada.
+   *
+   * @param spaceId espacio de la tarea, nulo si es global
+   */
+  default List<FieldIssue> validate(UUID spaceId, Map<String, Object> params) {
+    return List.of();
+  }
 
   /** Ejecuta la tarea de una ventana. */
   void run(TaskContext context) throws Exception;

@@ -10,6 +10,8 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
+import org.springframework.beans.factory.ObjectProvider;
+import pe.edu.pucp.tesis.spazia.scheduling.ScheduledTaskHandler;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -48,9 +50,12 @@ class TaskController {
     private final JsonMapper json;
     private final Clock clock;
     private final SchedulingProperties props;
+    private final ObjectProvider<ScheduledTaskHandler> handlers;
 
     TaskController(TaskStore tasks, RunStore runs, SpaceAccessPolicy policy, ProblemFactory problems, AuditTrail audit,
-                   TransactionTemplate tx, JsonMapper json, Clock clock, SchedulingProperties props) {
+                   TransactionTemplate tx, JsonMapper json, Clock clock, SchedulingProperties props,
+                   ObjectProvider<ScheduledTaskHandler> handlers) {
+        this.handlers = handlers;
         this.tasks = tasks;
         this.runs = runs;
         this.policy = policy;
@@ -153,8 +158,14 @@ class TaskController {
                 || current != null && !TaskRules.OPERATOR_KINDS.contains(current.kind()))) {
             return problems.response(request, 403, null);
         }
-        if (!m.issues().isEmpty()) {
-            return problems.response(request, 400, m.issues());
+        List<FieldIssue> issues = new java.util.ArrayList<>(m.issues());
+        if (issues.isEmpty()) {
+            // Cada manejador valida los parámetros de su tipo al guardar (SR-01).
+            handlers.orderedStream().filter(h -> h.type().code().equals(m.task().kind())).findFirst()
+                    .ifPresent(h -> issues.addAll(h.validate(spaceId, m.task().params())));
+        }
+        if (!issues.isEmpty()) {
+            return problems.response(request, 400, issues);
         }
         TaskStore.Task t = m.task();
         TaskStore.Task saved = new TaskStore.Task(t.id(), t.scope(), t.spaceId(), t.kind(), t.cronExpr(), t.runAt(), t.title(),

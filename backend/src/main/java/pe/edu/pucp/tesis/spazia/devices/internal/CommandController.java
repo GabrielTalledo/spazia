@@ -18,7 +18,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-import com.networknt.schema.Error;
 import pe.edu.pucp.tesis.spazia.audit.AuditTrail;
 import pe.edu.pucp.tesis.spazia.devices.internal.NodeAccess.Caller;
 import pe.edu.pucp.tesis.spazia.shared.Cursor;
@@ -37,10 +36,10 @@ class CommandController {
 
     private static final int DEFAULT_LIMIT = 50;
     private static final RateBuckets.Limit PER_USER = new RateBuckets.Limit("command_user", 10, 10.0 / 60);
-    private static final RateBuckets.Limit PER_NODE = new RateBuckets.Limit("command_node", 30, 30.0 / 60);
+    static final RateBuckets.Limit PER_NODE = new RateBuckets.Limit("command_node", 30, 30.0 / 60);
 
     private final CommandService commands;
-    private final NodeSchemaValidator validator;
+    private final CommandValidator validator;
     private final NodeStore nodes;
     private final NodeAccess access;
     private final ProblemFactory problems;
@@ -50,7 +49,7 @@ class CommandController {
     private final JsonMapper json;
     private final AuditTrail audit;
 
-    CommandController(CommandService commands, NodeSchemaValidator validator, NodeStore nodes, NodeAccess access,
+    CommandController(CommandService commands, CommandValidator validator, NodeStore nodes, NodeAccess access,
                       ProblemFactory problems, JdbcClient jdbc, TransactionTemplate transaction, Clock clock, JsonMapper json, AuditTrail audit) {
         this.commands = commands;
         this.validator = validator;
@@ -137,7 +136,7 @@ class CommandController {
     }
 
     private ResponseEntity<?> issue(NodeStore.Row node, Caller caller, JsonNode body, HttpServletRequest request) {
-        List<FieldIssue> issues = check(body);
+        List<FieldIssue> issues = validator.check(body);
         if (!issues.isEmpty()) {
             return problems.response(request, 400, issues);
         }
@@ -154,27 +153,6 @@ class CommandController {
         transaction.executeWithoutResult(s -> audit.user("command.issue", "command", row.commandId(), node.spaceId(), caller.userId(),
                 Map.of("node_id", node.nodeId().toString(), "type", row.kind(), "class", row.commandClass())));
         return ResponseEntity.accepted().body(view(row));
-    }
-
-    /** Valida {@code type} y {@code params} armando el mensaje {@code command/1} que viajaría al nodo. */
-    private List<FieldIssue> check(JsonNode body) {
-        List<FieldIssue> issues = new ArrayList<>();
-        String type = body.isObject() ? body.path("type").asString("") : "";
-        if (!CommandRules.known(type)) {
-            issues.add(new FieldIssue("type", "El tipo de orden no existe en el catálogo."));
-            return issues;
-        }
-        if (!body.path("params").isObject()) {
-            issues.add(new FieldIssue("params", "Los parámetros deben ser un objeto."));
-            return issues;
-        }
-        java.time.Instant now = clock.instant().truncatedTo(java.time.temporal.ChronoUnit.MILLIS);
-        Map<String, Object> message = commands.message(UuidV7.next(now.toEpochMilli()), type, now, now.plusSeconds(60), 1, body.path("params"));
-        for (Error e : validator.validate("command", json.valueToTree(message))) {
-            String path = e.getInstanceLocation().toString().replaceFirst("^/params/?", "").replace('/', '.');
-            issues.add(new FieldIssue(path.isEmpty() ? "params" : path, "El valor no cumple el catálogo de órdenes."));
-        }
-        return issues;
     }
 
     /** Segundos de espera si se agotó el límite por persona o por nodo (DLT-028); vacío si la orden puede emitirse. */
