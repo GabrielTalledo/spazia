@@ -17,6 +17,7 @@ export type IconName =
   | "stats"
   | "comms"
   | "tasks"
+  | "reports"
   | "devices"
   | "detection"
   | "logs"
@@ -113,7 +114,16 @@ export const ROUTES: AppRoute[] = [
     icon: "tasks",
     access: operadorReducido,
     phase: "F3",
-    built: false,
+    built: true,
+  },
+  {
+    path: "/ops/reports",
+    label: "route.reports",
+    group: "operations",
+    icon: "reports",
+    access: operacion,
+    phase: "F3",
+    built: true,
   },
   {
     path: "/ops/devices",
