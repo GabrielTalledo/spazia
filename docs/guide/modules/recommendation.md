@@ -6,10 +6,10 @@
 Recomendaciones de horario y condiciones por reglas con norma y sus textos. Fuente: 03 §6. Qué no hace: no lee tablas de otro módulo ni usa clases de `internal` ajenas.
 
 ## 2. API
-API pública vacía por ahora (el paquete raíz `pe.edu.pucp.tesis.spazia.recommendation` solo contiene `package-info.java`; la implementación irá en `recommendation/internal/`). Dependencias permitidas, declaradas con `@ApplicationModule(allowedDependencies = …)`: `shared`, `space`, `telemetry`, `occupancy`, `booking`. La prueba de módulos (CP-03) falla ante una dependencia fuera de esa lista, un ciclo o un acceso a `internal` ajeno.
+API pública vacía (el paquete raíz solo contiene `package-info.java`; la implementación está en `recommendation/internal/`). Dependencias permitidas, declaradas con `@ApplicationModule(allowedDependencies = …)`: `shared`, `space`, `telemetry`, `occupancy`, `booking`. La prueba de módulos (CP-03) falla ante una dependencia fuera de esa lista, un ciclo o un acceso a `internal` ajeno.
 
 ## 3. Tablas
-Sin tablas todavía. El modelo de datos está en `docs/specs/SPEC-001-modelo-datos.md`; las migraciones entran con el módulo en F1.
+`recommendation_text` (textos editables por espacio y código, `V202611261210`); las reglas y sus normas están en el código, versionadas.
 
 ## 4. Eventos
 Ninguno publicado ni consumido todavía. Las relaciones previstas están en `docs/architecture/c4-components.md`.
@@ -34,3 +34,8 @@ D-02 (monolito modular), RNF-22 (fronteras verificadas); 03 §6. Dibujo de las d
 2. **¿Por qué `recommendation` conoce a `booking`?** Solo para mostrar la condición esperada en la hora reservada, por un puerto; la dependencia está declarada y CP-03 la verifica.
 
 Código: `backend/src/main/java/pe/edu/pucp/tesis/spazia/recommendation/`.
+
+## F3 · Textos editables con variables (FE-109)
+Los textos por espacio se aplican sin desplegar. Al guardar, `TextTemplate.unknownVariables` rechaza con 422 las variables no disponibles; al responder, `TextTemplate.render` sustituye `{iuv}`, `{temperatura}` y `{humedad}` con la última lectura, o con «—» si falta (INV-03). Antes solo se sustituían las dos primeras.
+
+Pregunta de defensa: **¿por qué validar las variables al guardar y no al mostrar?** Para que un texto mal escrito no llegue nunca al usuario como `{xyz}`: el error se corrige en quien edita, no en quien lee.

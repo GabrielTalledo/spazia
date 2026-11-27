@@ -102,3 +102,8 @@ Pregunta de defensa: **¿por qué la auditoría viaja como evento y no como llam
 - Pruebas: `PlatformHealthServiceTest`, `BackupStatusServiceTest`, `BackupDrillRulesTest`.
 
 Pregunta de defensa: **¿por qué un SLO sin dato tiene `met = null`?** Declarar «cumplido» o «incumplido» sin muestras suficientes sería una cifra inventada; la vista muestra «sin dato».
+
+## F3 · Registro de la aplicación (LOTE-F3-06)
+`shared/logging` (interfaz nombrada `logging`): `AppLogAppender` recoge cada mensaje desde el nivel INFO y lo entrega a `AppLogWriter`, que escribe `app_log` por lotes con una cola acotada de 10 000 (si se llena, descarta y cuenta; si la base falla, vuelca a la salida estándar). `TraceIds` deriva el `correlation_id` del trace-id del `traceparent`. La consulta vive en `audit` (`/app-logs`). Prueba: `AuditAndAppLogApiTest`. Migración `V202611271410` (columna `space_id`, índices y `maintain_log_partitions()`).
+
+Pregunta de defensa: **¿por qué escribir los registros desde un hilo aparte?** Porque registrar no debe retrasar la petición ni caerla si la base falla; la pérdida posible se acota (cola finita) y se mide.

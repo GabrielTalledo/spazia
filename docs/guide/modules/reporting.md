@@ -37,3 +37,11 @@ INV-03 (sin dato, nulo; IND-18 nunca se inventa) e INV-05 (alcance por espacio: 
 
 ## 7. Decisiones
 D-02, D-17, RNF-22; SPEC-015 (supuestos de días mínimos y umbrales IUV).
+
+## Preguntas de defensa
+1. **¿Por qué un indicador sin datos es nulo y no cero?** INV-03: un cero afirmaría una medición que no existe. El contrato declara `number|null` y las fracciones calculadas llevan `x-never-missing`. Ver `DailyIndicatorsTest`.
+2. **¿Por qué se guardan solo los días cerrados con 24 h de margen?** Para absorber el dato tardío del nodo; el día en curso se calcula al consultar y no se persiste.
+3. **¿Cómo se evita enviar dos veces el aviso de un reporte?** `ReportReady` se publica en la misma transacción que marca el reporte como listo y la ventana programada se avisa una sola vez (`ReportApiTest`, CP-14).
+4. **¿Por qué `reporting` lee tablas de otros módulos?** Porque sus dueños no publican una vista de consulta; es un desvío declarado en la especificación (TODO(SPEC-015)) y solo de lectura.
+
+Código: `backend/src/main/java/pe/edu/pucp/tesis/spazia/reporting/`.

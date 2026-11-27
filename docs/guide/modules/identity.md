@@ -1,6 +1,6 @@
 # Módulo `identity`
 
-**Estado.** Implementado en LOTE-F2-03 (ingreso OIDC, sesiones, TOTP, administración de usuarios y listas de acceso, sesiones de prueba, preferencias). Pendientes: límites de tasa de §2.7 (DLT-028), caché de rol ≤ 5 s con NOTIFY y `GET /api/v1/me/data-export`.
+**Estado.** Implementado en LOTE-F2-03 (ingreso OIDC, sesiones, TOTP, administración de usuarios y listas de acceso, sesiones de prueba, preferencias). En F3 se suman la exportación de datos y la baja verificada (derechos ARCO; ver «F3 · Derechos ARCO»). Pendientes: límites de tasa de §2.7 (DLT-028) y caché de rol ≤ 5 s con NOTIFY.
 
 ## 1. Responsabilidad
 Ingreso, sesiones, usuarios, roles, asignación a espacios y preferencias de apariencia. Fuente: 06 §3, D-09, D-11, SD-11, DLT-027, DLT-028. Qué no hace: no lee tablas de otro módulo ni usa clases de `internal` ajenas.
@@ -8,7 +8,7 @@ Ingreso, sesiones, usuarios, roles, asignación a espacios y preferencias de apa
 ## 2. API y dependencias
 Dependencias permitidas (`@ApplicationModule`): `shared`, `shared :: web`, `space`, `audit` (CP-03 las verifica). Rutas (todas en `identity/internal`):
 - `AuthController`: `GET /auth/login` (OIDC con PKCE, cookie temporal firmada `__Host-oidc`), `GET /auth/callback`, `DELETE /api/v1/auth/sessions/current`, `POST /api/v1/auth/totp-enrollment`, `POST /api/v1/auth/sessions/totp`.
-- `MeController`: `/api/v1/me` (GET y DELETE, baja ARCO) y `/api/v1/me/preferences` (FE-95, versión optimista, 409 `version_conflict`).
+- `MeController`: `/api/v1/me` (GET y DELETE, baja ARCO verificada) y `/api/v1/me/data-export` y `/api/v1/me/preferences` (FE-95, versión optimista, 409 `version_conflict`).
 - `UsersController`: usuarios, roles y asignación a espacios (solo `admin`; las escrituras exigen TOTP vigente; revocan sesiones y cierran SSE).
 - `AccessListsController`: dominios y correos permitidos (lectura `admin`; escritura con TOTP y auditoría).
 - `TestSessionOrder`: orden operativa de sesiones de prueba (SD-11, ADR-0011), sin ruta HTTP.
@@ -39,3 +39,10 @@ Las sesiones de prueba por rol se emiten con una orden operativa dentro de la in
 ## Preguntas de defensa
 1. **¿Por qué no hay ruta HTTP para sesiones de prueba?** Una ruta así, ante un fallo de autorización, entregaría sesiones reales; la orden operativa no expone superficie (ADR-0011).
 2. **¿Por qué las acciones del administrador exigen TOTP reciente?** D-13: una sesión robada no basta para cambiar roles o listas de acceso.
+
+## F3 · Derechos ARCO (LOTE-F3-06, SPEC-018 R6)
+- **Exportar.** `GET /api/v1/me/data-export` (cualquier rol con sesión) devuelve una dirección vigente 10 min; con `download=true` entrega `mis-datos.json` (`DataExportController`, `PrivacyService.export`): perfil, asignaciones, preferencias, consentimientos, reservas, avisos, uso y conversaciones del asistente, sesiones y las últimas 1000 acciones auditadas. No incluye secretos del segundo factor. Deja la fila `identity.data.exported`.
+- **Borrar.** `DELETE /api/v1/me` llama a `PrivacyService.eraseAndVerify` en una sola transacción: borra sesiones, factor, preferencias, asignaciones, avisos, consentimientos, preferencia de canal, reglas de destinatario, conversaciones (los mensajes caen en cascada) y llamadas del asistente; desasigna sus tareas; anonimiza la cuenta; y comprueba con `verify` que no quede ninguna fila personal ni correo o nombre. Si queda un residuo, lanza y todo se revierte (CP-29). Las reservas no se borran: se conservan 12 meses y las purga `operations` (03 §8).
+- **Frontera.** `PrivacyService` consulta con SQL tablas de `notification` y `assistant` (`identity` no declara esas dependencias). Es un desvío conocido que `ModuleBoundariesTest` no detecta por ser acceso SQL; el inventario de 03 §8 lo hace explícito y `PrivacyArcoTest` lo ejerce.
+
+Pregunta de defensa: **¿cómo se sabe que la baja no dejó datos?** La misma transacción cuenta las filas de la persona en las once tablas del inventario y exige cero; `PrivacyArcoTest` siembra datos en las tablas del inventario, exporta, borra y comprueba el vacío.

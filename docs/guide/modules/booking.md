@@ -1,6 +1,6 @@
 # Módulo `booking`
 
-**Estado.** Implementado en LOTE-F2-06 (política, disponibilidad, reservas, cierres y mantenimientos, límite diario por persona). Los avisos a las personas llegan en F3.
+**Estado.** Implementado en LOTE-F2-06 (política, disponibilidad, reservas, cierres y mantenimientos, límite diario por persona). En F3 los avisos de cierre los entrega `notification` (consume `ClosureScheduled`) y se añade el índice `ix_reservation_space_start (space_id, starts_at)` (`V202611271400`, LOTE-F3-03) para las estadísticas y la exportación de reservas.
 
 ## 1. Responsabilidad
 Política de reservas, calendario, reservas, cierres, mantenimientos y eventos. Fuente: 06 §3. Qué no hace: no lee tablas de otro módulo ni usa clases de `internal` ajenas.
@@ -9,7 +9,7 @@ Política de reservas, calendario, reservas, cierres, mantenimientos y eventos. 
 API pública vacía por ahora (el paquete raíz `pe.edu.pucp.tesis.spazia.booking` solo contiene `package-info.java`; la implementación irá en `booking/internal/`). Dependencias permitidas, declaradas con `@ApplicationModule(allowedDependencies = …)`: `shared`, `space`, `audit`. La prueba de módulos (CP-03) falla ante una dependencia fuera de esa lista, un ciclo o un acceso a `internal` ajeno.
 
 ## 3. Tablas
-Sin tablas todavía. El modelo de datos está en `docs/specs/SPEC-001-modelo-datos.md`; las migraciones entran con el módulo en F1.
+`booking_policy`, `calendar_slot`, `reservation`, `closure` y `event` (`V1_07`); F3 añade `ix_reservation_space_start` (`V202611271400`).
 
 ## 4. Eventos
 Ninguno publicado ni consumido todavía. Las relaciones previstas están en `docs/architecture/c4-components.md`.
