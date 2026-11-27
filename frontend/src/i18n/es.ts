@@ -31,7 +31,7 @@ export const es = {
   "route.api": "API y webhooks",
   "route.audit": "Auditoría",
   "route.costs": "Costos y observabilidad",
-  "route.backup": "Respaldo",
+  "route.backup": "Salud y respaldo",
   "route.profile": "Perfil y preferencias",
   "route.login": "Ingreso",
 
