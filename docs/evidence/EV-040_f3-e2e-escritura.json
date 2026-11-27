@@ -1,0 +1,87 @@
+[
+ {
+  "what": "(prep) admin asigna al operador a QA y b001",
+  "ok": true,
+  "det": "200"
+ },
+ {
+  "what": "user no crea tareas (403)",
+  "ok": true,
+  "det": "403"
+ },
+ {
+  "what": "user no solicita reportes (403)",
+  "ok": true,
+  "det": "403"
+ },
+ {
+  "what": "user no crea avisos (403)",
+  "ok": false,
+  "det": "404"
+ },
+ {
+  "what": "operador crea tarea programada (201)",
+  "ok": true,
+  "det": "(201, 'QA F3 11271801')"
+ },
+ {
+  "what": "la tarea aparece en el listado con next_run_at",
+  "ok": true,
+  "det": "200"
+ },
+ {
+  "what": "operador edita la tarea (200) y el cambio se refleja",
+  "ok": true,
+  "det": "(200, 'QA F3 11271801 editada')"
+ },
+ {
+  "what": "operador solicita reporte (202)",
+  "ok": true,
+  "det": "202"
+ },
+ {
+  "what": "el reporte llega a ready",
+  "ok": true,
+  "det": "ready"
+ },
+ {
+  "what": "descarga del reporte: CSV no vacío",
+  "ok": true,
+  "det": "(200, 296)"
+ },
+ {
+  "what": "operador crea aviso borrador (201)",
+  "ok": false,
+  "det": "404"
+ },
+ {
+  "what": "auditoria (admin, por actor operador) registra scheduled_task.created y report.requested",
+  "ok": true,
+  "det": "['alert.acknowledged', 'alert_rule.created', 'alert_rule.updated', 'booking_policy.set', 'closure.cancel', 'closure.create', 'identity.access.denied', 'photo.delete', 'report.requested', 'reservation.cancel', 'scheduled_task.created', 'sche"
+ },
+ {
+  "what": "auditoria filtra por accion y espacio",
+  "ok": true,
+  "det": "(200, 3)"
+ },
+ {
+  "what": "operador no consulta auditoria (403)",
+  "ok": true,
+  "det": "403"
+ },
+ {
+  "what": "user no consulta auditoria (403)",
+  "ok": true,
+  "det": "403"
+ },
+ {
+  "what": "limpieza: tarea deshabilitada (200, enabled=false)",
+  "ok": true,
+  "det": "200"
+ },
+ {
+  "what": "limpieza: asignaciones del operador revertidas",
+  "ok": true,
+  "det": "200"
+ }
+]

@@ -1,0 +1,212 @@
+[
+ {
+  "cp": "CP-09",
+  "what": "IND-01 2026-10-28: sin lecturas => value null (nunca 0)",
+  "ok": false,
+  "det": "0.0"
+ },
+ {
+  "cp": "CP-09",
+  "what": "IND-01 2026-11-24: sin lecturas => value null (nunca 0)",
+  "ok": false,
+  "det": "0.0"
+ },
+ {
+  "cp": "CP-09",
+  "what": "IND-01 2026-11-25: sin lecturas => value null (nunca 0)",
+  "ok": false,
+  "det": "0.0"
+ },
+ {
+  "cp": "CP-09",
+  "what": "IND-01 2026-11-26: API == referencia por minuto (93 min)",
+  "ok": true,
+  "det": "api=6.96999979019165 ref=6.97"
+ },
+ {
+  "cp": "CP-09",
+  "what": "IND-01: completitud siempre en [0,1]",
+  "ok": true,
+  "det": "200"
+ },
+ {
+  "cp": "CP-09",
+  "what": "IND-03 2026-10-28: sin lecturas => value null (nunca 0)",
+  "ok": false,
+  "det": "0.0"
+ },
+ {
+  "cp": "CP-09",
+  "what": "IND-03 2026-11-24: sin lecturas => value null (nunca 0)",
+  "ok": false,
+  "det": "0.0"
+ },
+ {
+  "cp": "CP-09",
+  "what": "IND-03 2026-11-25: sin lecturas => value null (nunca 0)",
+  "ok": false,
+  "det": "0.0"
+ },
+ {
+  "cp": "CP-09",
+  "what": "IND-03 2026-11-26: API == referencia por minuto (105 min)",
+  "ok": true,
+  "det": "api=27.637619218372162 ref=27.63762"
+ },
+ {
+  "cp": "CP-09",
+  "what": "IND-03: completitud siempre en [0,1]",
+  "ok": true,
+  "det": "200"
+ },
+ {
+  "cp": "CP-24",
+  "what": "user no exporta (403)",
+  "ok": true,
+  "det": "403"
+ },
+ {
+  "cp": "CP-24",
+  "what": "la serie fuente tiene filas",
+  "ok": true,
+  "det": "15"
+ },
+ {
+  "cp": "CP-24",
+  "what": "admin exporta CSV (200, text/csv)",
+  "ok": true,
+  "det": "(200, 'text/csv;charset=UTF-8')"
+ },
+ {
+  "cp": "CP-24",
+  "what": "encabezado documentado ts,variable,unit,mean,min,max,n",
+  "ok": true,
+  "det": "['ts', 'variable', 'unit', 'mean', 'min', 'max', 'n']"
+ },
+ {
+  "cp": "CP-24",
+  "what": "CSV: mismas filas que la fuente",
+  "ok": true,
+  "det": "export=15 fuente=15"
+ },
+ {
+  "cp": "CP-24",
+  "what": "CSV: mean/min/max/n iguales fila a fila",
+  "ok": true,
+  "det": "0 distintas"
+ },
+ {
+  "cp": "CP-24",
+  "what": "CSV: suma de n igual a la fuente",
+  "ok": true,
+  "det": ""
+ },
+ {
+  "cp": "CP-24",
+  "what": "admin exporta xlsx (200)",
+  "ok": true,
+  "det": "(200, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')"
+ },
+ {
+  "cp": "CP-24",
+  "what": "xlsx: encabezado igual al del CSV",
+  "ok": true,
+  "det": "['ts', 'variable', 'unit', 'mean', 'min', 'max', 'n']"
+ },
+ {
+  "cp": "CP-24",
+  "what": "xlsx: mismas filas que la fuente",
+  "ok": true,
+  "det": "export=15 fuente=15"
+ },
+ {
+  "cp": "CP-24",
+  "what": "xlsx: mean/min/max/n iguales fila a fila",
+  "ok": true,
+  "det": "0 distintas"
+ },
+ {
+  "cp": "CP-24",
+  "what": "xlsx: suma de n igual a la fuente",
+  "ok": true,
+  "det": ""
+ },
+ {
+  "cp": "CP-27",
+  "what": "búsqueda por correlation_id existente: >=1 y todos con ese id",
+  "ok": true,
+  "det": "(200, 4)"
+ },
+ {
+  "cp": "CP-27",
+  "what": "correlation_id inexistente: 0 registros",
+  "ok": true,
+  "det": "200"
+ },
+ {
+  "cp": "CP-27",
+  "what": "búsqueda por msg_id: todos con ese msg_id",
+  "ok": true,
+  "det": "(200, 4)"
+ },
+ {
+  "cp": "CP-27",
+  "what": "user no consulta app-logs (403)",
+  "ok": true,
+  "det": "403"
+ },
+ {
+  "cp": "CP-27",
+  "what": "existe al menos un registro con espacio para probar el alcance",
+  "ok": true,
+  "det": "a32c"
+ },
+ {
+  "cp": "CP-27",
+  "what": "(preparación) admin asigna al operador solo a ese espacio",
+  "ok": true,
+  "det": "200"
+ },
+ {
+  "cp": "CP-27",
+  "what": "operador (un solo espacio) ve >=1 registro y solo de ese espacio, ninguno sin espacio",
+  "ok": true,
+  "det": "(200, 5, ['a32c'])"
+ },
+ {
+  "cp": "CP-27",
+  "what": "admin ve más registros que el operador (el alcance filtra)",
+  "ok": true,
+  "det": "(100, 5)"
+ },
+ {
+  "cp": "CP-27",
+  "what": "(limpieza) asignación del operador revertida a ninguna",
+  "ok": true,
+  "det": "200"
+ },
+ {
+  "cp": "CP-29",
+  "what": "descarga: 200 JSON adjunto mis-datos.json",
+  "ok": true,
+  "det": "(200, 'application/json')"
+ },
+ {
+  "cp": "CP-29",
+  "what": "el perfil del archivo es el del propio usuario (correo y rol)",
+  "ok": true,
+  "det": "1"
+ },
+ {
+  "cp": "CP-29",
+  "what": "ningún identificador ni correo de admin u operador en el archivo",
+  "ok": true,
+  "det": ""
+ },
+ {
+  "cp": "CP-29",
+  "what": "queda fila de auditoría de la exportación",
+  "ok": true,
+  "det": "['command.issue', 'identity.assignments.set', 'identity.data.exported', 'identity.test_session.issued', 'report.requested', 'scheduled_task.created', 'space.create', 'zone.version']"
+ }
+]
