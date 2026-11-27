@@ -267,8 +267,8 @@ Despliegues del modelo a cada nodo (CFL-024 unifica aquí el historial; FE-57).
 | params | jsonb | — | |
 | state | text | — | `ck_command_state`: `created`, `sent`, `received`, `executing`, `succeeded`, `failed`, `expired` |
 | attempts | smallint | — | 0–3 reenvíos |
-| origin_kind | text | — | `ck_command_origin`: `user`, `task` |
-| origin_id | uuid | — | `app_user_id` o `scheduled_task_id` (referencia lógica) |
+| origin_kind | text | — | `ck_command_origin`: `user`, `task` y, desde LOTE-F3-05 (`V202611261410__command_system_origin.sql`), `system` (alarma local por regla, FE-100) |
+| origin_id | uuid | — | `app_user_id`, `scheduled_task_id` o `alert_id` (referencia lógica) |
 | created_at | timestamptz | — | |
 | expires_at | timestamptz | — | `created_at` + vigencia de la clase |
 | sent_at, finished_at | timestamptz | sí | aún no ocurrido |
@@ -276,7 +276,7 @@ Despliegues del modelo a cada nodo (CFL-024 unifica aquí el historial; FE-57).
 
 Vencimiento (03 D-07, tabla de estados: «se alcanza `expires_at` sin estado terminal»): el núcleo marca `expired` toda orden en `created`, `sent`, `received` o `executing` cuyo `expires_at` pasó. `executing` también vence: la vigencia de mantenimiento (300 s, DLT-016) cubre la ejecución, y una orden que no informa resultado en ese plazo se da por vencida. Un acuse terminal que llega después se guarda en `node_event` (y su código en `result_code`/`result_detail`), pero el estado sigue `expired`: los estados terminales no cambian. Que el nodo no ejecute una orden vencida (INV-08) lo comprueba el nodo al recibirla.
 
-Índices: `ix_command_pending (node_id, created_at) WHERE state IN ('created','sent','received','executing')` (AP-16); `ix_command_expiry (expires_at) WHERE state IN ('created','sent','received','executing')` (AP-26: el mismo conjunto de estados no terminales).
+Índices: `ix_command_pending (node_id, created_at) WHERE state IN ('created','sent','received','executing')` (AP-16); `ix_command_expiry (expires_at) WHERE state IN ('created','sent','received','executing')` (AP-26: el mismo conjunto de estados no terminales); `uq_command_system_origin (origin_id, node_id, kind) WHERE origin_kind = 'system'` (AP-16b: idempotencia de la alarma local por episodio de alerta y nodo).
 
 #### `node_event`
 Registro de los mensajes `event` y `ack` del nodo; su unicidad hace idempotente el procesamiento de ambos (INV-02).
@@ -513,6 +513,7 @@ Restricción: `ex_calendar_slot_overlap EXCLUDE USING gist (space_id WITH =, slo
 | severity | text | — | `ck_alert_rule_severity`: `low`, `medium`, `high` |
 | escalation_minutes | smallint | — | 30 por defecto, 5–120 (DLT-015) |
 | occupancy_ratio | real | sí | condición combinada con ocupación (F-02, DLT-007): nulo = regla solo ambiental; `ck_alert_rule_occupancy` (0 < r ≤ 1) |
+| local_alarm | text | — | alarma local del nodo al abrirse la alerta (FE-100): `ck_alert_rule_local_alarm` `none` (por defecto), `display`, `display_sound`; desde LOTE-F3-05 (`V202611261420__alert_rule_local_alarm.sql`, contrato 1.7.0) |
 | enabled | boolean | — | |
 | created_at, updated_at | timestamptz | — | |
 
@@ -914,6 +915,7 @@ AP-01 a AP-18 son los de 03 D-04. AP-19 a AP-30 los crea este modelo para las co
 | AP-14 | tareas vencidas | `scheduled_task` | `ix_scheduled_task_due` parcial | lote de 10 cada 30 s |
 | AP-15 | espacios asignados | `space_assignment` | PK (app_user_id, space_id) | cada petición autorizada |
 | AP-16 | órdenes pendientes de un nodo | `command` | `ix_command_pending` parcial | conexión y reintento |
+| AP-16b | órdenes de sistema de un episodio de alerta | `command` | `uq_command_system_origin` parcial | apertura y cierre de alertas con alarma local |
 | AP-17 | registro por correlación | `app_log` | B-tree parcial por `correlation_id` y `msg_id` + BRIN `ts`; cursor (ts, app_log_id) | diagnóstico |
 | AP-18 | historial y cuota del asistente; unión telemetría-ocupación | `ai_call`; `reading_minute` + `occupancy_count` | `ix_ai_call_user`, `ix_ai_call_budget`; unión por PK | cada pregunta |
 | AP-19 | validar sesión y limitar a 5 | `user_session` | PK `token_hash`; `ix_user_session_user` | cada petición |
@@ -1052,6 +1054,7 @@ Las encuestas de FE-38 van a `notification` porque 06 §3 lo asigna así («dest
 **Creadas en F3 (LOTE-F3-01, contrato 1.6.0).** Migraciones en serie, aditivas; `consent` se materializa como `notification_consent` (historial por canal con fecha y versión del aviso) más `channel_preference` (canal vigente):
 - `alerting` (`V202611261300`): `recipient_rule.target_user_id` (persona concreta, FK a `app_user` con borrado en cascada) y `quiet_enabled` (por defecto verdadero); índice `ix_recipient_rule_user`. La escalada sigue en `alert_rule.escalation_minutes`.
 - `notification` (`V202611261310`): índice único parcial `uq_notification_alert_recipient_channel` (`alert_id`, `recipient_id`, `channel`; INV-10, CP-11); `retry_until` y `digest_id`; orígenes `closure`, `report` y `bulletin` (`retry_until` lo asigna la aplicación al pasar a `pending_budget`); tablas `notification_email_budget` (día civil de Lima, tope y consumo, ADR-0016), `channel_preference` y `notification_consent`; procedimiento `purge_notification_email_budget` (90 días).
+- `alerting` (`V202611261420`, LOTE-F3-05, contrato 1.7.0): `alert_rule.local_alarm` (FE-100). `devices` (`V202611261410`): `ck_command_origin` suma `system` e índice único parcial `uq_command_system_origin`.
 - `reporting` (`V202611261320`): `report.sections` (seis códigos, `ck_report_sections`), `kind = daily`, `format = xlsx` (ADR-0015); tabla `indicator_goal` (PK `space_id`, `indicator_code`; sentido, umbrales de aviso y alerta con su orden; FE-86).
 - `scheduling` (`V202611261330`): catálogo SD-09 completo (`partition_maintenance`, `daily_ops_report`), `run_at` y `title`, exactamente uno de `cron_expr` y `run_at` (`ck_scheduled_task_when`), tipos de plataforma solo globales (`ck_scheduled_task_global_kind`, DLT-017); `task_run.retry_at` (`ck_task_run_retry`).
 - `devices` (`V202611261340`, `V202611261345`): `display_message` (FE-117; vigencia, estado, última orden emitida; purga a 90 días) y `node_onboarding` (FE-52, RNF-10; un alta en curso por nodo, identificador del certificado y nunca la clave privada).

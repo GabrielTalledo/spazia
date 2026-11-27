@@ -69,7 +69,7 @@ class CommandService {
         return issue(nodeId, spaceId, type, params, "user", origin);
     }
 
-    /** Como {@link #issue(UUID, UUID, String, JsonNode, UUID)} con el origen explícito: {@code user} o {@code task} (SD-09). */
+    /** Como {@link #issue(UUID, UUID, String, JsonNode, UUID)} con el origen explícito: {@code user}, {@code task} o {@code system}. */
     CommandStore.Row issue(UUID nodeId, UUID spaceId, String type, JsonNode params, String originKind, UUID origin) {
         Instant now = clock.instant().truncatedTo(java.time.temporal.ChronoUnit.MILLIS);
         String commandClass = CommandRules.classOf(type);

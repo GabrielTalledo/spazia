@@ -21,7 +21,7 @@ class RuleStore {
 
     private static final String SELECT = """
             SELECT r.alert_rule_id, r.space_id, r.source, c.code, r.operator, r.threshold_low, r.threshold_high, r.hold_seconds,
-                   r.hysteresis, r.severity, r.escalation_minutes, r.enabled, r.occupancy_ratio
+                   r.hysteresis, r.severity, r.escalation_minutes, r.enabled, r.occupancy_ratio, r.local_alarm
             FROM alert_rule r LEFT JOIN variable_catalog c ON c.variable_id = r.variable_id
             """;
 
@@ -39,7 +39,7 @@ class RuleStore {
     private static AlertRule map(ResultSet rs, int i) throws SQLException {
         return new AlertRule(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getString(3), rs.getString(4),
                 rs.getString(5), real(rs, 6), real(rs, 7), rs.getInt(8), rs.getDouble(9), rs.getString(10), rs.getInt(11),
-                rs.getBoolean(12), real(rs, 13));
+                rs.getBoolean(12), real(rs, 13), rs.getString(14));
     }
 
     List<AlertRule> forSpace(UUID spaceId) {
@@ -66,23 +66,23 @@ class RuleStore {
     void insert(AlertRule r, Short variableId) {
         jdbc.sql("""
                 INSERT INTO alert_rule (alert_rule_id, space_id, source, variable_id, operator, threshold_low, threshold_high,
-                    hold_seconds, hysteresis, severity, escalation_minutes, enabled, occupancy_ratio)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    hold_seconds, hysteresis, severity, escalation_minutes, enabled, occupancy_ratio, local_alarm)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """).param(r.alertRuleId()).param(r.spaceId()).param(r.source()).param(new SqlParameterValue(java.sql.Types.SMALLINT, variableId)).param(r.operator())
                 .param(new SqlParameterValue(java.sql.Types.REAL, r.thresholdLow())).param(new SqlParameterValue(java.sql.Types.REAL, r.thresholdHigh())).param(r.holdSeconds())
                 .param((float) r.hysteresis()).param(r.severity()).param((short) r.escalationMinutes()).param(r.enabled())
-                .param(new SqlParameterValue(java.sql.Types.REAL, r.occupancyRatio())).update();
+                .param(new SqlParameterValue(java.sql.Types.REAL, r.occupancyRatio())).param(r.localAlarm()).update();
     }
 
     void update(AlertRule r, Short variableId) {
         jdbc.sql("""
                 UPDATE alert_rule SET source = ?, variable_id = ?, operator = ?, threshold_low = ?, threshold_high = ?, hold_seconds = ?,
-                    hysteresis = ?, severity = ?, escalation_minutes = ?, enabled = ?, occupancy_ratio = ?, updated_at = now()
+                    hysteresis = ?, severity = ?, escalation_minutes = ?, enabled = ?, occupancy_ratio = ?, local_alarm = ?, updated_at = now()
                 WHERE alert_rule_id = ? AND space_id = ?
                 """).param(r.source()).param(new SqlParameterValue(java.sql.Types.SMALLINT, variableId)).param(r.operator()).param(new SqlParameterValue(java.sql.Types.REAL, r.thresholdLow()))
                 .param(new SqlParameterValue(java.sql.Types.REAL, r.thresholdHigh())).param(r.holdSeconds()).param((float) r.hysteresis()).param(r.severity())
                 .param((short) r.escalationMinutes()).param(r.enabled()).param(new SqlParameterValue(java.sql.Types.REAL, r.occupancyRatio()))
-                .param(r.alertRuleId()).param(r.spaceId()).update();
+                .param(r.localAlarm()).param(r.alertRuleId()).param(r.spaceId()).update();
     }
 
     private static RecipientRule recipient(ResultSet rs, int i) throws SQLException {

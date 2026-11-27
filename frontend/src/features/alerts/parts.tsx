@@ -1,6 +1,6 @@
 // Piezas comunes de las alertas: insignias de severidad y estado, y la fila de una línea (28–32 px) que comparten el panel y la vista.
 import { BellOff, ChevronRight } from "lucide-react";
-import type { ReactNode } from "react";
+import { useRef, type KeyboardEvent, type ReactNode } from "react";
 import { Badge } from "../../components/ui/Badge";
 import { t } from "../../i18n";
 import { cn } from "../../lib/cn";
@@ -82,5 +82,61 @@ export function AlertLine({
       <span className="num shrink-0 text-xs text-fg-2">{formatAge(ageSeconds(alert, now))}</span>
       {trailing ?? <ChevronRight size={14} aria-hidden="true" className="shrink-0 text-fg-3" />}
     </span>
+  );
+}
+
+export const ALERT_TABS = ["alerts", "rules"] as const;
+export type AlertTab = (typeof ALERT_TABS)[number];
+
+/** Pestañas «Alertas» y «Reglas» con flechas, Inicio y Fin (patrón de pestañas de las reservas). */
+export function AlertTabs({ tab, onTab, panelId }: { tab: AlertTab; onTab: (t: AlertTab) => void; panelId: string }) {
+  const refs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const teclado = (e: KeyboardEvent, i: number) => {
+    const n = ALERT_TABS.length;
+    const destino =
+      e.key === "ArrowRight"
+        ? (i + 1) % n
+        : e.key === "ArrowLeft"
+          ? (i - 1 + n) % n
+          : e.key === "Home"
+            ? 0
+            : e.key === "End"
+              ? n - 1
+              : -1;
+    if (destino < 0) return;
+    e.preventDefault();
+    const id = ALERT_TABS[destino];
+    onTab(id);
+    refs.current[id]?.focus();
+  };
+  return (
+    <div
+      role="tablist"
+      aria-label={t("alerts.tabs.label")}
+      className="flex gap-1 overflow-x-auto border-b border-border"
+    >
+      {ALERT_TABS.map((id, i) => (
+        <button
+          key={id}
+          ref={(el) => {
+            refs.current[id] = el;
+          }}
+          type="button"
+          role="tab"
+          id={`al-tab-${id}`}
+          aria-selected={tab === id}
+          aria-controls={panelId}
+          tabIndex={tab === id ? 0 : -1}
+          onClick={() => onTab(id)}
+          onKeyDown={(e) => teclado(e, i)}
+          className={cn(
+            "h-(--control-h) shrink-0 border-b-2 px-3 text-base whitespace-nowrap transition-colors duration-(--dur-fast) ease-spazia focus-visible:ring-2 focus-visible:ring-(--ring) focus-visible:outline-none motion-reduce:transition-none",
+            tab === id ? "border-accent font-medium text-fg" : "border-transparent text-fg-2 hover:text-fg",
+          )}
+        >
+          {t(id === "alerts" ? "alerts.tabs.alerts" : "alerts.tabs.rules")}
+        </button>
+      ))}
+    </div>
   );
 }

@@ -12,6 +12,7 @@ final class RuleValidator {
     private static final Set<String> SOURCES = Set.of("variable", "node_silence");
     private static final Set<String> OPERATORS = Set.of("above", "below", "outside");
     private static final Set<String> SEVERITIES = Set.of("low", "medium", "high");
+    private static final Set<String> LOCAL_ALARMS = Set.of("none", "display", "display_sound");
 
     private RuleValidator() {
     }
@@ -33,6 +34,9 @@ final class RuleValidator {
         }
         if (!(r.hysteresis() >= 0)) {
             e.add(new FieldIssue("hysteresis", "Debe ser un número no negativo."));
+        }
+        if (r.localAlarm() == null || !LOCAL_ALARMS.contains(r.localAlarm())) {
+            e.add(new FieldIssue("local_alarm", "Usa none, display o display_sound."));
         }
         if (r.escalationMinutes() < 5 || r.escalationMinutes() > 120) {
             e.add(new FieldIssue("escalation_minutes", "Debe estar entre 5 y 120 minutos."));
