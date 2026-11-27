@@ -231,11 +231,11 @@ run "rol_de_plan_solo_lectura" {
       for st in jsondecode(aws_iam_policy.ci_plan.policy).Statement : [
         for r in flatten([st.Resource]) : (
           strcontains(r, "tesis-spazia") || strcontains(r, "tesis_spazia") || can(regex("^arn:aws:(iam|kms|budgets|cloudfront)[^*]*:111111111111:", r))
-          || (r == "*" && flatten([st.Action]) == ["ssm:DescribeParameters"])
+          || (r == "*" && contains([["ssm:DescribeParameters"], ["cloudfront:GetPublicKey"]], flatten([st.Action])))
         )
       ] if st.Effect == "Allow"
     ]))
-    error_message = "Cada recurso del rol de plan debe ser de Spazia o de la cuenta; «*» solo para ssm:DescribeParameters."
+    error_message = "Cada recurso del rol de plan debe ser de Spazia o de la cuenta; «*» solo para ssm:DescribeParameters y cloudfront:GetPublicKey (sin recurso en la API)."
   }
 
   assert {
