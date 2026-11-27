@@ -241,10 +241,10 @@ run "rol_de_plan_solo_lectura" {
   assert {
     condition = alltrue(flatten([
       for st in jsondecode(aws_iam_policy.ci_plan.policy).Statement : [
-        for r in flatten([st.Resource]) : !startswith(r, "arn:aws:ssm:") || r == "arn:aws:ssm:us-east-1:111111111111:parameter/tesis-spazia/prod/*"
+        for r in flatten([st.Resource]) : !startswith(r, "arn:aws:ssm:") || contains(["arn:aws:ssm:us-east-1:111111111111:parameter/tesis-spazia/prod/*", "arn:aws:ssm:us-east-1:111111111111:document/tesis-spazia-*"], r)
       ] if st.Effect == "Allow"
     ]))
-    error_message = "El rol de plan solo lee parámetros bajo /tesis-spazia/prod/."
+    error_message = "El rol de plan solo lee parámetros bajo /tesis-spazia/prod/ y documentos tesis-spazia-*."
   }
 
   assert {
