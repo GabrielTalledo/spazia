@@ -1,5 +1,7 @@
 // Vistas de estadísticas por ruta de la lista única (app/routes.ts), cargadas bajo demanda (presupuesto del paquete).
-// Andamiaje de LOTE-F3-01: LOTE-F3-03 agrega aquí sus vistas.
+// `/ops/stats` reúne indicadores, patrones, calidad, reservas, metas y exportación (LOTE-F3-03).
 import type { FeatureViews } from "../../app/featureViews";
 
-export const statsViews: FeatureViews = {};
+export const statsViews: FeatureViews = {
+  "/ops/stats": () => import("./StatsView"),
+};

@@ -1,24 +1,31 @@
 # Módulo `reporting`
 
-**Estado.** Esqueleto: solo existen el paquete y su declaración de fronteras. Sin lógica ni tablas todavía (SPEC-005; el contenido llega en F1).
+**Estado.** F3: indicadores, patrones, calidad del dato, metas y exportación implementados (SPEC-015). Reportes PDF y boletines: LOTE-F3-02 (`internal/reports`).
 
 ## 1. Responsabilidad
-Indicadores, reportes y exportaciones. Fuente: 06 §3. Qué no hace: no lee tablas de otro módulo ni usa clases de `internal` ajenas.
+Calcula los indicadores del catálogo IND (02 §6), los patrones por variable, la calidad del dato por nodo, las estadísticas de reservas, las metas con semáforo y las exportaciones CSV y Excel. Qué no hace: no escribe en tablas de otros módulos ni usa clases de `internal` ajenas.
 
 ## 2. API
-API pública vacía por ahora (el paquete raíz `pe.edu.pucp.tesis.spazia.reporting` solo contiene `package-info.java`; la implementación irá en `reporting/internal/`). Dependencias permitidas, declaradas con `@ApplicationModule(allowedDependencies = …)`: `shared`, `space`, `telemetry`, `occupancy`, `booking`, `alerting`, `devices`, `scheduling`. La prueba de módulos (CP-03) falla ante una dependencia fuera de esa lista, un ciclo o un acceso a `internal` ajeno.
+Sin API pública Java. Rutas REST (OpenAPI 1.6.0, etiqueta `reporting`):
+- `internal/indicators`: `/spaces/{id}/indicators`, `/indicator-definitions`, `/indicator-comparison`, `/spaces/{id}/reservation-stats`, `/reservation-usage`, `/reservation-usage/weekly`; tarea RECALC del planificador.
+- `internal/patterns`: `/spaces/{id}/patterns`.
+- `internal/quality`: `/spaces/{id}/data-quality` y `/nodes/{id}/data-quality` (solo `admin`).
+- `internal/goals`: `/spaces/{id}/indicator-goals[/{code}]`.
+- `internal/exports`: `/spaces/{id}/export`.
+
+Dependencias permitidas: `shared`, `shared :: web`, `space`, `telemetry`, `occupancy`, `booking`, `alerting`, `devices`, `scheduling`.
 
 ## 3. Tablas
-Sin tablas todavía. El modelo de datos está en `docs/specs/SPEC-001-modelo-datos.md`; las migraciones entran con el módulo en F1.
+`indicator_day` (valores diarios; se guardan solo días cerrados con 24 h de margen para el dato tardío y dentro de los 90 días de retención de minutos) e `indicator_goal` (metas). Lee en solo lectura `occupancy_*`, `reservation`, `calendar_slot`, `closure`, `alert`, `node*` y `reading_*` porque sus dueños no publican vista de consulta (desvío conocido, TODO(SPEC-015)).
 
 ## 4. Eventos
-Ninguno publicado ni consumido todavía. Las relaciones previstas están en `docs/architecture/c4-components.md`.
+Publica `shared.AuditRequested` al fijar o retirar una meta.
 
-## 5. Invariantes que protegerá
-Protegerá que los indicadores se calculen solo a partir de agregados ya validados y respeten el alcance por espacio.
+## 5. Invariantes que protege
+INV-03 (sin dato, nulo; IND-18 nunca se inventa) e INV-05 (alcance por espacio: 404 si no es visible, 403 si está fuera de alcance, DLT-037).
 
 ## 6. Pruebas
-Hoy solo `ModuleBoundariesTest` (Spring Modulith `verify()`, CP-03), que comprueba las fronteras de este módulo junto con las de los demás. Las pruebas de dominio llegan con la implementación.
+`DailyIndicatorsTest` (cálculo de referencia y nulos), `PatternServiceTest` (granularidad y días insuficientes), `ReportingApiTest` (exportación igual a la fuente, reservas iguales al registro, metas 422, 403/404) y `ModuleBoundariesTest` (CP-03).
 
 ## 7. Decisiones
-D-02 (monolito modular), RNF-22 (fronteras verificadas); 06 §3. Dibujo de las dependencias: `docs/architecture/c4-components.md`.
+D-02, D-17, RNF-22; SPEC-015 (supuestos de días mínimos y umbrales IUV).

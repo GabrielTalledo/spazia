@@ -34,8 +34,7 @@ export const bookingsMessages = {
   "bookings.slot.outside": "Fuera de horario",
   "bookings.slot.past": "Ya pasó",
   "bookings.slot.selected": "Elegida",
-  "bookings.slot.aria": "{time}. {status}",
-  "bookings.slot.ariaCondition": "{time}. {status}. Condición esperada: {level}",
+  "bookings.slot.conditionLabel": "Condición esperada:",
   "bookings.legend.label": "Cómo leer las franjas",
   "bookings.legend.condition": "La condición esperada sale del historial por hora del espacio y es orientativa.",
 
