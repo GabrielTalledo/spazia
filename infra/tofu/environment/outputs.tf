@@ -29,6 +29,16 @@ output "waf_rules" {
   value       = local.waf_rules
 }
 
+output "photos_wiring" {
+  description = "Lo que el núcleo necesita para las fotos (ADR-0013). Sin secretos: llega a la instancia como SPAZIA_PHOTOS_* (spazia.photos.*) en core.env."
+  value = {
+    enabled               = local.photos_enabled
+    bucket                = local.persistent.buckets.photos
+    key_pair_id           = local.photos_enabled ? aws_cloudfront_public_key.photos[0].id : null
+    private_key_parameter = local.photos_private_key_param
+  }
+}
+
 output "db_wiring" {
   description = "Conexión de la base y modo bootstrap (R34, R38, R39). Sin secretos: ubicación, modo y ARN del secreto."
   value = {

@@ -175,9 +175,13 @@ jobs:
             else
               export TF_VAR_alarm_cpu_credit_balance_min="${CPU_CREDIT_MIN}"
             fi
-            extra="-var=environment=prod -var=power_on=${POWER_ON} -var=waf_enabled=${WAF_ENABLED} -var=cdn_persistent=true"
+            # Retención de 1 día mientras la cuenta esté en plan gratuito (DLT-041); el valor por defecto sigue en 7.
+            extra="-var=environment=prod -var=power_on=${POWER_ON} -var=waf_enabled=${WAF_ENABLED} -var=cdn_persistent=true -var=db_backup_retention_days=1"
             if [ -n "${RESTORE_SNAPSHOT}" ]; then export TF_VAR_db_restore_snapshot_identifier="${RESTORE_SNAPSHOT}"; fi
             if [ -n "${FINAL_STAMP}" ]; then export TF_VAR_db_final_snapshot_stamp="${FINAL_STAMP}"; fi
+            # Clave pública de las fotos (ADR-0013; no secreta), la publica scripts/photo-signing-key.sh.
+            pub=$(aws ssm get-parameter --region "${{ vars.AWS_REGION }}" --name /tesis-spazia/prod/photos/signing-public-key --query Parameter.Value --output text 2>/dev/null || true)
+            if [ -n "${pub}" ]; then export TF_VAR_photo_signing_public_key_pem="${pub}"; fi
           fi
           if [ "${STACK}" = "persistent" ]; then
             # Vacío no se exporta: la variable vale [] por defecto y una cadena vacía no es una lista válida.

@@ -70,11 +70,16 @@ data "aws_iam_policy_document" "core" {
     ]
   }
 
-  # Borrar el original tras procesar la foto (ADR-0013); solo en el depósito de fotos.
+  # Borrar el original tras procesarlo y las variantes de una foto retirada (ADR-0013); solo en el
+  # depósito de fotos y sus dos prefijos. La clave privada de firma se lee con ReadEnvironmentParameters
+  # (photos/signing-private-key) y se descifra con la clave administrada aws/ssm, sin kms:Decrypt propio.
   statement {
-    sid       = "DeleteProcessedPhotoOriginals"
-    actions   = ["s3:DeleteObject"]
-    resources = ["arn:${local.partition}:s3:::${local.persistent.buckets.photos}/incoming/*"]
+    sid     = "DeletePhotoObjects"
+    actions = ["s3:DeleteObject"]
+    resources = [
+      "arn:${local.partition}:s3:::${local.persistent.buckets.photos}/incoming/*",
+      "arn:${local.partition}:s3:::${local.persistent.buckets.photos}/media/*",
+    ]
   }
 
   # Sesiones de prueba (ADR-0011): el documento de órdenes escribe los tokens aquí y en ninguna otra ruta.

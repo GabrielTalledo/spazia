@@ -10,15 +10,17 @@ locals {
   protected_tags = merge(local.common_tags, { "spazia:protected" = "true" })
 
   # Encendido por fases (D-14) y perfiles P1, P2 y P3.
-  compute_count       = var.power_on ? var.asg_size : 0
-  rds_enabled         = var.power_on && var.db_mode == "rds"
-  db_in_container     = var.power_on && var.db_mode == "container"
-  core_on             = var.power_on
-  cdn_enabled         = var.power_on || var.cdn_persistent
-  photos_enabled      = local.cdn_enabled && var.photo_signing_public_key_pem != null
-  waf_enabled         = var.power_on && var.waf_enabled
-  db_skip_final_snap  = !var.db_final_snapshot
-  db_restore_from_pit = var.db_restore_time != null
+  compute_count   = var.power_on ? var.asg_size : 0
+  rds_enabled     = var.power_on && var.db_mode == "rds"
+  db_in_container = var.power_on && var.db_mode == "container"
+  core_on         = var.power_on
+  cdn_enabled     = var.power_on || var.cdn_persistent
+  photos_enabled  = local.cdn_enabled && var.photo_signing_public_key_pem != null
+  # Lo crea scripts/photo-signing-key.sh fuera de la IaC (ADR-0013): el estado no guarda la privada.
+  photos_private_key_param = "/${local.project}/${var.environment}/photos/signing-private-key"
+  waf_enabled              = var.power_on && var.waf_enabled
+  db_skip_final_snap       = !var.db_final_snapshot
+  db_restore_from_pit      = var.db_restore_time != null
 
   # Red: subredes /20 derivadas del bloque; públicas primero, privadas después.
   public_subnet_cidrs  = [for i in range(var.az_count) : cidrsubnet(var.vpc_cidr, 4, i)]
