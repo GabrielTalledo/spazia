@@ -162,7 +162,11 @@ class SchedulerTest {
         var as = authentication(new UsernamePasswordAuthenticationToken(new Actor(op, "operator"), null,
                 List.of(new SimpleGrantedAuthority("ROLE_operator"))));
         String purge = "{\"kind\":\"purge\",\"cron_expr\":\"0 3 * * *\",\"title\":\"Purga\"}";
-        String notice = "{\"kind\":\"notice\",\"cron_expr\":\"0 8 * * 1\",\"title\":\"Aviso semanal\"}";
+        UUID draft = UUID.randomUUID();
+        jdbc.sql("INSERT INTO notice (notice_id, space_id, kind, title, body, status) VALUES (:n, :s, 'info', 'Aviso', 'Texto', 'draft')")
+                .param("n", draft).param("s", own).update();
+        String notice = "{\"kind\":\"notice\",\"cron_expr\":\"0 8 * * 1\",\"title\":\"Aviso semanal\",\"params\":{\"notice_id\":\""
+                + draft + "\"}}";
         assertThat(mvc.perform(post("/api/v1/spaces/{s}/scheduled-tasks", own).with(as).header("Origin", ORIGIN)
                 .header("X-CSRF-Token", "t").contentType(MediaType.APPLICATION_JSON).content(purge)).andReturn().getResponse()
                 .getStatus()).isEqualTo(403);
