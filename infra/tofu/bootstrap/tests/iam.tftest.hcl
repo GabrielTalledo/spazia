@@ -231,7 +231,7 @@ run "rol_de_plan_solo_lectura" {
       for st in jsondecode(aws_iam_policy.ci_plan.policy).Statement : [
         for r in flatten([st.Resource]) : (
           strcontains(r, "tesis-spazia") || strcontains(r, "tesis_spazia") || can(regex("^arn:aws:(iam|kms|budgets|cloudfront)[^*]*:111111111111:", r))
-          || (r == "*" && contains([["ssm:DescribeParameters"], ["cloudfront:GetPublicKey"]], flatten([st.Action])))
+          || (r == "*" && contains([["ssm:DescribeParameters"], ["cloudfront:GetPublicKey", "cloudfront:GetKeyGroup"]], flatten([st.Action])))
         )
       ] if st.Effect == "Allow"
     ]))
