@@ -89,8 +89,9 @@ run "r5_depositos_cifrados_sin_acceso_publico_y_con_tls" {
   assert {
     condition = toset([for b in aws_s3_bucket.this : b.bucket]) == toset([
       "tesis-spazia-prod-web", "tesis-spazia-prod-artifacts", "tesis-spazia-prod-backups", "tesis-spazia-prod-photos",
+      "tesis-spazia-prod-reports",
     ])
-    error_message = "Deben existir los cuatro depósitos: web, artefactos, respaldos y fotos."
+    error_message = "Deben existir los cinco depósitos: web, artefactos, respaldos, fotos y reportes."
   }
 
   assert {
@@ -237,7 +238,7 @@ run "r7_cabecera_secreta_con_dos_valores_y_solo_nombres_de_los_demas" {
   # Los secretos de §2.11 son solo nombres: no existe recurso que los cree.
   assert {
     condition = (
-      length(output.parameter_names.externally_added) == 2 &&
+      length(output.parameter_names.externally_added) == 3 &&
       alltrue([for n in output.parameter_names.externally_added : startswith(n, "/tesis-spazia/prod/")])
     )
     error_message = "La IaC solo debe declarar los nombres de los secretos que carga el tesista."

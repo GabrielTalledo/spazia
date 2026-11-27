@@ -42,6 +42,9 @@ locals {
     photos_key_pair_id     = local.photos_enabled ? aws_cloudfront_public_key.photos[0].id : ""
     photos_private_key_ssm = local.photos_private_key_param
 
+    # Reportes (ADR-0015): depósito y prefijo de spazia.reports.*; la URL firmada la emite el núcleo.
+    reports_bucket = local.persistent.reports_bucket
+
     # Conexión a la base y bootstrap (R34, R37, R40; ADR-0009): sin secretos, solo ubicación y modo.
     db_host              = local.rds_enabled ? aws_db_instance.this[0].address : ""
     db_port              = local.rds_enabled ? aws_db_instance.this[0].port : 5432

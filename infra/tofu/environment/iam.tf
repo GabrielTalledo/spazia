@@ -82,6 +82,16 @@ data "aws_iam_policy_document" "core" {
     ]
   }
 
+  # Reportes con enlace firmado (ADR-0015): solo el prefijo reports/ del depósito de reportes; la
+  # URL firmada se emite con las credenciales del rol, por lo que basta GetObject y PutObject.
+  statement {
+    sid     = "ReportObjects"
+    actions = ["s3:GetObject", "s3:PutObject"]
+    resources = [
+      "arn:${local.partition}:s3:::${local.persistent.reports_bucket}/reports/*",
+    ]
+  }
+
   # Sesiones de prueba (ADR-0011): el documento de órdenes escribe los tokens aquí y en ninguna otra ruta.
   statement {
     sid       = "WriteTestSessionTokens"

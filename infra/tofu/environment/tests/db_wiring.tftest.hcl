@@ -269,3 +269,20 @@ run "r40_plantilla_sin_set_x_ni_contrasenas_en_argumentos" {
     error_message = "Los datos de usuario codificados (gzip y base64) deben quedar muy por debajo del tope de EC2 de 16384 bytes."
   }
 }
+
+run "adr0015_reportes_y_correo_llegan_al_nucleo" {
+  command = plan
+
+  assert {
+    condition = (
+      strcontains(local.user_data, "SPAZIA_REPORTS_BUCKET=tesis-spazia-prod-reports") &&
+      !strcontains(local.user_data, "SPAZIA_MAIL_PROVIDER")
+    )
+    error_message = "El núcleo recibe el depósito de reportes; sin proveedor de correo no se declara variable de correo (ADR-0015, ADR-0016)."
+  }
+
+  assert {
+    condition     = strcontains(file("${path.module}/iam.tf"), "/reports/*") && !strcontains(file("${path.module}/iam.tf"), "reports_bucket}/*")
+    error_message = "El rol del núcleo solo escribe y lee el prefijo reports/ del depósito de reportes."
+  }
+}

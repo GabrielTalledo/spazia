@@ -21,6 +21,7 @@ locals {
     artifacts_bucket = "${local.name_prefix}-artifacts"
     backups_bucket   = "${local.name_prefix}-backups"
     photos_bucket    = "${local.name_prefix}-photos"
+    reports_bucket   = "${local.name_prefix}-reports"
     web_bucket       = "${local.name_prefix}-web"
     core_repository  = "${local.name_prefix}-core"
     iot_rule         = replace("${local.name_prefix}-ingest", "-", "_")
@@ -46,6 +47,8 @@ locals {
   externally_loaded_parameter_names = [
     "${local.parameter_path}/assistant/provider",
     "${local.parameter_path}/identity/seed-admin-email",
+    # Clave del proveedor de correo (AA-06, ADR-0016); la carga el tesista, nunca la IaC.
+    "${local.parameter_path}/notification/email-api-key",
   ]
 
   # Tópicos del contrato AsyncAPI (SPEC-006); el segmento del nodo es el nombre de
