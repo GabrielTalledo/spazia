@@ -152,8 +152,8 @@ public class IndicatorService {
                     double value = rs.getDouble(3);
                     Double stored = rs.wasNull() ? null : value;
                     float completeness = rs.getFloat(4);
-                    // Filas anteriores a INV-03: un cero con completitud 0 es ausencia de dato, no una medida.
-                    DayValue v = new DayValue(rs.getString(1), rs.getObject(2, LocalDate.class), completeness <= 0 ? null : stored,
+                    // Filas anteriores a INV-03: un cero con completitud 0 es ausencia de dato, salvo IND-22 e IND-24, cuya medida es la cobertura.
+                    DayValue v = new DayValue(rs.getString(1), rs.getObject(2, LocalDate.class), completeness <= 0 && !DailyIndicators.isCoverageMeasure(rs.getString(1)) ? null : stored,
                             completeness);
                     return out.computeIfAbsent(v.day(), d -> new HashMap<>()).put(v.code(), v);
                 }).list();

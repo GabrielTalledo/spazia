@@ -53,9 +53,15 @@ public final class DailyIndicators {
         reservations(in, active, out);
         alerts(in, out);
         quality(in, active, out);
-        // INV-03: sin cobertura (completitud 0) no hay valor, ni siquiera cero.
-        out.replaceAll((code, v) -> v.completeness() <= 0 ? new Value(null, 0) : v);
+        // INV-03: sin cobertura (completitud 0) no hay valor, ni siquiera cero. IND-22 e IND-24 miden la cobertura:
+        // su 0 % es una medida real (un día caído) y su nulidad ya la decide quality() (sin nodo o sin minutos esperados).
+        out.replaceAll((code, v) -> !isCoverageMeasure(code) && v.completeness() <= 0 ? new Value(null, 0) : v);
         return out;
+    }
+
+    /** IND-22 e IND-24 tienen la cobertura como medida (02 §6), no como condición de validez. */
+    public static boolean isCoverageMeasure(String code) {
+        return "IND-22".equals(code) || "IND-24".equals(code);
     }
 
     private static List<Instant> minutes(Instant from, Instant to) {
