@@ -83,3 +83,12 @@ spazia:
     totp-issuer-label: Spazia
     issue-test-sessions: ${SPAZIA_ISSUE_TEST_SESSIONS:false}
     test-sessions-dir: ${SPAZIA_TEST_SESSIONS_DIR:}
+  # Fotos de espacios (D-22, ADR-0013). «local» guarda en disco (desarrollo y pruebas); «s3» usa el depósito privado y URL firmadas
+  # de la CDN. Sin secretos: la clave privada se lee de Parameter Store por su nombre.
+  photos:
+    storage: ${SPAZIA_PHOTOS_STORAGE:local}
+    bucket: ${SPAZIA_PHOTOS_BUCKET:}
+    region: ${SPAZIA_PHOTOS_REGION:${SPAZIA_INGEST_REGION:us-east-1}}
+    base-url: ${SPAZIA_PHOTOS_BASE_URL:${SPAZIA_ALLOWED_ORIGIN:http://localhost:5173}}
+    key-pair-id: ${SPAZIA_PHOTOS_KEY_PAIR_ID:}
+    private-key-parameter: ${SPAZIA_PHOTOS_PRIVATE_KEY_PARAMETER:${SPAZIA_PARAMETER_PATH:}/photos/signing-private-key}

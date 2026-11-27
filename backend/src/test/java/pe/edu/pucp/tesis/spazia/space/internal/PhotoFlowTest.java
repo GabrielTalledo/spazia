@@ -104,7 +104,7 @@ class PhotoFlowTest {
         assertThat(list.get(0).get("thumb_url").asString()).contains("signature=");
         assertThat(list.get(0).get("url_expires_at").isNull()).isFalse();
 
-        byte[] medium = storage.read("photos/" + space + "/" + photo + "/medium.jpg");
+        byte[] medium = storage.read("media/" + space + "/" + photo + "/medium.jpg");
         assertThat(new String(medium, StandardCharsets.ISO_8859_1)).doesNotContain("Exif").doesNotContain("GPS-LAT");
         BufferedImage out = ImageIO.read(new ByteArrayInputStream(medium));
         assertThat(out.getWidth()).isEqualTo(200);

@@ -96,6 +96,19 @@
       <groupId>software.amazon.awssdk</groupId>
       <artifactId>iotdataplane</artifactId>
     </dependency>
+    <!-- Fotos de espacios (D-22, ADR-0013): depósito privado, clave de firma en Parameter Store y URL firmadas de la CDN. -->
+    <dependency>
+      <groupId>software.amazon.awssdk</groupId>
+      <artifactId>s3</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>software.amazon.awssdk</groupId>
+      <artifactId>ssm</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>software.amazon.awssdk</groupId>
+      <artifactId>cloudfront</artifactId>
+    </dependency>
     <dependency>
       <groupId>com.github.ben-manes.caffeine</groupId>
       <artifactId>caffeine</artifactId>
