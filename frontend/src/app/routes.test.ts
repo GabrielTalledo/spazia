@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { es } from "../i18n/es";
 import { t } from "../i18n";
-import { ROUTES, canSee, firstRoute, menuFor } from "./routes";
+import { LINK_ALIASES, ROUTES, canSee, firstRoute, loginPath, menuFor } from "./routes";
 
 describe("rutas", () => {
   it("no repite caminos y todo rótulo existe en el catálogo", () => {
@@ -32,5 +32,12 @@ describe("t()", () => {
   it("devuelve el texto y sustituye parámetros", () => {
     expect(t("state.notAllowed")).toBe("Esta sección no está disponible para tu rol");
     expect(es["app.name"]).toBe(t("app.name"));
+  });
+  it("el enlace del correo de avisos apunta a una ruta construida y el ingreso conserva el regreso", () => {
+    const destino = LINK_ALIASES["/notificaciones"];
+    expect(ROUTES.find((r) => r.path === destino)?.built).toBe(true);
+    expect(loginPath("/notificaciones")).toBe("/login?return_to=%2Fnotificaciones");
+    expect(loginPath("/panel")).toBe("/login");
+    expect(loginPath("//evil.test")).toBe("/login");
   });
 });

@@ -19,7 +19,7 @@ export const es = {
   "route.alerts": "Alertas y reglas",
   "route.stats": "Estadísticas y reportes",
   "route.comms": "Comunicaciones",
-  "route.tasks": "Tareas",
+  "route.tasks": "Tareas programadas",
   "route.reports": "Reportes",
   "route.devices": "Dispositivos",
   "route.detection": "Detección",

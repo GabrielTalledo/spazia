@@ -18,7 +18,7 @@ import { opsViews } from "../features/ops/routes";
 import { PanelView } from "../routes/PanelView";
 import { NotFound, RouteGate } from "./RouteGate";
 import { SpaceGate } from "./SpaceGate";
-import { ROUTES, firstRoute, type AppRoute } from "./routes";
+import { LINK_ALIASES, ROUTES, firstRoute, type AppRoute } from "./routes";
 import { Shell } from "./Shell";
 import { useMe } from "./useSession";
 
@@ -100,6 +100,9 @@ export function AppRoutes() {
       />
       <Route element={<Shell />}>
         <Route path="/" element={<Inicio />} />
+        {Object.entries(LINK_ALIASES).map(([enlace, destino]) => (
+          <Route key={enlace} path={enlace} element={<Navigate to={destino} replace />} />
+        ))}
         {ROUTES.filter((ruta) => ruta.path !== "/").map((ruta) => (
           <Route
             key={ruta.path}
