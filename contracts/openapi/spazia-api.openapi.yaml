@@ -2,7 +2,7 @@
 openapi: 3.1.0
 info:
   title: API de Spazia
-  version: 1.5.0
+  version: 1.6.0
   description: 'API del núcleo bajo /api/v1 (SPEC-002), más el ingreso OIDC en /auth/login y /auth/callback. Rutas en plural
     y kebab-case; errores RFC 9457 en español claro con correlation_id. x-roles indica los roles admitidos; toda ruta de datos
     exige sesión (INV-05, 03 D-09): public solo aparece en /auth/login, /auth/callback y /api/v1/health, que no devuelven
@@ -1627,6 +1627,7 @@ paths:
       parameters:
       - $ref: '#/components/parameters/q_cursor'
       - $ref: '#/components/parameters/q_limit'
+      - $ref: '#/components/parameters/q_unread'
       responses:
         '200':
           description: Hecho.
@@ -1776,7 +1777,9 @@ paths:
       tags:
       - reporting
       summary: Indicadores diarios
+      description: user recibe solo los indicadores de audiencia user (FE-46); operator, los de sus espacios.
       x-roles:
+      - user
       - operator
       - admin
       parameters:
@@ -3353,6 +3356,8 @@ paths:
       - admin
       parameters:
       - $ref: '#/components/parameters/q_space_id'
+      - $ref: '#/components/parameters/q_actor_id'
+      - $ref: '#/components/parameters/q_action'
       - $ref: '#/components/parameters/q_from'
       - $ref: '#/components/parameters/q_to'
       - $ref: '#/components/parameters/q_cursor'
@@ -3841,6 +3846,8 @@ paths:
       description: operator solo ve los registros de sus espacios (◐ en la matriz 02 §3.2); admin, todos.
       parameters:
       - $ref: '#/components/parameters/q_space_id'
+      - $ref: '#/components/parameters/q_correlation_id'
+      - $ref: '#/components/parameters/q_msg_id'
       - $ref: '#/components/parameters/q_from'
       - $ref: '#/components/parameters/q_to'
       - $ref: '#/components/parameters/q_cursor'
@@ -4574,6 +4581,973 @@ paths:
           $ref: '#/components/responses/Conflict'
         '422':
           $ref: '#/components/responses/Unprocessable'
+  /api/v1/me/notifications/read-all:
+    post:
+      operationId: markAllNotificationsRead
+      tags:
+      - notification
+      summary: Marcar como leídas todas las notificaciones
+      description: Lectura masiva del centro de notificaciones (FE-36). Marca las de la plataforma no leídas de la persona en
+        sesión, opcionalmente solo hasta un instante o de un espacio; nunca toca las de otra persona.
+      x-roles:
+      - user
+      - operator
+      - admin
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NotificationBulkRead'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - updated
+                properties:
+                  updated:
+                    type: integer
+                    minimum: 0
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/me/notification-settings:
+    get:
+      operationId: getNotificationSettings
+      tags:
+      - notification
+      summary: Canal preferido y consentimientos vigentes
+      description: FE-30. Sin canal elegido rige la plataforma; el correo solo se usa con consentimiento vigente (DLT-015). La
+        plataforma siempre registra el aviso (INV-10) y no requiere consentimiento.
+      x-roles:
+      - user
+      - operator
+      - admin
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationSettings'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      operationId: updateNotificationSettings
+      tags:
+      - notification
+      summary: Cambiar el canal preferido o el consentimiento
+      description: Cada cambio de consentimiento se registra con fecha y versión del aviso de privacidad (FE-30, FE-94). Elegir
+        correo sin consentimiento vigente responde 422.
+      x-roles:
+      - user
+      - operator
+      - admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NotificationSettingsWrite'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationSettings'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+  /api/v1/me/notification-consents:
+    get:
+      operationId: listMyNotificationConsents
+      tags:
+      - notification
+      summary: Historial de mis consentimientos
+      description: Todas las decisiones de consentimiento de la persona en sesión, de la más reciente a la más antigua (FE-30).
+      x-roles:
+      - user
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/q_cursor'
+      - $ref: '#/components/parameters/q_limit'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                - next_cursor
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/NotificationConsent'
+                  next_cursor:
+                    anyOf:
+                    - type: string
+                    - type: 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/email-budget:
+    get:
+      operationId: getEmailBudget
+      tags:
+      - notification
+      summary: Presupuesto diario de correo
+      description: Consumo del día civil de Lima frente al tope (D-17, DAT-02) y avisos en espera por presupuesto (CP-37).
+      x-roles:
+      - admin
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmailBudget'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/indicator-definitions:
+    get:
+      operationId: listIndicatorDefinitions
+      tags:
+      - reporting
+      summary: Catálogo de indicadores con su definición
+      description: Catálogo IND de 02 §6 con fuente, operación, granularidad, gráfico y decisión que apoya (FE-46). user recibe
+        solo los de audiencia user; available es falso cuando falta la fuente (IND-18 sin eventos registrados).
+      x-roles:
+      - user
+      - operator
+      - admin
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/IndicatorDefinition'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/indicator-comparison:
+    get:
+      operationId: compareIndicators
+      tags:
+      - reporting
+      summary: Un indicador comparado entre espacios
+      description: Solo lectura (FE-46, 03 D-11). El servidor interseca space_ids con el alcance de la sesión (operator, sus
+        espacios) y omite en silencio los que quedan fuera; sin space_ids usa todo el alcance. Valor ausente es null (INV-03).
+      x-roles:
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/q_indicator_code_required'
+      - $ref: '#/components/parameters/q_space_ids'
+      - $ref: '#/components/parameters/q_from'
+      - $ref: '#/components/parameters/q_to'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IndicatorComparison'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/spaces/{space_id}/patterns:
+    get:
+      operationId: getSpacePattern
+      tags:
+      - reporting
+      summary: Patrón de uso o ambiental
+      description: FE-76. Perfil por hora, mapa de calor día por hora, comparación por día de semana o por semana, con la
+        granularidad elegible (el servidor la eleva si superaría 500 puntos). Si los días con datos no alcanzan el mínimo,
+        sufficient es falso y min_days indica cuántos faltan. user solo pide hourly_profile; otro tipo responde 403.
+      x-roles:
+      - user
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      - $ref: '#/components/parameters/q_variable'
+      - $ref: '#/components/parameters/q_pattern_kind'
+      - $ref: '#/components/parameters/q_from'
+      - $ref: '#/components/parameters/q_to'
+      - $ref: '#/components/parameters/q_granularity'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pattern'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/spaces/{space_id}/data-quality:
+    get:
+      operationId: getSpaceDataQuality
+      tags:
+      - reporting
+      summary: Calidad de datos por nodo del espacio
+      description: FE-47 y RNF-05. Completitud, edad del dato, huecos y latencia por salto de cada nodo asignado, en la ventana
+        de 6 h, 24 h o 7 días.
+      x-roles:
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      - $ref: '#/components/parameters/q_quality_window'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/NodeQuality'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/nodes/{node_id}/data-quality:
+    get:
+      operationId: getNodeDataQuality
+      tags:
+      - reporting
+      summary: Calidad de datos de un nodo
+      description: Vista global del administrador, también para nodos sin asignar (FE-47).
+      x-roles:
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/node_id'
+      - $ref: '#/components/parameters/q_quality_window'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NodeQuality'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/spaces/{space_id}/reservation-stats:
+    get:
+      operationId: getReservationStats
+      tags:
+      - reporting
+      summary: Estadísticas de reservas
+      description: FE-111. Cifras iguales a las del registro de reservas en el rango. user recibe solo las propias y sin
+        by_user; operator y admin, las del espacio.
+      x-roles:
+      - user
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      - $ref: '#/components/parameters/q_from'
+      - $ref: '#/components/parameters/q_to'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReservationStats'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/spaces/{space_id}/reservation-usage:
+    get:
+      operationId: listReservationUsage
+      tags:
+      - reporting
+      summary: Reserva frente a uso real, por reserva
+      description: FE-12. Ocupación medida durante cada reserva del rango; sin dato suficiente las cifras son null.
+      x-roles:
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      - $ref: '#/components/parameters/q_from'
+      - $ref: '#/components/parameters/q_to'
+      - $ref: '#/components/parameters/q_cursor'
+      - $ref: '#/components/parameters/q_limit'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                - next_cursor
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ReservationUsage'
+                  next_cursor:
+                    anyOf:
+                    - type: string
+                    - type: 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/spaces/{space_id}/reservation-usage/weekly:
+    get:
+      operationId: getWeeklyReservationUsage
+      tags:
+      - reporting
+      summary: Reserva frente a uso real, agregado semanal
+      description: FE-12. Una fila por semana ISO del rango, en la zona del espacio.
+      x-roles:
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      - $ref: '#/components/parameters/q_from'
+      - $ref: '#/components/parameters/q_to'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/WeeklyReservationUsage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/spaces/{space_id}/indicator-goals:
+    get:
+      operationId: listIndicatorGoals
+      tags:
+      - reporting
+      summary: Metas por indicador con semáforo
+      description: FE-86. Cada meta con el último valor y su color; sin valor no hay color (none).
+      x-roles:
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/IndicatorGoalStatus'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/spaces/{space_id}/indicator-goals/{indicator_code}:
+    put:
+      operationId: setIndicatorGoal
+      tags:
+      - reporting
+      summary: Fijar la meta de un indicador
+      description: Con higher_is_better, alert_value <= warn_value; con lower_is_better, alert_value >= warn_value; si no, 422.
+      x-roles:
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      - $ref: '#/components/parameters/indicator_code'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IndicatorGoal'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IndicatorGoalStatus'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+    delete:
+      operationId: deleteIndicatorGoal
+      tags:
+      - reporting
+      summary: Quitar la meta de un indicador
+      x-roles:
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      - $ref: '#/components/parameters/indicator_code'
+      responses:
+        '204':
+          description: Hecho.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/spaces/{space_id}/export:
+    get:
+      operationId: exportSpaceData
+      tags:
+      - reporting
+      summary: Exportar datos del espacio en CSV o Excel
+      description: FE-48 y RF-23. Mismas cifras que la fuente en el rango [from, to). Un rango que superaría el tope de filas
+        responde 422 con el máximo admitido en el detalle.
+      x-roles:
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      - $ref: '#/components/parameters/q_dataset'
+      - $ref: '#/components/parameters/q_export_format'
+      - $ref: '#/components/parameters/q_from'
+      - $ref: '#/components/parameters/q_to'
+      - $ref: '#/components/parameters/q_granularity'
+      responses:
+        '200':
+          description: Archivo para descargar (Content-Disposition attachment).
+          content:
+            text/csv:
+              schema:
+                type: string
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                contentEncoding: binary
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+  /api/v1/node-onboardings:
+    get:
+      operationId: listNodeOnboardings
+      tags:
+      - devices
+      summary: Altas de nodos
+      x-roles:
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/q_cursor'
+      - $ref: '#/components/parameters/q_limit'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                - next_cursor
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/NodeOnboarding'
+                  next_cursor:
+                    anyOf:
+                    - type: string
+                    - type: 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: startNodeOnboarding
+      tags:
+      - devices
+      summary: Iniciar el alta guiada de un nodo
+      description: FE-52. Registra el nodo, firma su certificado a partir de la CSR (la clave privada no sale del nodo), vincula
+        la política y lo asigna al espacio elegido. El alta termina cuando el nodo publica por primera vez (RNF-10, <= 15 min).
+      x-roles:
+      - admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NodeOnboardingCreate'
+      responses:
+        '202':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NodeOnboarding'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+  /api/v1/node-onboardings/{node_onboarding_id}:
+    get:
+      operationId: getNodeOnboarding
+      tags:
+      - devices
+      summary: Estado del alta guiada
+      x-roles:
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/node_onboarding_id'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NodeOnboarding'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/spaces/{space_id}/display-messages:
+    get:
+      operationId: listDisplayMessages
+      tags:
+      - devices
+      summary: Mensajes en la pantalla de los nodos
+      x-roles:
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      - $ref: '#/components/parameters/q_cursor'
+      - $ref: '#/components/parameters/q_limit'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                - next_cursor
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/DisplayMessage'
+                  next_cursor:
+                    anyOf:
+                    - type: string
+                    - type: 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: createDisplayMessage
+      tags:
+      - devices
+      summary: Publicar un mensaje manual o programado en la pantalla
+      description: FE-117. Sin starts_at se muestra ya; con starts_at futuro queda programado. Cada emisión es una orden
+        display_message con su TTL de SD-04; el mensaje deja de mostrarse en ends_at. node_id nulo alcanza a todos los nodos
+        asignados al espacio; un nodo de otro espacio responde 404 (DLT-037).
+      x-roles:
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DisplayMessageCreate'
+      responses:
+        '201':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DisplayMessage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+  /api/v1/spaces/{space_id}/display-messages/{display_message_id}/cancel:
+    post:
+      operationId: cancelDisplayMessage
+      tags:
+      - devices
+      summary: Cancelar un mensaje de pantalla
+      description: Si ya se muestra, se envía clear_display. Un mensaje terminado responde 409.
+      x-roles:
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      - $ref: '#/components/parameters/display_message_id'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DisplayMessage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/v1/spaces/{space_id}/nodes/{node_id}/commands/{command_id}/resend:
+    post:
+      operationId: resendSpaceNodeCommand
+      tags:
+      - devices
+      summary: Reenviar una orden con el mismo identificador
+      description: SD-04 y DLT-016. Reenvía la misma orden (mismo command_id, attempt + 1) mientras siga vigente; tras 3
+        reenvíos o vencida responde 409. El nodo no la ejecuta dos veces (INV-08).
+      x-roles:
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      - $ref: '#/components/parameters/node_id'
+      - $ref: '#/components/parameters/command_id'
+      responses:
+        '202':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Command'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/v1/nodes/{node_id}/commands/{command_id}/resend:
+    post:
+      operationId: resendNodeCommand
+      tags:
+      - devices
+      summary: Reenviar una orden (administrador)
+      description: Igual que la ruta del espacio, para cualquier nodo, también sin asignar (DLT-036).
+      x-roles:
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/node_id'
+      - $ref: '#/components/parameters/command_id'
+      responses:
+        '202':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Command'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/v1/backups:
+    get:
+      operationId: getBackupStatus
+      tags:
+      - operations
+      summary: Estado del respaldo
+      description: FE-97 y DLT-008. Último volcado diario y semanal, ventana de recuperación a un instante (DLT-041), copia
+        fuera de la cuenta (DAT-01) y último ensayo de restauración (RNF-08).
+      x-roles:
+      - admin
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BackupStatus'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/backup-drills:
+    get:
+      operationId: listBackupDrills
+      tags:
+      - operations
+      summary: Ensayos de restauración
+      x-roles:
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/q_cursor'
+      - $ref: '#/components/parameters/q_limit'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                - next_cursor
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/BackupDrill'
+                  next_cursor:
+                    anyOf:
+                    - type: string
+                    - type: 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: recordBackupDrill
+      tags:
+      - operations
+      summary: Registrar un ensayo de restauración
+      description: CP-30. Un ensayo aprobado exige RTO <= 30 min y RPO <= 5 min medidos; si no, 422.
+      x-roles:
+      - admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BackupDrillWrite'
+      responses:
+        '201':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BackupDrill'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+  /api/v1/backup-drills/{backup_drill_id}:
+    patch:
+      operationId: updateBackupDrill
+      tags:
+      - operations
+      summary: Cerrar un ensayo de restauración con sus cifras
+      x-roles:
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/backup_drill_id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BackupDrillWrite'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BackupDrill'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+  /api/v1/platform-health:
+    get:
+      operationId: getPlatformHealth
+      tags:
+      - operations
+      summary: Salud de la plataforma con SLO y métricas
+      description: FE-92 y D-19. Objetivos de servicio con su valor actual, métricas clave, estado de las alarmas y de la
+        sonda externa. Una métrica sin dato es null (INV-03), nunca 0.
+      x-roles:
+      - admin
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformHealth'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
 components:
   securitySchemes:
     session:
@@ -4583,6 +5557,128 @@ components:
       description: Cookie opaca __Host-session (HttpOnly, Secure, SameSite=Lax) respaldada en PostgreSQL; la fija /auth/callback
         (03 D-09).
   parameters:
+    indicator_code:
+      name: indicator_code
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: ^IND-[0-9]{2}$
+    node_onboarding_id:
+      name: node_onboarding_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    display_message_id:
+      name: display_message_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    backup_drill_id:
+      name: backup_drill_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    q_indicator_code_required:
+      name: indicator_code
+      in: query
+      required: true
+      schema:
+        type: string
+        pattern: ^IND-[0-9]{2}$
+      description: Indicador a comparar.
+    q_pattern_kind:
+      name: kind
+      in: query
+      required: true
+      schema:
+        type: string
+        enum:
+        - hourly_profile
+        - day_hour
+        - weekday
+        - week
+      description: Perfil por hora, mapa día por hora, por día de semana o por semana (FE-76).
+    q_quality_window:
+      name: window
+      in: query
+      required: false
+      schema:
+        type: string
+        enum:
+        - 6h
+        - 24h
+        - 7d
+        default: 24h
+      description: Ventana de la calidad de datos, hasta el instante de la consulta.
+    q_unread:
+      name: unread
+      in: query
+      required: false
+      schema:
+        type: boolean
+      description: Solo las no leídas.
+    q_actor_id:
+      name: actor_id
+      in: query
+      required: false
+      schema:
+        type: string
+        format: uuid
+      description: Persona o cliente que hizo la acción.
+    q_action:
+      name: action
+      in: query
+      required: false
+      schema:
+        type: string
+        maxLength: 80
+      description: Acción auditada (valor exacto).
+    q_correlation_id:
+      name: correlation_id
+      in: query
+      required: false
+      schema:
+        type: string
+        maxLength: 64
+      description: Identificador de correlación de la petición o del mensaje.
+    q_msg_id:
+      name: msg_id
+      in: query
+      required: false
+      schema:
+        type: string
+        format: uuid
+      description: Mensaje del nodo que originó el registro.
+    q_dataset:
+      name: dataset
+      in: query
+      required: true
+      schema:
+        type: string
+        enum:
+        - readings
+        - occupancy
+        - reservations
+        - alerts
+        - indicators
+      description: Conjunto a exportar.
+    q_export_format:
+      name: format
+      in: query
+      required: true
+      schema:
+        type: string
+        enum:
+        - csv
+        - xlsx
+      description: CSV o Excel (ADR-0015).
     allowed_email_id:
       name: allowed_email_id
       in: path
@@ -5671,6 +6767,16 @@ components:
           pattern: ^[0-2][0-9]:[0-5][0-9]$
         enabled:
           type: boolean
+        target_user_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          description: Persona concreta además del rol (FE-31); debe tener el rol y acceso al espacio.
+        quiet_enabled:
+          type: boolean
+          default: true
+          description: Respeta el horario silencioso; las alertas altas lo ignoran siempre (02 §5.5).
     BookingPolicy:
       type: object
       required:
@@ -5888,6 +6994,22 @@ components:
           - notice
           - reservation
           - system
+          - closure
+          - report
+          - bulletin
+        source_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          description: Objeto de origen para el enlace (FE-36).
+        stage:
+          anyOf:
+          - type: string
+            enum:
+            - initial
+            - escalation
+          - type: 'null'
         title:
           type: string
         body:
@@ -5983,6 +7105,7 @@ components:
           - monthly
           - custom
           - bulletin
+          - daily
         period_start:
           type: string
           format: date
@@ -5994,6 +7117,21 @@ components:
           enum:
           - pdf
           - csv
+          - xlsx
+        sections:
+          type: array
+          uniqueItems: true
+          minItems: 1
+          description: Secciones del informe (FE-49); sin el campo, todas.
+          items:
+            type: string
+            enum:
+            - summary
+            - environment
+            - occupancy
+            - booking
+            - alerts
+            - data_quality
     Report:
       allOf:
       - $ref: '#/components/schemas/ReportCreate'
@@ -6037,7 +7175,6 @@ components:
       required:
       - scope
       - kind
-      - cron_expr
       - timezone
       - params
       - enabled
@@ -6068,8 +7205,23 @@ components:
           - dump
           - recalc
           - cert_expiry
+          - partition_maintenance
+          - daily_ops_report
         cron_expr:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: Expresión periódica; exactamente uno de cron_expr y run_at (SD-09).
+        run_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          description: Ejecución única en una fecha fija.
+        title:
           type: string
+          minLength: 1
+          maxLength: 80
         timezone:
           type: string
         params:
@@ -6085,7 +7237,8 @@ components:
           - type: string
             format: date-time
           - type: 'null'
-      description: operator solo crea report, bulletin, notice y command en sus espacios (DLT-017).
+      description: operator solo crea report, bulletin, notice y command en sus espacios (DLT-017); purge, dump,
+        partition_maintenance, cert_expiry y daily_ops_report solo existen con alcance global.
     TaskRun:
       type: object
       required:
@@ -6121,6 +7274,12 @@ components:
           anyOf:
           - type: string
           - type: 'null'
+        retry_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          description: Próximo reintento (3 con espera exponencial, D-16).
     WorkItem:
       type: object
       required:
@@ -6403,6 +7562,7 @@ components:
           - sync_time
           - flush_queue
           - run_validation_capture
+          - capture_config_image
         params:
           type: object
       description: Las capturas usan /snapshots. La vigencia la fija la clase (DLT-016).
@@ -8797,6 +9957,1029 @@ components:
         expires_at:
           type: string
           format: date-time
+    NotificationBulkRead:
+      type: object
+      additionalProperties: false
+      properties:
+        before:
+          type: string
+          format: date-time
+          description: Solo las creadas antes de este instante (evita marcar las que llegan mientras se lee).
+        space_id:
+          type: string
+          format: uuid
+          description: Solo las de este espacio.
+    NotificationConsent:
+      type: object
+      required:
+      - channel
+      - granted
+      - decided_at
+      - notice_version
+      properties:
+        channel:
+          type: string
+          enum:
+          - email
+        granted:
+          type: boolean
+        decided_at:
+          type: string
+          format: date-time
+        notice_version:
+          type: string
+          minLength: 1
+          maxLength: 40
+          description: Versión del aviso de privacidad aceptado o rechazado (FE-94).
+    NotificationSettings:
+      type: object
+      required:
+      - preferred_channel
+      - consents
+      properties:
+        preferred_channel:
+          type: string
+          enum:
+          - platform
+          - email
+          default: platform
+        consents:
+          type: array
+          description: Decisión vigente por canal que la requiere.
+          items:
+            $ref: '#/components/schemas/NotificationConsent'
+    NotificationSettingsWrite:
+      type: object
+      additionalProperties: false
+      properties:
+        preferred_channel:
+          type: string
+          enum:
+          - platform
+          - email
+        consent:
+          type: object
+          additionalProperties: false
+          required:
+          - channel
+          - granted
+          - notice_version
+          properties:
+            channel:
+              type: string
+              enum:
+              - email
+            granted:
+              type: boolean
+            notice_version:
+              type: string
+              minLength: 1
+              maxLength: 40
+    EmailBudget:
+      type: object
+      required:
+      - day
+      - daily_limit
+      - used
+      - pending_budget_count
+      properties:
+        day:
+          type: string
+          format: date
+          description: Día civil de Lima.
+        daily_limit:
+          type: integer
+          minimum: 1
+        used:
+          type: integer
+          minimum: 0
+        pending_budget_count:
+          type: integer
+          minimum: 0
+          description: Correos en espera por presupuesto (pending_budget).
+    IndicatorDefinition:
+      type: object
+      required:
+      - indicator_code
+      - name
+      - source
+      - operation
+      - granularity
+      - chart
+      - decision
+      - unit
+      - audience
+      - available
+      properties:
+        indicator_code:
+          type: string
+          pattern: ^IND-[0-9]{2}$
+        name:
+          type: string
+        source:
+          type: string
+          description: Fuente de datos (02 §6).
+        operation:
+          type: string
+          description: Cálculo aplicado.
+        granularity:
+          type: string
+        chart:
+          type: string
+          description: Gráfico recomendado.
+        decision:
+          type: string
+          description: Decisión que apoya.
+        unit:
+          type:
+          - string
+          - 'null'
+        audience:
+          type: array
+          items:
+            type: string
+            enum:
+            - user
+            - operator
+            - admin
+        provisional:
+          type: boolean
+          default: false
+          description: Definición sujeta a validación de campo.
+        available:
+          type: boolean
+          description: Falso cuando falta la fuente; la interfaz muestra por qué (p. ej. IND-18 sin eventos registrados).
+    IndicatorComparison:
+      type: object
+      required:
+      - indicator_code
+      - from
+      - to
+      - spaces
+      properties:
+        indicator_code:
+          type: string
+          pattern: ^IND-[0-9]{2}$
+        from:
+          type: string
+          format: date-time
+        to:
+          type: string
+          format: date-time
+        spaces:
+          type: array
+          items:
+            type: object
+            required:
+            - space_id
+            - space_name
+            - value
+            - days
+            properties:
+              space_id:
+                type: string
+                format: uuid
+              space_name:
+                type: string
+              value:
+                type:
+                - number
+                - 'null'
+                description: Valor del rango; null si no hay dato.
+              days:
+                type: array
+                items:
+                  $ref: '#/components/schemas/IndicatorValue'
+    Pattern:
+      type: object
+      required:
+      - space_id
+      - variable
+      - kind
+      - granularity
+      - days_with_data
+      - min_days
+      - sufficient
+      - cells
+      properties:
+        space_id:
+          type: string
+          format: uuid
+        variable:
+          type: string
+        kind:
+          type: string
+          enum:
+          - hourly_profile
+          - day_hour
+          - weekday
+          - week
+        granularity:
+          type: string
+          enum:
+          - minute
+          - hour
+          - day
+          description: Resolución efectiva tras la elevación del servidor.
+        days_with_data:
+          type: integer
+          minimum: 0
+        min_days:
+          type: integer
+          minimum: 1
+          description: Días con datos que el patrón necesita para ser representativo.
+        sufficient:
+          type: boolean
+        cells:
+          type: array
+          maxItems: 500
+          items:
+            $ref: '#/components/schemas/PatternCell'
+    PatternCell:
+      type: object
+      required:
+      - p10
+      - p50
+      - p90
+      - n
+      properties:
+        weekday:
+          type: integer
+          minimum: 1
+          maximum: 7
+          description: ISO 8601, 1 = lunes (day_hour y weekday).
+        hour:
+          type: integer
+          minimum: 0
+          maximum: 23
+          description: Hora local (hourly_profile y day_hour).
+        week_start:
+          type: string
+          format: date
+          description: Lunes de la semana ISO (week).
+        p10:
+          type:
+          - number
+          - 'null'
+        p50:
+          type:
+          - number
+          - 'null'
+        p90:
+          type:
+          - number
+          - 'null'
+        n:
+          type: integer
+          minimum: 0
+    DataGap:
+      type: object
+      required:
+      - from
+      - to
+      properties:
+        from:
+          type: string
+          format: date-time
+        to:
+          type: string
+          format: date-time
+    NodeQuality:
+      type: object
+      required:
+      - node_id
+      - node_name
+      - window
+      - from
+      - to
+      - completeness
+      - age_p50_s
+      - age_p95_s
+      - gap_count
+      - gaps
+      - hop_latency_p95_ms
+      properties:
+        node_id:
+          type: string
+          format: uuid
+        node_name:
+          type: string
+        space_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        window:
+          type: string
+          enum:
+          - 6h
+          - 24h
+          - 7d
+        from:
+          type: string
+          format: date-time
+        to:
+          type: string
+          format: date-time
+        completeness:
+          description: Fracción de minutos esperados con dato válido; siempre se calcula (0 sin datos).
+          x-never-missing: true
+          type: number
+          minimum: 0
+          maximum: 1
+        age_p50_s:
+          type:
+          - number
+          - 'null'
+          minimum: 0
+        age_p95_s:
+          type:
+          - number
+          - 'null'
+          minimum: 0
+          description: Edad del dato al llegar a la plataforma (RNF-05).
+        gap_count:
+          type: integer
+          minimum: 0
+        gaps:
+          type: array
+          maxItems: 100
+          description: Los huecos más largos de la ventana.
+          items:
+            $ref: '#/components/schemas/DataGap'
+        hop_latency_p95_ms:
+          type: object
+          required:
+          - edge
+          - ingest
+          - store
+          description: Latencia p95 por salto; null sin muestras.
+          properties:
+            edge:
+              type:
+              - number
+              - 'null'
+              description: Captura a publicación en el nodo.
+            ingest:
+              type:
+              - number
+              - 'null'
+              description: Publicación a recepción en la nube.
+            store:
+              type:
+              - number
+              - 'null'
+              description: Recepción a escritura en la base.
+    ReservationStats:
+      type: object
+      required:
+      - space_id
+      - from
+      - to
+      - total
+      - by_state
+      - indicators
+      properties:
+        space_id:
+          type: string
+          format: uuid
+        from:
+          type: string
+          format: date-time
+        to:
+          type: string
+          format: date-time
+        total:
+          type: integer
+          minimum: 0
+        by_state:
+          type: object
+          description: Conteo por estado de la reserva.
+          additionalProperties:
+            type: integer
+            minimum: 0
+        indicators:
+          type: array
+          description: IND-13 a IND-18 del rango.
+          items:
+            $ref: '#/components/schemas/IndicatorValue'
+        by_weekday:
+          type: array
+          items:
+            type: object
+            required:
+            - weekday
+            - count
+            properties:
+              weekday:
+                type: integer
+                minimum: 1
+                maximum: 7
+              count:
+                type: integer
+                minimum: 0
+    ReservationUsage:
+      type: object
+      required:
+      - reservation_id
+      - starts_at
+      - ends_at
+      - state
+      - declared_people
+      - measured_people_p50
+      - measured_people_max
+      - coverage
+      properties:
+        reservation_id:
+          type: string
+          format: uuid
+        starts_at:
+          type: string
+          format: date-time
+        ends_at:
+          type: string
+          format: date-time
+        state:
+          type: string
+        declared_people:
+          type:
+          - integer
+          - 'null'
+          minimum: 1
+        measured_people_p50:
+          type:
+          - number
+          - 'null'
+          minimum: 0
+        measured_people_max:
+          type:
+          - number
+          - 'null'
+          minimum: 0
+        coverage:
+          description: Fracción de la reserva con ocupación medida; siempre se calcula (0 sin datos).
+          x-never-missing: true
+          type: number
+          minimum: 0
+          maximum: 1
+    WeeklyReservationUsage:
+      type: object
+      required:
+      - week_start
+      - reserved_hours
+      - used_hours
+      - no_show_count
+      - occupancy_during_reservation_p50
+      properties:
+        week_start:
+          type: string
+          format: date
+        reserved_hours:
+          type: number
+          minimum: 0
+        used_hours:
+          type:
+          - number
+          - 'null'
+          minimum: 0
+          description: Horas reservadas con ocupación medida mayor que cero.
+        no_show_count:
+          type: integer
+          minimum: 0
+        occupancy_during_reservation_p50:
+          type:
+          - number
+          - 'null'
+          minimum: 0
+    IndicatorGoal:
+      type: object
+      additionalProperties: false
+      required:
+      - direction
+      - warn_value
+      - alert_value
+      properties:
+        direction:
+          type: string
+          enum:
+          - higher_is_better
+          - lower_is_better
+        warn_value:
+          type: number
+        alert_value:
+          type: number
+    IndicatorGoalStatus:
+      type: object
+      required:
+      - indicator_code
+      - direction
+      - warn_value
+      - alert_value
+      - value
+      - light
+      - updated_at
+      properties:
+        indicator_code:
+          type: string
+          pattern: ^IND-[0-9]{2}$
+        direction:
+          type: string
+          enum:
+          - higher_is_better
+          - lower_is_better
+        warn_value:
+          type: number
+        alert_value:
+          type: number
+        value:
+          type:
+          - number
+          - 'null'
+          description: Último valor diario del indicador.
+        value_day:
+          type:
+          - string
+          - 'null'
+          format: date
+        light:
+          type: string
+          enum:
+          - green
+          - amber
+          - red
+          - none
+          description: Con higher_is_better, verde si value >= warn_value, rojo si value <= alert_value y ámbar entre ambos;
+            simétrico con lower_is_better; none sin valor.
+        updated_at:
+          type: string
+          format: date-time
+    NodeOnboardingCreate:
+      type: object
+      additionalProperties: false
+      required:
+      - name
+      - csr_pem
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        hardware_id:
+          type: string
+          maxLength: 64
+        csr_pem:
+          type: string
+          minLength: 100
+          maxLength: 8192
+          description: Solicitud de firma generada en el nodo; la clave privada no sale del nodo.
+        space_id:
+          type: string
+          format: uuid
+          description: Espacio al que se asigna; sin él queda sin asignar.
+        zone_id:
+          type: string
+          format: uuid
+    NodeOnboarding:
+      type: object
+      required:
+      - node_onboarding_id
+      - node_id
+      - status
+      - step
+      - started_at
+      properties:
+        node_onboarding_id:
+          type: string
+          format: uuid
+        node_id:
+          type: string
+          format: uuid
+        space_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        status:
+          type: string
+          enum:
+          - in_progress
+          - completed
+          - failed
+        step:
+          type: string
+          enum:
+          - register
+          - certificate
+          - policy
+          - assignment
+          - first_publish
+          - done
+        certificate_pem:
+          type:
+          - string
+          - 'null'
+          description: Certificado firmado; solo en la respuesta del alta.
+        error_code:
+          type:
+          - string
+          - 'null'
+        started_at:
+          type: string
+          format: date-time
+        first_published_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        finished_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+    DisplayMessageCreate:
+      type: object
+      additionalProperties: false
+      required:
+      - text
+      - severity
+      - ends_at
+      properties:
+        text:
+          type: string
+          minLength: 1
+          maxLength: 140
+        severity:
+          type: string
+          enum:
+          - info
+          - warning
+          - critical
+        node_id:
+          type: string
+          format: uuid
+          description: Un nodo del espacio; sin él, todos los asignados.
+        starts_at:
+          type: string
+          format: date-time
+          description: Sin él, inmediato.
+        ends_at:
+          type: string
+          format: date-time
+    DisplayMessage:
+      type: object
+      required:
+      - display_message_id
+      - space_id
+      - node_id
+      - text
+      - severity
+      - starts_at
+      - ends_at
+      - status
+      - created_at
+      properties:
+        display_message_id:
+          type: string
+          format: uuid
+        space_id:
+          type: string
+          format: uuid
+        node_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        text:
+          type: string
+          minLength: 1
+          maxLength: 140
+        severity:
+          type: string
+          enum:
+          - info
+          - warning
+          - critical
+        starts_at:
+          type: string
+          format: date-time
+        ends_at:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum:
+          - scheduled
+          - active
+          - finished
+          - cancelled
+        origin_kind:
+          type: string
+          enum:
+          - user
+          - task
+        last_command_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        created_at:
+          type: string
+          format: date-time
+        cancelled_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+    BackupArtifact:
+      type: object
+      required:
+      - last_at
+      - status
+      properties:
+        last_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        status:
+          type: string
+          enum:
+          - ok
+          - late
+          - failed
+          - missing
+        size_bytes:
+          type:
+          - integer
+          - 'null'
+          minimum: 0
+        retained:
+          type:
+          - integer
+          - 'null'
+          minimum: 0
+          description: Copias conservadas.
+    BackupDrillWrite:
+      type: object
+      additionalProperties: false
+      properties:
+        source_kind:
+          type: string
+          enum:
+          - pitr
+          - logical_dump
+          - snapshot
+        restore_point:
+          type: string
+          format: date-time
+        started_at:
+          type: string
+          format: date-time
+        finished_at:
+          type: string
+          format: date-time
+        rto_seconds:
+          type: integer
+          minimum: 0
+        rpo_seconds:
+          type: integer
+          minimum: 0
+        outcome:
+          type: string
+          enum:
+          - running
+          - passed
+          - failed
+        target_label:
+          type: string
+          minLength: 1
+          maxLength: 120
+        evidence_ref:
+          type: string
+          pattern: ^EV-[0-9]{3}$
+        notes:
+          type: string
+          maxLength: 2000
+    BackupDrill:
+      type: object
+      required:
+      - backup_drill_id
+      - source_kind
+      - started_at
+      - finished_at
+      - rto_seconds
+      - rpo_seconds
+      - outcome
+      - target_label
+      properties:
+        backup_drill_id:
+          type: string
+          format: uuid
+        source_kind:
+          type: string
+          enum:
+          - pitr
+          - logical_dump
+          - snapshot
+        restore_point:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        started_at:
+          type: string
+          format: date-time
+        finished_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        rto_seconds:
+          type:
+          - integer
+          - 'null'
+          minimum: 0
+        rpo_seconds:
+          type:
+          - integer
+          - 'null'
+          minimum: 0
+        outcome:
+          type: string
+          enum:
+          - running
+          - passed
+          - failed
+        target_label:
+          type: string
+        evidence_ref:
+          type:
+          - string
+          - 'null'
+          pattern: ^EV-[0-9]{3}$
+        notes:
+          type:
+          - string
+          - 'null'
+    BackupStatus:
+      type: object
+      required:
+      - daily
+      - weekly
+      - pitr_window_days
+      - pitr_latest_restorable
+      - offsite
+      - last_drill
+      properties:
+        daily:
+          $ref: '#/components/schemas/BackupArtifact'
+        weekly:
+          $ref: '#/components/schemas/BackupArtifact'
+        pitr_window_days:
+          type:
+          - integer
+          - 'null'
+          minimum: 0
+        pitr_latest_restorable:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        offsite:
+          $ref: '#/components/schemas/BackupArtifact'
+        last_drill:
+          anyOf:
+          - $ref: '#/components/schemas/BackupDrill'
+          - type: 'null'
+    SloStatus:
+      type: object
+      required:
+      - code
+      - name
+      - target
+      - value
+      - window
+      - met
+      properties:
+        code:
+          type: string
+          description: Requisito no funcional o meta de 02 §8 (p. ej. RNF-02).
+        name:
+          type: string
+        target:
+          type: string
+          description: Meta legible (p. ej. «p95 <= 2 s»).
+        value:
+          type:
+          - number
+          - 'null'
+        unit:
+          type:
+          - string
+          - 'null'
+        window:
+          type: string
+        met:
+          type:
+          - boolean
+          - 'null'
+          description: null sin dato suficiente.
+    HealthAlarm:
+      type: object
+      required:
+      - name
+      - state
+      - since
+      properties:
+        name:
+          type: string
+        state:
+          type: string
+          enum:
+          - ok
+          - alarm
+          - insufficient_data
+        since:
+          type:
+          - string
+          - 'null'
+          format: date-time
+    PlatformHealth:
+      type: object
+      required:
+      - generated_at
+      - slos
+      - metrics
+      - alarms
+      - probe
+      properties:
+        generated_at:
+          type: string
+          format: date-time
+        slos:
+          type: array
+          items:
+            $ref: '#/components/schemas/SloStatus'
+        metrics:
+          type: object
+          required:
+          - api_p95_ms
+          - error_rate_5xx
+          - ingest_lag_p95_s
+          - nodes_online
+          - nodes_total
+          - outbox_pending
+          properties:
+            api_p95_ms:
+              type:
+              - number
+              - 'null'
+            error_rate_5xx:
+              type:
+              - number
+              - 'null'
+              minimum: 0
+              maximum: 1
+            ingest_lag_p95_s:
+              type:
+              - number
+              - 'null'
+            nodes_online:
+              type:
+              - integer
+              - 'null'
+              minimum: 0
+            nodes_total:
+              type:
+              - integer
+              - 'null'
+              minimum: 0
+            outbox_pending:
+              type:
+              - integer
+              - 'null'
+              minimum: 0
+        alarms:
+          type: array
+          items:
+            $ref: '#/components/schemas/HealthAlarm'
+        probe:
+          type: object
+          required:
+          - last_ok_at
+          - status
+          properties:
+            last_ok_at:
+              type:
+              - string
+              - 'null'
+              format: date-time
+            status:
+              type: string
+              enum:
+              - ok
+              - failing
+              - unknown
 webhooks:
   spaceEvent:
     post:

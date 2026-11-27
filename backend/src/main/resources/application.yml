@@ -65,6 +65,26 @@ spazia:
     control-endpoint: ${SPAZIA_IOT_CONTROL_ENDPOINT:}
     environment: ${SPAZIA_IOT_ENVIRONMENT:dev}
     region: ${SPAZIA_IOT_REGION:${SPAZIA_INGEST_REGION:us-east-1}}
+  # Notificaciones (LOTE-F3-04, ADR-0016, D-17, DLT-015). Sin proveedor de correo rige el doble en memoria y todo va a la plataforma.
+  # api-key-parameter es el nombre del parámetro de SSM con la clave del proveedor, nunca la clave.
+  notification:
+    escalation-minutes: ${SPAZIA_NOTIFICATION_ESCALATION_MINUTES:30}
+    quiet-start: "22:00"
+    quiet-end: "07:00"
+    timezone: America/Lima
+    email:
+      provider: ${SPAZIA_MAIL_PROVIDER:none}
+      from: ${SPAZIA_MAIL_FROM:}
+      api-key-parameter: ${SPAZIA_MAIL_API_KEY_PARAMETER:}
+      daily-budget: ${SPAZIA_MAIL_DAILY_BUDGET:80}
+      retry-window-hours: 24
+      max-attempts: 3
+  # Reportes y exportaciones (LOTE-F3-03, ADR-0015). Los archivos se guardan en el depósito de reportes; sin depósito, en memoria.
+  reports:
+    bucket: ${SPAZIA_REPORTS_BUCKET:}
+    prefix: ${SPAZIA_REPORTS_PREFIX:reports/}
+    download-ttl-minutes: 15
+    export-max-rows: ${SPAZIA_EXPORT_MAX_ROWS:200000}
   # Identidad (LOTE-F2-03, SPEC-003 R6 a R13). El secreto del cliente OIDC y las claves llegan por variable; ver el runbook de identidad.
   identity:
     client-id: ${SPAZIA_OIDC_CLIENT_ID:761739639175-bpgs84frkc6r7lfn56fdv9me8n0dcld5.apps.googleusercontent.com}

@@ -157,6 +157,15 @@ CREATE INDEX IF NOT EXISTS event_publication_serialized_event_hash_idx ON event_
 CREATE INDEX IF NOT EXISTS event_publication_by_completion_date_idx ON event_publication (completion_date);
 ```
 
+## Reportes y correo (LOTE-F3-01)
+
+| Componente | Versión y hecho verificado | Fuente oficial | Verificación |
+|---|---|---|---|
+| OpenPDF (`com.github.librepdf:openpdf`) | Última publicada 3.0.6; desde 3.x el paquete es `org.openpdf` (antes `com.lowagie`). Licencia LGPL 2.1 o MPL 2.0. Genera los reportes en PDF dentro del núcleo (ADR-0015) | [Maven Central](https://repo.maven.apache.org/maven2/com/github/librepdf/openpdf/maven-metadata.xml); [GitHub: LibrePDF/OpenPDF](https://github.com/LibrePDF/OpenPDF) | 2026-11-26; versión MEDIDA en Maven Central; API [NO VERIFICADO] hasta LOTE-F3-03 |
+| fastexcel (`org.dhatim:fastexcel`) | Última publicada 0.20.3; escritura por flujo de `.xlsx` sin cargar el libro en memoria. Licencia Apache 2.0 (ADR-0015) | [Maven Central](https://repo.maven.apache.org/maven2/org/dhatim/fastexcel/maven-metadata.xml); [GitHub: dhatim/fastexcel](https://github.com/dhatim/fastexcel) | 2026-11-26; versión MEDIDA; API [NO VERIFICADO] hasta LOTE-F3-03 |
+| Alternativas descartadas | Apache PDFBox 3.0.8 (bajo nivel, más código de maquetación) y Apache POI `poi-ooxml` 6.0.0 (modelo en memoria, paquete mayor) | [PDFBox](https://repo.maven.apache.org/maven2/org/apache/pdfbox/pdfbox/maven-metadata.xml); [POI](https://repo.maven.apache.org/maven2/org/apache/poi/poi-ooxml/maven-metadata.xml) | 2026-11-26; versiones MEDIDAS |
+| Correo (ADR-0016) | Sin SDK nuevo en este lote: el adaptador del proveedor usa el cliente HTTP del JDK; el adaptador de SES usaría `sesv2` del BOM 2.59.9 cuando se habilite (AA-06) | [Maven Central: sesv2](https://repo.maven.apache.org/maven2/software/amazon/awssdk/sesv2/maven-metadata.xml) | 2026-11-26; [NO VERIFICADO] hasta LOTE-F3-04 |
+
 ## Observaciones para decidir
 - Spring Boot 4.1.2 con Spring Modulith 2.1.1: compatibilidad comprobada en F0-06 (`mvnw verify`, 5 pruebas en verde); no hace falta subir a 2.2.0.
 - Node 22 deja de recibir soporte el 2027-04-30; se propone fijar 24 LTS, que cumple «22 LTS o superior» (02 §13). Requiere ADR si el tesista lo acepta.

@@ -2,7 +2,7 @@
  * Tablero de tareas de operación.
  * Dependencias permitidas según modules.md §3 (D-02, RNF-22); CP-03 las comprueba en cada build.
  */
-@ApplicationModule(allowedDependencies = {"shared", "space", "audit", "identity", "alerting", "devices"})
+@ApplicationModule(allowedDependencies = {"shared", "space", "audit", "identity", "alerting", "devices", "scheduling"})
 package pe.edu.pucp.tesis.spazia.operations;
 
 import org.springframework.modulith.ApplicationModule;

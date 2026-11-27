@@ -9,6 +9,12 @@ import { identityViews } from "../features/identity/routes";
 import { mapViews } from "../features/map/routes";
 import { recommendationsViews } from "../features/recommendations/routes";
 import { spacesViews } from "../features/spaces/routes";
+import { statsViews } from "../features/stats/routes";
+import { reportsViews } from "../features/reports/routes";
+import { tasksViews } from "../features/tasks/routes";
+import { notificationsViews } from "../features/notifications/routes";
+import { auditViews } from "../features/audit/routes";
+import { opsViews } from "../features/ops/routes";
 import { PanelView } from "../routes/PanelView";
 import { NotFound, RouteGate } from "./RouteGate";
 import { SpaceGate } from "./SpaceGate";
@@ -29,6 +35,12 @@ const DIFERIDAS: Partial<Record<string, ReactNode>> = Object.fromEntries(
     ...alertsViews,
     ...recommendationsViews,
     ...bookingsViews,
+    ...statsViews,
+    ...reportsViews,
+    ...tasksViews,
+    ...notificationsViews,
+    ...auditViews,
+    ...opsViews,
   }).flatMap(([ruta, cargar]) => {
     if (!cargar) return [];
     const Vista = lazy(cargar);
