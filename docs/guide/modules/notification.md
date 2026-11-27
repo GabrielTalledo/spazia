@@ -1,24 +1,26 @@
 # Módulo `notification`
 
-**Estado.** Esqueleto: solo existen el paquete y su declaración de fronteras. Sin lógica ni tablas todavía (SPEC-005; el contenido llega en F1).
+**Estado.** Núcleo de F3 implementado (LOTE-F3-04, SPEC-016): plataforma primero, correo con presupuesto, destinatarios por regla, centro de notificaciones, consentimiento y difusión de cierres.
 
 ## 1. Responsabilidad
-Destinatarios, canales, bandeja, avisos públicos, boletín, encuestas y presupuesto diario; el correo entra por un puerto con un adaptador por proveedor. Fuente: 06 §3, D-17. Qué no hace: no lee tablas de otro módulo ni usa clases de `internal` ajenas.
+Destinatarios, canales, bandeja, consentimiento y presupuesto diario de correo; el correo entra por el puerto `NotificationChannel` con un adaptador por proveedor (D-17, ADR-0016). Fuente: 06 §3. Qué no hace: no decide cuándo escala una alerta (lo hace `alerting`) ni edita reservas (`booking`).
 
 ## 2. API
-API pública vacía por ahora (el paquete raíz `pe.edu.pucp.tesis.spazia.notification` solo contiene `package-info.java`; la implementación irá en `notification/internal/`). Dependencias permitidas, declaradas con `@ApplicationModule(allowedDependencies = …)`: `shared`, `space`, `audit`, `identity`, `alerting`, `booking`, `reporting`, `operations`, `scheduling`. La prueba de módulos (CP-03) falla ante una dependencia fuera de esa lista, un ciclo o un acceso a `internal` ajeno.
+- Pública: `NotificationChannel` (puerto de canal externo).
+- REST: `GET /api/v1/me/notifications`, `POST /api/v1/me/notifications/{notification_id}/read`, `POST /api/v1/me/notifications/read-all`, `GET|PUT /api/v1/me/notification-settings`, `GET /api/v1/me/notification-consents`, `GET /api/v1/email-budget` (`admin`).
+- Dependencias permitidas: `shared` (y `shared :: web`), `space`, `audit`, `identity`, `alerting`, `booking`, `reporting`, `operations`, `scheduling`.
 
 ## 3. Tablas
-Sin tablas todavía. El modelo de datos está en `docs/specs/SPEC-001-modelo-datos.md`; las migraciones entran con el módulo en F1.
+`notification` (cola de salida y bandeja), `notification_email_budget`, `channel_preference`, `notification_consent`, `notice`. Lecturas de solo consulta de `recipient_rule`, `app_user`, `space_assignment` y `reservation` en `RecipientQueries` (deuda en SPEC-016 §5).
 
 ## 4. Eventos
-Ninguno publicado ni consumido todavía. Las relaciones previstas están en `docs/architecture/c4-components.md`.
+Consume `AlertChanged` (`opened`, `escalated`) y `ClosureScheduled` (`notify_affected`). No publica.
 
-## 5. Invariantes que protegerá
-Protegerá que la caída del proveedor de correo degrade la función y no la plataforma (INV-09) y el tope del presupuesto diario.
+## 5. Invariantes
+INV-10: el aviso en la plataforma se inserta antes de cualquier canal externo y el correo sale después por `EmailDispatcher`. Un aviso por persona, canal y episodio (`uq_notification_dedup`, `uq_notification_alert_recipient_channel`). Tope diario atómico.
 
 ## 6. Pruebas
-Hoy solo `ModuleBoundariesTest` (Spring Modulith `verify()`, CP-03), que comprueba las fronteras de este módulo junto con las de los demás. Las pruebas de dominio llegan con la implementación.
+`NotificationDeliveryTest` (INV-10, CP-37, CP-11, silencio, FE-32), `InboxApiTest` (FE-36, FE-30), `ResendEmailChannelTest` (doble HTTP), `ModuleBoundariesTest` (CP-03).
 
-## 7. Decisiones
-D-02 (monolito modular), RNF-22 (fronteras verificadas); D-17. Dibujo de las dependencias: `docs/architecture/c4-components.md`.
+## 7. Configuración
+`spazia.notification.email.provider` (`none` = doble en memoria, `resend`), `from`, `api-key-parameter` (nombre en SSM, nunca la clave), `daily-budget` (80), `retry-window-hours` (24), `max-attempts` (3), `dispatch-interval-ms` (30 000).

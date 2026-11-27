@@ -20,6 +20,12 @@ export async function conSesion(page: Page, rol: Rol) {
   await page.route("**/api/v1/me/preferences", (ruta) =>
     ruta.fulfill({ json: { stored: false, version: 0, values: {} } }),
   );
+  // Campana de la cabecera (F3): bandeja vacía salvo que la prueba registre la suya después.
+  await page.route("**/api/v1/me/notifications**", (ruta) => ruta.fulfill({ json: { items: [], next_cursor: null } }));
+  // Canal de avisos del perfil (FE-30): plataforma y sin decisiones sobre el correo.
+  await page.route("**/api/v1/me/notification-settings", (ruta) =>
+    ruta.fulfill({ json: { preferred_channel: "platform", consents: [] } }),
+  );
 }
 
 export const ESPACIO_ID = "00000000-0000-4000-8000-0000000000a1";

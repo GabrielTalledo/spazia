@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 import pe.edu.pucp.tesis.spazia.recommendation.internal.RecommendationRules.Candidate;
+import pe.edu.pucp.tesis.spazia.recommendation.internal.texts.TextTemplate;
 import pe.edu.pucp.tesis.spazia.shared.SpaceAccessPolicy;
 import pe.edu.pucp.tesis.spazia.shared.web.FieldIssue;
 import pe.edu.pucp.tesis.spazia.shared.web.ProblemFactory;
@@ -26,7 +27,8 @@ import tools.jackson.databind.JsonNode;
 
 /**
  * Recomendaciones vigentes y sus textos editables (FE-72, RF-14). Con datos de más de 15 minutos no se recomienda sobre valores viejos:
- * se responde «sin datos recientes» (04 §4.7). Los textos por espacio los edita el personal.
+ * se responde «sin datos recientes» (04 §4.7). Los textos por espacio los edita el personal y se aplican sin desplegar (FE-109):
+ * al guardar solo se aceptan variables conocidas y al responder se sustituyen con {@link TextTemplate}.
  */
 @RestController
 class RecommendationController {
@@ -77,21 +79,23 @@ class RecommendationController {
         Map<String, String> texts = texts(spaceId);
         List<Candidate> found = RecommendationRules.evaluate(uv.map(ReadingsView.Latest::value).orElse(null),
                 temp.map(ReadingsView.Latest::value).orElse(null), hum.map(ReadingsView.Latest::value).orElse(null));
+        Map<String, Double> values = new LinkedHashMap<>();
+        values.put("iuv", uv.map(ReadingsView.Latest::value).orElse(null));
+        values.put("temperatura", temp.map(ReadingsView.Latest::value).orElse(null));
+        values.put("humedad", hum.map(ReadingsView.Latest::value).orElse(null));
         List<Map<String, Object>> out = new ArrayList<>();
         if (uv.isEmpty() && temp.isEmpty()) {
-            out.add(item("no_recent_data", "info", texts, List.of(), null, null, now));
+            out.add(item("no_recent_data", "info", texts, List.of(), values, now));
         }
         for (Candidate c : found) {
-            out.add(item(c.code(), c.level(), texts, c.variables(), uv.map(l -> l.value()).orElse(null), temp.map(l -> l.value()).orElse(null),
-                    now));
+            out.add(item(c.code(), c.level(), texts, c.variables(), values, now));
         }
         return ResponseEntity.ok(out);
     }
 
-    private static Map<String, Object> item(String code, String level, Map<String, String> texts, List<String> vars, Double uv, Double temp,
-                                            Instant now) {
-        String message = texts.get(code).replace("{iuv}", uv == null ? "—" : String.format(java.util.Locale.ROOT, "%.0f", uv))
-                .replace("{temperatura}", temp == null ? "—" : String.format(java.util.Locale.ROOT, "%.0f", temp));
+    private static Map<String, Object> item(String code, String level, Map<String, String> texts, List<String> vars,
+                                            Map<String, Double> values, Instant now) {
+        String message = TextTemplate.render(texts.get(code), values);
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("code", code);
         m.put("level", level);
@@ -137,6 +141,11 @@ class RecommendationController {
                 }
                 if (text.isBlank() || text.length() > 280) {
                     issues.add(new FieldIssue("items[" + i + "].text", "Debe tener entre 1 y 280 caracteres."));
+                }
+                List<String> unknown = TextTemplate.unknownVariables(text);
+                if (!unknown.isEmpty()) {
+                    issues.add(new FieldIssue("items[" + i + "].text", "Variables no disponibles: {" + String.join("}, {", unknown)
+                            + "}. Usa {iuv}, {temperatura} o {humedad}."));
                 }
             }
         }

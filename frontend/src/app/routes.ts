@@ -77,7 +77,7 @@ export const ROUTES: AppRoute[] = [
     icon: "notices",
     access: usuarioReducido,
     phase: "F3",
-    built: false,
+    built: true,
   },
   {
     path: "/ops/alerts",

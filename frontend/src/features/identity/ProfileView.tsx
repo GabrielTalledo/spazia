@@ -1,5 +1,5 @@
 // Vista «Perfil y preferencias» (/profile, FE-95, FE-107, DLT-021): cuenta y sesión, preajustes y preferencias con vista previa.
-// Cada cambio se aplica al instante, se guarda en este equipo y se sube al perfil (preferencesSync) para seguir a la persona.
+// Incluye el canal de avisos y el permiso de correo (FE-30). Cada cambio se aplica al instante, se guarda en este equipo y se sube al perfil (preferencesSync) para seguir a la persona.
 import { RotateCcw, Sparkles } from "lucide-react";
 import { useState } from "react";
 import { useMe } from "../../app/useSession";
@@ -7,6 +7,7 @@ import { Button } from "../../components/ui/Button";
 import { t } from "../../i18n";
 import { setPreset } from "../../theme/store";
 import { usePrefs } from "../../theme/usePrefs";
+import { ChannelCard } from "../notifications/ChannelCard";
 import { AccountCard } from "./AccountCard";
 import { OptionGroup } from "./OptionGroup";
 import { AppearanceModule, LayoutModule, TypographyModule } from "./PreferencesPanel";
@@ -69,6 +70,7 @@ export default function ProfileView() {
         <AppearanceModule prefs={prefs} dark={oscuro} />
         <LayoutModule prefs={prefs} />
         <TypographyModule prefs={prefs} />
+        <ChannelCard />
       </div>
       {dialog}
     </div>
