@@ -118,18 +118,19 @@ class TaskEngine {
         TaskStore.Task task = tasks.find(c.taskId()).orElseThrow();
         ScheduledTaskHandler handler = handlers.get(TaskType.fromCode(task.kind()));
         if (handler == null) {
-            runs.skip(c.runId(), "No hay un manejador registrado para este tipo de tarea.", clock.instant());
+            runs.skip(c.runId(), c.attempt(), "No hay un manejador registrado para este tipo de tarea.", clock.instant());
             return;
         }
         try {
+            runs.begin(c.runId(), c.attempt(), clock.instant());
             handler.run(new TaskContext(task.id(), c.runId(), Optional.ofNullable(task.spaceId()), c.scheduledFor(), c.attempt(),
                     ZoneId.of(task.timezone()), withoutNulls(task.params())));
-            runs.succeed(c.runId(), clock.instant());
+            runs.succeed(c.runId(), c.attempt(), clock.instant());
         } catch (Exception e) {
             Instant now = clock.instant();
             Instant retryAt = c.attempt() <= 3 ? now.plus(backoff(c.attempt())) : null;
             LOG.warn("Falló la ejecución {} de la tarea {} (intento {})", c.runId(), task.id(), c.attempt(), e);
-            runs.fail(c.runId(), describe(e), retryAt, now);
+            runs.fail(c.runId(), c.attempt(), describe(e), retryAt, now);
         }
     }
 

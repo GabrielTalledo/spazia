@@ -205,4 +205,23 @@ class NotificationDeliveryTest {
                 .param(NotificationStore.utc(start.plusSeconds(3600))).update();
         return id;
     }
+
+    @Test
+    @DisplayName("SR-05 / RS-04: si la persona retira el consentimiento tras planificar, el correo pendiente no sale y queda fallido")
+    void withdrawnConsentStopsPendingEmail() {
+        UUID space = fx.space();
+        UUID op = fx.person("operator", space);
+        Instant t0 = NotificationFixture.futureDay(10, 0);
+        fx.consent(op, true, t0.minusSeconds(120));
+        fx.recipientRule(space, "initial", "low", "operator", null, "email");
+        UUID alert = fx.alert(space, "high", t0);
+        planner.onAlert(change(alert, space, fx.ruleOf(alert), "opened", "high", t0, false), t0);
+        assertThat(fx.state(alert, op, "email")).isEqualTo("pending");
+        fx.consent(op, false, t0.minusSeconds(30));
+        int before = mail.sent().size();
+        dispatcher.dispatch(t0.plusSeconds(1), 10);
+        assertThat(mail.sent().size()).isEqualTo(before);
+        assertThat(fx.state(alert, op, "email")).isEqualTo("failed");
+        assertThat(fx.state(alert, op, "platform")).isEqualTo("sent");
+    }
 }

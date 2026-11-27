@@ -129,7 +129,10 @@ class EmailDispatcher {
                 continue;
             }
             Optional<String> to = recipients.email(e.getKey());
-            if (to.isEmpty()) {
+            if (!store.consent(e.getKey(), "email").orElse(false)) {
+                store.markFailed(live, "La persona retiró su consentimiento para los avisos por correo");
+                out.add(new Batch(Kind.EXPIRED, live, null, 0, attempts));
+            } else if (to.isEmpty()) {
                 store.markFailed(live, "La persona ya no tiene una cuenta activa");
                 out.add(new Batch(Kind.EXPIRED, live, null, 0, attempts));
             } else if (!store.consumeBudget(day, limit)) {
