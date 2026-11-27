@@ -8,6 +8,8 @@ import {
   durationMessage,
   formatValue,
   isSilenced,
+  LOCAL_ALARM,
+  localAlarmOf,
   matchesState,
   mostSevere,
   PROBLEM_KEY,
@@ -55,6 +57,7 @@ describe("catálogo de alertas", () => {
       ...Object.values(STATE).map((s) => s.key),
       ...Object.values(STATE_FILTER_KEY),
       ...Object.values(PROBLEM_KEY),
+      ...Object.values(LOCAL_ALARM),
     ];
     for (const k of claves) expect(alertsMessages).toHaveProperty([k]);
   });
@@ -156,5 +159,20 @@ describe("evento del flujo", () => {
     expect(upsertAlert(lista, cerrada, (a) => matchesState(a, "active")).map((a) => a.alert_id)).toEqual(["a2"]);
     expect(upsertAlert(lista, cerrada, (a) => matchesState(a, "all"))[0]).toBe(cerrada);
     expect(matchesState(alerta({ state: "closing" }), "active")).toBe(true);
+  });
+});
+
+describe("alarma local de la regla", () => {
+  it("traduce cada opción del contrato a un texto para personas", () => {
+    expect(alertsMessages[LOCAL_ALARM[localAlarmOf(regla({ local_alarm: "display" }))]]).toBe(
+      "Mensaje en la pantalla del nodo",
+    );
+    expect(alertsMessages[LOCAL_ALARM[localAlarmOf(regla({ local_alarm: "display_sound" }))]]).toBe("Mensaje y sonido");
+  });
+
+  it("sin el campo o con un valor desconocido equivale a no avisar en el lugar", () => {
+    expect(localAlarmOf(regla())).toBe("none");
+    expect(localAlarmOf(undefined)).toBe("none");
+    expect(localAlarmOf(regla({ local_alarm: "siren" as never }))).toBe("none");
   });
 });

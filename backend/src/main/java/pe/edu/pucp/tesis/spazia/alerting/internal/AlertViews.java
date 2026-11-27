@@ -40,6 +40,7 @@ final class AlertViews {
         m.put("severity", r.severity());
         m.put("escalation_minutes", r.escalationMinutes());
         m.put("enabled", r.enabled());
+        m.put("local_alarm", r.localAlarm());
         return m;
     }
 

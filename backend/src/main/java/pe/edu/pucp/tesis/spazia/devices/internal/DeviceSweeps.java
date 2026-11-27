@@ -21,9 +21,34 @@ class DeviceSweeps {
     private final CommandService commands;
     private final LinkService link;
 
-    DeviceSweeps(CommandService commands, LinkService link) {
+    private final DisplayMessageService displayMessages;
+    private final OnboardingService onboardings;
+
+    DeviceSweeps(CommandService commands, LinkService link, DisplayMessageService displayMessages, OnboardingService onboardings) {
         this.commands = commands;
         this.link = link;
+        this.displayMessages = displayMessages;
+        this.onboardings = onboardings;
+    }
+
+    /** Mensajes de pantalla programados que llegaron a su inicio y cierre de los vencidos (FE-117). */
+    @Scheduled(fixedDelay = 5000, initialDelay = 7000)
+    void displayMessagesSweep() {
+        try {
+            displayMessages.sweep();
+        } catch (RuntimeException e) {
+            LOG.warn("Barrido de mensajes de pantalla fallido; se reintenta en 5 s", e);
+        }
+    }
+
+    /** Altas guiadas sin primera publicación a los 15 minutos (RNF-10). */
+    @Scheduled(fixedDelay = 60000, initialDelay = 60000)
+    void onboardingSweep() {
+        try {
+            onboardings.expireStale();
+        } catch (RuntimeException e) {
+            LOG.warn("Barrido de altas fallido; se reintenta en 60 s", e);
+        }
     }
 
     @Scheduled(fixedDelay = 5000, initialDelay = 5000)

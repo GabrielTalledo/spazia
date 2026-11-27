@@ -68,7 +68,8 @@ class RuleController {
                 hysteresis == null ? Double.NaN : hysteresis,
                 RuleValidator.text(b, "severity", c == null ? null : c.severity()),
                 RuleValidator.integer(b, "escalation_minutes", c == null ? 30 : c.escalationMinutes()),
-                RuleValidator.bool(b, "enabled", c == null || c.enabled()), c == null ? null : c.occupancyRatio());
+                RuleValidator.bool(b, "enabled", c == null || c.enabled()), c == null ? null : c.occupancyRatio(),
+                RuleValidator.text(b, "local_alarm", c == null ? "none" : c.localAlarm()));
     }
 
     private ResponseEntity<?> save(AlertRule r, HttpServletRequest request, boolean created) {

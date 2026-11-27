@@ -22,6 +22,17 @@ export const STATE = {
   closed: { key: "alerts.state.closed", tone: "ok" },
 } as const satisfies Record<AlertState, { key: Key; tone: BadgeTone }>;
 
+/** Alarma local en el nodo del espacio (FE-100, DPR-019): texto y ayuda de cada opción de la regla. */
+export const LOCAL_ALARM = {
+  none: "alerts.localAlarm.none",
+  display: "alerts.localAlarm.display",
+  display_sound: "alerts.localAlarm.displaySound",
+} as const satisfies Record<AlertRule["local_alarm"], Key>;
+
+/** La regla sin el campo (versiones previas del contrato) equivale a «sin aviso en el lugar». */
+export const localAlarmOf = (regla: Pick<AlertRule, "local_alarm"> | undefined): AlertRule["local_alarm"] =>
+  regla?.local_alarm && regla.local_alarm in LOCAL_ALARM ? regla.local_alarm : "none";
+
 export const SEVERITIES = ["high", "medium", "low"] as const satisfies readonly AlertSeverity[];
 export const STATE_FILTERS = ["active", "open", "acknowledged", "closing", "closed", "all"] as const;
 export type StateFilterId = (typeof STATE_FILTERS)[number];

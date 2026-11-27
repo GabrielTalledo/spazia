@@ -7,26 +7,26 @@ import { Button } from "../../components/ui/Button";
 import { t } from "../../i18n";
 import { renameNode, type DeviceNode } from "./api";
 import { cn } from "../../lib/cn";
-import { dkeys, useNodeConfig, useNow } from "./hooks";
+import { dkeys, useNow } from "./hooks";
 import { emulatorUrl, formatAge } from "./model";
 import { EmulatedBadge } from "./DevicesList";
 import { StatusDot } from "./StatusDot";
 
-/** Chip de sincronía en la cabecera (IUI-F1-11): comparte la consulta de la pestaña «Configuración». */
-function SyncChip({ nodeId }: { nodeId: string }) {
-  const vista = useNodeConfig(nodeId, null).data;
-  if (!vista) return null;
-  const Icono = vista.in_sync ? CheckCircle2 : Hourglass;
+/** Chip de sincronía en la cabecera (IUI-F1-11): usa `config_sync` del nodo, sin otra consulta. */
+function SyncChip({ node }: { node: DeviceNode }) {
+  if (!node.config_sync) return null;
+  const alDia = node.config_sync === "in_sync";
+  const Icono = alDia ? CheckCircle2 : Hourglass;
   return (
     <span
       data-testid="head-sync"
       className={cn(
         "inline-flex items-center gap-1 rounded-chip px-2 py-0.5 text-sm font-medium",
-        vista.in_sync ? "bg-ok-bg text-ok-fg" : "bg-warn-bg text-warn-fg",
+        alDia ? "bg-ok-bg text-ok-fg" : "bg-warn-bg text-warn-fg",
       )}
     >
       <Icono size={14} aria-hidden="true" />
-      {t(vista.in_sync ? "devices.config.syncedBadge" : "devices.config.pendingBadge")}
+      {t(alDia ? "devices.config.syncedBadge" : "devices.config.pendingBadge")}
     </span>
   );
 }
@@ -97,7 +97,7 @@ export function NodeStatusCard({ node, name, admin }: Props) {
           ) : null}
           {admin && node.is_emulated ? <EmulatedBadge /> : null}
           <StatusDot node={node} />
-          <SyncChip nodeId={node.node_id} />
+          <SyncChip node={node} />
         </div>
       )}
       <ul className="num flex flex-wrap gap-x-4 gap-y-1 text-sm text-fg-2">

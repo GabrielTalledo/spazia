@@ -65,6 +65,9 @@ class Agent:
         self.commands = CommandRunner(ctl.clock, self._ack_sink, default_handlers(self), state_dir)
         self._ids = UuidV7Generator()
         self._agg = MinuteAggregator(VARIABLES)
+        self._notice: tuple[list[str], datetime] | None = None  # aviso del operador y hasta cuándo se muestra (FE-117)
+        self._alarm_lines: list[str] | None = None  # alarma local vigente (FE-100); None = estado normal
+        self._normal_lines: list[str] = []
         self._configure()
         self._batch = ReadingsBatcher(queue)
         self._zone_id = str(uuid.uuid5(uuid.NAMESPACE_URL, f"zone:{node_id}"))
@@ -82,6 +85,7 @@ class Agent:
         self._watcher = ThresholdWatcher(rules_from_config(self.config.offline_rules))
         self._schedule = ActiveSchedule(self.config.active, self.config.tz)
         self._next_sample_at: datetime | None = None
+        self._alarm_lines = None  # reglas nuevas: la alarma anterior ya no aplica
 
     def _build(self, kind: str, body: dict, reason: str) -> dict:
         message = build_message(self._ids, self.ctl.clock.now(), self.config.config_version, reason, body)
@@ -138,8 +142,39 @@ class Agent:
     def _on_sample(self, sample: dict, now: datetime) -> None:
         self._agg.add(sample)
         for crossing in self._watcher.observe(sample, now):
+            self._raise_alarm(crossing)
             crossing["reading_ts"] = utc_iso(crossing["reading_ts"])
             self.emit_event("threshold_crossed", crossing)
+        if self._alarm_lines is not None and not self._watcher.active():
+            self._alarm_lines = None  # la alerta se cerró en el nodo: vuelve a la página normal (F-02)
+            self._refresh_display()
+
+    def _raise_alarm(self, crossing: dict) -> None:
+        """Alarma local por regla, también sin enlace (02 §8.3): página de alertas y zumbador según la configuración."""
+        if self.config.local_display:
+            self._alarm_lines = ["ALERTA", f"{crossing['variable']} {crossing['value']:g}"]
+            self._refresh_display()
+        if self.config.local_sound:
+            self.ctl.buzzer.beep(3)
+
+    def _refresh_display(self) -> None:
+        """Prioridad de la pantalla: alarma local, luego aviso vigente y por último la página normal."""
+        self.ctl.display.show(self._alarm_lines or (self._notice[0] if self._notice else self._normal_lines))
+
+    def show_notice(self, lines: list[str], ttl_s: int) -> None:
+        """Muestra un aviso del operador durante `ttl_s` segundos; después vuelve solo a la página normal (DLT-016)."""
+        self._notice = (lines, self.ctl.clock.now() + timedelta(seconds=ttl_s))
+        self._refresh_display()
+
+    def clear_notice(self) -> None:
+        """Orden `clear_display`: retira el aviso y la alarma mostrada; la regla vuelve a sonar solo si se rearma."""
+        self._notice = self._alarm_lines = None
+        self._refresh_display()
+
+    def _expire_notice(self, now: datetime) -> None:
+        if self._notice is not None and now >= self._notice[1]:
+            self._notice = None
+            self._refresh_display()
 
     def _check_queue_high(self, depth: int) -> None:
         """Emite queue_high una sola vez al cruzar el umbral y rearma al bajar (D-06)."""
@@ -218,6 +253,7 @@ class Agent:
             self._cur_minute = minute
         if minute > self._cur_minute:
             self._seal_until(minute)
+        self._expire_notice(now)
         slot = int(now.timestamp() // self.config.heartbeat_every_s)
         if slot != self._hb_slot:
             self._hb_slot = slot
@@ -248,7 +284,8 @@ class Agent:
             entry, reason = self._occupancy_entry()
             self._emit("occupancy", {"counts": [entry]}, reason)
         self._check_queue_high(self.queue.depth())
-        self.ctl.display.show([self.node_id, utc_iso(boundary)])
+        self._normal_lines = [self.node_id, utc_iso(boundary)]
+        self._refresh_display()
         self.queue.purge(self.ctl.clock.now())
 
     def _next_delay(self) -> float:
@@ -293,6 +330,7 @@ class Agent:
         depth = self.queue.depth()
         self._emit("heartbeat", self._heartbeat_body(depth))
         self._check_queue_high(depth)
-        self.ctl.display.show([self.node_id, utc_iso(clock.now())])
+        self._normal_lines = [self.node_id, utc_iso(clock.now())]
+        self._refresh_display()
         await self.flush()
         self.queue.purge(clock.now())

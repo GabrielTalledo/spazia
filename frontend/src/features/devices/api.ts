@@ -11,6 +11,10 @@ export type DeviceCommand = Schemas["Command"];
 export type CommandType = Schemas["CommandCreate"]["type"];
 export type Metric = NodeMetricSeries["metric"];
 export type Problem = Schemas["Problem"];
+export type NodeOnboarding = Schemas["NodeOnboarding"];
+export type OnboardingCreate = Schemas["NodeOnboardingCreate"];
+export type DisplayMessage = Schemas["DisplayMessage"];
+export type DisplayMessageCreate = Schemas["DisplayMessageCreate"];
 /** La configuración es un documento abierto: se trata como árbol de valores. */
 export type ConfigDoc = Record<string, unknown>;
 
@@ -72,14 +76,33 @@ export const putConfig = (id: string, spaceId: string | null | undefined, admin:
     doc,
   );
 
+/** Ruta del administrador (cualquier nodo) o espejo del espacio para el operador (DLT-036). */
+const commandsUrl = (id: string, spaceId: string | null | undefined, admin: boolean) =>
+  admin || !spaceId
+    ? `${nodeUrl(id)}/commands`
+    : `/api/v1/spaces/${encodeURIComponent(spaceId)}/nodes/${encodeURIComponent(id)}/commands`;
+
 export const sendCommand = (id: string, spaceId: string | null | undefined, admin: boolean, type: CommandType) =>
-  send<DeviceCommand>(
-    "POST",
-    admin || !spaceId
-      ? `${nodeUrl(id)}/commands`
-      : `/api/v1/spaces/${encodeURIComponent(spaceId)}/nodes/${encodeURIComponent(id)}/commands`,
-    { type, params: {} },
-  );
+  send<DeviceCommand>("POST", commandsUrl(id, spaceId, admin), { type, params: {} });
+
+/** Reenvío con el mismo identificador (SD-04, INV-08): 409 tras tres reenvíos o si ya venció. */
+export const resendCommand = (id: string, spaceId: string | null | undefined, admin: boolean, commandId: string) =>
+  send<DeviceCommand>("POST", `${commandsUrl(id, spaceId, admin)}/${encodeURIComponent(commandId)}/resend`);
+
+const messagesUrl = (spaceId: string) => `/api/v1/spaces/${encodeURIComponent(spaceId)}/display-messages`;
+
+export const listDisplayMessages = (spaceId: string, o?: GetOptions) =>
+  getJson<{ items: DisplayMessage[]; next_cursor: string | null }>(withQuery(messagesUrl(spaceId), { limit: 50 }), o);
+export const createDisplayMessage = (spaceId: string, body: DisplayMessageCreate) =>
+  send<DisplayMessage>("POST", messagesUrl(spaceId), body);
+export const cancelDisplayMessage = (spaceId: string, id: string) =>
+  send<DisplayMessage>("POST", `${messagesUrl(spaceId)}/${encodeURIComponent(id)}/cancel`);
+
+/** Alta guiada (FE-52): el servidor encadena registro, certificado, política y asignación. */
+export const startOnboarding = (body: OnboardingCreate) =>
+  send<NodeOnboarding>("POST", "/api/v1/node-onboardings", body);
+export const getOnboarding = (id: string, o?: GetOptions) =>
+  getJson<NodeOnboarding>(`/api/v1/node-onboardings/${encodeURIComponent(id)}`, o);
 
 export const renameNode = (id: string, displayName: string | null) =>
   send<DeviceNode>("PATCH", nodeUrl(id), { display_name: displayName });
@@ -87,3 +110,14 @@ export const renameNode = (id: string, displayName: string | null) =>
 export const quarantineNode = (id: string) => send<DeviceNode>("POST", `${nodeUrl(id)}/quarantine`);
 export const releaseQuarantine = (id: string) => send<DeviceNode>("POST", `${nodeUrl(id)}/quarantine/release`);
 export const verifyTotp = (code: string) => send<unknown>("POST", "/api/v1/auth/sessions/totp", { code });
+
+export type AuditEntry = Schemas["AuditEntry"];
+type UserPage = { items: Schemas["UserAdmin"][]; next_cursor: string | null };
+
+/** Auditoría IoT (FE-61, DLT-019): quién emitió cada orden; solo lectura y solo para el administrador. */
+export const listCommandAudit = (o?: GetOptions) =>
+  getJson<{ items: AuditEntry[]; next_cursor: string | null }>(
+    withQuery("/api/v1/audit-logs", { action: "command.issue", limit: 100 }),
+    o,
+  );
+export const listUserNames = (o?: GetOptions) => getJson<UserPage>(withQuery("/api/v1/users", { limit: 100 }), o);
