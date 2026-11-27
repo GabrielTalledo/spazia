@@ -11,6 +11,8 @@ data "archive_file" "probe" {
   source_dir  = "${path.module}/probe"
   excludes    = ["test_handler.py", "__pycache__"]
   output_path = "${path.module}/.terraform/probe.zip"
+  # Modo fijo: sin él el zip hereda el de la copia de trabajo (Windows 0666, Linux 0644) y el hash difiere entre equipos.
+  output_file_mode = "0644"
 }
 
 # Contador de fallas consecutivas: solo la sonda cambia su valor.
