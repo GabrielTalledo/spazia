@@ -163,7 +163,7 @@ export function DevicesList({ nodes, names, spaces, selectedId, admin, compact }
                   col="devices.col.lastSeen"
                   sort={orden}
                   onSort={alOrdenar}
-                  className="hidden md:table-cell"
+                  className={cn("hidden md:table-cell", !compact && "md:min-w-28")}
                 />
                 <SortTh id="queue" col="devices.col.queue" sort={orden} onSort={alOrdenar} className={extra("lg")} />
                 <SortTh id="config" col="devices.col.config" sort={orden} onSort={alOrdenar} className={cfg} />
@@ -213,8 +213,8 @@ export function DevicesList({ nodes, names, spaces, selectedId, admin, compact }
                     <td className={cn("num px-2 align-middle text-fg-2", extra("xl"))}>{n.agent_version ?? "—"}</td>
                     <td
                       className={cn(
-                        "num hidden px-2 align-middle text-fg-2 md:table-cell",
-                        compact && "w-px whitespace-nowrap",
+                        "num hidden px-2 align-middle whitespace-nowrap text-fg-2 md:table-cell",
+                        compact ? "w-px" : "md:min-w-28",
                       )}
                     >
                       {formatAge(n.last_seen_at, ahora)}

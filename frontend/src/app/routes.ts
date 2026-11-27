@@ -177,7 +177,7 @@ export const ROUTES: AppRoute[] = [
     icon: "nodes",
     access: solo,
     phase: "F3",
-    built: false,
+    built: true,
   },
   {
     path: "/admin/models",
@@ -206,7 +206,7 @@ export const ROUTES: AppRoute[] = [
     icon: "costs",
     access: solo,
     phase: "F3",
-    built: false,
+    built: true,
   },
   {
     path: "/admin/backup",

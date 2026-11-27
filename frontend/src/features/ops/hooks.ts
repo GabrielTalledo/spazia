@@ -1,11 +1,20 @@
 // Ganchos de la vista de salud: sondeo suave y ensayos con relectura de la lista al guardar.
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { getBackups, getPlatformHealth, listDrills, recordDrill, updateDrill, type BackupDrillWrite } from "./api";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  getBackups,
+  getCosts,
+  getPlatformHealth,
+  listDrills,
+  recordDrill,
+  updateDrill,
+  type BackupDrillWrite,
+} from "./api";
 
 export const okeys = {
   health: ["ops", "health"] as const,
   backups: ["ops", "backups"] as const,
   drills: ["ops", "drills"] as const,
+  costs: (month: string | undefined) => ["ops", "costs", month ?? "current"] as const,
 };
 
 export const useHealth = () =>
@@ -38,3 +47,12 @@ export function useSaveDrill() {
     },
   });
 }
+
+export const useCosts = (month: string | undefined) =>
+  useQuery({
+    queryKey: okeys.costs(month),
+    queryFn: ({ signal }) => getCosts(month, { signal }),
+    placeholderData: keepPreviousData,
+    staleTime: 60_000,
+    refetchInterval: 5 * 60_000,
+  });

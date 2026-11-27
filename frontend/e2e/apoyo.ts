@@ -317,3 +317,26 @@ export async function conPanel(page: Page, op: OpcionesPanel = {}) {
     return ruta.fulfill({ status: 404, json: { title: "x" } });
   });
 }
+
+/** Mide el desplazamiento acumulado del diseño (CLS, RNF-17 ≤ 0,1) desde antes de la primera pintura. */
+export async function medirCls(page: Page) {
+  await page.addInitScript(() => {
+    const w = window as unknown as { __cls: number };
+    w.__cls = 0;
+    new PerformanceObserver((lista) => {
+      for (const e of lista.getEntries() as unknown as { value: number; hadRecentInput: boolean }[])
+        if (!e.hadRecentInput) w.__cls += e.value;
+    }).observe({ type: "layout-shift", buffered: true });
+  });
+  return async () => {
+    await page.waitForLoadState("networkidle");
+    await page.waitForTimeout(600);
+    return page.evaluate(() => (window as unknown as { __cls: number }).__cls);
+  };
+}
+
+/** Responde tras una espera, como la red real: el contenido llega tarde y escalonado. */
+export const tarde = (ms: number, cuerpo: object) => async (ruta: import("@playwright/test").Route) => {
+  await new Promise((r) => setTimeout(r, ms));
+  await ruta.fulfill({ json: cuerpo });
+};
