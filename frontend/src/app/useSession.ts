@@ -10,13 +10,38 @@ export type SessionState =
 export type SessionProbe =
   { step: "none" } | { step: "pending" } | { step: "totp"; me: Me } | { step: "active"; me: Me } | { step: "error" };
 
+const HINT = "spazia.session";
+
+/** Marca que este navegador inició o tiene sesión: la cookie es HttpOnly y no se puede leer desde la página. */
+export function markSessionHint(activa: boolean) {
+  try {
+    if (activa) window.localStorage.setItem(HINT, "1");
+    else window.localStorage.removeItem(HINT);
+  } catch {
+    // Sin almacenamiento disponible, la sonda se hace siempre.
+  }
+}
+
+function hasSessionHint(): boolean {
+  try {
+    return window.localStorage.getItem(HINT) !== null;
+  } catch {
+    return true;
+  }
+}
+
 export async function probeSession(): Promise<SessionProbe> {
+  // Sin marca no hay sesión que consultar: evita un 401 esperado (ruido en consola) y un viaje de red en el ingreso.
+  if (!hasSessionHint()) return { step: "none" };
   try {
     const respuesta = await fetch("/api/v1/me", {
       headers: { Accept: "application/json" },
       credentials: "same-origin",
     });
-    if (respuesta.status === 401) return { step: "none" };
+    if (respuesta.status === 401) {
+      markSessionHint(false);
+      return { step: "none" };
+    }
     if (!respuesta.ok) return { step: "error" };
     const me = (await respuesta.json()) as Me;
     if (me.account_status === "pending") return { step: "pending" };
