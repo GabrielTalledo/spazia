@@ -3,6 +3,9 @@
 # §2.6; el hash se toma del archivo único de la CSP, no de la configuración.
 
 mock_provider "aws" {
+  mock_resource "aws_cloudfront_function" {
+    defaults = { arn = "arn:aws:cloudfront::111111111111:function/mock" }
+  }
   mock_data "aws_caller_identity" {
     defaults = { account_id = "111111111111" }
   }

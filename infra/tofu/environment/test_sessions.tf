@@ -1,7 +1,7 @@
 # Documento de órdenes para sesiones de prueba (ADR-0011, SD-11). Lanza la imagen del núcleo en
 # modo comando, sin web, en la instancia que ya corre: reutiliza el archivo de entorno del
-# núcleo (en memoria) y nunca imprime tokens; el comando los escribe solo en parámetros cifrados
-# bajo /test-sessions/ y registra cada emisión en audit_log. Solo existe con el núcleo encendido.
+# núcleo (en memoria) y nunca imprime tokens; el comando los deja en archivos 600 de un directorio temporal que la orden sube a parámetros cifrados
+# bajo /test-sessions/ y borra; el comando registra cada emisión en audit_log. Solo existe con el núcleo encendido.
 
 resource "aws_ssm_document" "issue_test_sessions" {
   count = local.core_on ? 1 : 0
@@ -30,7 +30,9 @@ resource "aws_ssm_document" "issue_test_sessions" {
           "set -euo pipefail",
           ". /etc/spazia/core.conf",
           "DIGEST=$(aws ssm get-parameter --name \"$PARAMETER_PATH/core/image/current\" --query Parameter.Value --output text)",
-          "docker run --rm --network host --memory 512m --memory-swap 512m --env-file /run/spazia/core.env -e SPAZIA_COMMAND=issue-test-sessions -e SPAZIA_TEST_SESSION_ROLES='{{ roles }}' -e SPRING_MAIN_WEB_APPLICATION_TYPE=none -e SERVER_PORT=0 \"$REPOSITORY_URL@$DIGEST\" >/dev/null",
+          "OUT=$(mktemp -d /run/spazia/ts.XXXXXX); chmod 1777 \"$OUT\"; trap 'rm -rf \"$OUT\"' EXIT",
+          "docker run --rm --network host --memory 512m --memory-swap 512m --env-file /run/spazia/core.env -e SPAZIA_ISSUE_TEST_SESSIONS=true -e SPAZIA_TEST_SESSIONS_DIR=/out -e SPRING_MAIN_WEB_APPLICATION_TYPE=none -e SERVER_PORT=0 --volume \"$OUT\":/out \"$REPOSITORY_URL@$DIGEST\" >/dev/null 2>&1",
+          "for ROLE in $(echo '{{ roles }}' | tr ',' ' '); do aws ssm put-parameter --name \"$PARAMETER_PATH/test-sessions/$ROLE\" --type SecureString --overwrite --value \"file://$OUT/$ROLE.json\" >/dev/null; done",
         ]
       }
     }]
