@@ -74,6 +74,8 @@ resource "aws_cloudfront_key_group" "photos" {
 }
 
 resource "aws_cloudfront_distribution" "web" {
+  depends_on = [aws_cloudfront_function.spa_fallback]
+
   count = local.cdn_enabled ? 1 : 0
 
   comment             = "${local.name_prefix} web y API"
@@ -135,7 +137,7 @@ resource "aws_cloudfront_distribution" "web" {
 
     function_association {
       event_type   = "viewer-request"
-      function_arn = aws_cloudfront_function.spa_fallback[0].arn
+      function_arn = "arn:${local.partition}:cloudfront::${local.account_id}:function/${local.name_prefix}-spa-fallback"
     }
   }
 
