@@ -1,22 +1,13 @@
 // Franja de resumen de la flota (SPEC-009 R1, IUI-F1-02): en línea, sin señal, configuración por aplicar y cola total; solo lo que entrega la API.
-import { useQueries } from "@tanstack/react-query";
 import { t, type Key } from "../../i18n";
-import { getNodeConfig, type DeviceNode } from "./api";
-import { dkeys } from "./hooks";
+import type { DeviceNode } from "./api";
 import { linkState } from "./model";
 
 export function FleetSummary({ nodes }: { nodes: DeviceNode[] }) {
   const sinSenal = nodes.filter((n) => linkState(n).attention).length;
-  // Mismo criterio y misma consulta que la ficha: sincronía de la configuración (`in_sync`).
-  const sincronia = useQueries({
-    queries: nodes.map((n) => ({
-      queryKey: dkeys.config(n.node_id),
-      queryFn: ({ signal }: { signal: AbortSignal }) => getNodeConfig(n.node_id, { signal }),
-      staleTime: 30_000,
-    })),
-  });
-  const conocidas = sincronia.every((q) => q.data);
-  const porAplicar = conocidas ? sincronia.filter((q) => q.data?.in_sync === false).length : null;
+  // La sincronía viene en cada nodo (`config_sync`): ninguna consulta por nodo a la configuración (DLT-036).
+  const conocidas = nodes.every((n) => n.config_sync);
+  const porAplicar = conocidas ? nodes.filter((n) => n.config_sync === "pending").length : null;
   const cola = nodes.reduce((suma, n) => suma + (typeof n.queue_depth === "number" ? n.queue_depth : 0), 0);
   const celdas: [Key, number | null, boolean][] = [
     ["devices.summary.online", nodes.length - sinSenal, false],

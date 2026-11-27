@@ -1,6 +1,6 @@
 // Consola de dispositivos `/ops/devices` y `/ops/devices/:nodeId` (SPEC-009): lista y ficha lateral; en pantallas angostas, una a la vez.
-import { Cpu, TriangleAlert } from "lucide-react";
-import { useParams } from "react-router";
+import { Cpu, Plus, TriangleAlert } from "lucide-react";
+import { useParams, useSearchParams } from "react-router";
 import { Button } from "../../components/ui/Button";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { Skeleton } from "../../components/ui/Skeleton";
@@ -12,6 +12,7 @@ import { FleetSummary } from "./FleetSummary";
 import { DevicesList } from "./DevicesList";
 import { useDeviceNodes } from "./hooks";
 import { NodeSheet } from "./NodeSheet";
+import { OnboardingPanel } from "./OnboardingPanel";
 
 registerMessages(devicesMessages);
 
@@ -20,6 +21,8 @@ export default function DevicesView() {
   const { role } = useMe();
   const admin = role === "admin";
   const ancha = useMediaQuery("(min-width: 1024px)");
+  const [params, setParams] = useSearchParams();
+  const alta = admin && params.get("alta") === "1";
   const { nodes, names, espacios, status, refetch } = useDeviceNodes();
   const fichaSola = Boolean(nodeId) && !ancha;
 
@@ -50,9 +53,34 @@ export default function DevicesView() {
 
   return (
     <section className="flex flex-col gap-(--gap) lg:h-full lg:min-h-0">
-      <h1 className="text-title text-fg">{t("devices.title")}</h1>
-      {!fichaSola && status === "success" && nodes.length > 0 ? <FleetSummary nodes={nodes} /> : null}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-title text-fg">{t("devices.title")}</h1>
+        {admin && !alta ? (
+          <Button
+            onClick={() =>
+              setParams((p) => new URLSearchParams({ ...Object.fromEntries(p), alta: "1" }), { replace: false })
+            }
+          >
+            <Plus size={14} aria-hidden="true" />
+            {t("devices.onb.start")}
+          </Button>
+        ) : null}
+      </div>
+      {alta ? (
+        <OnboardingPanel
+          spaces={espacios}
+          onClose={() =>
+            setParams((p) => {
+              const n = new URLSearchParams(p);
+              n.delete("alta");
+              return n;
+            })
+          }
+        />
+      ) : null}
+      {alta ? null : !fichaSola && status === "success" && nodes.length > 0 ? <FleetSummary nodes={nodes} /> : null}
       <div
+        hidden={alta}
         className={
           nodeId && ancha
             ? "grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_480px] grid-rows-[minmax(0,1fr)] gap-(--gap) xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] 2xl:grid-cols-[420px_minmax(0,1fr)]"

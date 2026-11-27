@@ -55,3 +55,13 @@ D-02, RNF-22; D-05, D-07, D-08, D-27; ADR-0004; DLT-016, DLT-020, DLT-028, DLT-0
 `ThresholdCrossed` (nuevo evento): se publica una sola vez por mensaje y solo en vivo; alimenta a `alerting` (F-02, INV-11). La migración `V202611261100__node_desired_config_version.sql` añade `node.desired_config_version` (aditiva, nula): permite calcular `Node.config_sync` sin consultar el *Shadow* por nodo, que sigue siendo la fuente de la configuración. `DeviceGateway` añade la escritura condicionada por versión y `ShadowVersionConflictException` (409) cuando la versión del *Shadow* cambió.
 
 Pregunta de defensa: **¿por qué guardar la versión deseada si ya existe el *Shadow*?** Para listar nodos sin una llamada a AWS por fila; el *Shadow* manda y la columna solo indica si hay desfase.
+
+## F3 · Cambios (LOTE-F3-05, SPEC-017)
+- **Reenvío manual** (DLT-016, INV-08): `POST .../commands/{command_id}/resend` (espejo por espacio y global del `admin`) publica la misma orden con el mismo `command_id`; tras 3 reenvíos, vencida o ya recibida responde 409. `markSent` no registra un cuarto reenvío.
+- **Auditoría IoT** (FE-61, DLT-019): emitir y reenviar órdenes, crear y cancelar mensajes e iniciar altas escriben en `audit_log` (`command.issue`, `command.resend`, `node.onboarding`…); la API no edita ni borra y la base rechaza `UPDATE`/`DELETE`.
+- **Mensajes de pantalla** (FE-117): `display-messages` del espacio; cada emisión es `display_message` con `ttl_s` = lo que falta hasta `ends_at` (≤ 1 h). El barrido de 5 s emite los programados y cierra los vencidos; cancelar uno activo emite `clear_display`. `CommandTaskHandler` atiende el tipo `COMMAND` del planificador (SPI de `scheduling`), idempotente por `task_run_id`.
+- **Alta guiada** (FE-52, RNF-10): `node-onboardings` recorre `register → certificate → policy → assignment → first_publish` y la primera publicación (`LinkService`) la cierra y pasa el nodo a `active`; sin ella en 15 min queda `failed`. Puerto `NodeProvisioner`: en local `InMemoryNodeProvisioner`; en la nube `CloudNodeProvisioner` falla cerrado hasta que exista el aprovisionador con IAM propia (SPEC-017 §4).
+- **Configuración de fábrica**: `GET /nodes/{id}/config` de un nodo sin configuración escribe y devuelve la de fábrica (versión 1) en lugar de 404 (defecto QA de F2).
+- Dependencias: se suma `scheduling`. Prueba: `DeviceOrdersApiTest`.
+
+Pregunta de defensa: **¿por qué el núcleo no firma el certificado en la nube?** Porque su rol no puede crear ni vincular en IoT (RNF-12, `IotLeastPrivilegeTest`); darle ese permiso ampliaría el daño de un núcleo comprometido a toda la flota.

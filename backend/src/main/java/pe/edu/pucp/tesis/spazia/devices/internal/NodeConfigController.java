@@ -34,6 +34,16 @@ class NodeConfigController {
     /** Límite del documento del Shadow en bytes (D-07 L862). */
     static final int SHADOW_LIMIT = 8192;
 
+    /** Configuración de fábrica (node-config/2, versión 1): lectura cada 10 s, publicación cada 60 s y horario 07:00 a 22:00 (Lima). */
+    private static final String DEFAULT_CONFIG = """
+            {"schema":"node-config/2","version":1,
+             "sampling":{"read_every_s":10},
+             "publishing":{"every_s":60,"idle_every_s":300,"on_change":true,"heartbeat_every_s":300},
+             "schedule":{"active":"07:00-22:00","tz":"America/Lima"},
+             "alarms":{"local_display":true,"local_sound":true},
+             "display":{"page_every_s":8}}
+            """;
+
     private final DeviceGateway gateway;
     private final NodeSchemaValidator validator;
     private final NodeStore store;
@@ -63,9 +73,25 @@ class NodeConfigController {
         }
         Optional<JsonNode> state = shadowState(nodeId);
         if (state.isEmpty() || !state.get().path("desired").isObject()) {
-            return problems.response(request, 404, null);
+            // Nodo que aún no recibió configuración (recién dado de alta): se materializa la de fábrica en el Shadow, versión 1,
+            // para que la consola la muestre y el siguiente PUT (versión 2) sea coherente. Antes respondía 404 (defecto QA F2).
+            state = materializeDefault(nodeId);
         }
         return ResponseEntity.ok(view(state.get(), store.find(nodeId).map(NodeStore.Row::configVersion).orElse(-1)));
+    }
+
+    private Optional<JsonNode> materializeDefault(UUID nodeId) {
+        Optional<JsonNode> doc = gateway.readConfigShadow(nodeId).map(json::readTree);
+        long shadowVersion = doc.map(d -> d.path("version").asLong(0)).orElse(0L);
+        JsonNode defaults = json.readTree(DEFAULT_CONFIG);
+        try {
+            gateway.writeConfigShadow(nodeId, "{\"state\":{\"desired\":" + defaults + "}}", shadowVersion);
+            store.setDesiredConfigVersion(nodeId, 1);
+        } catch (ShadowVersionConflictException e) {
+            // Otra escritura se adelantó: se lee lo que quedó.
+        }
+        return shadowState(nodeId).filter(st -> st.path("desired").isObject())
+                .or(() -> Optional.of(json.createObjectNode().set("desired", defaults)));
     }
 
     @PutMapping("/api/v1/nodes/{node_id}/config")

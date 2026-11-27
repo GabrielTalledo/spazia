@@ -66,11 +66,16 @@ class CommandService {
 
     /** Guarda la orden y la publica; si la publicación falla queda {@code created} y el barrido la reintenta antes de vencer. */
     CommandStore.Row issue(UUID nodeId, UUID spaceId, String type, JsonNode params, UUID origin) {
+        return issue(nodeId, spaceId, type, params, "user", origin);
+    }
+
+    /** Como {@link #issue(UUID, UUID, String, JsonNode, UUID)} con el origen explícito: {@code user} o {@code task} (SD-09). */
+    CommandStore.Row issue(UUID nodeId, UUID spaceId, String type, JsonNode params, String originKind, UUID origin) {
         Instant now = clock.instant().truncatedTo(java.time.temporal.ChronoUnit.MILLIS);
         String commandClass = CommandRules.classOf(type);
         Instant expires = now.plus(CommandRules.validity(commandClass));
         UUID id = UuidV7.next(now.toEpochMilli());
-        transaction.executeWithoutResult(s -> store.insert(id, nodeId, spaceId, type, commandClass, params, origin, now, expires));
+        transaction.executeWithoutResult(s -> store.insert(id, nodeId, spaceId, type, commandClass, params, originKind, origin, now, expires));
         send(store.find(id).orElseThrow(), false);
         return store.find(id).orElseThrow();
     }
@@ -138,6 +143,19 @@ class CommandService {
             }
         }
         return sent;
+    }
+
+    /**
+     * Reenvío manual con el mismo {@code command_id} (SD-04, DLT-016): solo mientras la orden sigue vigente, sin acuse
+     * {@code received} y con menos de 3 reenvíos. Devuelve la orden actualizada o vacío si ya no puede reenviarse (409).
+     */
+    Optional<CommandStore.Row> resend(UUID commandId) {
+        CommandStore.Row c = store.find(commandId).orElse(null);
+        boolean open = c != null && ("created".equals(c.state()) || "sent".equals(c.state()));
+        if (!open || c.attempts() >= 3 || !send(c, "sent".equals(c.state()))) {
+            return Optional.empty();
+        }
+        return store.find(commandId);
     }
 
     /** Al volver el nodo a {@code online}, las órdenes vigentes que no llegaron se reenvían sin esperar (D-07). */

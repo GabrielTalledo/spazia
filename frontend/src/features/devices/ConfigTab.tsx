@@ -1,7 +1,8 @@
 // Pestaña «Configuración» (FE-55, RF-04, CP-15; SPEC-009 R6–R9): formulario validado con las reglas del esquema, comparación
 // deseada y reportada y seguimiento de la aplicación (relee cada 5 s hasta confirmar o 60 s).
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { TriangleAlert } from "lucide-react";
+import { Settings2, TriangleAlert } from "lucide-react";
+import { ApiError } from "../../api/http";
 import { useRef, useState, type ReactNode } from "react";
 import { Button } from "../../components/ui/Button";
 import { EmptyState } from "../../components/ui/EmptyState";
@@ -256,6 +257,19 @@ export function ConfigTab({ node, admin }: { node: DeviceNode; admin: boolean })
     desde !== null && vista?.in_sync ? Math.max(1, Math.round((consulta.dataUpdatedAt - desde) / 1000)) : null;
 
   if (consulta.isPending) return <Skeleton className="h-64" />;
+  if (!vista && consulta.error instanceof ApiError && consulta.error.status === 404)
+    return (
+      <EmptyState
+        icon={Settings2}
+        title={t("devices.config.noneTitle")}
+        hint={t("devices.config.noneHint")}
+        action={
+          <Button variant="outline" onClick={() => void consulta.refetch()}>
+            {t("devices.config.recheck")}
+          </Button>
+        }
+      />
+    );
   if (!vista)
     return (
       <EmptyState
