@@ -49,6 +49,7 @@ class EmulatedNode:
         publisher: FaultyPublisher,
         speed: float | None = None,
         baseline_dropouts: bool = True,
+        zone_id: str | None = None,
     ) -> None:
         self.number = index + 1
         self.node_id = node_id
@@ -69,7 +70,7 @@ class EmulatedNode:
         ctl = Controllers(clock, sensor, self.display, self.buzzer, counter)
         self._tmp = tempfile.TemporaryDirectory()
         self.queue = OutboxQueue(str(Path(self._tmp.name) / "queue.sqlite"))
-        self.agent = Agent(node_id, NodeConfig(), ctl, self.queue, publisher)
+        self.agent = Agent(node_id, NodeConfig(), ctl, self.queue, publisher, zone_id=zone_id)
         self.display.show([f"Nodo {self.number}", "Iniciando"])
         self.agent.emit_event("node_started", {"agent": "spazia_node"})
 

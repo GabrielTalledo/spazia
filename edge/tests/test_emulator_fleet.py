@@ -74,6 +74,26 @@ def test_node_ids_replace_default_names_in_topics(tmp_path):
     assert {i["topic"].split("/")[-2] for i in items} == {"alfa", "beta"}
 
 
+def test_zone_ids_set_the_zone_of_each_occupancy_count(tmp_path):
+    zones = ["11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222"]
+    items = run(tmp_path, "--node-ids", "alfa,beta", "--zone-ids", ",".join(zones), nodes=2, minutes=2)
+    seen = {i["topic"].split("/")[-2]: i["payload"]["counts"][0]["zone_id"] for i in items if kind(i) == "occupancy"}
+    assert seen == {"alfa": zones[0], "beta": zones[1]}
+
+
+def test_without_zone_ids_each_node_keeps_its_own_derived_zone(tmp_path):
+    items = run(tmp_path, nodes=2, minutes=1)
+    zones = {i["payload"]["counts"][0]["zone_id"] for i in items if kind(i) == "occupancy"}
+    assert len(zones) == 2
+
+
+@pytest.mark.parametrize("value", ["no-es-uuid", "11111111-1111-4111-8111-111111111111"])
+def test_zone_ids_must_match_the_fleet(tmp_path, value, capsys):
+    args = ["--nodes", "2", "--zone-ids", value, "--out", str(tmp_path)]
+    assert main(args) == 2
+    assert "--zone-ids" in capsys.readouterr().err
+
+
 def test_speed_60_covers_five_hours_in_five_minutes(tmp_path):
     started = time.monotonic()
     items = run(tmp_path, "--speed", "60", nodes=1, minutes=3)  # 3 min simulados = 3 s reales

@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import sys
+import uuid
 from pathlib import Path
 
 from .faults import parse_fault
@@ -29,6 +30,9 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--continuous", action="store_true", help="sin fin y en tiempo real, hasta Ctrl+C")
     parser.add_argument("--sink", choices=("file", "local-queue"), default="file")
     parser.add_argument("--queue-url")
+    parser.add_argument(
+        "--zone-ids", help="UUID de la zona de cada nodo, separados por comas (ocupación aceptada por el núcleo)"
+    )
     parser.add_argument("--node-ids", help="identificadores de nodo separados por comas")
     parser.add_argument("--ui", action="store_true", help="interfaz web del emulador")
     parser.add_argument("--port", type=int, default=0)
@@ -55,6 +59,14 @@ def _settings(args: argparse.Namespace) -> FleetSettings:
     ids = [item.strip() for item in args.node_ids.split(",")] if args.node_ids else None
     if ids is not None and (len(ids) != args.nodes or "" in ids or len(set(ids)) != len(ids)):
         raise ValueError("--node-ids debe traer un identificador distinto por cada nodo")
+    zones = [item.strip() for item in args.zone_ids.split(",")] if args.zone_ids else None
+    if zones is not None:
+        try:
+            if len(zones) != args.nodes:
+                raise ValueError
+            zones = [str(uuid.UUID(z)) for z in zones]
+        except ValueError:
+            raise ValueError("--zone-ids debe traer un UUID de zona por cada nodo") from None
     faults = [parse_fault(text) for text in args.fault]
     if any(f.node is not None and f.node > args.nodes for f in faults):
         raise ValueError("una falla apunta a un nodo fuera de la flota")
@@ -70,6 +82,7 @@ def _settings(args: argparse.Namespace) -> FleetSettings:
         sink=args.sink,
         queue_url=args.queue_url,
         node_ids=ids,
+        zone_ids=zones,
         backfill_days=args.backfill,
     )
 
