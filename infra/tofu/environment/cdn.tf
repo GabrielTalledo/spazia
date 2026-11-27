@@ -60,9 +60,16 @@ resource "aws_cloudfront_function" "spa_fallback" {
 resource "aws_cloudfront_public_key" "photos" {
   count = local.photos_enabled ? 1 : 0
 
-  name        = "${local.name_prefix}-photos"
-  comment     = "Valida las URL firmadas de las fotos (ADR-0013)"
-  encoded_key = var.photo_signing_public_key_pem
+  # El nombre lleva la huella de la clave: rotarla crea la nueva antes de borrar la anterior,
+  # porque el grupo de claves aún referencia la vieja y CloudFront no deja borrarla en uso.
+  name    = "${local.name_prefix}-photos-${substr(sha256(trimspace(replace(var.photo_signing_public_key_pem, "\r", ""))), 0, 8)}"
+  comment = "Valida las URL firmadas de las fotos (ADR-0013)"
+  # Se normaliza (sin CR, con salto final) porque el parámetro puede venir con CRLF si se publicó desde Windows.
+  encoded_key = "${trimspace(replace(var.photo_signing_public_key_pem, "\r", ""))}\n"
+
+  lifecycle {
+    create_before_destroy = true
+  }
 }
 
 resource "aws_cloudfront_key_group" "photos" {
