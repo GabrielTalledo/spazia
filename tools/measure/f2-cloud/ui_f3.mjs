@@ -19,6 +19,8 @@ for (const [rol, rutas] of Object.entries(V)) for (const w of [1366, 390]) {
       new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__lcp = e.startTime; }).observe({ type: "largest-contentful-paint", buffered: true });
       new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__cls += e.value; }).observe({ type: "layout-shift", buffered: true });
       new PerformanceObserver((l) => { for (const e of l.getEntries()) if (e.interactionId) window.__inp = Math.max(window.__inp, e.duration); }).observe({ type: "event", durationThreshold: 16, buffered: true }); });
+    let cierres = 0; // diagnostico 401: el cierre de sesion borra la fila (RNF-13); se bloquea y cuenta para no invalidar la sesion de prueba
+    await ctx.route("**/api/v1/auth/sessions/current", (rt) => { if (rt.request().method() === "DELETE") { cierres++; return rt.abort(); } return rt.continue(); });
     const p = await ctx.newPage(); const errs = [], bad = [];
     p.on("console", (m) => m.type() === "error" && errs.push(m.text().slice(0, 140)));
     p.on("response", (r) => { if (r.status() >= 400 && r.url().includes("/api/")) bad.push(r.status() + " " + new URL(r.url()).pathname); });
@@ -27,7 +29,8 @@ for (const [rol, rutas] of Object.entries(V)) for (const w of [1366, 390]) {
     for (const sel of ["[role=tab]", "button:not([disabled])"]) { const n = Math.min(await p.locator(sel).count(), 3); for (let k = 0; k < n; k++) { try { await p.locator(sel).nth(k).click({ timeout: 1500 }); await p.waitForTimeout(300); if (new URL(p.url()).pathname !== ruta) await p.goto(BASE + ruta, { waitUntil: "load" }); } catch {} } }
     await p.keyboard.press("Tab"); await p.keyboard.press("Tab"); await p.waitForTimeout(500);
     const i = await p.evaluate(() => ({ path: location.pathname, inp: Math.round(window.__inp), over: document.documentElement.scrollWidth > document.documentElement.clientWidth, h: (document.querySelector("h1,h2") || {}).textContent }));
-    const r = { rol, w, ruta, ...i, ...base, errores_consola: errs.length, err0: errs[0] || "", http_malos: [...new Set(bad)].slice(0, 4) };
+    const me = await ctx.request.get(BASE + "/api/v1/me", { headers: { Origin: BASE } }).then((x) => x.status()).catch(() => 0);
+    const r = { rol, w, ruta, me, cierres_bloqueados: cierres, ...i, ...base, errores_consola: errs.length, err0: errs[0] || "", http_malos: [...new Set(bad)].slice(0, 4) };
     if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/${rol}_${w}${ruta.replace(/\//g, "_")}.png` });
     await ctx.close(); res.push(r); console.log(JSON.stringify(r));
   }
