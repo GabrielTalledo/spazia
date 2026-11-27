@@ -252,6 +252,11 @@ export const firstRoute = (role: Role) => menuFor(role)[0]?.path ?? "/panel";
 export const LINK_ALIASES: Readonly<Record<string, string>> = { "/notificaciones": "/notices" };
 
 /** Dirección de ingreso: solo los enlaces de correo conservan a dónde volver; el resto vuelve al inicio como siempre. */
-export function loginPath(pathname: string): string {
-  return pathname in LINK_ALIASES ? `/login?return_to=${encodeURIComponent(pathname)}` : "/login";
+export function loginPath(pathname: string, ended = false): string {
+  const params = new URLSearchParams();
+  const vuelve = pathname in LINK_ALIASES || (ended && /^\/[A-Za-z0-9/_-]*$/.test(pathname) && pathname !== "/");
+  if (vuelve) params.set("return_to", pathname);
+  if (ended) params.set("ended", "1");
+  const consulta = params.toString();
+  return consulta ? `/login?${consulta}` : "/login";
 }

@@ -13,6 +13,7 @@ export const identityMessages = {
   "login.withGoogle": "Ingresar con Google",
   "login.invitationOnly": "Solo ingresan las cuentas autorizadas por la administración.",
   "login.privacy": "Spazia usa tu nombre y tu correo solo para identificarte y guardar tus preferencias.",
+  "login.ended": "Tu sesión terminó, vuelve a ingresar.",
   "login.checking": "Comprobando tu sesión…",
   "login.checkFailedTitle": "No pudimos comprobar tu sesión",
   "login.checkFailedHint": "Revisa tu conexión e inténtalo de nuevo.",

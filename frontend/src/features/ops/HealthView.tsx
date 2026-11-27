@@ -66,10 +66,10 @@ export default function HealthView() {
           <p className="text-sm text-fg-2">{t("ops.hint")}</p>
         </div>
         {/* Ancho fijo: la hora de la lectura llega tarde y no debe mover el título ni el botón (RNF-17). */}
-        <span className="num ml-auto w-44 text-right text-xs text-fg-3" role="status">
+        <span className="num w-full text-xs text-fg-3 sm:ml-auto sm:w-44 sm:text-right" role="status">
           {salud.dataUpdatedAt ? t("ops.updated", { time: hora.format(new Date(salud.dataUpdatedAt)) }) : null}
         </span>
-        <Button variant="outline" onClick={refrescar} disabled={actualizando}>
+        <Button variant="outline" className="max-sm:w-full" onClick={refrescar} disabled={actualizando}>
           <RefreshCw
             size={14}
             aria-hidden="true"

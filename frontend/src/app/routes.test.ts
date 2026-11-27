@@ -40,4 +40,9 @@ describe("t()", () => {
     expect(loginPath("/panel")).toBe("/login");
     expect(loginPath("//evil.test")).toBe("/login");
   });
+  it("una sesión terminada conserva la ruta y avisa en el ingreso", () => {
+    expect(loginPath("/admin/audit", true)).toBe("/login?return_to=%2Fadmin%2Faudit&ended=1");
+    expect(loginPath("/", true)).toBe("/login?ended=1");
+    expect(loginPath("//evil.test", true)).toBe("/login?ended=1");
+  });
 });
