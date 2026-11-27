@@ -167,9 +167,14 @@ jobs:
           WAF_ENABLED: ${{ steps.window.outputs.waf_enabled }}
           RESTORE_SNAPSHOT: ${{ steps.window.outputs.restore_snapshot }}
           FINAL_STAMP: ${{ steps.window.outputs.final_stamp }}
+          MAIL_PROVIDER: ${{ vars.MAIL_PROVIDER }}
+          MAIL_FROM: ${{ vars.MAIL_FROM }}
         run: |
           extra=""
           if [ "${STACK}" = "environment" ]; then
+            # Correo de las notificaciones (D-17, AA-06): sin las variables del repositorio rige el doble en memoria.
+            if [ -n "${MAIL_PROVIDER}" ]; then export TF_VAR_mail_provider="${MAIL_PROVIDER}"; fi
+            if [ -n "${MAIL_FROM}" ]; then export TF_VAR_mail_from="${MAIL_FROM}"; fi
             if [ -z "${CPU_CREDIT_MIN}" ]; then
               echo "::notice title=Sin ALARM_CPU_CREDIT_BALANCE_MIN::La alarma de créditos no se crea hasta medir el umbral en PV-03 y PV-06 (DLT-020)."
             else
