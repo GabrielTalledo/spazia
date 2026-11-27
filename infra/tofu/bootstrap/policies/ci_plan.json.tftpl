@@ -118,9 +118,24 @@
       "Action": [
         "cloudfront:GetDistribution",
         "cloudfront:GetOriginAccessControl",
-        "cloudfront:GetResponseHeadersPolicy"
+        "cloudfront:GetResponseHeadersPolicy",
+        "cloudfront:DescribeFunction",
+        "cloudfront:GetFunction",
+        "cloudfront:GetKeyGroup",
+        "cloudfront:GetPublicKey"
       ],
       "Resource": "arn:aws:cloudfront::${account_id}:*"
+    },
+    {
+      "Sid": "LeerDocumentosSsmDeSpazia",
+      "Effect": "Allow",
+      "Action": [
+        "ssm:DescribeDocument",
+        "ssm:DescribeDocumentPermission",
+        "ssm:GetDocument",
+        "ssm:ListTagsForResource"
+      ],
+      "Resource": "arn:aws:ssm:us-east-1:${account_id}:document/tesis-spazia-*"
     },
     {
       "Sid": "SinRecursoEnLaApi",
