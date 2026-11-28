@@ -21,6 +21,7 @@ export const homeMessages = {
   "home.favorites.conditionsError": "No pudimos cargar las condiciones.",
   "home.favorites.noData": "Sin dato",
   "home.favorites.noDataHint": "El espacio aún no reporta condiciones.",
+  "home.favorites.trend": "Tendencia de las últimas 24 horas",
   "home.favorites.age": "Actualizado {age}",
   "home.favorites.stale": "Dato antiguo",
   "home.occupancy": "Ocupación",

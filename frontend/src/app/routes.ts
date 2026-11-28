@@ -238,11 +238,26 @@ export const firstRoute = (role: Role) => menuFor(role).find((r) => r.path !== "
  */
 export const LINK_ALIASES: Readonly<Record<string, string>> = { "/notificaciones": "/notices" };
 
-/** Dirección de ingreso: solo los enlaces de correo conservan a dónde volver; el resto vuelve al inicio como siempre. */
-export function loginPath(pathname: string, ended = false): string {
+/** Una sola barra inicial (sin dominio ni esquema) y, opcional, una consulta de caracteres corrientes. */
+const DESTINO = /^(\/(?!\/)[A-Za-z0-9/_-]*)(\?[A-Za-z0-9=&%+_.,:-]*)?$/;
+
+/** Destino de regreso válido: solo direcciones que la interfaz conoce; cualquier otra cosa se descarta (nulo). */
+export function safeReturn(destino: string): string | null {
+  const camino = DESTINO.exec(destino)?.[1];
+  if (!camino) return null;
+  const conocido =
+    camino in LINK_ALIASES || camino.startsWith("/ops/devices/") || ROUTES.some((r) => r.path === camino);
+  return conocido ? destino : null;
+}
+
+/**
+ * Dirección de ingreso: conserva a dónde volver (enlaces de los correos y cualquier vista concreta). «/» y «/panel» a secas son
+ * el punto de partida y solo se recuerdan si la sesión terminó estando en el panel.
+ */
+export function loginPath(destino: string, ended = false): string {
   const params = new URLSearchParams();
-  const vuelve = pathname in LINK_ALIASES || (ended && /^\/[A-Za-z0-9/_-]*$/.test(pathname) && pathname !== "/");
-  if (vuelve) params.set("return_to", pathname);
+  const vuelve = safeReturn(destino) !== null && destino !== "/" && (ended || destino !== "/panel");
+  if (vuelve) params.set("return_to", destino);
   if (ended) params.set("ended", "1");
   const consulta = params.toString();
   return consulta ? `/login?${consulta}` : "/login";

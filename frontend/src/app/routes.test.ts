@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { es } from "../i18n/es";
 import { t } from "../i18n";
-import { LINK_ALIASES, ROUTES, canSee, firstRoute, loginPath, menuFor } from "./routes";
+import { LINK_ALIASES, ROUTES, canSee, firstRoute, loginPath, menuFor, safeReturn } from "./routes";
 
 describe("rutas", () => {
   it("no repite caminos y todo rótulo existe en el catálogo", () => {
@@ -44,5 +44,23 @@ describe("t()", () => {
     expect(loginPath("/admin/audit", true)).toBe("/login?return_to=%2Fadmin%2Faudit&ended=1");
     expect(loginPath("/", true)).toBe("/login?ended=1");
     expect(loginPath("//evil.test", true)).toBe("/login?ended=1");
+  });
+  it("conserva la consulta de los enlaces de correo", () => {
+    expect(loginPath("/ops/comms?tab=daily")).toBe("/login?return_to=%2Fops%2Fcomms%3Ftab%3Ddaily");
+    expect(loginPath("/bookings")).toBe("/login?return_to=%2Fbookings");
+    expect(loginPath("/admin/ai")).toBe("/login?return_to=%2Fadmin%2Fai");
+  });
+  it("solo admite destinos internos conocidos", () => {
+    const ajenos = [
+      "//evil.test",
+      "/\\evil.test",
+      "https://evil.test",
+      "/no-existe",
+      "/login",
+      "/bookings#x",
+      "/bookings?a=//\\",
+    ];
+    for (const destino of ajenos) expect(safeReturn(destino)).toBeNull();
+    expect(safeReturn("/ops/devices/n-1")).toBe("/ops/devices/n-1");
   });
 });

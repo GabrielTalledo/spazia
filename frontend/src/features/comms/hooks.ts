@@ -13,7 +13,7 @@ import {
   renderTemplate,
   updateNotice,
   updateTemplate,
-  type Notice,
+  type NoticeWrite,
   type NoticeAudience,
   type TemplateWrite,
 } from "./api";
@@ -34,7 +34,7 @@ export const useNotices = (spaceId: string) =>
 export function useSaveNotice(spaceId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ noticeId, body }: { noticeId?: string; body: Notice }) =>
+    mutationFn: ({ noticeId, body }: { noticeId?: string; body: NoticeWrite }) =>
       noticeId ? updateNotice(spaceId, noticeId, body) : createNotice(spaceId, body),
     onSettled: () => void qc.invalidateQueries({ queryKey: ckeys.notices(spaceId) }),
   });

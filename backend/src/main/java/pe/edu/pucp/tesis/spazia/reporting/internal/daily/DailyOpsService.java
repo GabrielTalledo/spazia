@@ -15,6 +15,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
@@ -37,6 +39,8 @@ import tools.jackson.databind.json.JsonMapper;
  */
 @Component
 class DailyOpsService implements DailyOpsReports {
+
+    private static final Logger LOG = LoggerFactory.getLogger(DailyOpsService.class);
 
     private record Narrative(String status, List<String> paragraphs, String model, String promptVersion) {
     }
@@ -63,17 +67,29 @@ class DailyOpsService implements DailyOpsReports {
         this.retention = Duration.ofDays(retentionDays);
     }
 
-    /** Un parte por espacio activo y fecha; repetir la ejecución actualiza las mismas filas. */
+    /**
+     * Un parte por espacio activo y fecha; repetir la ejecución actualiza las mismas filas. La falla de un espacio no detiene a los demás:
+     * se anuncian los partes listos y la ejecución termina con error para que la tarea la reintente.
+     */
     void generate(LocalDate date) {
         List<UUID> ids = new ArrayList<>();
+        int failed = 0;
         for (UUID space : jdbc.sql("SELECT space_id FROM space WHERE status = 'active' ORDER BY name").query(UUID.class).list()) {
-            ids.add(generate(space, date));
+            try {
+                ids.add(generate(space, date));
+            } catch (RuntimeException e) {
+                failed++;
+                // Solo el tipo del error: su mensaje puede arrastrar valores de la consulta.
+                LOG.warn("daily_ops.space_failed space_id={} report_date={} error={}", space, date, e.getClass().getSimpleName());
+            }
         }
-        if (ids.isEmpty()) {
-            return;
+        if (!ids.isEmpty()) {
+            UUID run = UUID.nameUUIDFromBytes(("daily_ops:" + date).getBytes(StandardCharsets.UTF_8));
+            tx.executeWithoutResult(s -> events.publishEvent(new DailyOpsReportsReady(run, date, ids, clock.instant())));
         }
-        UUID run = UUID.nameUUIDFromBytes(("daily_ops:" + date).getBytes(StandardCharsets.UTF_8));
-        tx.executeWithoutResult(s -> events.publishEvent(new DailyOpsReportsReady(run, date, ids, clock.instant())));
+        if (failed > 0) {
+            throw new IllegalStateException("No se generó el parte diario de " + failed + " espacio(s).");
+        }
     }
 
     private UUID generate(UUID space, LocalDate date) {

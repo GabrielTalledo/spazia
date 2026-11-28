@@ -51,7 +51,7 @@ export default function CommsView() {
   const Panel = PANEL[tab];
 
   return (
-    <section className="flex min-w-0 flex-col gap-(--gap) pb-(--gap)">
+    <section className="flex min-w-0 flex-col gap-(--gap) pb-(--gap) lg:min-h-full">
       <header className="flex flex-wrap items-end gap-2">
         <div className="min-w-0 flex-1">
           <h1 className="text-title font-semibold text-fg">{t("comms.title")}</h1>
@@ -96,9 +96,12 @@ export default function CommsView() {
           </button>
         ))}
       </div>
-      <div role="tabpanel" id="cm-panel" aria-labelledby={`cm-tab-${tab}`} className="min-w-0">
+      <div role="tabpanel" id="cm-panel" aria-labelledby={`cm-tab-${tab}`} className="flex min-w-0 flex-1 flex-col">
         {espacio ? (
-          <div key={`${tab}-${espacio.space_id}`} className="motion-fade starting:translate-y-1 starting:opacity-0">
+          <div
+            key={`${tab}-${espacio.space_id}`}
+            className="motion-fade flex flex-1 flex-col starting:translate-y-1 starting:opacity-0"
+          >
             <Panel spaceId={espacio.space_id} />
           </div>
         ) : status === "pending" ? (

@@ -12,6 +12,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.stereotype.Component;
+import pe.edu.pucp.tesis.spazia.booking.ExpectedCondition;
 import pe.edu.pucp.tesis.spazia.booking.ExpectedConditionSource;
 import pe.edu.pucp.tesis.spazia.booking.ReservationCancelled;
 import pe.edu.pucp.tesis.spazia.booking.ReservationChanged;
@@ -79,7 +80,8 @@ class ReservationNotifications {
     void onChanged(ReservationChanged e) {
         send(e.eventId(), e.spaceId(), e.userId(), "reservation_changed", "Reserva actualizada",
                 details(e.spaceId(), e.startsAt(), e.endsAt(), e.partySize()));
-        jdbc.sql("DELETE FROM reservation_reminder WHERE reservation_id = ? AND state = 'scheduled'").param(e.reservationId()).update();
+        // Un recordatorio omitido se vuelve a planificar con la nueva hora; uno enviado se conserva (uno por reserva, R10).
+        jdbc.sql("DELETE FROM reservation_reminder WHERE reservation_id = ? AND state <> 'sent'").param(e.reservationId()).update();
         schedule(e.reservationId(), e.spaceId(), e.userId(), clock.instant(), e.startsAt());
     }
 
@@ -88,12 +90,8 @@ class ReservationNotifications {
         ExpectedConditionSource source = conditions.getIfAvailable();
         if (source != null) {
             var condition = source.expected(space, from, to);
-            expected = condition == null || condition.level() == null ? "Sin datos suficientes todavía" : switch (condition.level()) {
-                case "low" -> "Poca gente";
-                case "medium" -> "Afluencia media";
-                case "high" -> "Mucha gente";
-                default -> "Sin datos suficientes todavía";
-            };
+            String label = condition == null ? null : ExpectedCondition.label(condition.level());
+            expected = label == null ? "Sin datos suficientes todavía" : label;
         }
         return List.of(List.of("Espacio", recipients.spaceName(space)), List.of("Fecha y franja", EmailDates.slot(from, to)),
                 List.of("Personas", String.valueOf(party)), List.of("Condición esperada", expected),

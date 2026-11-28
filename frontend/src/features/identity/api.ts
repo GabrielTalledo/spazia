@@ -5,9 +5,10 @@ import { sendJson } from "./http";
 export type SessionState = components["schemas"]["SessionState"];
 type Enrollment = operations["startTotpEnrollment"]["responses"][201]["content"]["application/json"];
 
-/** Inicio del flujo OIDC del núcleo (302 a Google); `return_to` es una ruta relativa de la interfaz. */
+/** Inicio del flujo OIDC del núcleo (302 a Google); `return_to` es una ruta relativa de la interfaz, sin consulta (contrato). */
 export function loginUrl(returnTo = "/"): string {
-  const limpio = /^\/(?!\/)[A-Za-z0-9/_-]*$/.test(returnTo) ? returnTo : "/";
+  const camino = returnTo.split("?")[0]!;
+  const limpio = /^\/(?!\/)[A-Za-z0-9/_-]*$/.test(camino) ? camino : "/";
   return limpio === "/" ? "/auth/login" : `/auth/login?return_to=${encodeURIComponent(limpio)}`;
 }
 

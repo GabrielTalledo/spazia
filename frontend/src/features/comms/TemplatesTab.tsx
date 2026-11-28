@@ -34,7 +34,11 @@ export function TemplatesTab({ spaceId }: { spaceId: string }) {
         />
       );
     if (items.length === 0)
-      return <EmptyState icon={FileText} title={t("comms.tpl.empty")} hint={t("comms.tpl.emptyHint")} />;
+      return (
+        <div className="flex flex-1 flex-col *:flex-1 *:justify-center">
+          <EmptyState icon={FileText} title={t("comms.tpl.empty")} hint={t("comms.tpl.emptyHint")} />
+        </div>
+      );
     return (
       <ul className="grid gap-1">
         {items.map((p) => {
@@ -64,7 +68,12 @@ export function TemplatesTab({ spaceId }: { spaceId: string }) {
   };
 
   return (
-    <div className={cn("grid items-start gap-(--gap)", abierta && "xl:grid-cols-[minmax(0,1fr)_minmax(360px,560px)]")}>
+    <div
+      className={cn(
+        "grid gap-(--gap) max-xl:items-start lg:flex-1",
+        abierta && "xl:grid-cols-[minmax(0,1fr)_minmax(360px,560px)]",
+      )}
+    >
       <Box
         title={t("comms.tpl.list")}
         className={abierta ? "max-xl:order-2" : undefined}
