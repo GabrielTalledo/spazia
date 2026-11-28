@@ -22,6 +22,7 @@ import type { homeMessages } from "./es/home";
 import type { unsubscribeMessages } from "./es/unsubscribe";
 import type { devicesMessages } from "./devices";
 import type { modelsMessages } from "./es/models";
+import type { integrationMessages } from "./es/integration";
 import { es, type MessageKey } from "./es";
 
 export type { MessageKey };
@@ -48,6 +49,7 @@ export type Key =
   | keyof typeof fleetMessages
   | keyof typeof modelsMessages
   | keyof typeof aiAdminMessages
+  | keyof typeof integrationMessages
   | keyof typeof commsMessages
   | keyof typeof homeMessages
   | keyof typeof unsubscribeMessages;

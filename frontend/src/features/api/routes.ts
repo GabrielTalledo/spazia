@@ -10,9 +10,11 @@ export const apiRoute: AppRoute = {
   icon: "api",
   access: ACCESS.solo,
   phase: "F4",
-  built: false,
+  built: true,
 };
 
 export const apiAfter = "/admin/ai";
 
-export const apiViews: FeatureViews = {};
+export const apiViews: FeatureViews = {
+  "/admin/api": () => import("../api-admin/ApiAdminView"),
+};

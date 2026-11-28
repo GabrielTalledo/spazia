@@ -95,8 +95,8 @@ test("una sección prohibida para el rol lo dice con claridad", async ({ page })
 
 test("una sección aún no construida muestra el estado vacío diseñado", async ({ page }) => {
   await conSesion(page, "admin");
-  // /map ya tiene vista (F2); se usa una sección de F4 aún sin construir (/admin/api se construye en el lote 05).
-  await page.goto("/admin/api");
+  // /map ya tiene vista (F2); se usa una sección de F4 aún sin construir.
+  await page.goto("/ops/detection");
   await expect(page.getByText(t("state.notReady"))).toBeVisible();
   const axe = await new AxeBuilder({ page }).analyze();
   expect(axe.violations.filter((v) => v.impact === "serious" || v.impact === "critical")).toEqual([]);
