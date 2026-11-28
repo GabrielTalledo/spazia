@@ -3,15 +3,22 @@ package pe.edu.pucp.tesis.spazia.scheduling.internal;
 import static pe.edu.pucp.tesis.spazia.scheduling.internal.TaskStore.instant;
 import static pe.edu.pucp.tesis.spazia.scheduling.internal.TaskStore.utc;
 
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.support.TransactionTemplate;
+import pe.edu.pucp.tesis.spazia.scheduling.TaskRunFinished;
 
 /**
  * Acceso a {@code task_run} (D-16, RF-18): una fila por tarea y ventana ({@code uq_task_run_window}); el reintento reutiliza la fila
- * y sube {@code attempt} (1 a 4), así el historial muestra cada ventana con su estado final y sus intentos.
+ * y sube {@code attempt} (1 a 4), así el historial muestra cada ventana con su estado final y sus intentos. El estado final (éxito, o
+ * fallo sin más reintentos) publica {@link TaskRunFinished} en la misma transacción que lo fija (SPEC-022 §2.1 F).
  */
 @Component
 class RunStore {
@@ -28,10 +35,23 @@ class RunStore {
     private static final String COLUMNS =
             "task_run_id, scheduled_task_id, scheduled_for, status, attempt, started_at, finished_at, error, retry_at";
 
-    private final JdbcClient jdbc;
+    /** Datos del evento que devuelve la actualización que cierra un intento. */
+    private static final String RETURNING = """
 
-    RunStore(JdbcClient jdbc) {
+            RETURNING r.task_run_id, r.scheduled_task_id, t.space_id, t.kind, r.status, r.scheduled_for, r.finished_at, r.retry_at
+            """;
+
+    private record Closed(TaskRunFinished event, boolean retrying) {
+    }
+
+    private final JdbcClient jdbc;
+    private final TransactionTemplate tx;
+    private final ApplicationEventPublisher events;
+
+    RunStore(JdbcClient jdbc, TransactionTemplate tx, ApplicationEventPublisher events) {
         this.jdbc = jdbc;
+        this.tx = tx;
+        this.events = events;
     }
 
     /** Abre la ventana; vacío si otra réplica ya la abrió (la restricción única es la última defensa contra el doble disparo). */
@@ -65,12 +85,13 @@ class RunStore {
 
     /** Ejecuciones en curso más antiguas que {@code staleBefore}: la réplica que las corría cayó; pasan a fallidas con reintento. */
     int failStale(Instant staleBefore, Instant now) {
-        return jdbc.sql("""
-                UPDATE task_run
+        return tx.execute(s -> announce(jdbc.sql("""
+                UPDATE task_run r
                    SET status = 'failed', finished_at = :now, error = 'La ejecución se interrumpió antes de terminar.',
-                       retry_at = CASE WHEN attempt <= 3 THEN CAST(:now AS timestamptz) END
-                 WHERE status = 'running' AND started_at < :before
-                """).param("now", utc(now)).param("before", utc(staleBefore)).update();
+                       retry_at = CASE WHEN r.attempt <= 3 THEN CAST(:now AS timestamptz) END
+                  FROM scheduled_task t
+                 WHERE t.scheduled_task_id = r.scheduled_task_id AND r.status = 'running' AND r.started_at < :before
+                """ + RETURNING).param("now", utc(now)).param("before", utc(staleBefore)).query((rs, n) -> closed(rs)).list()));
     }
 
     /** Fija el inicio real del intento justo antes de correr el manejador: la espera detrás de otras no cuenta como antigüedad (SR-02). */
@@ -93,11 +114,25 @@ class RunStore {
 
     /** Solo cierra el intento que la llamó: una ejecución vieja, ya dada por interrumpida, no pisa al reintento (CP-13, D-16). */
     private void finish(UUID runId, int attempt, String status, String error, Instant retryAt, Instant now) {
-        jdbc.sql("""
-                UPDATE task_run SET status = :st, finished_at = :now, error = :err, retry_at = :retry
-                 WHERE task_run_id = :id AND status = 'running' AND attempt = :a
-                """).param("st", status).param("now", utc(now)).param("err", error).param("retry", utc(retryAt)).param("id", runId)
-                .param("a", attempt).update();
+        tx.executeWithoutResult(s -> announce(jdbc.sql("""
+                UPDATE task_run r SET status = :st, finished_at = :now, error = :err, retry_at = :retry
+                  FROM scheduled_task t
+                 WHERE t.scheduled_task_id = r.scheduled_task_id AND r.task_run_id = :id AND r.status = 'running' AND r.attempt = :a
+                """ + RETURNING).param("st", status).param("now", utc(now)).param("err", error).param("retry", utc(retryAt))
+                .param("id", runId).param("a", attempt).query((rs, n) -> closed(rs)).list()));
+    }
+
+    private static Closed closed(ResultSet rs) throws SQLException {
+        return new Closed(new TaskRunFinished(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class),
+                Optional.ofNullable(rs.getObject(3, UUID.class)), rs.getString(4), rs.getString(5), instant(rs, 6), instant(rs, 7)),
+                rs.getObject(8) != null);
+    }
+
+    /** Un intento con reintento pendiente o una ejecución omitida no son un final que avisar. Devuelve las filas cerradas. */
+    private int announce(List<Closed> closed) {
+        closed.stream().filter(c -> !c.retrying() && !"skipped".equals(c.event().status()))
+                .forEach(c -> events.publishEvent(c.event()));
+        return closed.size();
     }
 
     /** Historial de una tarea por {@code (scheduled_for, id)} descendente (ix_task_run_task). */
