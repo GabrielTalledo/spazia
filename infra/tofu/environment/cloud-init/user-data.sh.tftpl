@@ -239,6 +239,7 @@ DB_MOUNT=()
 %{ endif ~}
   echo "SPAZIA_REPORTS_BUCKET=${reports_bucket}"
   echo "SPAZIA_COSTS_CLOUD_SOURCE=cloudwatch"
+  echo "SPAZIA_ASSISTANT_PROVIDER=http"
   printf 'SPAZIA_%s\n' ARTIFACTS_BUCKET=${artifacts_bucket} AWS_ACCOUNT_ID=${aws_account_id} JOBS_PRESIGN_ROLE_ARN=${jobs_presign_role_arn}
 %{ if mail_provider != "none" ~}
   echo "SPAZIA_MAIL_PROVIDER=${mail_provider}"
