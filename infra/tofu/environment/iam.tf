@@ -2,7 +2,7 @@
 # solo cuatro acciones llevan «*» porque la API no admite recurso (H3, lista cerrada):
 # ecr:GetAuthorizationToken, cloudwatch:PutMetricData (acotada por espacio de nombres),
 # ec2:DescribeAddresses y ec2:DescribeInstances. Con AA-04 se agregará solo el registro
-# del origen y _acme-challenge (R33).
+# del origen y _acme-challenge (R33). La lectura de AWS/Billing (FE-93) va en la política aparte core_costs.
 
 data "aws_iam_policy_document" "core_assume" {
   statement {
@@ -260,4 +260,31 @@ resource "aws_iam_role_policy" "core_iot_jobs" {
   name   = "${local.names.core_role}-iot-jobs"
   role   = aws_iam_role.core[0].id
   policy = data.aws_iam_policy_document.core_iot_jobs.json
+}
+
+# Costo de nube del tablero (FE-93, SPEC-020 §2.2): el núcleo lee AWS/Billing EstimatedCharges por ServiceName con
+# GetMetricData (expresión SEARCH) en us-east-1, la única región donde existen esas métricas. Va en una política
+# aparte para no ampliar la lista cerrada de acciones con «*» de la política principal (H3). GetMetricData y
+# ListMetrics no admiten permisos por recurso (la referencia de autorización de CloudWatch solo lista «*»), y la
+# clave cloudwatch:namespace solo aplica a PutMetricData, por lo que no puede acotarse a AWS/Billing. Se acota con
+# la clave global aws:RequestedRegion; son lecturas de métricas, sin escritura ni acceso a datos de la aplicación.
+data "aws_iam_policy_document" "core_costs" {
+  statement {
+    sid       = "ReadBillingMetrics"
+    actions   = ["cloudwatch:GetMetricData", "cloudwatch:ListMetrics"]
+    resources = ["*"]
+    condition {
+      test     = "StringEquals"
+      variable = "aws:RequestedRegion"
+      values   = ["us-east-1"]
+    }
+  }
+}
+
+resource "aws_iam_role_policy" "core_costs" {
+  count = local.core_on ? 1 : 0
+
+  name   = "${local.names.core_role}-costs"
+  role   = aws_iam_role.core[0].id
+  policy = data.aws_iam_policy_document.core_costs.json
 }
