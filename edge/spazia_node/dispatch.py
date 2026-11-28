@@ -12,6 +12,8 @@ from collections.abc import Awaitable, Callable
 from .shadow import shadow_topic
 
 Route = Callable[[str, bytes], Awaitable[None]]
+# Respuestas de Jobs que atiende el despliegue firmado (SPEC-023); el *Shadow* se evalúa antes por tópico exacto.
+JOB_ROUTE_SUFFIXES = ("/jobs/notify-next", "/jobs/start-next/accepted", "/get/accepted")
 
 
 def topic_for(env: str, node_id: str, kind: str) -> str:
@@ -29,6 +31,11 @@ class DispatchMixin:
         if not hasattr(self, "_routes"):
             self._routes = []
         self._routes.append((suffix, handler))
+
+    def register_job_routes(self, handler: Route) -> None:
+        """Rutas de `deploy_model`, `rollback_model` y `update_agent`; el manejador filtra por su propio *Thing*."""
+        for suffix in JOB_ROUTE_SUFFIXES:
+            self.register_route(suffix, handler)
 
     async def handle_message(self, topic: str, payload: bytes) -> None:
         """Enrutador para `Link(on_message=...)`: órdenes, `get/accepted` y `update/delta` del Shadow."""

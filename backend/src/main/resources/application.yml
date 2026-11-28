@@ -65,6 +65,28 @@ spazia:
     control-endpoint: ${SPAZIA_IOT_CONTROL_ENDPOINT:}
     environment: ${SPAZIA_IOT_ENVIRONMENT:dev}
     region: ${SPAZIA_IOT_REGION:${SPAZIA_INGEST_REGION:us-east-1}}
+  # Modelos y agentes firmados (SPEC-023, FE-64, FE-65). Sin depósito rige el almacén en memoria; sin IoT, el doble de Jobs. La clave
+  # pública llega de Parameter Store cuando hay depósito; la privada nunca está en la plataforma.
+  devices:
+    models:
+      bucket: ${SPAZIA_ARTIFACTS_BUCKET:}
+      bucket-prefix: models/
+      region: ${SPAZIA_IOT_REGION:${SPAZIA_INGEST_REGION:us-east-1}}
+      upload-url-ttl: 900s
+      signing-public-key: ${SPAZIA_MODEL_SIGNING_PUBLIC_KEY:}
+      signing-public-key-parameter: ${SPAZIA_PARAMETER_PATH:}/model-signing/public-key
+      jobs:
+        account-id: ${SPAZIA_AWS_ACCOUNT_ID:}
+        presign-role-arn: ${SPAZIA_JOBS_PRESIGN_ROLE_ARN:}
+        presign-ttl: 3600s
+        in-progress-timeout: 30m
+        abort-threshold: 0.10
+        min-executed-for-abort: 1
+        poll-interval-ms: 30000
+        event-check-interval-ms: 5000
+        poller-enabled: ${SPAZIA_MODELS_POLLER_ENABLED:true}
+      cert-expiry:
+        thresholds: 30,7,1
   # Notificaciones (LOTE-F3-04, ADR-0016, D-17, DLT-015). Sin proveedor de correo rige el doble en memoria y todo va a la plataforma.
   # api-key-parameter es el nombre del parámetro de SSM con la clave del proveedor, nunca la clave.
   notification:

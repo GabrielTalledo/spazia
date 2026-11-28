@@ -2,6 +2,7 @@
 
 Los `command_id` atendidos se guardan 7 días en SQLite (`state_dir/commands.sqlite`): una orden repetida devuelve el
 acuse guardado sin ejecutarse; una vencida se descarta con `expired`; una exclusiva con otra en curso falla con `busy`.
+Durante una actualización solo se aceptan órdenes de pantalla (D-07); las demás fallan con `busy`.
 """
 
 from __future__ import annotations
@@ -19,6 +20,8 @@ from .hal.base import Clock
 RETENTION = timedelta(days=7)
 FINAL = ("succeeded", "failed", "expired")
 EXCLUSIVE = {"restart_service", "flush_queue", "capture_snapshot", "capture_config_image", "run_validation_capture"}
+SCREEN = {"display_message", "clear_display"}  # las únicas admitidas durante una actualización (D-07)
+UPDATING = "Hay una actualización en curso"
 # Parámetros obligatorios por tipo (contracts/schemas/command.v1); los tipos sin entrada no llevan parámetros.
 REQUIRED_PARAMS = {
     "display_message": ("text", "severity", "ttl_s"),
@@ -129,6 +132,10 @@ class CommandRunner:
         self.log = CommandLog(str(state_dir / "commands.sqlite") if state_dir is not None else ":memory:")
         self._serial = asyncio.Lock()
         self._exclusive_running = False
+        self.updating: Callable[[], bool] = lambda: False  # lo fija el despliegue firmado (SPEC-023)
+
+    def _blocked(self, cmd: dict) -> bool:
+        return cmd["type"] not in SCREEN and self.updating()
 
     async def _ack(self, cmd: dict, state: str, code: str | None = None, detail: str | None = None) -> None:
         self.log.put(cmd["command_id"], state, code, detail, self.clock.now())
@@ -167,6 +174,8 @@ class CommandRunner:
             await self._ack(cmd, "failed", "invalid_command", error)
         elif self._expired(cmd):
             await self._ack(cmd, "expired", "expired_on_arrival")
+        elif self._blocked(cmd):
+            await self._ack(cmd, "failed", "busy", UPDATING)
         elif cmd["type"] in EXCLUSIVE and self._exclusive_running:
             await self._ack(cmd, "failed", "busy", "Hay otra orden exclusiva en curso")
         else:
@@ -181,6 +190,9 @@ class CommandRunner:
             async with self._serial:
                 if self._expired(cmd):  # venció mientras esperaba turno: nunca tras expires_at
                     await self._ack(cmd, "expired", "expired_before_execution")
+                    return
+                if self._blocked(cmd):  # la actualización empezó mientras esperaba turno
+                    await self._ack(cmd, "failed", "busy", UPDATING)
                     return
                 await self._ack(cmd, "executing")
                 state, code, detail = await self._run_handler(cmd)

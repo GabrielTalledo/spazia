@@ -10,7 +10,13 @@ StartLimitIntervalSec=0
 [Service]
 Type=notify
 NotifyAccess=main
-ExecStart=/opt/spazia-node/venv/bin/python -m spazia_node.service --config /etc/spazia-node/node.json
+# Despliegue firmado (SPEC-023). La clave pública se lee del paquete o de SPAZIA_SIGNING_PUBLIC_KEY (ruta; se define
+# en el archivo opcional siguiente y conviene un archivo de root fuera de las versiones). Sin clave se rechaza todo.
+EnvironmentFile=-/etc/spazia-node/agent.env
+# La guarda corre desde la instalación base y vuelve a la versión anterior si la nueva no resuelve su salud.
+ExecStartPre=-/opt/spazia-node/venv/bin/python -m spazia_node.deploy.guard --data /var/lib/spazia-node
+# PYTHONPATH solo aquí: el agente desplegado precede al instalado; sin enlace `current` se usa la base.
+ExecStart=/usr/bin/env PYTHONPATH=/var/lib/spazia-node/artifacts/agent/current /opt/spazia-node/venv/bin/python -m spazia_node.service --config /etc/spazia-node/node.json
 User=spazia
 Group=spazia
 StateDirectory=spazia-node
