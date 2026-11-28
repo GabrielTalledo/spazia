@@ -1,6 +1,6 @@
 // Reglas puras de Comunicaciones: estado de un aviso, validación del formulario, hora de Lima y variables (FE-28, FE-29, FE-33).
 import type { Key } from "../../i18n";
-import type { Notice, NoticeAudience, NoticeKind, TemplateWrite, VariableName } from "./api";
+import type { Notice, NoticeAudience, NoticeKind, NoticeWrite, TemplateWrite, VariableName } from "./api";
 
 export const KINDS: NoticeKind[] = ["info", "closure", "maintenance", "event"];
 export const KIND_LABEL: Record<NoticeKind, Key> = {
@@ -108,8 +108,8 @@ export function validateNotice(d: Draft, needed: string[], now: number, locked: 
   return e;
 }
 
-/** Cuerpo de la escritura. Un aviso publicado conserva audiencia, correo y variables tal como están (409 si cambian). */
-export function toNotice(d: Draft, status: Notice["status"], original: Notice | null): Notice {
+/** Cuerpo de la escritura. Fuera de borrador, audiencia, correo, plantilla y variables ni siquiera viajan (409 si llegan). */
+export function toNotice(d: Draft, status: Notice["status"], original: Notice | null): NoticeWrite {
   const content = {
     kind: d.kind,
     title: d.title.trim(),
@@ -117,10 +117,7 @@ export function toNotice(d: Draft, status: Notice["status"], original: Notice | 
     status,
     expires_at: d.expires ? fromLocalInput(d.expires) : null,
   };
-  if (original && original.status !== "draft") {
-    const { audience, send_email, template_id, variables } = original;
-    return { ...content, audience, send_email, template_id, variables };
-  }
+  if (original && original.status !== "draft") return content;
   return {
     ...content,
     audience: audienceOf(d),

@@ -97,8 +97,9 @@ class NoticeExtrasController {
         var people = audiences.resolve(space, audience, now).keySet();
         long mails = people.stream().filter(audiences::wantsEmail).count();
         int[] budget = store.budget(now.atZone(EmailDates.LIMA).toLocalDate(), dailyLimit);
-        return ResponseEntity.ok(Map.of("recipient_count", people.size(), "email_count", mails,
-                "over_budget", mails > budget[1] - budget[0]));
+        // budget = {límite diario, usados hoy}; lo disponible nunca es negativo.
+        int available = Math.max(0, budget[0] - budget[1]);
+        return ResponseEntity.ok(Map.of("recipient_count", people.size(), "email_count", mails, "over_budget", mails > available));
     }
 
     private static Map<String, Object> view(Mine n) {

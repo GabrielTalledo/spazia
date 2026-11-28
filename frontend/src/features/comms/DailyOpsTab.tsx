@@ -6,6 +6,7 @@ import { Button } from "../../components/ui/Button";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { t } from "../../i18n";
 import { cn } from "../../lib/cn";
+import { formatNumber } from "../../routes/panel/lib/format";
 import type { DailyReport } from "./api";
 import { useDailyReport, useDailyReports } from "./hooks";
 import { formatInstant } from "./model";
@@ -14,6 +15,20 @@ import { Box, Rows } from "./parts";
 const DAY = new Intl.DateTimeFormat("es-PE", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" });
 const formatDate = (date: string) => DAY.format(new Date(`${date}T12:00:00Z`));
 const limaDate = (ms: number) => new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Lima" }).format(new Date(ms));
+
+/** Rótulo y su texto, o el valor con su unidad; lo que no se midió se declara, nunca se muestra como cero. */
+function Fact({ fact }: { fact: DailyReport["sections"][number]["facts"][number] }) {
+  const cifra = fact.value === null ? null : `${formatNumber(fact.value)}${fact.unit ? ` ${fact.unit}` : ""}`;
+  const valor = fact.text ?? cifra;
+  return (
+    <li className="flex flex-wrap items-baseline justify-between gap-x-3 border-b border-border py-1 text-sm last:border-0">
+      <span className="text-fg-2">{fact.label}</span>
+      <span className={cn("num ml-auto text-right", valor === null ? "text-fg-2" : "font-semibold text-fg")}>
+        {valor ?? t("comms.delivery.noData")}
+      </span>
+    </li>
+  );
+}
 
 function Detail({ report }: { report: DailyReport }) {
   return (
@@ -38,16 +53,14 @@ function Detail({ report }: { report: DailyReport }) {
       ) : (
         <p className="text-xs text-fg-2">{t("comms.daily.noNarrative")}</p>
       )}
-      <div className="grid gap-(--gap) lg:grid-cols-2">
+      <div className="grid gap-x-6 gap-y-(--gap) lg:grid-cols-2">
         {report.sections.map((s) => (
           <div key={s.section} className="grid content-start gap-1">
             <h3 className="text-sm font-semibold text-fg">{s.label}</h3>
             {s.facts.length ? (
               <ul className="grid">
                 {s.facts.map((f) => (
-                  <li key={f.label} className="border-b border-border py-1 text-sm text-fg-2 last:border-0">
-                    {f.text}
-                  </li>
+                  <Fact key={f.label} fact={f} />
                 ))}
               </ul>
             ) : (
@@ -85,7 +98,7 @@ export function DailyOpsTab({ spaceId }: { spaceId: string }) {
   if (partes.length === 0)
     return <EmptyState icon={ClipboardList} title={t("comms.daily.empty")} hint={t("comms.daily.emptyHint")} />;
   return (
-    <div className="grid items-start gap-(--gap) md:grid-cols-[15rem_minmax(0,1fr)]">
+    <div className="grid gap-(--gap) max-md:items-start md:grid-cols-[15rem_minmax(0,1fr)] lg:flex-1">
       <Box title={t("comms.daily.title")}>
         <ul className="grid max-h-64 gap-1 overflow-y-auto p-0.5 md:max-h-[70vh]">
           {partes.map((p) => (
@@ -95,11 +108,11 @@ export function DailyOpsTab({ spaceId }: { spaceId: string }) {
                 aria-current={p.report_date === fecha ? "date" : undefined}
                 onClick={() => setElegido(p.report_date)}
                 className={cn(
-                  "flex w-full items-center justify-between gap-2 rounded-control border px-2 py-1 text-left text-sm text-fg transition-colors duration-(--dur-fast) motion-reduce:transition-none",
+                  "flex w-full flex-wrap items-center justify-between gap-x-2 gap-y-0.5 rounded-control border px-2 py-1 text-left text-sm text-fg transition-colors duration-(--dur-fast) motion-reduce:transition-none",
                   p.report_date === fecha ? "border-accent bg-accent-soft" : "border-transparent hover:bg-hover",
                 )}
               >
-                <span className="num">{formatDate(p.report_date)}</span>
+                <span className="num whitespace-nowrap">{formatDate(p.report_date)}</span>
                 <Badge tone={p.status === "ready" ? "ok" : "warn"}>
                   {t(p.status === "ready" ? "comms.daily.ready" : "comms.daily.partial")}
                 </Badge>

@@ -5,7 +5,6 @@ import { ApiError } from "../../api/http";
 import { Button } from "../../components/ui/Button";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { t, type Key } from "../../i18n";
-import { cn } from "../../lib/cn";
 import { useNow } from "../../routes/panel/hooks/useNow";
 import { Toast } from "../notifications/parts";
 import { NativeSelect } from "../spaces/NativeSelect";
@@ -15,6 +14,7 @@ import { useNotices } from "./hooks";
 import { noticeState, type NoticeState } from "./model";
 import { NoticeForm } from "./NoticeForm";
 import { NoticeList } from "./NoticeList";
+import { NoticeOverview } from "./NoticeOverview";
 import { Box, Rows } from "./parts";
 
 const FILTERS: Record<"all" | NoticeState, Key> = {
@@ -65,7 +65,7 @@ export function NoticesTab({ spaceId }: { spaceId: string }) {
   };
 
   return (
-    <div className={cn("grid items-start gap-(--gap)", abierto && "xl:grid-cols-[minmax(0,1fr)_minmax(360px,440px)]")}>
+    <div className="grid gap-(--gap) max-xl:items-start lg:flex-1 xl:grid-cols-[minmax(0,1fr)_minmax(360px,440px)]">
       <Box
         title={t("comms.notices.history")}
         className={abierto ? "max-xl:order-2" : undefined}
@@ -92,7 +92,10 @@ export function NoticesTab({ spaceId }: { spaceId: string }) {
         {cuerpo()}
       </Box>
       {abierto ? (
-        <div className="grid min-w-0 gap-(--gap)" key={abierto === "nuevo" ? "nuevo" : abierto.notice_id}>
+        <div
+          className="flex min-w-0 flex-col gap-(--gap) *:last:flex-1"
+          key={abierto === "nuevo" ? "nuevo" : abierto.notice_id}
+        >
           {abierto !== "nuevo" && abierto.status !== "draft" ? <DeliveryPanel notice={abierto} /> : null}
           <NoticeForm
             spaceId={spaceId}
@@ -104,6 +107,8 @@ export function NoticesTab({ spaceId }: { spaceId: string }) {
             }}
           />
         </div>
+      ) : lista.status === "success" ? (
+        <NoticeOverview notices={todos} now={ahora} onOpen={abrir} />
       ) : null}
     </div>
   );

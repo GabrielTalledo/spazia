@@ -71,7 +71,11 @@ class NotificationPlanner {
         return created;
     }
 
-    /** Cierre o mantenimiento que liberó reservas: un aviso por persona afectada, por su canal preferido (FE-32, NE-03). */
+    /**
+     * Cierre o mantenimiento que liberó reservas: un aviso por persona afectada (FE-32, NE-03). Es la cancelación de su reserva, así que
+     * el correo solo exige el consentimiento, como las demás cancelaciones, sin mirar el canal preferido (SPEC-021 R9 y R12, DLT-044);
+     * el tipo activo lo comprueba el despachador.
+     */
     int onClosure(ClosureScheduled e, Instant now) {
         if (!e.notifyAffected()) {
             return 0;
@@ -80,7 +84,7 @@ class NotificationPlanner {
         int created = 0;
         for (UUID person : recipients.reservationHolders(e.spaceId(), e.affectedReservationIds())) {
             created += platform(e.spaceId(), "closure", e.closureId(), null, person, null, "initial", "reservation_cancelled", payload, now);
-            if ("email".equals(store.preferredChannel(person)) && consented(person)) {
+            if (consented(person)) {
                 created += email(e.spaceId(), "closure", e.closureId(), null, person, null, "initial", "reservation_cancelled", payload, now, now);
             }
         }

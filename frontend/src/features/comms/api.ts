@@ -5,6 +5,9 @@ import { getJson, ProblemError, sendJson, withQuery, type GetOptions } from "../
 type Schemas = components["schemas"];
 export type Notice = Schemas["Notice"];
 export type NoticeKind = Notice["kind"];
+type DraftOnly = "audience" | "send_email" | "template_id" | "variables";
+/** Escritura de un aviso: lo que solo se decide en borrador puede faltar. */
+export type NoticeWrite = Omit<Notice, DraftOnly> & Partial<Pick<Notice, DraftOnly>>;
 export type NoticeAudience = Schemas["NoticeAudience"];
 export type DeliveryStats = Schemas["DeliveryStats"];
 export type MessageTemplate = Schemas["MessageTemplate"];
@@ -23,8 +26,8 @@ const send = <T>(method: "POST" | "PATCH" | "DELETE", url: string, body?: unknow
 
 export const listNotices = (spaceId: string, o?: GetOptions) =>
   getJson<Notice[]>(withQuery(`${base(spaceId)}/notices`, { include_expired: "true" }), o);
-export const createNotice = (spaceId: string, n: Notice) => send<Notice>("POST", `${base(spaceId)}/notices`, n);
-export const updateNotice = (spaceId: string, noticeId: string, n: Notice) =>
+export const createNotice = (spaceId: string, n: NoticeWrite) => send<Notice>("POST", `${base(spaceId)}/notices`, n);
+export const updateNotice = (spaceId: string, noticeId: string, n: NoticeWrite) =>
   send<Notice>("PATCH", `${base(spaceId)}/notices/${id(noticeId)}`, n);
 export const previewAudience = (spaceId: string, audience: NoticeAudience) =>
   send<AudiencePreview>("POST", `${base(spaceId)}/notice-audience-preview`, audience);

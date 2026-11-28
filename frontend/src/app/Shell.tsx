@@ -15,6 +15,7 @@ import { Header } from "./Header";
 import { Sidebar } from "./Sidebar";
 import { useFocusHeading } from "./useFocusHeading";
 import { useMediaQuery } from "./useMediaQuery";
+import { forgetReturn, missingQuery } from "./returnTo";
 import { loginPath } from "./routes";
 import { MeContext, RenameContext, useSessionLoader } from "./useSession";
 
@@ -42,7 +43,7 @@ export function Shell() {
   const [nombre, setNombre] = useState<string | null>(null);
   const movil = useMediaQuery("(max-width: 767px)");
   // El menú móvil guarda la ruta en que se abrió: al navegar deja de coincidir y se cierra solo.
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const [abiertaEn, setAbiertaEn] = useState<string | null>(null);
   const abierta = abiertaEn === pathname;
   const menuRef = useRef<HTMLButtonElement>(null);
@@ -62,8 +63,16 @@ export function Shell() {
     return () => window.removeEventListener("keydown", alTeclear);
   });
 
-  if (estado.status === "anonymous") return <Navigate to={loginPath(pathname, estado.ended)} replace />;
+  // El destino pendiente del ingreso se usa una sola vez, ya con sesión.
+  const conSesion = estado.status !== "anonymous" && estado.status !== "loading" && estado.status !== "error";
+  const pendiente = conSesion ? missingQuery(pathname, search) : null;
+  useEffect(() => {
+    if (conSesion) forgetReturn();
+  }, [conSesion]);
+
+  if (estado.status === "anonymous") return <Navigate to={loginPath(pathname + search, estado.ended)} replace />;
   if (estado.status === "loading") return <ShellSkeleton />;
+  if (pendiente) return <Navigate to={pendiente} replace />;
   if (estado.status === "error") {
     return (
       <div className="flex h-dvh flex-col bg-bg">

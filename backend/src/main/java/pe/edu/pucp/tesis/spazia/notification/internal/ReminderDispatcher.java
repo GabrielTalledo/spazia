@@ -18,9 +18,9 @@ import pe.edu.pucp.tesis.spazia.notification.internal.email.EmailKind;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Emite los recordatorios vencidos (SPEC-021 R10, R11): vuelve a comprobar la reserva, la preferencia y el presupuesto; con más del
- * 80 % del día usado se omiten, no se difieren. {@code SKIP LOCKED} evita el doble envío entre réplicas; la reserva se relee por
- * {@code booking.ReservationLookup}.
+ * Emite los recordatorios vencidos (SPEC-021 R10 a R12): vuelve a comprobar la reserva y la preferencia del tipo. La plataforma lo
+ * recibe sin necesidad de consentimiento (INV-10, DLT-015); el correo lo exige y, con más del 80 % del día usado contando lo encolado en
+ * la misma pasada, el recordatorio se omite, no se difiere. {@code SKIP LOCKED} evita el doble envío entre réplicas.
  */
 @Component
 class ReminderDispatcher {
@@ -29,6 +29,10 @@ class ReminderDispatcher {
     }
 
     private record Slot(Instant from, Instant to, int party) {
+    }
+
+    private enum Outcome {
+        SKIPPED, PLATFORM_ONLY, WITH_EMAIL
     }
 
     private final JdbcClient jdbc;
@@ -73,14 +77,18 @@ class ReminderDispatcher {
                             rs.getObject(3, UUID.class), rs.getObject(4, OffsetDateTime.class).toInstant()))
                     .list();
             int sent = 0;
+            int mails = 0;
             for (Reminder r : due) {
-                sent += decide(r, now) ? 1 : 0;
+                Outcome outcome = decide(r, mails, now);
+                sent += outcome == Outcome.SKIPPED ? 0 : 1;
+                mails += outcome == Outcome.WITH_EMAIL ? 1 : 0;
             }
             return sent;
         });
     }
 
-    private boolean decide(Reminder r, Instant now) {
+    /** {@code queued}: correos que esta pasada ya encoló y que el presupuesto del día todavía no refleja. */
+    private Outcome decide(Reminder r, int queued, Instant now) {
         var slot = bookings.confirmed(r.space(), r.reservationId()).map(c -> new Slot(c.startsAt(), c.endsAt(), c.partySize()));
         if (slot.isEmpty()) {
             return close(r, "skipped_cancelled", null, now);
@@ -88,19 +96,22 @@ class ReminderDispatcher {
         if (!slot.get().from().isAfter(now)) {
             return close(r, "skipped_late", null, now);
         }
-        if (!preferences.enabled(r.user(), EmailKind.REMINDER) || !store.consent(r.user(), "email").orElse(false)) {
+        if (!preferences.enabled(r.user(), EmailKind.REMINDER)) {
             return close(r, "skipped_disabled", null, now);
         }
-        int[] budget = store.budget(now.atZone(EmailDates.LIMA).toLocalDate(), dailyLimit);
-        if (budget[1] * 10 > budget[0] * 8) {
-            return close(r, "skipped_budget", null, now);
+        boolean mail = store.consent(r.user(), "email").orElse(false);
+        if (mail) {
+            int[] budget = store.budget(now.atZone(EmailDates.LIMA).toLocalDate(), dailyLimit);
+            if ((budget[1] + queued) * 10 > budget[0] * 8) {
+                return close(r, "skipped_budget", null, now);
+            }
         }
-        UUID emailRow = emit(r, slot.get(), now);
-        close(r, "sent", emailRow, now);
-        return true;
+        close(r, "sent", emit(r, slot.get(), mail, now), now);
+        return mail ? Outcome.WITH_EMAIL : Outcome.PLATFORM_ONLY;
     }
 
-    private UUID emit(Reminder r, Slot slot, Instant now) {
+    /** Devuelve la notificación del correo o, sin él, la de la plataforma. */
+    private UUID emit(Reminder r, Slot slot, boolean mail, Instant now) {
         List<List<String>> rows = reservations.details(r.space(), slot.from(), slot.to(), slot.party());
         String detail = rows.get(1).get(1) + " · " + rows.get(0).get(1);
         Map<String, Object> m = new LinkedHashMap<>();
@@ -110,18 +121,18 @@ class ReminderDispatcher {
         m.put("rows", rows);
         m.put("path", "/bookings");
         String payload = json.writeValueAsString(m);
-        for (String channel : List.of("platform", "email")) {
+        for (String channel : mail ? List.of("platform", "email") : List.of("platform")) {
             store.insert(new NotificationStore.NewNotification(r.space(), "reminder", r.reservationId(), null, r.user(), null, "initial",
                     channel, "platform".equals(channel) ? "sent" : "pending", now, "reservation_reminder", payload), now);
         }
         return jdbc.sql("SELECT notification_id FROM notification WHERE source_kind = 'reminder' AND source_id = ? "
-                        + "AND recipient_id = ? AND channel = 'email'")
+                        + "AND recipient_id = ? ORDER BY channel LIMIT 1")
                 .param(r.reservationId()).param(r.user()).query(UUID.class).optional().orElse(null);
     }
 
-    private boolean close(Reminder r, String state, UUID notification, Instant now) {
+    private Outcome close(Reminder r, String state, UUID notification, Instant now) {
         jdbc.sql("UPDATE reservation_reminder SET state = ?, notification_id = ?, decided_at = ? WHERE reservation_id = ?")
                 .param(state).param(notification).param(NotificationStore.utc(now)).param(r.reservationId()).update();
-        return false;
+        return Outcome.SKIPPED;
     }
 }
