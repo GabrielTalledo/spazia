@@ -3,7 +3,9 @@ package pe.edu.pucp.tesis.spazia.notification.internal;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import pe.edu.pucp.tesis.spazia.notification.internal.email.ClasspathEmailComposer;
@@ -52,27 +54,46 @@ class EmailConfig {
     }
 
     /**
-     * Claves de la baja en un clic (ADR-0020): con prefijo se leen de SSM {@code <prefijo>/<kid>}; sin prefijo (local y pruebas) se usa
-     * una clave efímera generada al arrancar, de modo que no existe ninguna clave escrita en el repositorio.
+     * Claves de la baja en un clic (ADR-0020): con prefijo se leen de SSM {@code <prefijo>/<kid>}. Sin prefijo solo se admite sin
+     * proveedor real (local y pruebas), con una clave efímera: ningún enlace sale por correo, así que nada se invalida al reiniciar.
+     * Con {@code resend} y sin prefijo el arranque falla. Solo se consultan los {@code kid} admitidos (activo y anteriores), así un
+     * {@code kid} inventado en el enlace público responde 404 sin llamar a SSM.
      */
     @Bean
-    UnsubscribeTokens unsubscribeTokens(@Value("${spazia.notification.email.unsubscribe.parameter-prefix:}") String prefix,
+    UnsubscribeTokens unsubscribeTokens(@Value("${spazia.notification.email.provider:none}") String provider,
+                                        @Value("${spazia.notification.email.unsubscribe.parameter-prefix:}") String prefix,
                                         @Value("${spazia.notification.email.unsubscribe.active-kid:local}") String activeKid,
+                                        @Value("${spazia.notification.email.unsubscribe.previous-kids:}") String previousKids,
                                         @Value("${spazia.iot.region:us-east-1}") String region, JsonMapper json) {
         if (prefix.isBlank()) {
+            if (!"none".equals(provider)) {
+                throw new IllegalStateException("La baja en un clic con proveedor de correo requiere el prefijo de SSM de sus claves");
+            }
             byte[] ephemeral = new byte[32];
             new SecureRandom().nextBytes(ephemeral);
             return new HmacUnsubscribeTokens(activeKid,
                     kid -> activeKid.equals(kid) ? Optional.of(ephemeral) : Optional.empty(), json);
         }
-        Map<String, byte[]> cache = new ConcurrentHashMap<>();
-        return new HmacUnsubscribeTokens(activeKid, kid -> Optional.ofNullable(cache.computeIfAbsent(kid, k -> {
-            try {
-                return ssmValue(region, prefix.replaceAll("/+$", "") + "/" + k).getBytes(StandardCharsets.UTF_8);
-            } catch (ParameterNotFoundException e) {
-                return null;
+        Set<String> accepted = new HashSet<>();
+        for (String kid : previousKids.split(",")) {
+            if (!kid.isBlank()) {
+                accepted.add(kid.strip());
             }
-        })), json);
+        }
+        accepted.add(activeKid);
+        String base = prefix.replaceAll("/+$", "");
+        Map<String, byte[]> cache = new ConcurrentHashMap<>();
+        return new HmacUnsubscribeTokens(activeKid, kid -> !accepted.contains(kid) ? Optional.empty()
+                : Optional.ofNullable(cache.computeIfAbsent(kid,
+                        k -> ssmOptional(region, base + "/" + k).map(v -> v.getBytes(StandardCharsets.UTF_8)).orElse(null))), json);
+    }
+
+    private static Optional<String> ssmOptional(String region, String parameter) {
+        try {
+            return Optional.of(ssmValue(region, parameter));
+        } catch (ParameterNotFoundException e) {
+            return Optional.empty();
+        }
     }
 
     private static String ssmValue(String region, String parameter) {

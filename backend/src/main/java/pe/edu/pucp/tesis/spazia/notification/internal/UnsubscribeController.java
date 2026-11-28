@@ -6,6 +6,8 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.transaction.annotation.Transactional;
@@ -35,16 +37,21 @@ class UnsubscribeController {
     private final ProblemFactory problems;
     private final ApplicationEventPublisher events;
     private final Clock clock;
+    private final boolean trustViewerAddress;
     /** Límite por réplica: la ruta solo cambia una preferencia con un token firmado, así que no necesita estado compartido. */
     private final Map<String, Window> windows = new ConcurrentHashMap<>();
 
     UnsubscribeController(UnsubscribeTokens tokens, EmailPreferences preferences, ProblemFactory problems,
-                          ApplicationEventPublisher events, Clock clock) {
+                          ApplicationEventPublisher events, Clock clock,
+                          @Value("${spazia.notification.email.unsubscribe.trust-viewer-address:false}") boolean trustViewerAddress,
+                          @Value("${spazia.security.origin-secret-enabled:false}") boolean originSecretEnabled) {
         this.tokens = tokens;
         this.preferences = preferences;
         this.problems = problems;
         this.events = events;
         this.clock = clock;
+        // La cabecera del visitante solo vale si toda petición ya probó venir de CloudFront (X-Origin-Verify); si no, cualquiera la forja.
+        this.trustViewerAddress = trustViewerAddress && originSecretEnabled;
     }
 
     @GetMapping("/api/v1/email-unsubscribe")
@@ -74,8 +81,11 @@ class UnsubscribeController {
     private ResponseEntity<?> with(String token, HttpServletRequest request,
                                    java.util.function.Function<UnsubscribeTokens.Verified, ResponseEntity<?>> action) {
         Instant now = clock.instant();
-        if (limited(request.getRemoteAddr(), now)) {
-            return problems.response(request, 429, "rate_limited", List.of());
+        if (limited(ViewerAddress.of(request, trustViewerAddress), now)) {
+            long retryAfter = 60 - now.getEpochSecond() % 60;
+            var problem = problems.response(request, 429, "rate_limited", List.of());
+            return ResponseEntity.status(429).headers(problem.getHeaders()).header(HttpHeaders.RETRY_AFTER, String.valueOf(retryAfter))
+                    .body(problem.getBody());
         }
         try {
             UnsubscribeTokens.Verified v = tokens.verify(token, now);

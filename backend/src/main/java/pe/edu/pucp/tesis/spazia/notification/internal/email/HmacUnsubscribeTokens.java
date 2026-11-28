@@ -6,6 +6,7 @@ import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Arrays;
 import java.util.Base64;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
@@ -42,11 +43,21 @@ public class HmacUnsubscribeTokens implements UnsubscribeTokens {
     public String issue(UUID userId, EmailKind kind, Instant now) {
         byte[] nonce = new byte[12];
         random.nextBytes(nonce);
+        return sign(userId, kind, now, nonce);
+    }
+
+    @Override
+    public String issueFor(UUID userId, EmailKind kind, Instant issuedAt, String batchKey) {
+        byte[] nonce = Arrays.copyOf(sha256Bytes("n|" + userId + "|" + kind.code() + "|" + batchKey), 12);
+        return sign(userId, kind, issuedAt, nonce);
+    }
+
+    private String sign(UUID userId, EmailKind kind, Instant issuedAt, byte[] nonce) {
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("u", userId.toString());
         payload.put("k", kind.code());
-        payload.put("iat", now.getEpochSecond());
-        payload.put("exp", now.plus(TTL).getEpochSecond());
+        payload.put("iat", issuedAt.getEpochSecond());
+        payload.put("exp", issuedAt.plus(TTL).getEpochSecond());
         payload.put("n", ENC.encodeToString(nonce));
         String signed = "v1." + activeKid + "." + ENC.encodeToString(json.writeValueAsBytes(payload));
         byte[] key = keys.apply(activeKid).orElseThrow(UnknownKey::new);
@@ -100,8 +111,12 @@ public class HmacUnsubscribeTokens implements UnsubscribeTokens {
     }
 
     private static String sha256(String value) {
+        return HexFormat.of().formatHex(sha256Bytes(value));
+    }
+
+    private static byte[] sha256Bytes(String value) {
         try {
-            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8)));
+            return MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8));
         } catch (GeneralSecurityException e) {
             throw new IllegalStateException("SHA-256 no disponible", e);
         }
