@@ -53,4 +53,5 @@ export const ICONS: Record<IconName, LucideIcon> = {
   costs: Wallet,
   backup: DatabaseBackup,
   profile: UserRound,
+  privacy: ShieldCheck,
 };

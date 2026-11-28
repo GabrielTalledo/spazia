@@ -26,4 +26,34 @@ export const privacyMessages = {
   "privacy.erase.working": "Eliminando…",
   "privacy.erase.lastAdmin": "Eres la única persona administradora. Nombra a otra antes de eliminar tu cuenta.",
   "privacy.erase.error": "No pudimos eliminar tu cuenta. Inténtalo de nuevo.",
+  "privacy.view.hint":
+    "Qué guarda Spazia sobre ti, cuánto tiempo lo conserva y cómo ejercer tus derechos sobre tus datos.",
+  "privacy.retention.title": "Cuánto tiempo guardamos tus datos",
+  "privacy.retention.hint":
+    "Cada dato se borra solo cuando vence su plazo. Esta lista es igual para todas las personas.",
+  "privacy.retention.list": "Plazos de conservación por tipo de dato",
+  "privacy.retention.col.data": "Dato",
+  "privacy.retention.col.term": "Plazo",
+  "privacy.retention.col.how": "Cómo se elimina",
+  "privacy.retention.days": "{n} días",
+  "privacy.retention.onExpiry": "Al vencer la sesión",
+  "privacy.retention.whileActive": "Mientras tu cuenta esté activa",
+  "privacy.retention.how.account_deletion": "Se borra cuando eliminas tu cuenta", // permitido-termino: clave de catálogo
+  "privacy.retention.how.scheduled_purge": "Se borra automáticamente al cumplirse el plazo", // permitido-termino: clave de catálogo
+  "privacy.retention.how.partition_drop": "Se elimina por periodos completos al cumplirse el plazo", // permitido-termino: clave de catálogo
+  "privacy.retention.how.other": "Se elimina al cumplirse el plazo",
+  "privacy.retention.error": "No pudimos cargar los plazos de conservación",
+  "privacy.retention.retry": "Reintentar",
+  "privacy.retention.empty": "Todavía no hay plazos publicados",
+  "privacy.name.title": "Corregir mi nombre",
+  "privacy.name.hint": "El nombre que ven otras personas en Spazia. Tu correo y tu rol no cambian aquí.",
+  "privacy.name.label": "Nombre a mostrar",
+  "privacy.name.help": "Entre 1 y 80 caracteres.",
+  "privacy.name.save": "Guardar nombre",
+  "privacy.name.saving": "Guardando…",
+  "privacy.name.saved": "Tu nombre se actualizó.",
+  "privacy.name.empty": "Escribe tu nombre.",
+  "privacy.name.tooLong": "El nombre no puede pasar de 80 caracteres.",
+  "privacy.name.invalid": "El nombre debe ser un texto de una sola línea, de 1 a 80 caracteres.",
+  "privacy.name.error": "No pudimos guardar tu nombre. Inténtalo de nuevo.",
 };

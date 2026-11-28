@@ -11,6 +11,7 @@ import { ChannelCard } from "../notifications/ChannelCard";
 import { AccountCard } from "./AccountCard";
 import { OptionGroup } from "./OptionGroup";
 import { AppearanceModule, LayoutModule, TypographyModule } from "./PreferencesPanel";
+import { NameCard } from "./privacy/NameCard";
 import { PrivacyPanel } from "./privacy/PrivacyPanel";
 import { useTotpGuard } from "./TotpDialog";
 import "./registerMessages";
@@ -32,7 +33,10 @@ export default function ProfileView() {
         <p className="text-sm text-fg-2">{t("profile.hint")}</p>
       </header>
       <div className="grid items-start gap-(--gap) lg:grid-cols-2">
-        <AccountCard me={me} onConfirmIdentity={confirmar} verifiedRecently={verificado} />
+        <div className="grid gap-(--gap)">
+          <AccountCard me={me} onConfirmIdentity={confirmar} verifiedRecently={verificado} />
+          <NameCard />
+        </div>
         <section
           aria-labelledby="preset-title"
           className="grid gap-3 rounded-card border border-border bg-surface p-(--pad-card) shadow-card"

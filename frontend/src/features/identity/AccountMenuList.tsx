@@ -1,6 +1,6 @@
 // Lista desplegable del menú de la cuenta: se descarga al abrirlo por primera vez (presupuesto del paquete inicial).
 // Flechas, Inicio y Fin mueven el foco; Escape cierra y lo devuelve al botón; un clic fuera también cierra.
-import { LogOut, UserRound } from "lucide-react";
+import { LogOut, ShieldCheck, UserRound } from "lucide-react";
 import { useEffect, useRef, type KeyboardEvent, type RefObject } from "react";
 import { Link } from "react-router";
 import { t } from "../../i18n";
@@ -61,6 +61,10 @@ export default function AccountMenuList({ id, name, roleLabel, trigger, onClose 
       <Link role="menuitem" tabIndex={-1} to="/profile" onClick={() => onClose(false)} className={ITEM}>
         <UserRound size={16} aria-hidden="true" className="text-fg-2" />
         {t("account.profile")}
+      </Link>
+      <Link role="menuitem" tabIndex={-1} to="/privacy" onClick={() => onClose(false)} className={ITEM}>
+        <ShieldCheck size={16} aria-hidden="true" className="text-fg-2" />
+        {t("account.privacy")}
       </Link>
       <button role="menuitem" tabIndex={-1} type="button" onClick={() => void salir()} className={ITEM}>
         <LogOut size={16} aria-hidden="true" className="text-fg-2" />

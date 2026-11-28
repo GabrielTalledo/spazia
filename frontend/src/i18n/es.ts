@@ -34,6 +34,7 @@ export const es = {
   "route.costs": "Costos y observabilidad",
   "route.backup": "Salud y respaldo",
   "route.profile": "Perfil y preferencias",
+  "route.privacy": "Privacidad",
   "route.login": "Ingreso",
 
   "role.user": "Usuario",

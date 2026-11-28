@@ -53,6 +53,7 @@ export const auditMessages = {
   "audit.act.identity.allowed_email.removed": "Quitó un correo autorizado", // permitido-termino: clave de catálogo
   "audit.act.identity.assignments.set": "Cambió los espacios de un operador",
   "audit.act.identity.data.exported": "Descargó sus datos personales",
+  "audit.act.identity.profile.rectified": "Corrigió su nombre a mostrar",
   "audit.act.identity.test_session.issued": "Abrió una sesión de verificación", // permitido-termino: clave de catálogo
   "audit.act.identity.totp.locked": "Se bloqueó el segundo factor por intentos fallidos",
   "audit.act.identity.totp.recovery_used": "Usó un código de recuperación", // permitido-termino: clave de catálogo
@@ -62,6 +63,7 @@ export const auditMessages = {
   "audit.act.map_layer.reset": "Restableció las capas del mapa", // permitido-termino: clave de catálogo
   "audit.act.map_layer.set": "Cambió las capas del mapa", // permitido-termino: clave de catálogo
   "audit.act.node.cut": "Se cortó la conexión de un nodo",
+  "audit.act.operations.retention.purged": "Se borraron los datos que cumplieron su plazo de conservación",
   "audit.act.photo.confirm": "Subió una foto del espacio",
   "audit.act.photo.delete": "Borró una foto del espacio",
   "audit.act.reservation.cancel": "Canceló una reserva",

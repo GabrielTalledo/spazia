@@ -59,7 +59,11 @@ export interface paths {
         delete: operations["deleteMyAccount"];
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Rectificar mi perfil (ARCO)
+         * @description Corrige el nombre visible de la propia cuenta (1 a 80 caracteres); deja una fila de auditoría sin guardar los valores (FE-94).
+         */
+        patch: operations["rectifyMe"];
         trace?: never;
     };
     "/api/v1/me/data-export": {
@@ -74,6 +78,26 @@ export interface paths {
          * @description Sin parámetros devuelve el enlace y su vigencia; con download=true entrega el archivo adjunto mis-datos.json (03 §8) y deja una fila de auditoría.
          */
         get: operations["exportMyData"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/privacy/retention": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Política de retención por tipo de dato
+         * @description Solo lectura y válida para toda persona con sesión (FE-94, RNF-14, 03 §8).
+         */
+        get: operations["getRetentionPolicy"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3080,6 +3104,20 @@ export interface components {
         SpaceAssignments: {
             space_ids: string[];
         };
+        MeRectification: {
+            display_name: string;
+        };
+        RetentionPolicy: {
+            items: components["schemas"]["RetentionEntry"][];
+        };
+        RetentionEntry: {
+            data_type: string;
+            description: string;
+            /** @description Nulo mientras la cuenta esté activa. */
+            retention_days: number | null;
+            /** @enum {string} */
+            mechanism: "account_deletion" | "scheduled_purge" | "partition_drop";
+        };
         /** @description Exportación de datos personales (ARCO). */
         DataExport: {
             /**
@@ -4550,6 +4588,34 @@ export interface operations {
             404: components["responses"]["NotFound"];
         };
     };
+    rectifyMe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MeRectification"];
+            };
+        };
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Me"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
     exportMyData: {
         parameters: {
             query?: {
@@ -4574,6 +4640,28 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    getRetentionPolicy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RetentionPolicy"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
         };
     };
     listUsers: {
