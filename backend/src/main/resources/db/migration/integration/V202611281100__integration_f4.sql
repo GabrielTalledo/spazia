@@ -54,8 +54,9 @@ ALTER TABLE webhook_delivery
     ADD COLUMN last_attempt_at timestamptz,
     ADD COLUMN redelivery_of uuid,
     ADD CONSTRAINT ck_webhook_delivery_error CHECK (
-        last_error IS NULL OR last_error IN ('timeout', 'connection', 'http_status', 'blocked_destination', 'redirect', 'tls')),
-    ADD CONSTRAINT fk_webhook_delivery_redelivery FOREIGN KEY (redelivery_of) REFERENCES webhook_delivery (webhook_delivery_id) ON DELETE SET NULL;
+        last_error IS NULL OR last_error IN ('timeout', 'connection', 'http_status', 'blocked_destination', 'redirect', 'tls'));
+-- redelivery_of va sin clave foránea a propósito: es la marca de reenvío y debe sobrevivir a la purga de la original. Anularla
+-- (ON DELETE SET NULL) convertía dos reenvíos en dos originales del mismo event_id y el borrado fallaba para siempre.
 -- El reenvío manual repite event_id (R18): la unicidad solo rige para la entrega original.
 ALTER TABLE webhook_delivery DROP CONSTRAINT uq_webhook_delivery_event;
 CREATE UNIQUE INDEX uq_webhook_delivery_event ON webhook_delivery (webhook_id, event_id) WHERE redelivery_of IS NULL;

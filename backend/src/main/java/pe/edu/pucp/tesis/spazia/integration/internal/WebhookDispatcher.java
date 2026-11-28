@@ -6,11 +6,11 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.TimeUnit;
+import java.util.function.BooleanSupplier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
@@ -25,7 +25,8 @@ import pe.edu.pucp.tesis.spazia.shared.AuditRequested;
 /**
  * Despachador de la bandeja de salida (SPEC-022 R11 a R14; D-44): firma con HMAC-SHA256, envía a la IP validada en el momento de
  * conectar, reintenta con espera creciente y variación, y marca {@code dead} tras el último intento. Diez entregas muertas seguidas
- * deshabilitan el webhook y avisan al administrador. Un destino bloqueado no se reintenta.
+ * deshabilitan el webhook y avisan al administrador. Un destino bloqueado no se reintenta. Aparta las entregas de una en una, justo
+ * antes de enviarlas, para que el apartado cubra el envío aunque haya varias réplicas (R12).
  */
 @Component
 class WebhookDispatcher {
@@ -59,21 +60,36 @@ class WebhookDispatcher {
         this.clock = clock;
     }
 
-    /** Envía las entregas vencidas a {@code now}; devuelve cuántas intentó. */
+    /**
+     * Envía hasta {@value #BATCH} entregas vencidas; devuelve cuántas intentó. {@code now} es el inicio de la pasada y el instante
+     * de cada intento le suma lo que el reloj haya avanzado desde entonces.
+     */
     int runOnce(Instant now) {
+        return runOnce(now, () -> true);
+    }
+
+    /** Igual, pero antes de apartar cada entrega consulta {@code keepGoing} para poder detenerse al apagar. */
+    int runOnce(Instant now, BooleanSupplier keepGoing) {
         if (!switches.isEnabled(FeatureSwitch.WEBHOOKS)) {
             return 0;
         }
         long lease = settings.requestWait().toSeconds() * 3 + 30;
-        List<WebhookStore.Delivery> due = tx.execute(s -> store.lease(now, BATCH, lease));
-        for (WebhookStore.Delivery d : due) {
+        Instant started = clock.instant();
+        int attempted = 0;
+        while (attempted < BATCH && keepGoing.getAsBoolean()) {
+            Instant at = now.plus(Duration.between(started, clock.instant()));
+            Optional<WebhookStore.Delivery> due = tx.execute(s -> store.lease(at, lease));
+            if (due.isEmpty()) {
+                break;
+            }
+            attempted++;
             try {
-                attempt(d, now);
+                attempt(due.get(), at);
             } catch (RuntimeException e) {
-                LOG.warn("No se pudo procesar la entrega {}: {}", d.id(), e.getClass().getSimpleName());
+                LOG.warn("No se pudo procesar la entrega {}: {}", due.get().id(), e.getClass().getSimpleName());
             }
         }
-        return due.size();
+        return attempted;
     }
 
     private void attempt(WebhookStore.Delivery d, Instant now) {
@@ -83,12 +99,12 @@ class WebhookDispatcher {
         }
         int attempt = d.attempts() + 1;
         long started = System.nanoTime();
-        WebhookTransport.Outcome outcome = send(d, hook.get(), now);
+        WebhookTransport.Outcome outcome = trySend(d, hook.get(), now);
         long ms = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started);
         boolean blocked = "blocked_destination".equals(outcome.error());
         String state = outcome.delivered() ? "delivered"
                 : blocked || attempt >= settings.maxAttempts() ? "dead" : "retrying";
-        Instant next = "retrying".equals(state) ? now.plus(jittered(settings.backoffAfter(attempt))) : now;
+        Instant next = "retrying".equals(state) ? now.plusMillis(ms).plus(jittered(settings.backoffAfter(attempt))) : now;
         tx.executeWithoutResult(s -> {
             store.recordAttempt(d, attempt, now, outcome.status(), outcome.delivered() ? null : outcome.error(), ms, state, next);
             if (outcome.delivered()) {
@@ -101,6 +117,17 @@ class WebhookDispatcher {
         if (registry != null) {
             registry.counter("spazia_webhook_deliveries_total", "outcome", outcome.delivered() ? "delivered" : state).increment();
             registry.timer("spazia_webhook_delivery_seconds").record(Duration.ofMillis(ms));
+        }
+    }
+
+    private WebhookTransport.Outcome trySend(WebhookStore.Delivery d, WebhookStore.Hook hook, Instant now) {
+        try {
+            return send(d, hook, now);
+        } catch (RuntimeException e) {
+            // Clave maestra ilegible o secreto que no descifra: cuenta como intento para que acabe en dead y se vea. El contrato
+            // no tiene un motivo propio para fallas internas; se registra como falla de conexión y el detalle queda en el registro.
+            LOG.error("Falla interna al preparar o enviar la entrega {}: {}", d.id(), e.getClass().getSimpleName());
+            return new WebhookTransport.Outcome(null, "connection");
         }
     }
 

@@ -50,8 +50,8 @@ class PublicScopes {
         }
     }
 
-    Optional<Operation> match(String method, String path) {
-        PathContainer container = PathContainer.parsePath(path);
+    /** Vacío si el contrato no declara esa ruta con ese método; el llamador la deniega. */
+    Optional<Operation> match(String method, PathContainer container) {
         return byPath.entrySet().stream().filter(e -> e.getKey().matches(container) && e.getValue().containsKey(method))
                 .findFirst().map(e -> e.getValue().get(method));
     }

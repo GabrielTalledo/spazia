@@ -38,7 +38,7 @@ class DestinationGuard {
             cidr("172.16.0.0", 12), cidr("192.0.0.0", 24), cidr("192.0.2.0", 24), cidr("192.88.99.0", 24),
             cidr("192.168.0.0", 16), cidr("198.18.0.0", 15), cidr("198.51.100.0", 24), cidr("203.0.113.0", 24),
             cidr("224.0.0.0", 4), cidr("240.0.0.0", 4), cidr("168.63.129.16", 32),
-            cidr("::", 128), cidr("::1", 128), cidr("::ffff:0:0", 96), cidr("64:ff9b::", 96), cidr("64:ff9b:1::", 48),
+            cidr("::", 96), cidr("::ffff:0:0", 96), cidr("64:ff9b::", 96), cidr("64:ff9b:1::", 48),
             cidr("100::", 64), cidr("2001::", 23), cidr("2001:db8::", 32), cidr("2002::", 16), cidr("3fff::", 20),
             cidr("fc00::", 7), cidr("fe80::", 10), cidr("fec0::", 10), cidr("ff00::", 8));
 
@@ -64,6 +64,8 @@ class DestinationGuard {
         }
         String host = uri.getHost().toLowerCase(Locale.ROOT);
         String bare = host.startsWith("[") ? host.substring(1, host.length() - 1) : host;
+        // SNI, certificado y Host no admiten el punto final; se resuelve el nombre tal como se escribió.
+        String name = bare.endsWith(".") ? bare.substring(0, bare.length() - 1) : bare;
         InetAddress[] all;
         try {
             all = resolver.resolve(bare);
@@ -79,7 +81,7 @@ class DestinationGuard {
             }
         }
         String path = uri.getRawPath() == null || uri.getRawPath().isEmpty() ? "/" : uri.getRawPath();
-        return new Destination(bare, all[0], uri.getRawQuery() == null ? path : path + "?" + uri.getRawQuery());
+        return new Destination(name, all[0], uri.getRawQuery() == null ? path : path + "?" + uri.getRawQuery());
     }
 
     static boolean isPublic(InetAddress address) {

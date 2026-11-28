@@ -18,8 +18,12 @@ import java.util.Set;
 import java.util.UUID;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.MediaType;
+import org.springframework.http.server.PathContainer;
+import org.springframework.http.server.RequestPath;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
+import org.springframework.web.util.pattern.PathPattern;
+import org.springframework.web.util.pattern.PathPatternParser;
 import pe.edu.pucp.tesis.spazia.identity.FeatureSwitch;
 import pe.edu.pucp.tesis.spazia.identity.FeatureSwitches;
 import pe.edu.pucp.tesis.spazia.shared.web.FieldIssue;
@@ -31,13 +35,15 @@ import tools.jackson.databind.json.JsonMapper;
  * Autenticación de {@code /api/public/**} por {@code X-Api-Key} (SPEC-022 R3 a R7, R9; CP-23). Orden: clave en la consulta (400, sin
  * autenticar), clave ausente, desconocida o revocada (401 idéntico), cuota por minuto compartida entre réplicas (429 con
  * {@code Retry-After}), alcance de la operación (403) y espacio fuera del alcance o inexistente (404 con el mismo cuerpo). Toda respuesta
- * autenticada lleva las cabeceras {@code RateLimit-*}. La clave nunca se registra.
+ * autenticada lleva las cabeceras {@code RateLimit-*}. La clave nunca se registra. Decide sobre la ruta decodificada por segmentos,
+ * la misma que usa Spring para enrutar, y deniega toda operación que el contrato no declara (INV-05).
  */
 @Component
 class ApiKeyAuthenticationFilter extends OncePerRequestFilter {
 
     private static final Set<String> KEY_PARAMS = Set.of("api_key", "key", "apikey", "token");
-    private static final String PREFIX = "/api/public/v1/spaces/";
+    private static final PathPattern PUBLIC = PathPatternParser.defaultInstance.parse("/api/public/**");
+    private static final PathPattern SPACE = PathPatternParser.defaultInstance.parse("/api/public/v1/spaces/{space_id}/**");
 
     private final ApiClientStore clients;
     private final PublicScopes scopes;
@@ -62,7 +68,7 @@ class ApiKeyAuthenticationFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        return !request.getRequestURI().startsWith("/api/public/");
+        return !PUBLIC.matches(routed(request));
     }
 
     @Override
@@ -98,8 +104,9 @@ class ApiKeyAuthenticationFilter extends OncePerRequestFilter {
             return;
         }
         PublicClient client = found.get();
-        String path = req.getRequestURI();
-        UUID space = spaceOf(path);
+        PathContainer path = routed(req);
+        var scoped = SPACE.matchAndExtract(path);
+        UUID space = scoped == null ? null : uuid(scoped.getUriVariables().get("space_id"));
         UUID usageSpace = space != null && client.covers(space) ? space : client.spaceIds().getFirst();
         WindowLimiter.Window w = limiter.hit("api_client", client.apiClientId().toString(), client.quotaPerMinute(),
                 Duration.ofMinutes(1), clock.instant());
@@ -113,35 +120,33 @@ class ApiKeyAuthenticationFilter extends OncePerRequestFilter {
             return;
         }
         Optional<PublicScopes.Operation> op = scopes.match(req.getMethod(), path);
-        if (op.isPresent()) {
-            if (!client.scopes().containsAll(op.get().scopes())) {
-                write(req, res, 403, "Tu clave no tiene acceso a este recurso", null, null);
-                return;
-            }
-            List<FieldIssue> unknown = names.stream().filter(n -> !op.get().queryParams().contains(n))
-                    .map(n -> new FieldIssue(n, "Este parámetro no es válido para esta consulta.")).toList();
-            if (!unknown.isEmpty()) {
-                write(req, res, 400, "Los parámetros de la consulta no son válidos", null, unknown);
-                return;
-            }
+        if (op.isPresent() && !client.scopes().containsAll(op.get().scopes())) {
+            write(req, res, 403, "Tu clave no tiene acceso a este recurso", null, null);
+            return;
         }
-        if (path.startsWith(PREFIX) && (space == null || !client.covers(space) || !clients.spaceActive(space))) {
+        if (op.isEmpty() || (scoped != null && (space == null || !client.covers(space) || !clients.spaceActive(space)))) {
             write(req, res, 404, "No encontramos lo que buscas", null, null);
+            return;
+        }
+        List<FieldIssue> unknown = names.stream().filter(n -> !op.get().queryParams().contains(n))
+                .map(n -> new FieldIssue(n, "Este parámetro no es válido para esta consulta.")).toList();
+        if (!unknown.isEmpty()) {
+            write(req, res, 400, "Los parámetros de la consulta no son válidos", null, unknown);
             return;
         }
         req.setAttribute(PublicClient.ATTRIBUTE, client);
         chain.doFilter(req, res);
     }
 
-    /** {@code space_id} de la ruta, o nulo si no la tiene o no es un UUID (que luego responde 404). */
-    private static UUID spaceOf(String path) {
-        if (!path.startsWith(PREFIX)) {
-            return null;
-        }
-        String rest = path.substring(PREFIX.length());
-        int slash = rest.indexOf('/');
+    /** Ruta tal como la ve el enrutador de Spring: segmentos decodificados y sin parámetros de matriz al comparar. */
+    private static PathContainer routed(HttpServletRequest request) {
+        return RequestPath.parse(request.getRequestURI(), request.getContextPath()).pathWithinApplication();
+    }
+
+    /** {@code space_id} de la ruta, o nulo si no es un UUID (que luego responde 404). */
+    private static UUID uuid(String raw) {
         try {
-            return UUID.fromString(slash < 0 ? rest : rest.substring(0, slash));
+            return UUID.fromString(raw);
         } catch (IllegalArgumentException e) {
             return null;
         }

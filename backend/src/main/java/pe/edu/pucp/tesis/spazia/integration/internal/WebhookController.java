@@ -105,7 +105,7 @@ class WebhookController {
         if ("disabled".equals(in.status()) && !"disabled".equals(hook.get().status())) {
             return bad(req, "status", "Solo puedes activar o pausar el webhook.");
         }
-        ResponseEntity<?> invalid = validate(req, space, in, id);
+        ResponseEntity<?> invalid = validate(req, space, in, hook.get());
         if (invalid != null) {
             return invalid;
         }
@@ -122,10 +122,10 @@ class WebhookController {
         if (denied != null || store.find(space, id).isEmpty()) {
             return denied != null ? denied : problems.response(req, 404, null);
         }
-        if (store.hasInFlight(space, id)) {
+        // Solo un webhook activo tiene entregas en vuelo: en pausa o deshabilitado se borra con su cola (SPEC-022 §2.1 A).
+        if (!store.deleteUnlessInFlight(space, id)) {
             return problems.response(req, 409, null);
         }
-        store.delete(space, id);
         audit("webhook.deleted", id, space, auth, Map.of());
         return ResponseEntity.noContent().build();
     }
@@ -206,6 +206,10 @@ class WebhookController {
         if (Set.of("pending", "retrying").contains(original.get().state())) {
             return problems.response(req, 409, null);
         }
+        // En pausa o deshabilitado no se envía: se rechaza en vez de dejar una copia pendiente sin salida.
+        if (!"active".equals(store.find(space, id).orElseThrow().status())) {
+            return problems.response(req, 409, null);
+        }
         ResponseEntity<?> limited = limit(req, "redeliver:" + id, 20);
         if (limited != null) {
             return limited;
@@ -242,7 +246,7 @@ class WebhookController {
         }
     }
 
-    private ResponseEntity<?> validate(HttpServletRequest req, UUID space, Input in, UUID self) {
+    private ResponseEntity<?> validate(HttpServletRequest req, UUID space, Input in, WebhookStore.Hook current) {
         List<FieldIssue> issues = new ArrayList<>();
         if (in.url() == null || !in.url().startsWith("https://") || in.url().length() > 2048) {
             issues.add(new FieldIssue("url", "Usa una dirección https:// de hasta 2048 caracteres."));
@@ -259,16 +263,25 @@ class WebhookController {
         if (!issues.isEmpty()) {
             return problems.response(req, 400, issues);
         }
-        try {
-            guard.check(in.url());
-        } catch (DestinationGuard.Blocked e) {
+        // Pausar sin cambiar la dirección no depende del DNS: el envío vuelve a validarla siempre (R14).
+        boolean pausing = current != null && "paused".equals(in.status()) && current.url().equals(in.url());
+        if (!pausing && !allowed(in.url())) {
             return problems.response(req, 400, "destination_not_allowed",
                     List.of(new FieldIssue("url", "Ese destino no está permitido: usa un servidor público por https en el puerto 443.")));
         }
-        if (store.urlTaken(space, in.url(), self)) {
+        if (store.urlTaken(space, in.url(), current == null ? null : current.id())) {
             return problems.response(req, 409, List.of(new FieldIssue("url", "Ya existe un webhook con esa dirección en el espacio.")));
         }
         return null;
+    }
+
+    private boolean allowed(String url) {
+        try {
+            guard.check(url);
+            return true;
+        } catch (DestinationGuard.Blocked e) {
+            return false;
+        }
     }
 
     private ResponseEntity<?> deny(Authentication auth, HttpServletRequest req, UUID space, boolean totp) {
