@@ -90,15 +90,24 @@ run "r1_tipo_de_cosa_y_politica_por_nombre_de_cosa" {
     error_message = "Debe haber una sola sentencia de conexión y ninguna acción comodín."
   }
 
+  # ADR-0024 R2: la política concede la ingesta con un solo filtro bajo la cosa propia (límite
+  # de 2048 caracteres) y la regla deja pasar solo los cinco tipos del contrato.
   assert {
-    condition = alltrue([
-      for k in ["readings", "occupancy", "heartbeat", "event", "ack"] :
+    condition = (
       contains(
         flatten([for s in jsondecode(aws_iot_policy.node.policy).Statement : s.Resource if contains(s.Action, "iot:Publish")]),
-        "arn:aws:iot:us-east-1:111111111111:topic/$aws/rules/tesis_spazia_prod_ingest/v1/$${iot:Connection.Thing.ThingName}/${k}"
-      )
-    ])
-    error_message = "El nodo debe poder publicar los cinco tipos del contrato por la regla de ingesta, bajo su propio nombre."
+        "arn:aws:iot:us-east-1:111111111111:topic/$aws/rules/tesis_spazia_prod_ingest/v1/$${iot:Connection.Thing.ThingName}/*"
+      ) &&
+      alltrue([
+        for r in flatten([for s in jsondecode(aws_iot_policy.node.policy).Statement : s.Resource if contains(s.Action, "iot:Publish")]) :
+        strcontains(r, "$${iot:Connection.Thing.ThingName}")
+      ]) &&
+      alltrue([
+        for k in ["readings", "occupancy", "heartbeat", "event", "ack"] :
+        strcontains(aws_iot_topic_rule.ingest.sql, "topic(3) = '${k}'")
+      ])
+    )
+    error_message = "El nodo debe publicar la ingesta solo bajo su propio nombre y la regla debe encaminar solo los cinco tipos del contrato."
   }
 
   assert {
