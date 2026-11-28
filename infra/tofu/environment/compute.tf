@@ -39,6 +39,7 @@ locals {
     mail_provider     = var.mail_provider
     mail_from         = var.mail_from
     mail_daily_budget = var.mail_daily_budget
+    mail_unsub_kid    = var.mail_unsubscribe_active_kid
 
     # Fotos en S3 con entrega firmada por la CDN (ADR-0013): con clave, core.env lleva SPAZIA_PHOTOS_*
     # (spazia.photos.*: storage, bucket, key-pair-id, private-key-parameter, base-url); sin ella, almacén local.

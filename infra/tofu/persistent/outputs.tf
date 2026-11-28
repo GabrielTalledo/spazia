@@ -55,3 +55,13 @@ output "model_signing_public_key_parameter" {
   description = "Parámetro con la clave pública de firma de modelos; null mientras no exista el archivo"
   value       = try(aws_ssm_parameter.model_signing_public_key[0].name, null)
 }
+
+output "unsubscribe_hmac_prefix" {
+  description = "Prefijo SSM de las claves HMAC de la baja en un clic; el valor nunca sale como salida"
+  value       = local.unsubscribe_hmac_prefix
+}
+
+output "unsubscribe_hmac_active_kid" {
+  description = "Kid activo de la baja en un clic; debe coincidir con mail_unsubscribe_active_kid del entorno"
+  value       = element(var.unsubscribe_hmac_kids, length(var.unsubscribe_hmac_kids) - 1)
+}

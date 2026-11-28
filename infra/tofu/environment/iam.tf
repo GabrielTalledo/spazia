@@ -159,6 +159,25 @@ data "aws_iam_policy_document" "core" {
   # el tesista como SecureString. La lee ReadEnvironmentParameters (ssm:GetParameter sobre /tesis-spazia/<env>/*) y,
   # como la clave de fotos, se descifra con la clave administrada aws/ssm sin kms:Decrypt propio.
 
+  # Baja en un clic (ADR-0020, DPR-032): las claves HMAC (<ruta>/email/unsubscribe-hmac/<kid>) se leen con
+  # ReadEnvironmentParameters. El descifrado se limita a SSM y al contexto de cifrado de ese prefijo; la clave
+  # aws/ssm no admite alias en el plan de la CI, por eso key/* con ambas condiciones y sin kms:Encrypt ni Grant.
+  statement {
+    sid       = "DecryptUnsubscribeKeys"
+    actions   = ["kms:Decrypt"]
+    resources = ["arn:${local.partition}:kms:${var.region}:${local.account_id}:key/*"]
+    condition {
+      test     = "StringEquals"
+      variable = "kms:ViaService"
+      values   = ["ssm.${var.region}.amazonaws.com"]
+    }
+    condition {
+      test     = "StringLike"
+      variable = "kms:EncryptionContext:PARAMETER_ARN"
+      values   = ["${local.parameter_arn_prefix}/email/unsubscribe-hmac/*"]
+    }
+  }
+
   # Modelos firmados (F4, ADR-0021): URL prefirmada de lectura solo del prefijo models/ de artefactos.
   statement {
     sid       = "ModelArtifactObjects"
