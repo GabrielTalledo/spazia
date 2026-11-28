@@ -36,7 +36,7 @@ export function problemCode(e: unknown): string | undefined {
   return typeof p?.code === "string" ? p.code : undefined;
 }
 
-/** Códigos de 409 con mensaje propio (contrato 1.12.0; ADR-0024 P1 y P2). */
+/** Códigos de 409 con mensaje propio (contrato 1.13.0; ADR-0024 P1 y P2). */
 const CONFLICT_KEYS: Readonly<Record<string, DKey>> = {
   zones_not_published: "detection.err.zonesNotPublished",
   agent_params_schema_unavailable: "detection.err.paramsUnavailable",
