@@ -36,5 +36,6 @@ Cada decisión que afecta a módulos, contratos, datos, nube o seguridad se regi
 | [ADR-0021](ADR-0021-api-publica-y-webhooks.md) | API pública con clave por cliente y *webhooks* firmados desde el *outbox* | proposed |
 | [ADR-0022](ADR-0022-firma-y-despliegue-de-modelos.md) | Manifiesto Ed25519 con contador monótono y despliegue canario por IoT Jobs | proposed |
 | [ADR-0023](ADR-0023-vista-instantanea-efimera.md) | Vista instantánea por cliente MQTT efímero y respuesta HTTP sin persistencia | proposed |
+| [ADR-0024](ADR-0024-zonas-validacion-y-canal-efimero-del-conteo.md) | Zonas por *Shadow* propio, validación por la ingesta y canal efímero con Paho y SigV4 | proposed |
 
 **Estado.** Registro iniciado; las ADR de cada fase se añaden a la tabla al crearlas.
