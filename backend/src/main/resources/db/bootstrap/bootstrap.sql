@@ -36,6 +36,9 @@ GRANT USAGE, CREATE ON SCHEMA partman TO spazia_owner;
 GRANT ALL ON ALL TABLES IN SCHEMA partman TO spazia_owner;
 GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA partman TO spazia_owner;
 GRANT EXECUTE ON ALL PROCEDURES IN SCHEMA partman TO spazia_owner;
+-- Respaldo lógico (ADR-0017): la aplicación solo lee la configuración de particiones; el dueño no puede concederlo.
+GRANT USAGE ON SCHEMA partman TO spazia_app;
+GRANT SELECT ON partman.part_config, partman.part_config_sub TO spazia_app;
 
 -- pg_cron: el dueño agenda el mantenimiento y las purgas.
 DO $$

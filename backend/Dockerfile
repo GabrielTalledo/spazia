@@ -9,6 +9,9 @@
 ARG JDK_IMAGE=eclipse-temurin:21-jdk-noble@sha256:dc333cdac241f073941f043792f2a2f9b790bfe7cd98ef2843c08880986708de
 ARG JDK_ALPINE_IMAGE=eclipse-temurin:21-jdk-alpine@sha256:c07bb82e004a166b5d3d63b84ad70e2e822f228505e2e0c0b8dfdc2890d22f13
 ARG RUNTIME_IMAGE=alpine:3.22@sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f
+# Cliente pg_dump de la misma versión mayor que la base (18) para la tarea dump (SPEC-024 R16, ADR-0017).
+# Alpine 3.22 no empaqueta PostgreSQL 18; se toman binario y bibliotecas de la imagen oficial.
+ARG PG_CLIENT_IMAGE=postgres:18-alpine3.23@sha256:339a86bf416979bb4d3d2e30a1f9e096e7302564faff4151b804cf53463059d5
 
 # --- 1. Compilación: el JAR no depende de la arquitectura, así que no se emula ---
 FROM --platform=$BUILDPLATFORM ${JDK_IMAGE} AS build
@@ -37,12 +40,23 @@ COPY --from=build /layers/modules.txt /tmp/modules.txt
 RUN jlink --add-modules "$(cat /tmp/modules.txt)" --include-locales=en,es \
       --strip-debug --no-man-pages --no-header-files --compress=zip-6 --output /opt/jre
 
-# --- 3. Ejecución ---
+# --- 3. pg_dump y solo las bibliotecas que la imagen de ejecución no trae (musl, OpenSSL y zlib ya están) ---
+FROM ${PG_CLIENT_IMAGE} AS pgclient
+RUN set -eu; mkdir -p /pg/usr/local/bin /pg/usr/lib; cp /usr/local/bin/pg_dump /pg/usr/local/bin/; \
+    for f in /usr/local/bin/pg_dump /usr/local/lib/libpq.so.5; do ldd "$f"; done \
+      | awk '$3 ~ /^\// {print $3}' | sort -u | grep -Ev '/(ld-musl|libc\.musl|libssl|libcrypto|libz\.)' \
+      | while read -r lib; do cp -L "$lib" "/pg/usr/lib/$(basename "$lib")"; done; \
+    test -f /pg/usr/lib/libpq.so.5
+
+# --- 4. Ejecución ---
 FROM ${RUNTIME_IMAGE}
 ENV JAVA_HOME=/opt/jre \
     PATH=/opt/jre/bin:$PATH \
     LANG=C.UTF-8
 COPY --from=jre /opt/jre /opt/jre
+COPY --from=pgclient /pg/ /
+# Falla la construcción si falta una biblioteca o cambia la versión mayor.
+RUN pg_dump --version | grep -q ' 18\.'
 WORKDIR /app
 # Capas de menos a más cambiantes: dependencias, cargador, instantáneas y la aplicación.
 COPY --from=build /layers/extracted/dependencies/ ./

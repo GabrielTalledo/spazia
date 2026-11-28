@@ -10,6 +10,7 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.flywaydb.core.Flyway;
+import org.testcontainers.containers.Container.ExecResult;
 import org.testcontainers.images.builder.ImageFromDockerfile;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
@@ -88,13 +89,30 @@ public final class TestDatabase {
         return DockerImageName.parse(tag).asCompatibleSubstituteFor("postgres");
     }
 
+    /**
+     * Aplica el bootstrap y las migraciones en la base {@code postgres}, la única con pg_cron, para dejarla como la del
+     * servidor (con el esquema {@code cron}). Es idempotente.
+     */
+    public static synchronized void migrateCronDatabase() throws SQLException, IOException {
+        prepare("postgres");
+    }
+
+    /** Ejecuta una orden dentro del contenedor de la base (herramientas cliente de su misma versión). */
+    public static ExecResult exec(String... command) throws IOException, InterruptedException {
+        return CONTAINER.execInContainer(command);
+    }
+
     private static void prepareTemplate() throws SQLException, IOException {
         try (Connection c = admin("postgres"); Statement s = c.createStatement()) {
             s.execute("CREATE DATABASE " + TEMPLATE);
         }
+        prepare(TEMPLATE);
+    }
+
+    private static void prepare(String database) throws SQLException, IOException {
         String bootstrap = Files.readString(
                 Path.of("src", "main", "resources", "db", "bootstrap", "bootstrap.sql"), StandardCharsets.UTF_8);
-        try (Connection c = admin(TEMPLATE); Statement s = c.createStatement()) {
+        try (Connection c = admin(database); Statement s = c.createStatement()) {
             s.execute(bootstrap);
         }
         try (Connection c = admin("postgres"); Statement s = c.createStatement()) {
@@ -102,7 +120,7 @@ public final class TestDatabase {
             s.execute("ALTER ROLE " + APP_USER + " PASSWORD '" + APP_PASSWORD + "'");
         }
         Flyway.configure()
-                .dataSource(url(TEMPLATE), OWNER_USER, OWNER_PASSWORD)
+                .dataSource(url(database), OWNER_USER, OWNER_PASSWORD)
                 .locations("classpath:db/migration")
                 .load()
                 .migrate();
