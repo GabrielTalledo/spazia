@@ -52,10 +52,10 @@ locals {
   ]
 
   # Tópicos del contrato AsyncAPI (SPEC-006); el segmento del nodo es el nombre de
-  # la cosa conectada (INV-06).
+  # la cosa conectada (INV-06). La validación entra por la ingesta en partes (ADR-0024 P3).
   thing_name_var = "$${iot:Connection.Thing.ThingName}"
   topic_prefix   = "${local.project}/${var.environment}/v1"
-  ingest_kinds   = ["readings", "occupancy", "heartbeat", "event", "ack"]
+  ingest_kinds   = ["readings", "occupancy", "heartbeat", "event", "ack", "validation"]
 
   queue_retention_seconds = var.queue_retention_days * 86400
 }

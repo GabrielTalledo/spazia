@@ -185,6 +185,38 @@ data "aws_iam_policy_document" "core" {
     resources = ["arn:${local.partition}:s3:::${local.persistent.buckets.artifacts}/models/*"]
   }
 
+  # Vista instantánea (ADR-0023, ADR-0024 P4, INV-07): cliente MQTT efímero por WebSocket con SigV4. Con
+  # credenciales del rol, IoT evalúa esta política IAM y no una política IoT. Solo conecta con su prefijo
+  # y solo recibe imágenes bajo snapshots/; sin publicar.
+  statement {
+    sid       = "IotSnapshotConnect"
+    actions   = ["iot:Connect"]
+    resources = ["arn:${local.partition}:iot:${var.region}:${local.account_id}:client/${local.name_prefix}-snap-*"]
+  }
+
+  statement {
+    sid       = "IotSnapshotSubscribe"
+    actions   = ["iot:Subscribe"]
+    resources = ["arn:${local.partition}:iot:${var.region}:${local.account_id}:topicfilter/${local.project}/${var.environment}/v1/*/snapshots/*"]
+  }
+
+  statement {
+    sid       = "IotSnapshotReceive"
+    actions   = ["iot:Receive"]
+    resources = ["arn:${local.partition}:iot:${var.region}:${local.account_id}:topic/${local.project}/${var.environment}/v1/*/snapshots/*"]
+  }
+
+  # El «*» de IAM también casaría con filtros MQTT comodín (+/snapshots/#); se niegan (PV-07 g, INV-06).
+  statement {
+    sid     = "DenyWildcardTopicFilters"
+    effect  = "Deny"
+    actions = ["iot:Subscribe"]
+    resources = [
+      "arn:${local.partition}:iot:${var.region}:${local.account_id}:topicfilter/*#*",
+      "arn:${local.partition}:iot:${var.region}:${local.account_id}:topicfilter/*+*",
+    ]
+  }
+
   # Acciones sin recurso (H3, lista cerrada).
   statement {
     sid       = "IotDescribeEndpoint"

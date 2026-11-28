@@ -46,11 +46,6 @@ output "parameter_path" {
   value       = local.parameter_path
 }
 
-output "iot_snapshot_viewer_policy_name" {
-  description = "Política IoT del cliente efímero de la vista instantánea (ADR-0022)"
-  value       = aws_iot_policy.snapshot_viewer.name
-}
-
 output "model_signing_public_key_parameter" {
   description = "Parámetro con la clave pública de firma de modelos; null mientras no exista el archivo"
   value       = try(aws_ssm_parameter.model_signing_public_key[0].name, null)

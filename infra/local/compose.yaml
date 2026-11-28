@@ -40,5 +40,27 @@ services:
     ports:
       - "127.0.0.1:${SPAZIA_SQS_PORT:-9324}:9324"
 
+  # Broker MQTT local (ADR-0024 P4, CP-22): solo WebSocket en claro y sin firma, para el canal
+  # efímero de la vista instantánea y el emulador (--mqtt ws://localhost:9001). Sin persistencia
+  # ni registro de cargas (INV-07); en la nube el broker es IoT Core con SigV4.
+  mqtt:
+    image: eclipse-mosquitto:2.0.20
+    configs:
+      - source: mosquitto_conf
+        target: /mosquitto/config/mosquitto.conf
+    ports:
+      - "127.0.0.1:${SPAZIA_MQTT_WS_PORT:-9001}:9001"
+
+configs:
+  mosquitto_conf:
+    content: |
+      listener 9001
+      protocol websockets
+      allow_anonymous true
+      persistence false
+      log_dest stdout
+      log_type error
+      log_type warning
+
 volumes:
   db-data:
