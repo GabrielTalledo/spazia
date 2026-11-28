@@ -2,6 +2,7 @@ package pe.edu.pucp.tesis.spazia.shared.internal;
 
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
+import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
@@ -21,6 +22,7 @@ import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.filter.OncePerRequestFilter;
+import pe.edu.pucp.tesis.spazia.shared.SessionResolver;
 import pe.edu.pucp.tesis.spazia.shared.web.FieldIssue;
 import pe.edu.pucp.tesis.spazia.shared.web.ProblemFactory;
 
@@ -171,10 +173,11 @@ final class ChainFilters {
         throws ServletException, IOException {
       // Sin cookies no hay credencial ambiental que falsificar: la operación con credencial propia queda fuera.
       boolean ownCredential =
-          registry
-              .match(req.getMethod(), req.getRequestURI())
-              .map(ContractRegistry.Operation::ownCredential)
-              .orElse(false);
+          !carriesSessionCookie(req)
+              && registry
+                  .match(req.getMethod(), req.getRequestURI())
+                  .map(ContractRegistry.Operation::ownCredential)
+                  .orElse(false);
       if (STATE_CHANGING.contains(req.getMethod()) && !ownCredential) {
         String origin = req.getHeader("Origin");
         String token = req.getHeader("X-CSRF-Token");
@@ -189,6 +192,13 @@ final class ChainFilters {
       }
       chain.doFilter(req, res);
     }
+  }
+
+  /** La exención de CSRF solo vale sin cookie de sesión: con ella el navegador podría ser usado por un tercero. */
+  private static boolean carriesSessionCookie(HttpServletRequest req) {
+    Cookie[] cookies = req.getCookies();
+    return cookies != null
+        && Arrays.stream(cookies).anyMatch(c -> SessionResolver.COOKIE.equals(c.getName()));
   }
 
   private static final class ContractFilter extends OncePerRequestFilter {

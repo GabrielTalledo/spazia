@@ -130,6 +130,18 @@ class NotificationStore {
                 .param("next", utc(next)).param("err", error).param("ids", ids).update();
     }
 
+    /**
+     * Devuelve a la cola un lote que no llegó a enviarse: deshace el intento de {@link #markSending} y la unidad reservada del día,
+     * porque el proveedor nunca recibió el mensaje.
+     */
+    void releaseUnsent(List<UUID> ids, LocalDate day, Instant next, String error) {
+        jdbc.sql("""
+                UPDATE notification SET state = 'pending', attempts = GREATEST(attempts - 1, 0), next_attempt_at = :next, last_error = :err
+                 WHERE notification_id IN (:ids) AND state = 'sending'
+                """).param("next", utc(next)).param("err", error).param("ids", ids).update();
+        jdbc.sql("UPDATE notification_email_budget SET used = GREATEST(used - 1, 0), updated_at = now() WHERE day = ?").param(day).update();
+    }
+
     void markFailed(List<UUID> ids, String error) {
         jdbc.sql("UPDATE notification SET state = 'failed', last_error = :err WHERE notification_id IN (:ids)")
                 .param("err", error).param("ids", ids).update();
