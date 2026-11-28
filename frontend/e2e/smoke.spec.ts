@@ -93,13 +93,37 @@ test("una sección prohibida para el rol lo dice con claridad", async ({ page })
   await expect(page).toHaveTitle(t("app.titleFormat", { page: t("state.notFound") }));
 });
 
-test("una sección aún no construida muestra el estado vacío diseñado", async ({ page }) => {
+test("toda sección del menú tiene su vista y ninguna queda en el estado vacío de preparación", async ({ page }) => {
+  // El estado vacío diseñado de la guarda sin vista se cubre en src/app/RouteGate.test.tsx; aquí se comprueba que
+  // ninguna entrada que el menú ofrece al administrador cae en él, con axe en cada vista.
+  test.setTimeout(120_000);
+  // Respaldo para lo que cada vista pida sin núcleo detrás; la sesión y el panel, registrados después, tienen prioridad.
+  await page.route("**/api/v1/**", (ruta) =>
+    ruta.fulfill({
+      status: 404,
+      json: { title: "No encontrado", status: 404 },
+      contentType: "application/problem+json",
+    }),
+  );
   await conSesion(page, "admin");
-  // /map ya tiene vista (F2); se usa una sección de F4 aún sin construir.
-  await page.goto("/ops/detection");
-  await expect(page.getByText(t("state.notReady"))).toBeVisible();
-  const axe = await new AxeBuilder({ page }).analyze();
-  expect(axe.violations.filter((v) => v.impact === "serious" || v.impact === "critical")).toEqual([]);
+  await conPanel(page);
+  const rutas = menuFor("admin");
+  expect(rutas.length).toBeGreaterThan(0);
+  const sinVista: string[] = [];
+  const graves: string[] = [];
+  for (const r of rutas) {
+    await page.goto(r.path);
+    await expect(page.getByRole("button", { name: t("shell.openMenu") })).toBeVisible();
+    if ((await page.getByText(t("state.notReady"), { exact: true }).count()) > 0) sinVista.push(r.path);
+    const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+    graves.push(
+      ...axe.violations
+        .filter((v) => v.impact === "serious" || v.impact === "critical")
+        .map((v) => `${r.path} ${v.id}: ${v.help}`),
+    );
+  }
+  expect(sinVista).toEqual([]);
+  expect(graves).toEqual([]);
 });
 
 test("sin sesión se redirige al ingreso", async ({ page }) => {
