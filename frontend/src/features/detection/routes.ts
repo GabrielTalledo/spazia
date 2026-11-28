@@ -10,9 +10,11 @@ export const detectionRoute: AppRoute = {
   icon: "detection",
   access: ACCESS.operacion,
   phase: "F4",
-  built: false,
+  built: true,
 };
 
 export const detectionAfter = "/ops/devices";
 
-export const detectionViews: FeatureViews = {};
+export const detectionViews: FeatureViews = {
+  "/ops/detection": () => import("./DetectionView"),
+};
