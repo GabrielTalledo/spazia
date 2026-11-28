@@ -31,6 +31,36 @@ export const currentMonth = (hoy = new Date()) => `${hoy.getFullYear()}-${String
 
 export const MONTH_FORMAT = /^\d{4}-(0[1-9]|1[0-2])$/;
 
+const MES = new Intl.DateTimeFormat("es-PE", { month: "long", year: "numeric", timeZone: "UTC" });
+
+/** «Noviembre de 2026» a partir de «2026-11», con el formato del Perú y no el del navegador. */
+export function monthLabel(month: string): string {
+  if (!MONTH_FORMAT.test(month)) return month;
+  const [y, m] = month.split("-").map(Number) as [number, number];
+  const texto = MES.format(new Date(Date.UTC(y, m - 1, 1)));
+  return texto.charAt(0).toUpperCase() + texto.slice(1);
+}
+
+/** Mes desplazado `delta` meses («2026-01», -1 → «2025-12»). */
+export function shiftMonth(month: string, delta: number): string {
+  const [y, m] = month.split("-").map(Number) as [number, number];
+  const d = new Date(Date.UTC(y, m - 1 + delta, 1));
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+}
+
+/** Los `count` meses que terminan en `last`, del más reciente al más antiguo. */
+export const monthsBack = (last: string, count: number) =>
+  Array.from({ length: count }, (_, i) => shiftMonth(last, -i));
+
+/** Lee «2026-09» o el nombre de un mes sugerido («septiembre de 2026»); `null` si no es un mes. */
+export function parseMonth(text: string, options: readonly string[]): string | null {
+  const limpio = text.trim();
+  if (MONTH_FORMAT.test(limpio)) return limpio;
+  // En el Perú se escribe «setiembre»; también se acepta «septiembre».
+  const buscado = limpio.toLocaleLowerCase("es-PE").replace("septiembre", "setiembre");
+  return options.find((m) => monthLabel(m).toLocaleLowerCase("es-PE") === buscado) ?? null;
+}
+
 /** Proyección lineal al cierre del mes en curso (CALCULADO); un mes ya cerrado proyecta su propio total. */
 export function projection(resumen: CostSummary, hoy = new Date()): number | null {
   if (resumen.total_usd === null) return null;
@@ -38,6 +68,16 @@ export function projection(resumen: CostSummary, hoy = new Date()): number | nul
   const diasDelMes = new Date(hoy.getFullYear(), hoy.getMonth() + 1, 0).getDate();
   return (resumen.total_usd / Math.max(1, hoy.getDate())) * diasDelMes;
 }
+
+/** Cierre del mes que informa el servidor (lineal, CALCULADO); si aún no lo envía, se calcula aquí con el mismo método. */
+export const closing = (resumen: CostSummary, hoy = new Date()): number | null =>
+  resumen.projected_total_usd ?? projection(resumen, hoy);
+
+/** Fecha de actualización del dato (Lima): la facturación llega con hasta un día de retraso. */
+export const asOf = (iso: string | null | undefined): string | null =>
+  iso
+    ? new Intl.DateTimeFormat("es-PE", { dateStyle: "medium", timeZone: "America/Lima" }).format(new Date(iso))
+    : null;
 
 /** Fracción consumida del presupuesto; nula si no hay total o el presupuesto es cero. */
 export const budgetUse = (valor: number | null, presupuesto: number): number | null =>

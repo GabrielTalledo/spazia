@@ -1,7 +1,7 @@
 // Lógica pura de la vista de salud: tono y texto de cada SLO, alarma y copia, cifras y reglas del ensayo (CP-30, RNF-08).
 // Nada de lo que devuelve el servidor se muestra tal cual si es un identificador: se traduce al catálogo.
 import type { BadgeTone } from "../../components/ui/Badge";
-import type { Key } from "../../i18n";
+import { t, type Key } from "../../i18n";
 import type { BackupArtifact, BackupDrill, BackupDrillWrite, HealthAlarm, SloStatus } from "./api";
 
 /** Tolerancias del ensayo de restauración (RNF-08): recuperar en 30 min o menos y perder 5 min de datos o menos. */
@@ -50,8 +50,18 @@ export function sloValue(s: SloStatus): string | null {
   return s.unit ? `${num(s.value, 2)} ${s.unit}` : num(s.value, 2);
 }
 
-/** Meta escrita por el servidor con los signos matemáticos legibles. */
-export const sloTarget = (s: SloStatus) => s.target.replace("<=", "≤").replace(">=", "≥");
+/**
+ * Meta del servidor («p95 <= 5 s», «sonda >= 99.5 %») dicha en palabras: ninguna sigla de medición llega a la interfaz.
+ * Una forma desconocida conserva solo el límite con su signo (≤, ≥).
+ */
+export function sloTarget(s: SloStatus): string {
+  const m = /^\s*(\S+)\s*(<=|>=)\s*(.+?)\s*$/.exec(s.target);
+  if (!m) return t("ops.slo.target", { target: s.target.replace("<=", "≤").replace(">=", "≥") });
+  const [, metric, op, limit] = m as unknown as [string, string, string, string];
+  if (metric.toLowerCase() === "p95" && op === "<=") return t("ops.slo.target.p95", { limit });
+  if (metric.toLowerCase() === "sonda" && op === ">=") return t("ops.slo.target.probe", { limit });
+  return t(op === "<=" ? "ops.slo.target.atMost" : "ops.slo.target.atLeast", { limit });
+}
 
 /** Alarmas conocidas por el sufijo de su nombre; una desconocida lleva un nombre genérico, nunca el técnico. */
 const ALARM: [string, Key][] = [

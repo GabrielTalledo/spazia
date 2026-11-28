@@ -26,17 +26,21 @@ export function Sidebar({ movil, abierta, alCerrar, alNavegar }: Props) {
   }, [movil, abierta]);
   const { role } = useMe();
   const entradas = menuFor(role);
+  // Cerrado en móvil: fuera de pantalla, inerte (sin foco ni lector) y sin desplazamiento propio; abierto, la lista larga
+  // de enlaces del administrador desplaza solo dentro del cajón.
+  const cerradaMovil = movil && !abierta;
   const posicion = abierta ? "translate-x-0" : "-translate-x-full";
   return (
     <>
       {movil && abierta ? <div className="fixed inset-0 z-30 bg-scrim" onClick={alCerrar} aria-hidden="true" /> : null}
       <aside
-        inert={movil && !abierta}
+        inert={cerradaMovil}
         role={movil && abierta ? "dialog" : undefined}
         aria-modal={movil && abierta ? true : undefined}
         aria-label={movil && abierta ? t("shell.menu") : undefined}
         className={cn(
-          "flex shrink-0 flex-col overflow-y-auto border-r border-border bg-bg",
+          "flex shrink-0 flex-col border-r border-border bg-bg",
+          cerradaMovil ? "overflow-hidden" : "overflow-y-auto overscroll-contain",
           movil
             ? cn("fixed inset-y-0 left-0 z-40 w-56 motion-fade", posicion, abierta && "shadow-overlay")
             : "w-(--sidebar-w)",

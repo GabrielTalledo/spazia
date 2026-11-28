@@ -1,6 +1,6 @@
 // Vista «Costos y observabilidad» (/admin/costs, FE-93, FE-92, RNF-11): gasto del mes por servicio con su presupuesto y
 // proyección, junto a la salud del servicio (objetivos y alarmas). Base: MetricCard y BasisTag de la vista de estado del MVP, recreadas con los tokens (sin importar archivos).
-import { CalendarDays, RefreshCw, TriangleAlert, Wallet } from "lucide-react";
+import { RefreshCw, TriangleAlert, Wallet } from "lucide-react";
 import { useSearchParams } from "react-router";
 import { Badge } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
@@ -13,15 +13,17 @@ import type { CostSummary } from "./api";
 import {
   BUDGET_VERDICT,
   budgetTone,
+  asOf,
   budgetUse,
   byAmount,
+  closing,
   currentMonth,
   money,
   MONTH_FORMAT,
-  projection,
   serviceKey,
 } from "./costsModel";
 import { costsMessages } from "./costsMessages";
+import { MonthPicker } from "./MonthPicker";
 import { useCosts, useHealth } from "./hooks";
 import { opsMessages } from "./messages";
 import { num } from "./model";
@@ -72,14 +74,15 @@ function BudgetBar({ uso }: { uso: number | null }) {
 }
 
 function Spend({ data }: { data: CostSummary }) {
-  const cierre = projection(data);
+  const cierre = closing(data);
+  const fecha = asOf(data.as_of);
   const cerrado = data.month !== currentMonth();
   const items = byAmount(data.items);
   const mayor = Math.max(0, ...items.map((i) => i.amount_usd ?? 0));
   return (
     <div className="grid min-w-0 content-start gap-(--gap)">
       <Module title={t("costs.spend.title")} hint={t("costs.spend.hint")} icon={Wallet}>
-        <ul aria-label={t("costs.tiles.label")} className="grid grid-cols-1 gap-(--gap) sm:grid-cols-3">
+        <ul aria-label={t("costs.tiles.label")} className="grid grid-cols-1 gap-(--gap) sm:grid-cols-2 lg:grid-cols-4">
           <Tile label={t("costs.tile.total")} value={money(data.total_usd)} />
           <Tile label={t("costs.tile.budget")} value={money(data.budget_usd)} />
           <Tile
@@ -87,7 +90,15 @@ function Spend({ data }: { data: CostSummary }) {
             value={money(cierre)}
             hint={t(cerrado ? "costs.tile.closedHint" : "costs.tile.projectionHint")}
           />
+          {data.ai_usd !== null && data.ai_usd !== undefined ? (
+            <Tile
+              label={t("costs.tile.ai")}
+              value={money(data.ai_usd)}
+              hint={t("costs.tile.aiHint", { reserved: money(data.ai_reserved_usd ?? 0) ?? "" })}
+            />
+          ) : null}
         </ul>
+        <p className="text-xs text-fg-3">{fecha ? t("costs.tile.asOf", { date: fecha }) : t("costs.tile.noAsOf")}</p>
         <BudgetBar uso={budgetUse(cierre, data.budget_usd)} />
       </Module>
       <Module title={t("costs.services.title")} hint={t("costs.services.hint")} icon={Wallet}>
@@ -101,6 +112,11 @@ function Spend({ data }: { data: CostSummary }) {
                   <span className="min-w-0 flex-1 truncate text-sm font-medium text-fg">
                     {t(serviceKey(i.service))}
                   </span>
+                  {i.projected_usd !== null && i.projected_usd !== undefined ? (
+                    <span className="num hidden text-xs text-fg-3 sm:inline">
+                      {t("costs.service.projected", { amount: money(i.projected_usd) ?? "" })}
+                    </span>
+                  ) : null}
                   <Badge tone={i.basis === "measured" ? "ok" : "outline"}>{t(`costs.basis.${i.basis}`)}</Badge>
                   <span className="num w-20 shrink-0 text-right text-sm text-fg">
                     {money(i.amount_usd) ?? t("costs.tile.none")}
@@ -169,17 +185,7 @@ export default function CostsView() {
           <h1 className="text-title font-semibold text-fg">{t("costs.title")}</h1>
           <p className="text-sm text-fg-2">{t("costs.hint")}</p>
         </div>
-        <label className="ml-auto flex items-center gap-1.5 text-sm text-fg-2">
-          <CalendarDays size={14} aria-hidden="true" />
-          <span>{t("costs.month")}</span>
-          <input
-            type="month"
-            value={mes ?? currentMonth()}
-            max={currentMonth()}
-            onChange={(e) => elegir(e.target.value)}
-            className="h-(--control-h) rounded-control border border-border-strong bg-surface px-2 text-base text-fg"
-          />
-        </label>
+        <MonthPicker value={mes ?? currentMonth()} max={currentMonth()} onChange={elegir} />
         <Button variant="outline" onClick={refrescar} disabled={actualizando}>
           <RefreshCw
             size={14}

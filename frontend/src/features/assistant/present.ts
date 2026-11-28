@@ -28,6 +28,8 @@ const WEEKDAYS = format({ weekday: "long" });
 
 export const clock = (iso: string) => CLOCK.format(new Date(iso));
 export const moment = (iso: string) => MOMENT.format(new Date(iso));
+/** Día de un instante en hora del espacio, para rótulos de eje. */
+export const dayOf = (iso: string) => DAY.format(new Date(iso));
 export const range = (start: string, end: string) => `${moment(start)} – ${clock(end)}`;
 /** Fecha de calendario (AAAA-MM-DD) sin corrimiento por zona. */
 export const day = (date: string) => DAY.format(new Date(`${date.slice(0, 10)}T12:00:00-05:00`));

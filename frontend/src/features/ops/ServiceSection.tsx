@@ -74,7 +74,7 @@ function SloCard({ slo }: { slo: SloStatus }) {
       <p className="num text-title font-semibold text-fg">
         {valor ?? <span className="text-fg-3">{t("ops.metric.none")}</span>}
       </p>
-      <p className="text-xs text-fg-2">{t("ops.slo.target", { target: sloTarget(slo) })}</p>
+      <p className="text-xs text-fg-2">{sloTarget(slo)}</p>
       <p className="text-xs text-fg-3">{t("ops.slo.window", { window: slo.window })}</p>
     </li>
   );
