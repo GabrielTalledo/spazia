@@ -17,28 +17,31 @@ const oyentes = new Set<() => void>();
 /** Oyentes de los cambios que hace la persona (no los que llegan del perfil ni de otra pestaña): los sube al perfil. */
 const cambiosPropios = new Set<(prefs: Prefs) => void>();
 
-function entorno(width?: number) {
+/** El ancho se lee siempre: así la barra angosta no se despliega al llegar el perfil, otra pestaña o un cambio de tema (M5). */
+function entorno() {
   return {
     prefersDark: window.matchMedia("(prefers-color-scheme: dark)").matches,
     reducedMotion: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-    width,
+    width: window.innerWidth,
   };
 }
 
-function publicar(prefs: Prefs, width?: number): void {
+function publicar(prefs: Prefs): void {
   estado = prefs;
-  applyPrefs(prefs, document.documentElement, entorno(width));
+  applyPrefs(prefs, document.documentElement, entorno());
   void loadFontsFor(prefs);
   oyentes.forEach((oyente) => oyente());
 }
 
 /** Arranque: lee lo guardado y deja los atributos como los dejó el guion previo al pintado. */
 export function initPrefs(): void {
-  publicar(loadPrefs(window.localStorage), window.innerWidth);
+  publicar(loadPrefs(window.localStorage));
   window.addEventListener("storage", (evento) => {
     if (evento.key === STORAGE_KEY) publicar(loadPrefs(window.localStorage));
   });
   window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => publicar(estado));
+  // Cruzar el umbral de ancho pliega o despliega la barra sin recargar; la preferencia guardada no cambia.
+  window.matchMedia("(min-width: 1280px)").addEventListener("change", () => publicar(estado));
 }
 
 function cambiarPorLaPersona(siguiente: Prefs): void {

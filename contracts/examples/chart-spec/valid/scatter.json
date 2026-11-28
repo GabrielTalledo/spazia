@@ -1,0 +1,28 @@
+{
+  "version": "chart-spec.v1",
+  "chart_type": "scatter",
+  "title": "Ruido por hora",
+  "x_kind": "number",
+  "x_label": "Hora",
+  "y_label": "Nivel",
+  "y_unit": "%",
+  "result_ids": [
+    "r_a1b2c3"
+  ],
+  "series": [
+    {
+      "name": "Cancha norte",
+      "result_id": "r_a1b2c3",
+      "points": [
+        [
+          12.5,
+          40
+        ],
+        [
+          15.0,
+          55
+        ]
+      ]
+    }
+  ]
+}

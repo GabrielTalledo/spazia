@@ -1,0 +1,28 @@
+{
+  "version": "chart-spec.v1",
+  "chart_type": "heatmap",
+  "title": "Ruido por hora",
+  "x_kind": "category",
+  "x_label": "Hora",
+  "y_label": "Nivel",
+  "y_unit": "personas",
+  "result_ids": [
+    "r_a1b2c3"
+  ],
+  "series": [
+    {
+      "name": "Cancha norte",
+      "result_id": "r_a1b2c3",
+      "points": [
+        [
+          "08h",
+          2
+        ],
+        [
+          "09h",
+          5
+        ]
+      ]
+    }
+  ]
+}

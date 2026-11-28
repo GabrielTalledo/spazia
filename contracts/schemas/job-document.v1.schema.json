@@ -62,7 +62,7 @@
           "type": "string",
           "minLength": 16,
           "maxLength": 1024,
-          "description": "Firma en base64 del manifiesto completo (operation, kind, version, target, sha256 y counter) con la clave privada fuera de la nube [SUPUESTO de diseño del maestro: Ed25519]."
+          "description": "Firma Ed25519 en base64 (88 caracteres) de los bytes de manifest."
         },
         "min_agent_version": {
           "$ref": "urn:spazia:schema:envelope:1#/$defs/semver"
@@ -82,12 +82,18 @@
         "target": {
           "type": "string",
           "pattern": "^[a-z0-9_:.-]{1,80}$",
-          "description": "Destino del manifiesto (grupo de flota o nodo canario)."
+          "description": "env:<entorno> o node:<node_id>; las etapas del despliegue las define el trabajo, no el destino firmado."
         },
         "counter": {
           "type": "integer",
           "minimum": 1,
           "description": "Contador monótono del manifiesto; el nodo rechaza uno menor o igual al último aplicado (antirreversión, 03 D-07)."
+        },
+        "manifest": {
+          "type": "string",
+          "contentEncoding": "base64",
+          "maxLength": 4096,
+          "description": "Bytes exactos del manifiesto firmado (model-manifest v1). No es obligatorio por compatibilidad; el agente rechaza un documento sin manifest con unsigned_manifest (SPEC-023 R9)."
         }
       }
     },

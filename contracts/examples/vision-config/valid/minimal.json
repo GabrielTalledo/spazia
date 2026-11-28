@@ -1,0 +1,6 @@
+{
+  "enabled": true,
+  "every_s": 60,
+  "model": "people@1.3.0",
+  "zones_version": 3
+}

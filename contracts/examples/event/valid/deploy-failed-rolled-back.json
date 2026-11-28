@@ -1,0 +1,17 @@
+{
+  "v": 1,
+  "msg_id": "0193a5bd-0000-7000-a000-000000000022",
+  "sent_at": "2026-11-28T15:20:01Z",
+  "config_version": 7,
+  "reason": "on_change",
+  "code": "deploy_failed",
+  "ts": "2026-11-28T15:19:58Z",
+  "detail": {
+    "code": "rolled_back",
+    "detail": "El servicio no estuvo disponible en 120 s; se volvio a la version anterior.",
+    "operation": "deploy_model",
+    "name": "people",
+    "version": "1.3.0",
+    "counter": 12
+  }
+}

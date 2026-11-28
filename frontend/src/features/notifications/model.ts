@@ -32,6 +32,9 @@ export const KIND = {
   closure: "notif.kind.closure",
   report: "notif.kind.report",
   bulletin: "notif.kind.bulletin",
+  daily_ops: "notif.kind.dailyOps",
+  reminder: "notif.kind.reminder",
+  reservation_event: "notif.kind.reservationEvent",
 } as const satisfies Record<SourceKind, Key>;
 
 export const CHANNEL = {

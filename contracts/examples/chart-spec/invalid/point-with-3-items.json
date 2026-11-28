@@ -1,0 +1,33 @@
+{
+  "version": "chart-spec.v1",
+  "chart_type": "line",
+  "title": "Ruido por hora",
+  "x_kind": "time",
+  "x_label": "Hora",
+  "y_label": "Nivel",
+  "y_unit": "dB(A)",
+  "result_ids": [
+    "r_a1b2c3"
+  ],
+  "series": [
+    {
+      "name": "Cancha norte",
+      "result_id": "r_a1b2c3",
+      "points": [
+        [
+          "2026-11-28T10:00:00Z",
+          54.2,
+          1
+        ],
+        [
+          "2026-11-28T11:00:00Z",
+          null
+        ],
+        [
+          "2026-11-28T12:00:00Z",
+          61.0
+        ]
+      ]
+    }
+  ]
+}

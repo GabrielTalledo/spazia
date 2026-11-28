@@ -2,6 +2,8 @@
 // El servidor decide siempre la autorización real (PV-07); aquí solo se decide qué se muestra.
 import type { Role } from "../api/types";
 import type { MessageKey } from "../i18n";
+import { ACCESS } from "./access";
+import { F4_ROUTES } from "./f4Routes";
 
 export type Group = "main" | "operations" | "admin" | "account";
 /** full: alcance completo; limited: alcance reducido (DLT-017); none: oculta. */
@@ -44,14 +46,9 @@ export interface AppRoute {
   built: boolean;
 }
 
-const todos: Record<Role, Access> = { user: "full", operator: "full", admin: "full" };
-const operacion: Record<Role, Access> = { user: "none", operator: "full", admin: "full" };
-const solo: Record<Role, Access> = { user: "none", operator: "none", admin: "full" };
-const usuarioReducido: Record<Role, Access> = { user: "limited", operator: "full", admin: "full" };
-const operadorReducido: Record<Role, Access> = { user: "none", operator: "limited", admin: "full" };
+const { todos, operacion, solo, usuarioReducido, operadorReducido } = ACCESS;
 
-export const ROUTES: AppRoute[] = [
-  { path: "/", label: "route.home", group: "main", icon: "home", access: todos, phase: "F4", built: false },
+const BASE: AppRoute[] = [
   { path: "/panel", label: "route.panel", group: "main", icon: "panel", access: todos, phase: "F1", built: true },
   { path: "/map", label: "route.map", group: "main", icon: "map", access: todos, phase: "F2", built: true },
   {
@@ -62,15 +59,6 @@ export const ROUTES: AppRoute[] = [
     access: todos,
     phase: "F2",
     built: true,
-  },
-  {
-    path: "/assistant",
-    label: "route.assistant",
-    group: "main",
-    icon: "assistant",
-    access: usuarioReducido,
-    phase: "F4",
-    built: false,
   },
   {
     path: "/notices",
@@ -100,15 +88,6 @@ export const ROUTES: AppRoute[] = [
     built: true,
   },
   {
-    path: "/ops/comms",
-    label: "route.comms",
-    group: "operations",
-    icon: "comms",
-    access: operacion,
-    phase: "F4",
-    built: false,
-  },
-  {
     path: "/ops/tasks",
     label: "route.tasks",
     group: "operations",
@@ -134,15 +113,6 @@ export const ROUTES: AppRoute[] = [
     access: operacion,
     phase: "F1",
     built: true,
-  },
-  {
-    path: "/ops/detection",
-    label: "route.detection",
-    group: "operations",
-    icon: "detection",
-    access: operacion,
-    phase: "F4",
-    built: false,
   },
   {
     path: "/ops/logs",
@@ -180,17 +150,6 @@ export const ROUTES: AppRoute[] = [
     phase: "F3",
     built: true,
   },
-  {
-    path: "/admin/models",
-    label: "route.models",
-    group: "admin",
-    icon: "models",
-    access: solo,
-    phase: "F4",
-    built: false,
-  },
-  { path: "/admin/ai", label: "route.ai", group: "admin", icon: "ai", access: solo, phase: "F4", built: false },
-  { path: "/admin/api", label: "route.api", group: "admin", icon: "api", access: solo, phase: "F4", built: false },
   {
     path: "/admin/audit",
     label: "route.audit",
@@ -237,6 +196,21 @@ export const ROUTES: AppRoute[] = [
     built: true,
   },
 ];
+
+/**
+ * Lista única: las rutas de F4 viven en `features/<f>/routes.ts` (cada línea toca solo su carpeta) y se insertan tras la ruta
+ * `after`, en el orden en que se declaran; `after` vacío las pone al inicio. El orden de las demás no cambia.
+ */
+function compose(base: AppRoute[], extra: readonly { route: AppRoute; after: string }[]): AppRoute[] {
+  const out = [...base];
+  for (const { route, after } of extra) {
+    const i = out.findIndex((r) => r.path === after);
+    out.splice(i + 1, 0, route);
+  }
+  return out;
+}
+
+export const ROUTES: AppRoute[] = compose(BASE, F4_ROUTES);
 
 export const GROUP_LABEL: Record<Group, MessageKey> = {
   main: "group.main",

@@ -2,7 +2,7 @@
 asyncapi: 3.0.0
 info:
   title: Mensajería del nodo Spazia
-  version: 1.0.0
+  version: 1.1.0
   description: |
     Tres vías hacia el nodo, una por semántica: estado deseado y reportado por el Shadow `config`
     (node-config/2, ≤ 8 KB), órdenes cortas por tópico con vencimiento, y archivos por Jobs con URL prefirmada.
@@ -95,6 +95,23 @@ channels:
     messages:
       snapshot:
         $ref: "#/components/messages/snapshot"
+      snapshotError:
+        $ref: "#/components/messages/snapshotError"
+  validationResult:
+    address: "tesis-spazia/{env}/v1/{node_id}/validation/{command_id}"
+    description: |
+      Conteos por zona de una sesión de validación (SPEC-024, D-27). QoS 1, sin retención. El nodo responde a
+      run_validation_capture; solo viajan conteos, nunca imagen (INV-07).
+    parameters:
+      env:
+        $ref: "#/components/parameters/env"
+      node_id:
+        $ref: "#/components/parameters/node_id"
+      command_id:
+        description: command_id de la orden run_validation_capture.
+    messages:
+      validationResult:
+        $ref: "#/components/messages/validationResult"
   shadowUpdate:
     address: "$aws/things/{node_id}/shadow/name/config/update"
     parameters:
@@ -121,6 +138,10 @@ channels:
         $ref: "#/components/messages/shadowDocument"
   jobsNotifyNext:
     address: "$aws/things/{node_id}/jobs/notify-next"
+    description: |
+      Jobs de modelo y de agente con firma Ed25519 (SPEC-023). El documento lleva `artifact.manifest` (base64 del
+      manifiesto canónico firmado); el nodo verifica firma, contador y suma antes de instalar, y si falla informa
+      deploy_failed por el canal de eventos.
     parameters:
       node_id:
         $ref: "#/components/parameters/node_id"
@@ -160,6 +181,10 @@ operations:
     action: send
     channel:
       $ref: "#/channels/snapshotResponse"
+  sendValidationResult:
+    action: send
+    channel:
+      $ref: "#/channels/validationResult"
   reportShadow:
     action: send
     channel:
@@ -237,6 +262,23 @@ components:
         schemaFormat: application/schema+json;version=draft-2020-12
         schema:
           $ref: "../schemas/event.v1.schema.json"
+      examples:
+        - name: deployFailed
+          payload:
+            v: 1
+            msg_id: 0193a5bd-0000-7000-a000-000000000021
+            sent_at: "2026-11-28T15:20:01Z"
+            config_version: 7
+            reason: on_change
+            code: deploy_failed
+            ts: "2026-11-28T15:19:58Z"
+            detail:
+              code: signature_invalid
+              detail: La firma del manifiesto no verifica con la clave instalada.
+              operation: deploy_model
+              name: people
+              version: 1.3.0
+              counter: 12
     ack:
       name: ack
       title: Acuse de orden
@@ -276,7 +318,34 @@ components:
       name: snapshot
       title: Imagen censurada efímera
       contentType: image/jpeg
-      description: JPEG de ≤ 320 px de ancho y ≤ 100 KB, desenfocado y con personas cubiertas (03 D-27).
+      description: JPEG de ≤ 320 px de ancho y ≤ 102400 B, desenfocado y con personas cubiertas (03 D-27).
+      bindings:
+        mqtt:
+          qos: 0
+          retain: false
+    snapshotError:
+      name: snapshotError
+      title: Error de la imagen censurada
+      description: En lugar del JPEG, si el nodo no puede censurar; no envía imagen alguna (INV-07).
+      correlationId:
+        location: "$message.payload#/command_id"
+      payload:
+        schemaFormat: application/schema+json;version=draft-2020-12
+        schema:
+          $ref: "../schemas/snapshot-error.v1.schema.json"
+    validationResult:
+      name: validationResult
+      title: Resultado de una sesión de validación
+      correlationId:
+        location: "$message.payload#/command_id"
+      bindings:
+        mqtt:
+          qos: 1
+          retain: false
+      payload:
+        schemaFormat: application/schema+json;version=draft-2020-12
+        schema:
+          $ref: "../schemas/validation-result.v1.schema.json"
     shadowReported:
       name: shadowReported
       title: Estado reportado del Shadow config

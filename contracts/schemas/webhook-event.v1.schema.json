@@ -1,0 +1,116 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:spazia:schema:webhook-event:1",
+  "title": "Evento de webhook v1 (CloudEvents 1.0, modo estructurado)",
+  "description": "Cuerpo que Spazia envía por POST a un webhook registrado (SPEC-022, RF-22, D-23). Solo datos agregados: ni datos personales ni identificadores de usuario o de nodo. `id` es el event_id y la clave de idempotencia del receptor: un reenvío manual repite el mismo `id`. Firma (normativa): `Webhook-Id` = webhook_delivery_id; `Webhook-Timestamp` = segundos Unix; `Webhook-Signature` = `v1,` + base64(HMAC-SHA256(secreto, Webhook-Timestamp + \".\" + cuerpo exacto en UTF-8)). El receptor rechaza marcas con más de 300 s de desfase. Content-Type: application/cloudevents+json; charset=utf-8; User-Agent: Spazia-Webhooks/1.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["specversion", "id", "source", "type", "time", "datacontenttype", "subject", "data"],
+  "properties": {
+    "specversion": { "const": "1.0" },
+    "id": { "$ref": "#/$defs/uuid", "description": "event_id; clave de idempotencia." },
+    "source": { "type": "string", "pattern": "^/spazia/(dev|prod)/spaces/[0-9a-f-]{36}$" },
+    "type": {
+      "enum": [
+        "pe.edu.pucp.spazia.alert.opened.v1",
+        "pe.edu.pucp.spazia.alert.closed.v1",
+        "pe.edu.pucp.spazia.report.ready.v1",
+        "pe.edu.pucp.spazia.task_run.finished.v1",
+        "pe.edu.pucp.spazia.node.status_changed.v1",
+        "pe.edu.pucp.spazia.webhook.ping.v1"
+      ]
+    },
+    "time": { "$ref": "#/$defs/utc_timestamp" },
+    "datacontenttype": { "const": "application/json" },
+    "subject": { "type": "string", "minLength": 1, "maxLength": 80, "description": "Identificador opaco del recurso del evento." },
+    "data": { "type": "object" }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "type": { "enum": ["pe.edu.pucp.spazia.alert.opened.v1", "pe.edu.pucp.spazia.alert.closed.v1"] } } },
+      "then": { "properties": { "data": { "$ref": "#/$defs/alert" } } }
+    },
+    {
+      "if": { "properties": { "type": { "const": "pe.edu.pucp.spazia.report.ready.v1" } } },
+      "then": { "properties": { "data": { "$ref": "#/$defs/report_ready" } } }
+    },
+    {
+      "if": { "properties": { "type": { "const": "pe.edu.pucp.spazia.task_run.finished.v1" } } },
+      "then": { "properties": { "data": { "$ref": "#/$defs/task_run_finished" } } }
+    },
+    {
+      "if": { "properties": { "type": { "const": "pe.edu.pucp.spazia.node.status_changed.v1" } } },
+      "then": { "properties": { "data": { "$ref": "#/$defs/node_status_changed" } } }
+    },
+    {
+      "if": { "properties": { "type": { "const": "pe.edu.pucp.spazia.webhook.ping.v1" } } },
+      "then": { "properties": { "data": { "$ref": "#/$defs/webhook_ping" } } }
+    }
+  ],
+  "$defs": {
+    "uuid": { "type": "string", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$" },
+    "utc_timestamp": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,6})?Z$", "description": "RFC 3339 en UTC con sufijo Z." },
+    "date": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+    "alert": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["alert_id", "space_id", "rule_id", "severity", "state", "at"],
+      "properties": {
+        "alert_id": { "$ref": "#/$defs/uuid" },
+        "space_id": { "$ref": "#/$defs/uuid" },
+        "rule_id": { "$ref": "#/$defs/uuid" },
+        "severity": { "enum": ["low", "medium", "high"] },
+        "state": { "enum": ["open", "acknowledged", "closing", "closed"] },
+        "at": { "$ref": "#/$defs/utc_timestamp" }
+      }
+    },
+    "report_ready": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["report_id", "space_id", "kind", "period_start", "period_end", "format"],
+      "description": "Sin enlace de descarga: el informe se baja con sesión.",
+      "properties": {
+        "report_id": { "$ref": "#/$defs/uuid" },
+        "space_id": { "$ref": "#/$defs/uuid" },
+        "kind": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "period_start": { "$ref": "#/$defs/date" },
+        "period_end": { "$ref": "#/$defs/date" },
+        "format": { "enum": ["pdf", "xlsx", "csv"] }
+      }
+    },
+    "task_run_finished": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["task_run_id", "scheduled_task_id", "space_id", "kind", "status", "scheduled_for", "finished_at"],
+      "properties": {
+        "task_run_id": { "$ref": "#/$defs/uuid" },
+        "scheduled_task_id": { "$ref": "#/$defs/uuid" },
+        "space_id": { "$ref": "#/$defs/uuid" },
+        "kind": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "status": { "enum": ["succeeded", "failed"] },
+        "scheduled_for": { "$ref": "#/$defs/utc_timestamp" },
+        "finished_at": { "$ref": "#/$defs/utc_timestamp" }
+      }
+    },
+    "node_status_changed": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["space_id", "node_label", "state", "at"],
+      "properties": {
+        "space_id": { "$ref": "#/$defs/uuid" },
+        "node_label": { "type": "string", "minLength": 1, "maxLength": 80, "description": "Alias visible del nodo, nunca su UUID." },
+        "state": { "enum": ["online", "offline", "maintenance", "quarantined"] },
+        "at": { "$ref": "#/$defs/utc_timestamp" }
+      }
+    },
+    "webhook_ping": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["webhook_id", "at"],
+      "properties": {
+        "webhook_id": { "$ref": "#/$defs/uuid" },
+        "at": { "$ref": "#/$defs/utc_timestamp" }
+      }
+    }
+  }
+}

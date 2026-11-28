@@ -5,14 +5,15 @@
   "artifact": {
     "kind": "model",
     "name": "people",
-    "version": "1.2.0",
+    "version": "1.3.0",
     "size_bytes": 9856000,
-    "sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
-    "signature": "MEUCIQDk3x0examplesignaturebase64AAAAAA==",
+    "sha256": "829893eae66b504b126fda7ae1bef1da2df481c0edec06692087de8e94874986",
+    "signature": "vlAI6KSoj7jKUBu+n1KSPjtHo331QX/fjIycvbjXSgyUZYBpDEJ2Yzl1fxcWUy5Bqlj8YBR3NR97hJZEpsDXAg==",
     "min_agent_version": "1.0.0",
-    "url": "${aws:iot:s3-presigned-url:https://example-bucket.s3.amazonaws.com/models/people-1.2.0.ncnn.tar}",
+    "url": "${aws:iot:s3-presigned-url:https://example-bucket.s3.amazonaws.com/models/people-1.3.0.ncnn.tar}",
     "format": "ncnn",
-    "target": "fleet:canary",
-    "counter": 12
+    "target": "env:prod",
+    "counter": 12,
+    "manifest": "eyJjb3VudGVyIjoxMiwiZm9ybWF0IjoibmNubiIsImlzc3VlZF9hdCI6IjIwMjYtMTEtMjhUMTU6MDA6MDBaIiwia2luZCI6Im1vZGVsIiwibWluX2FnZW50X3ZlcnNpb24iOiIxLjAuMCIsIm5hbWUiOiJwZW9wbGUiLCJzaGEyNTYiOiI4Mjk4OTNlYWU2NmI1MDRiMTI2ZmRhN2FlMWJlZjFkYTJkZjQ4MWMwZWRlYzA2NjkyMDg3ZGU4ZTk0ODc0OTg2Iiwic2l6ZV9ieXRlcyI6OTg1NjAwMCwic291cmNlX3dlaWdodHNfc2hhMjU2IjoiZTNmZDk0ZTU0NTU3OWY1YmEwNWZkZGNhZGYyZTg5YzNiMThiZDQwMTgwODMwMzEzMDVlZjY2NDExNmIxYzhiMiIsInRhcmdldCI6ImVudjpwcm9kIiwidiI6MSwidmVyc2lvbiI6IjEuMy4wIn0="
   }
 }

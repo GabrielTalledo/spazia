@@ -1,0 +1,13 @@
+{
+  "v": 1,
+  "kind": "model",
+  "name": "people",
+  "version": "1.3.0",
+  "format": "ncnn",
+  "size_bytes": 9856000,
+  "sha256": "829893eae66b504b126fda7ae1bef1da2df481c0edec06692087de8e94874986",
+  "min_agent_version": "1.0.0",
+  "target": "env:prod",
+  "counter": 12,
+  "issued_at": "2026-11-28T15:00:00Z"
+}

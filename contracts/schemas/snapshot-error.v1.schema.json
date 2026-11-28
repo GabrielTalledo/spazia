@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:spazia:schema:snapshot-error:1",
+  "title": "Error de la imagen censurada v1",
+  "description": "Respuesta de error del nodo en el tópico efímero de la vista instantánea, en lugar del JPEG (SPEC-024 §2.1 C, R8). Sin imagen: si el nodo no puede censurar, informa el error y no envía nada (INV-07).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["v", "command_id", "error"],
+  "properties": {
+    "v": { "const": 1 },
+    "command_id": { "$ref": "urn:spazia:schema:envelope:1#/$defs/uuid" },
+    "error": { "enum": ["not_operational", "censor_failed", "camera_unavailable", "too_large"] }
+  }
+}

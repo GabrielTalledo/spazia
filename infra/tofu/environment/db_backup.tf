@@ -74,3 +74,22 @@ resource "aws_cloudwatch_metric_alarm" "backup_failure" {
   treat_missing_data  = "notBreaching"
   alarm_actions       = [local.persistent.alerts_topic_arn]
 }
+
+# Si el respaldo no corre no hay dato: sin BackupSuccess en 26 h la alarma salta (SR-10). Solo existe con el núcleo
+# encendido; el volcado es diario, así que 26 horas seguidas sin éxito indican que la asociación no se ejecuta.
+resource "aws_cloudwatch_metric_alarm" "backup_missing" {
+  count = local.core_on && var.backup_enabled ? 1 : 0
+
+  alarm_name          = "${local.name_prefix}-backup-missing"
+  alarm_description   = "No hubo un volcado exitoso en 26 horas (DLT-008, SR-10)."
+  namespace           = "Spazia/Core"
+  metric_name         = "BackupSuccess"
+  statistic           = "Sum"
+  period              = 3600
+  evaluation_periods  = 26
+  datapoints_to_alarm = 26
+  threshold           = 1
+  comparison_operator = "LessThanThreshold"
+  treat_missing_data  = "breaching"
+  alarm_actions       = [local.persistent.alerts_topic_arn]
+}

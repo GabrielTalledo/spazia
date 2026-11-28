@@ -47,7 +47,20 @@
         "type": "object",
         "required": ["max_width_px"],
         "properties": {
-          "max_width_px": { "type": "integer", "minimum": 160, "maximum": 320, "description": "Ancho máximo de la imagen censurada (03 D-27: ≤ 320 px)." }
+          "max_width_px": { "type": "integer", "minimum": 160, "maximum": 320, "description": "Ancho máximo de la imagen censurada (03 D-27: ≤ 320 px)." },
+          "reply_qos": { "const": 0, "description": "QoS de la respuesta del nodo en el tópico efímero de la imagen (SPEC-024 R8): 0, sin retención." }
+        }
+      } } }
+    },
+    {
+      "if": { "properties": { "type": { "const": "run_validation_capture" } } },
+      "then": { "properties": { "params": {
+        "type": "object",
+        "required": ["session_id", "duration_s", "every_s"],
+        "properties": {
+          "session_id": { "$ref": "urn:spazia:schema:envelope:1#/$defs/uuid" },
+          "duration_s": { "type": "integer", "minimum": 60, "maximum": 3600 },
+          "every_s": { "type": "integer", "minimum": 5, "maximum": 60 }
         }
       } } }
     },

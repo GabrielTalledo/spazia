@@ -96,10 +96,9 @@ class SkeletonProblemTest {
         }
       }
     }
-    // 165 operaciones bajo paths más 1 webhook de salida = las 166 operationId del contrato 1.10.0
-    // (las 134 de 1.5.0 más las 30 aditivas de F3 fijadas en LOTE-F3-01; SPEC-002 adenda 1.6.0).
+    // 229 operaciones bajo paths más 1 webhook de salida = las 230 operationId del contrato 1.11.0 (contadas del YAML).
     var webhooks = (Map<String, Object>) CONTRACT.get("webhooks");
-    assertThat(total + webhooks.size()).isEqualTo(166);
+    assertThat(total + webhooks.size()).isEqualTo(230);
     assertThat(anonymous).hasSize(3).allMatch(s -> s.contains("/auth/login") || s.contains("/auth/callback") || s.contains("/api/v1/health"));
   }
 

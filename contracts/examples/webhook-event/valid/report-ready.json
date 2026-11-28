@@ -1,0 +1,17 @@
+{
+  "specversion": "1.0",
+  "id": "5b8f2c0e-3d41-4a7b-9c10-6f2e8a1d0b11",
+  "source": "/spazia/prod/spaces/0193a5c3-0000-4000-a000-00000000aaaa",
+  "type": "pe.edu.pucp.spazia.report.ready.v1",
+  "time": "2026-11-28T16:05:00Z",
+  "datacontenttype": "application/json",
+  "subject": "0193a5c3-0000-4000-a000-00000000dddd",
+  "data": {
+    "report_id": "0193a5c3-0000-4000-a000-00000000dddd",
+    "space_id": "0193a5c3-0000-4000-a000-00000000aaaa",
+    "kind": "weekly",
+    "period_start": "2026-11-17",
+    "period_end": "2026-11-23",
+    "format": "pdf"
+  }
+}

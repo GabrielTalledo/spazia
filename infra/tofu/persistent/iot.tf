@@ -157,3 +157,30 @@ resource "aws_iot_topic_rule" "presence" {
 
   tags = local.common_tags
 }
+
+# Cliente MQTT efímero de la vista instantánea (F4, ADR-0022, INV-07): identificador con prefijo propio, nunca el de
+# un nodo ni el de la consola, y solo recibe las imágenes bajo snapshots/. Sin publicar y sin telemetría.
+resource "aws_iot_policy" "snapshot_viewer" {
+  name = "${local.name_prefix}-snapshot-viewer"
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect   = "Allow"
+        Action   = ["iot:Connect"]
+        Resource = ["${local.iot_arn_base}:client/${local.name_prefix}-snapview-*"]
+      },
+      {
+        Effect   = "Allow"
+        Action   = ["iot:Subscribe"]
+        Resource = ["${local.iot_arn_base}:topicfilter/${local.topic_prefix}/*/snapshots/*"]
+      },
+      {
+        Effect   = "Allow"
+        Action   = ["iot:Receive"]
+        Resource = ["${local.iot_arn_base}:topic/${local.topic_prefix}/*/snapshots/*"]
+      },
+    ]
+  })
+}

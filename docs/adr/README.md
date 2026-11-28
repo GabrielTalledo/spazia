@@ -30,5 +30,11 @@ Cada decisión que afecta a módulos, contratos, datos, nube o seguridad se regi
 | [ADR-0015](ADR-0015-reportes-pdf-y-excel-en-el-nucleo.md) | Reportes en PDF y exportación a Excel en el núcleo con OpenPDF y fastexcel | proposed |
 | [ADR-0016](ADR-0016-puerto-de-correo-con-presupuesto-diario.md) | Puerto de correo con presupuesto diario, espera por presupuesto y proveedor intercambiable | proposed |
 | [ADR-0017](ADR-0017-volcado-logico-programado-y-ensayo-de-restauracion.md) | Volcado lógico programado y ensayo de restauración registrado | proposed |
+| [ADR-0018](ADR-0018-asistente-puerto-de-modelo-herramientas-y-barreras.md) | Asistente con puerto de modelo propio, herramientas tipadas del servidor y cuatro barreras en capas | proposed |
+| [ADR-0019](ADR-0019-controles-de-costo-de-ia.md) | Controles de costo de IA: reserva atómica en PostgreSQL, cuotas por rol independientes de las conversaciones y topes por espacio y plataforma | proposed |
+| [ADR-0020](ADR-0020-baja-en-un-clic-con-token-firmado.md) | Baja de correos en un clic con token HMAC firmado y esquema de seguridad propio | proposed |
+| [ADR-0021](ADR-0021-api-publica-y-webhooks.md) | API pública con clave por cliente y *webhooks* firmados desde el *outbox* | proposed |
+| [ADR-0022](ADR-0022-firma-y-despliegue-de-modelos.md) | Manifiesto Ed25519 con contador monótono y despliegue canario por IoT Jobs | proposed |
+| [ADR-0023](ADR-0023-vista-instantanea-efimera.md) | Vista instantánea por cliente MQTT efímero y respuesta HTTP sin persistencia | proposed |
 
 **Estado.** Registro iniciado; las ADR de cada fase se añaden a la tabla al crearlas.

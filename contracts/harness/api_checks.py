@@ -151,7 +151,8 @@ def check_tool_nulls(spec: dict, name: str) -> list[str]:
 SENSITIVE_OPERATIONS = {"createUser", "updateUser", "setSpaceAssignments", "createApiClient", "revokeApiClient",
                         "setAssistantSettings", "addAllowedDomain", "removeAllowedDomain", "addAllowedEmail",
                         "removeAllowedEmail", "createWebhook", "updateWebhook", "createAgentDeployment", "deployModel",
-                        "quarantineNode", "releaseNodeQuarantine"}
+                        "quarantineNode", "releaseNodeQuarantine", "deleteWebhook", "rotateWebhookSecret",
+                        "approveModelVersion", "approveAgentRelease", "setFeatureSwitch"}
 
 
 def check_sensitive(spec: dict, name: str) -> list[str]:
