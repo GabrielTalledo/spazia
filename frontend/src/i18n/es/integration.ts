@@ -205,5 +205,5 @@ export const integrationMessages = {
   "apiadm.err.gone": "Ya no existe; la lista se actualizó.",
   "apiadm.err.busy": "Demasiados intentos seguidos. Espera unos minutos y vuelve a intentarlo.",
   "apiadm.err.conflict": "El estado cambió mientras tanto; la lista se actualizó.",
-  "apiadm.err.resendBusy": "Esa entrega aún está en curso; podrás reenviarla cuando termine.",
+  "apiadm.err.resendBusy": "No se puede reenviar ahora: la entrega sigue en curso o el webhook no está activo.",
 } as const;

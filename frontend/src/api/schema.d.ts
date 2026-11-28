@@ -2496,7 +2496,7 @@ export interface paths {
         put?: never;
         /**
          * Reenviar una entrega
-         * @description Crea una entrega nueva con el mismo event_id. 409 si la original está pending o retrying; 429 pasados 20 reenvíos por webhook y hora.
+         * @description Crea una entrega nueva con el mismo event_id. 409 si la original está pending o retrying, o si el webhook no está active; 429 pasados 20 reenvíos por webhook y hora.
          */
         post: operations["redeliverWebhookDelivery"];
         delete?: never;
