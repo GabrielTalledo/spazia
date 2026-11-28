@@ -75,6 +75,9 @@ class CountQualityJobIT {
         assertThat(events.stream(DriftSuspected.class).filter(e -> e.nodeId().equals(node)).count()).isEqualTo(1);
         assertThat(jdbc.sql("SELECT count(*) FROM count_quality_day WHERE node_id = ? AND drift_suspected").param(node)
                 .query(Integer.class).single()).isPositive();
+        // El suceso lo escribe devices en su tabla, dentro de la misma transacción del aviso.
+        assertThat(jdbc.sql("SELECT count(*) FROM node_event WHERE node_id = ? AND kind = 'drift_suspected'").param(node)
+                .query(Integer.class).single()).isEqualTo(1);
 
         count(today, "skipped", null);
         job.computeDay(today);

@@ -10,6 +10,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 import pe.edu.pucp.tesis.spazia.devices.CountingStatus;
 import pe.edu.pucp.tesis.spazia.devices.ValidationCommands;
+import pe.edu.pucp.tesis.spazia.devices.ValidationNodes;
 import pe.edu.pucp.tesis.spazia.devices.ValidationResultReceived;
 
 /**
@@ -28,9 +29,11 @@ class ValidationRunner {
     private final TransactionTemplate tx;
     private final Clock clock;
     private final ValidationParts parts;
+    private final ValidationNodes nodes;
 
     ValidationRunner(ValidationStore store, ValidationCommands commands, CountingStatus status, TransactionTemplate tx, Clock clock,
-                     ValidationParts parts) {
+                     ValidationParts parts, ValidationNodes nodes) {
+        this.nodes = nodes;
         this.parts = parts;
         this.store = store;
         this.commands = commands;
@@ -44,7 +47,7 @@ class ValidationRunner {
     void tick() {
         sendDue();
         tx.executeWithoutResult(s -> {
-            store.expireUnanswered();
+            store.expire(nodes.endedWithoutResult(store.awaitedCommands()));
             store.completeFinished();
         });
     }

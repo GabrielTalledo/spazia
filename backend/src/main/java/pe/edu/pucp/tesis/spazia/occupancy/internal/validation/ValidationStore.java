@@ -6,6 +6,7 @@ import java.sql.SQLException;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -36,22 +37,6 @@ class ValidationStore {
     ValidationStore(JdbcClient jdbc, JsonMapper json) {
         this.jdbc = jdbc;
         this.json = json;
-    }
-
-    boolean nodeInSpace(UUID spaceId, UUID nodeId) {
-        return jdbc.sql("SELECT count(*) > 0 FROM node_assignment WHERE node_id = ? AND space_id = ? AND valid @> now()")
-                .param(nodeId).param(spaceId).query(Boolean.class).single();
-    }
-
-    Optional<UUID> modelOf(UUID nodeId) {
-        return Optional.ofNullable(jdbc.sql("SELECT model_version_id FROM node WHERE node_id = ?").param(nodeId).query(UUID.class)
-                .optional().orElse(null));
-    }
-
-    /** Etiqueta {@code nombre@versión} del modelo, o nulo si la campaña no lo registró. */
-    String modelLabel(UUID modelVersionId) {
-        return modelVersionId == null ? null : jdbc.sql("SELECT name || '@' || version FROM model_version WHERE model_version_id = ?")
-                .param(modelVersionId).query(String.class).optional().orElse(null);
     }
 
     boolean hasOpenCampaign(UUID nodeId) {
@@ -146,12 +131,19 @@ class ValidationStore {
                 .param(dec(score.coverage())).param(sessionId).update();
     }
 
-    /** Marca {@code expired} las sesiones enviadas cuya orden venció o falló sin resultado. */
-    int expireUnanswered() {
-        return jdbc.sql("""
-                UPDATE validation_session s SET state = 'expired'
-                FROM command c WHERE s.command_id = c.command_id AND s.state = 'sent' AND c.state IN ('expired', 'failed')
-                """).update();
+    /** Órdenes de las sesiones enviadas que aún esperan resultado. */
+    List<UUID> awaitedCommands() {
+        return jdbc.sql("SELECT command_id FROM validation_session WHERE state = 'sent' AND command_id IS NOT NULL")
+                .query(UUID.class).list();
+    }
+
+    /** Marca {@code expired} las sesiones enviadas cuyas órdenes terminaron sin resultado. */
+    int expire(Collection<UUID> commandIds) {
+        if (commandIds.isEmpty()) {
+            return 0;
+        }
+        return jdbc.sql("UPDATE validation_session SET state = 'expired' WHERE state = 'sent' AND command_id IN (:ids)")
+                .param("ids", commandIds).update();
     }
 
     /** Completa las campañas abiertas sin sesiones pendientes. */

@@ -29,7 +29,8 @@ class JdbcZoneCatalog implements ZoneCatalog {
     }
 
     /** Fila guardada de una zona, con su versión de conjunto y su fecha. */
-    record Row(UUID zoneId, String name, int version, int setVersion, JsonNode polygonPx, boolean active, Instant createdAt) {
+    record Row(UUID zoneId, String name, int version, int setVersion, JsonNode polygonPx, boolean active, Instant createdAt,
+               UUID createdBy) {
     }
 
     private final JdbcClient jdbc;
@@ -100,12 +101,12 @@ class JdbcZoneCatalog implements ZoneCatalog {
     }
 
     private static final String SELECT = """
-            SELECT zone_id, name, version, zone_set_version, polygon_px::text AS polygon, active, created_at FROM zone""";
+            SELECT zone_id, name, version, zone_set_version, polygon_px::text AS polygon, active, created_at, created_by FROM zone""";
 
     private Row row(ResultSet rs, int i) throws SQLException {
         return new Row(rs.getObject("zone_id", UUID.class), rs.getString("name"), rs.getInt("version"), rs.getInt("zone_set_version"),
                 json.readTree(rs.getString("polygon")), rs.getBoolean("active"),
-                rs.getObject("created_at", OffsetDateTime.class).toInstant());
+                rs.getObject("created_at", OffsetDateTime.class).toInstant(), rs.getObject("created_by", UUID.class));
     }
 
     private static List<int[]> pairs(JsonNode polygon) {

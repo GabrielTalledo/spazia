@@ -4,6 +4,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import org.springframework.stereotype.Component;
+import pe.edu.pucp.tesis.spazia.devices.ValidationNodes;
 
 /**
  * Representación de campañas y sesiones de validación (ValidationCampaign y ValidationSession del OpenAPI, FE-69). La cobertura es la
@@ -13,8 +14,10 @@ import org.springframework.stereotype.Component;
 class ValidationViews {
 
     private final ValidationStore store;
+    private final ValidationNodes nodes;
 
-    ValidationViews(ValidationStore store) {
+    ValidationViews(ValidationStore store, ValidationNodes nodes) {
+        this.nodes = nodes;
         this.store = store;
     }
 
@@ -27,7 +30,7 @@ class ValidationViews {
         out.put("node_id", c.nodeId());
         out.put("name", c.name());
         out.put("state", c.state());
-        out.put("model_version", store.modelLabel(c.modelVersionId()));
+        out.put("model_version", c.modelVersionId() == null ? null : nodes.modelLabel(c.modelVersionId()).orElse(null));
         out.put("zones_version", c.zonesVersion());
         out.put("sessions_planned", sessions.size());
         out.put("sessions_with_manual", scored.size());
