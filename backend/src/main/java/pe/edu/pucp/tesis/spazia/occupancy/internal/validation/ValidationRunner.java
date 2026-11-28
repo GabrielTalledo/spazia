@@ -4,7 +4,7 @@ import java.time.Clock;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.modulith.events.ApplicationModuleListener;
+import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -78,10 +78,11 @@ class ValidationRunner {
     }
 
     /**
-     * Parte de {@code validation.v1} que devices publicó tras persistir el mensaje: se procesa después de su commit y con el registro
-     * de publicaciones de Modulith, así una caída del núcleo no la pierde (INV-01) y una repetida no suma dos veces (INV-02).
+     * Parte de {@code validation.v1} que devices publica al persistir el mensaje. Se escucha en el mismo hilo y transacción de la
+     * ingesta, solo con trabajo de base de datos: si falla o el núcleo cae no hay acuse y la cola la reentrega (INV-01), y una
+     * repetida no suma dos veces (INV-02).
      */
-    @ApplicationModuleListener
+    @EventListener
     void onResult(ValidationResultReceived event) {
         parts.accept(event);
     }
