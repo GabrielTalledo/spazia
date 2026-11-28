@@ -1,0 +1,27 @@
+[
+ {
+  "what": "(prep) operador asignado a b001",
+  "ok": false,
+  "det": ""
+ },
+ {
+  "what": "presupuesto antes",
+  "ok": true,
+  "det": "{'day': '2026-11-27', 'daily_limit': 80, 'used': 3, 'pending_budget_count': 0}"
+ },
+ {
+  "what": "reporte solicitado (202)",
+  "ok": true,
+  "det": "(202, None)"
+ },
+ {
+  "what": "reporte ready",
+  "ok": true,
+  "det": "ready"
+ },
+ {
+  "what": "un envío más contado, sin diferidos",
+  "ok": true,
+  "det": "({'day': '2026-11-27', 'daily_limit': 80, 'used': 3, 'pending_budget_count': 0}, {'day': '2026-11-27', 'daily_limit': 80, 'used': 4, 'pending_budget_count': 0})"
+ }
+]
