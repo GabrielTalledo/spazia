@@ -120,6 +120,14 @@ run "aa06_correo_real_va_a_core_env_sin_clave" {
   }
 
   assert {
+    condition = (
+      strcontains(local.user_data, "SPAZIA_MAIL_UNSUBSCRIBE_PARAMETER_PREFIX=$PARAMETER_PATH/email/unsubscribe-hmac")
+      && strcontains(local.user_data, "SPAZIA_MAIL_UNSUBSCRIBE_ACTIVE_KID=k1")
+    )
+    error_message = "Con Resend, core.env lleva el prefijo SSM y el kid activo de la baja (ADR-0020), no la clave."
+  }
+
+  assert {
     condition     = !can(regex("re_[A-Za-z0-9]{16,}", local.user_data)) && !can(regex("notification/email-api-key[[:space:]]*--with-decryption", local.user_data))
     error_message = "La plantilla no lleva ni lee la clave del proveedor: solo la ubicación (SD-12)."
   }

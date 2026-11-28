@@ -180,3 +180,14 @@ variable "identity_key_version" {
     error_message = "identity_key_version debe ser un entero positivo."
   }
 }
+
+variable "unsubscribe_hmac_kids" {
+  description = "Identificadores de las claves HMAC de la baja en un clic (ADR-0020); el último es el activo. Agregar uno rota la clave sin invalidar los enlaces firmados con los anteriores."
+  type        = list(string)
+  default     = ["k1"]
+
+  validation {
+    condition     = length(var.unsubscribe_hmac_kids) >= 1 && alltrue([for k in var.unsubscribe_hmac_kids : can(regex("^[a-z0-9-]{1,32}$", k))])
+    error_message = "unsubscribe_hmac_kids necesita al menos un kid de 1 a 32 caracteres [a-z0-9-]."
+  }
+}

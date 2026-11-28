@@ -91,3 +91,22 @@ run "r36_rotar_sube_la_version" {
     error_message = "db_role_password_version debe propagarse a value_wo_version."
   }
 }
+
+run "adr0020_claves_de_baja_securestring_de_solo_escritura" {
+  command = plan
+
+  assert {
+    condition = (
+      aws_ssm_parameter.unsubscribe_hmac["k1"].name == "/tesis-spazia/prod/email/unsubscribe-hmac/k1" &&
+      aws_ssm_parameter.unsubscribe_hmac["k1"].type == "SecureString" &&
+      aws_ssm_parameter.unsubscribe_hmac["k1"].tags["spazia:protected"] == "true" &&
+      output.unsubscribe_hmac_active_kid == "k1"
+    )
+    error_message = "La clave de la baja es SecureString protegida en /tesis-spazia/prod/email/unsubscribe-hmac/k1 (ADR-0020)."
+  }
+
+  assert {
+    condition     = length(regexall("(?m)^\\s*value\\s*=", file("${path.module}/email_unsubscribe.tf"))) == 0 && length(regexall("prevent_destroy\\s*=\\s*true", file("${path.module}/email_unsubscribe.tf"))) == 1
+    error_message = "La clave de la baja solo lleva value_wo y prevent_destroy: nunca entra al estado."
+  }
+}
