@@ -59,7 +59,6 @@ for role, path in (("spazia_owner", sys.argv[1]), ("spazia_app", sys.argv[2])):
         print("ALTER ROLE " + role + " WITH LOGIN PASSWORD '" + verifier(handle.read().strip()) + "';")
 PY
 
-# Funciones comunes: contraseña por PGPASSFILE (0600) con escape de «:» y «\», nunca por argumentos.
 cat > /usr/local/lib/spazia/db-lib.sh <<'LIB'
 . /etc/spazia/core.conf
 export AWS_DEFAULT_REGION="$REGION"
@@ -219,6 +218,7 @@ DB_MOUNT=()
   echo "SPAZIA_STATE_KEY=$(g state-key)"
   echo "SPAZIA_OIDC_CLIENT_SECRET=$(g oidc-client-secret)"
   echo "SPAZIA_ORIGIN_SECRET_ENABLED=true"
+  echo "SPAZIA_TRUST_CLOUDFRONT_VIEWER_ADDRESS=true"
   echo "SPAZIA_ORIGIN_SECRET=$(echo "$SECRET" | jq -r .current)"
   echo "SPAZIA_ORIGIN_SECRET_PREVIOUS=$(echo "$SECRET" | jq -r .next)"
   echo "SPAZIA_ALLOWED_ORIGIN=$ALLOWED_ORIGIN"
