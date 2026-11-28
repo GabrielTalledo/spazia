@@ -87,8 +87,42 @@ run "adr0010_encendido_apunta_al_nucleo_sin_funcion" {
   }
 
   assert {
-    condition     = length(aws_cloudfront_function.out_of_service) == 0 && length(aws_ssm_document.issue_test_sessions) == 1
-    error_message = "Encendido no hay función de 503 y sí documento de sesiones de prueba (ADR-0011)."
+    condition     = length(aws_ssm_document.issue_test_sessions) == 1
+    error_message = "Encendido existe el documento de sesiones de prueba (ADR-0011)."
+  }
+
+  assert {
+    condition     = length(aws_cloudfront_function.out_of_service) == 1
+    error_message = "Encendido la función de 503 sigue creada y solo se desasocia: borrarla en uso da 409 FunctionInUse."
+  }
+}
+
+# LOTE-F4-08: abrir y cerrar la ventana no crea ni borra la función de 503, solo su asociación.
+run "lote_f4_08_funcion_503_independiente_de_power_on" {
+  command = plan
+
+  variables {
+    power_on       = false
+    cdn_persistent = true
+  }
+
+  assert {
+    condition     = length(aws_cloudfront_function.out_of_service) == 1 && aws_cloudfront_function.out_of_service[0].name == "tesis-spazia-prod-out-of-service"
+    error_message = "Apagado, la función de 503 conserva su dirección y nombre."
+  }
+}
+
+run "lote_f4_08_cdn_sin_persistir_sin_funcion" {
+  command = plan
+
+  variables {
+    power_on       = false
+    cdn_persistent = false
+  }
+
+  assert {
+    condition     = length(aws_cloudfront_distribution.web) == length(aws_cloudfront_function.out_of_service)
+    error_message = "La función de 503 vive exactamente lo que vive la distribución."
   }
 }
 
