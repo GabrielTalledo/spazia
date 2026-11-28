@@ -206,3 +206,24 @@ export function budgetView(b: EmailBudget): BudgetView {
   if (pct >= 80) return { pct, tone: "warn", left, status: { key: "notif.budget.near" } };
   return { pct, tone: "ok", left, status: { key: "notif.budget.ok" } };
 }
+
+export type EmailKind = NonNullable<NotificationSettings["email_kinds"]>[number]["kind"];
+
+const EMAIL_KINDS: EmailKind[] = [
+  "alert_critical",
+  "alert",
+  "reservation",
+  "notice",
+  "report",
+  "daily_ops",
+  "reminder",
+];
+
+/** Filas de correo por tipo (FE-202): lo que no venga del servidor está activado; el parte diario es del personal. */
+export function emailKindRows(saved: NotificationSettings["email_kinds"], staff: boolean) {
+  return EMAIL_KINDS.filter((kind) => staff || kind !== "daily_ops").map((kind) => {
+    const s = saved?.find((k) => k.kind === kind);
+    const configurable = kind !== "alert_critical" && (s?.configurable ?? true);
+    return { kind, configurable, enabled: !configurable || (s?.enabled ?? true) };
+  });
+}

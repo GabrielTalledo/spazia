@@ -87,8 +87,15 @@ function Inicio() {
   return <Navigate to={firstRoute(role)} replace />;
 }
 
+/** «/» muestra el tablero de bienvenida cuando está construido; si no, lleva a la primera vista del rol. */
+const RUTA_INICIO = ROUTES.find((ruta) => ruta.path === "/");
+const INICIO = RUTA_INICIO?.built && VISTAS["/"] ? <Elemento route={RUTA_INICIO} /> : <Inicio />;
+
 /** El ingreso es público y no comparte la cáscara: se descarga solo al visitarlo. */
 const LoginView = lazy(async () => ({ default: (await import("../routes/LoginView")).LoginView }));
+
+/** La baja de correos es pública (enlace del correo, RFC 8058) y tampoco usa la cáscara. */
+const UnsubscribeView = lazy(() => import("../features/unsubscribe/UnsubscribeView"));
 
 /** Rutas declarativas: la aplicación no usa cargadores ni acciones, así que el enrutador de datos no suma al paquete. */
 export function AppRoutes() {
@@ -102,8 +109,16 @@ export function AppRoutes() {
           </Suspense>
         }
       />
+      <Route
+        path="/email/unsubscribe"
+        element={
+          <Suspense fallback={null}>
+            <UnsubscribeView />
+          </Suspense>
+        }
+      />
       <Route element={<Shell />}>
-        <Route path="/" element={<Inicio />} />
+        <Route path="/" element={INICIO} />
         {Object.entries(LINK_ALIASES).map(([enlace, destino]) => (
           <Route key={enlace} path={enlace} element={<Navigate to={destino} replace />} />
         ))}

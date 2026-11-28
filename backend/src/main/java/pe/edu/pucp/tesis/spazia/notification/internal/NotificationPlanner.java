@@ -3,9 +3,12 @@ package pe.edu.pucp.tesis.spazia.notification.internal;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import pe.edu.pucp.tesis.spazia.notification.internal.email.EmailDates;
+import pe.edu.pucp.tesis.spazia.notification.internal.email.EmailKind;
 import org.springframework.stereotype.Component;
 import pe.edu.pucp.tesis.spazia.alerting.AlertChanged;
 import pe.edu.pucp.tesis.spazia.booking.ClosureScheduled;
@@ -47,7 +50,9 @@ class NotificationPlanner {
         }
         ZoneId zone = zone(e.spaceId());
         String payload = alertPayload(e, stage);
-        String template = "initial".equals(stage) ? "alert_opened" : "alert_escalated";
+        boolean high = "high".equals(e.severity());
+        String template = high ? "alert_critical" : "alert_raised";
+        EmailKind kind = high ? EmailKind.ALERT_CRITICAL : EmailKind.ALERT;
         int created = 0;
         for (RecipientQueries.Rule rule : recipients.rules(e.spaceId(), stage, e.severity())) {
             for (UUID person : recipients.members(e.spaceId(), rule)) {
@@ -58,8 +63,8 @@ class NotificationPlanner {
                     if (defer.isEmpty() && e.quiet() && !"high".equals(e.severity())) {
                         continue;
                     }
-                    created += email(e.spaceId(), "alert", e.alertId(), e.alertId(), person, rule.ruleId(), stage, template, payload,
-                            defer.orElse(now), now);
+                    created += store.insert(new NotificationStore.NewNotification(e.spaceId(), "alert", e.alertId(), e.alertId(), person,
+                            rule.ruleId(), stage, "email", "pending", defer.orElse(now), template, payload, kind), now) ? 1 : 0;
                 }
             }
         }
@@ -74,9 +79,9 @@ class NotificationPlanner {
         String payload = closurePayload(e);
         int created = 0;
         for (UUID person : recipients.reservationHolders(e.spaceId(), e.affectedReservationIds())) {
-            created += platform(e.spaceId(), "closure", e.closureId(), null, person, null, "initial", "closure_notice", payload, now);
+            created += platform(e.spaceId(), "closure", e.closureId(), null, person, null, "initial", "reservation_cancelled", payload, now);
             if ("email".equals(store.preferredChannel(person)) && consented(person)) {
-                created += email(e.spaceId(), "closure", e.closureId(), null, person, null, "initial", "closure_notice", payload, now, now);
+                created += email(e.spaceId(), "closure", e.closureId(), null, person, null, "initial", "reservation_cancelled", payload, now, now);
             }
         }
         return created;
@@ -126,6 +131,14 @@ class NotificationPlanner {
         m.put("body", "initial".equals(stage) ? "Se abrió una alerta en el espacio. Revísala en el panel."
                 : "La alerta sigue abierta sin reconocer. Revísala en el panel.");
         m.put("severity", e.severity());
+        String space = recipients.spaceName(e.spaceId());
+        String when = EmailDates.dateTime(e.at());
+        m.put("detail", when + " · " + space + " · " + m.get("body"));
+        m.put("rows", List.of(List.of("Fecha y hora", when), List.of("Espacio", space), List.of("Severidad", level),
+                List.of("Descripción", String.valueOf(m.get("body"))),
+                List.of("Acción recomendada", "high".equals(e.severity()) ? "Revisa el espacio de inmediato y registra la atención."
+                        : "Revisa la alerta en el panel y reconócela.")));
+        m.put("path", "/notificaciones");
         return json.writeValueAsString(m);
     }
 
@@ -136,6 +149,13 @@ class NotificationPlanner {
         m.put("body", "Tu reserva quedó liberada porque el espacio no estará disponible en ese horario. Elige otro horario en el panel.");
         m.put("starts_at", e.startsAt().toString());
         m.put("ends_at", e.endsAt().toString());
+        String space = recipients.spaceName(e.spaceId());
+        String slot = EmailDates.slot(e.startsAt(), e.endsAt());
+        m.put("detail", slot + " · " + space + " · " + m.get("body"));
+        m.put("rows", List.of(List.of("Espacio", space), List.of("No disponible", slot),
+                List.of("Motivo", maintenance ? "Mantenimiento del espacio" : "Cierre del espacio")));
+        m.put("paragraphs", List.of(String.valueOf(m.get("body"))));
+        m.put("path", "/notificaciones");
         return json.writeValueAsString(m);
     }
 

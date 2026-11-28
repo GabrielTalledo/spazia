@@ -12,6 +12,9 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import org.springframework.context.ApplicationEventPublisher;
+import pe.edu.pucp.tesis.spazia.notification.internal.email.EmailKind;
+import pe.edu.pucp.tesis.spazia.shared.AuditRequested;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -45,9 +48,15 @@ class SettingsController {
     private final Clock clock;
     private final int dailyLimit;
 
+    private final EmailPreferences preferences;
+    private final ApplicationEventPublisher events;
+
     SettingsController(NotificationStore store, JdbcClient jdbc, ProblemFactory problems, PlatformTransactionManager transactions, Clock clock,
+                       EmailPreferences preferences, ApplicationEventPublisher events,
                        @Value("${spazia.notification.email.daily-budget:80}") int dailyLimit) {
         this.store = store;
+        this.preferences = preferences;
+        this.events = events;
         this.jdbc = jdbc;
         this.problems = problems;
         this.tx = new TransactionTemplate(transactions);
@@ -58,7 +67,7 @@ class SettingsController {
     @GetMapping("/api/v1/me/notification-settings")
     ResponseEntity<?> get(HttpServletRequest request) {
         Optional<Actor> me = InboxController.actor();
-        return me.isEmpty() ? problems.response(request, 403, null) : ResponseEntity.ok(settings(me.get().userId()));
+        return me.isEmpty() ? problems.response(request, 403, null) : ResponseEntity.ok(settings(me.get().userId(), me.get().role()));
     }
 
     @PutMapping("/api/v1/me/notification-settings")
@@ -73,7 +82,7 @@ class SettingsController {
             return problems.response(request, 400, issues);
         }
         for (String f : body.propertyNames()) {
-            if (!"preferred_channel".equals(f) && !"consent".equals(f)) {
+            if (!"preferred_channel".equals(f) && !"consent".equals(f) && !"email_kinds".equals(f)) {
                 issues.add(new FieldIssue(f, "Campo no admitido."));
             }
         }
@@ -85,6 +94,11 @@ class SettingsController {
         if (!consent.isMissingNode()) {
             validateConsent(consent, issues);
         }
+        Map<EmailKind, Boolean> kinds = kinds(body.path("email_kinds"), me.get().role(), issues);
+        if (kinds == null) {
+            return problems.response(request, 400, "kind_not_configurable",
+                    List.of(new FieldIssue("email_kinds", "Este tipo de correo no se puede desactivar.")));
+        }
         if (!issues.isEmpty()) {
             return problems.response(request, 400, issues);
         }
@@ -95,7 +109,13 @@ class SettingsController {
             return problems.response(request, 422, List.of(new FieldIssue("preferred_channel",
                     "Para recibir avisos por correo primero acepta el aviso de privacidad del correo.")));
         }
-        return ResponseEntity.ok(settings(user));
+        if (!kinds.isEmpty()) {
+            kinds.forEach((kind, enabled) -> preferences.set(user, kind, enabled, "preferences", now));
+            Map<String, Object> detail = new LinkedHashMap<>();
+            kinds.forEach((kind, enabled) -> detail.put(kind.code(), enabled));
+            events.publishEvent(new AuditRequested("notification.email_kinds_changed", "app_user", user, null, user, detail));
+        }
+        return ResponseEntity.ok(settings(user, me.get().role()));
     }
 
     private static void validateConsent(JsonNode c, List<FieldIssue> issues) {
@@ -131,10 +151,41 @@ class SettingsController {
         return true;
     }
 
-    private Map<String, Object> settings(UUID user) {
+    /** El parte diario solo existe para el personal; la alerta de severidad alta no se configura (R12). */
+    private static boolean configurable(EmailKind kind, String role) {
+        return kind.configurable() && (kind != EmailKind.DAILY_OPS || !"user".equals(role));
+    }
+
+    /** Nulo si se intenta desactivar un tipo no configurable. */
+    private static Map<EmailKind, Boolean> kinds(JsonNode list, String role, List<FieldIssue> issues) {
+        Map<EmailKind, Boolean> out = new LinkedHashMap<>();
+        if (list.isMissingNode()) {
+            return out;
+        }
+        if (!list.isArray()) {
+            issues.add(new FieldIssue("email_kinds", "Envía la lista de tipos de correo."));
+            return out;
+        }
+        for (JsonNode item : list) {
+            Optional<EmailKind> kind = EmailKind.fromCode(item.path("kind").asString(""));
+            if (kind.isEmpty() || !item.path("enabled").isBoolean()) {
+                issues.add(new FieldIssue("email_kinds", "Indica el tipo de correo y si lo quieres."));
+            } else if (configurable(kind.get(), role)) {
+                out.put(kind.get(), item.path("enabled").asBoolean());
+            } else if (!item.path("enabled").asBoolean()) {
+                return null;
+            }
+        }
+        return out;
+    }
+
+    private Map<String, Object> settings(UUID user, String role) {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("preferred_channel", store.preferredChannel(user));
         m.put("consents", visible(consents(user, null, 1)));
+        Map<EmailKind, Boolean> enabled = preferences.all(user);
+        m.put("email_kinds", java.util.Arrays.stream(EmailKind.values()).map(k -> Map.of("kind", k.code(),
+                "enabled", enabled.get(k), "configurable", configurable(k, role))).toList());
         return m;
     }
 

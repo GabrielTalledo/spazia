@@ -226,8 +226,11 @@ export function menuFor(role: Role, routes: AppRoute[] = ROUTES): AppRoute[] {
   return routes.filter((ruta) => ruta.built && canSee(ruta, role));
 }
 
-/** Ruta inicial: la primera entrada visible; evita dejar al usuario en un estado vacío al abrir «/». */
-export const firstRoute = (role: Role) => menuFor(role)[0]?.path ?? "/panel";
+/**
+ * Destino de la redirección de «/» cuando el inicio no tiene vista: la primera entrada visible distinta de «/»
+ * (devolver «/» haría un bucle de redirecciones); evita dejar al usuario en un estado vacío.
+ */
+export const firstRoute = (role: Role) => menuFor(role).find((r) => r.path !== "/")?.path ?? "/panel";
 
 /**
  * Enlaces que la plataforma pone en sus correos (RF-13, FE-108): el correo apunta a «/notificaciones», que aquí se resuelve a la

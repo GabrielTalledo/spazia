@@ -34,7 +34,7 @@ class SecurityConfig {
     OncePerRequestFilter headers = ChainFilters.securityHeaders();
     OncePerRequestFilter correlation = ChainFilters.correlation();
     OncePerRequestFilter secret = ChainFilters.originSecret(props, problems);
-    OncePerRequestFilter csrf = ChainFilters.csrf(props, problems);
+    OncePerRequestFilter csrf = ChainFilters.csrf(props, registry, problems);
     OncePerRequestFilter contract = ChainFilters.contract(registry, problems);
     OncePerRequestFilter session = new SessionFilter(sessions.getIfAvailable());
     http.csrf(AbstractHttpConfigurer::disable)

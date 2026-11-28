@@ -14,6 +14,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 import pe.edu.pucp.tesis.spazia.audit.AuditTrail;
+import pe.edu.pucp.tesis.spazia.booking.ReservationCancelled;
 import pe.edu.pucp.tesis.spazia.booking.ClosureScheduled;
 import pe.edu.pucp.tesis.spazia.booking.internal.BookingStore.ReservationRow;
 import pe.edu.pucp.tesis.spazia.shared.web.FieldIssue;
@@ -74,6 +75,8 @@ class ClosureService {
             detail.put("affected_reservations", ids.size());
             audit.user("closure.create", "closure", id, spaceId, actorId, detail);
             events.publishEvent(new ClosureScheduled(id, spaceId, from, to, reason, notify, ids));
+            affected.forEach(r -> events.publishEvent(new ReservationCancelled(UUID.randomUUID(), r.reservationId(), spaceId, r.userId(),
+                    r.startsAt(), r.endsAt(), ReservationCancelled.CancelledBy.CLOSURE, reason, clock.instant())));
             return new View(id, from, to, reason, description.strip(), notify, ids.size());
         });
     }

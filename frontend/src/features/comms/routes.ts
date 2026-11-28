@@ -10,9 +10,9 @@ export const commsRoute: AppRoute = {
   icon: "comms",
   access: ACCESS.operacion,
   phase: "F4",
-  built: false,
+  built: true,
 };
 
 export const commsAfter = "/ops/stats";
 
-export const commsViews: FeatureViews = {};
+export const commsViews: FeatureViews = { "/ops/comms": () => import("./CommsView") };
