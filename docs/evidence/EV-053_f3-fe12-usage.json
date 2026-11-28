@@ -1,0 +1,41 @@
+{
+ "at": "2026-11-27T23:45:38Z",
+ "results": [
+  {
+   "fe": "FE-12",
+   "what": "2a3be9db reservation-usage 200 con campos declarados/medidos/coverage",
+   "ok": true,
+   "det": "(200, 1)"
+  },
+  {
+   "fe": "FE-12",
+   "what": "2a3be9db reserva en curso/pasada con nodo en línea: coverage > 0 y ocupación medida",
+   "ok": false,
+   "det": "[]"
+  },
+  {
+   "fe": "FE-12",
+   "what": "2a3be9db agregado semanal coherente (reserved_hours >= used_hours)",
+   "ok": true,
+   "det": "(200, '[{\"week_start\": \"2026-11-23\", \"reserved_hours\": 1.0, \"used_hours\": null, \"no_show_count\": 0, \"occupancy_during_reservation_p50\": null}]')"
+  },
+  {
+   "fe": "FE-12",
+   "what": "9da8dea6 reservation-usage 200 con campos declarados/medidos/coverage",
+   "ok": true,
+   "det": "(200, 3)"
+  },
+  {
+   "fe": "FE-12",
+   "what": "9da8dea6 reserva en curso/pasada con nodo en línea: coverage > 0 y ocupación medida",
+   "ok": false,
+   "det": "[]"
+  },
+  {
+   "fe": "FE-12",
+   "what": "9da8dea6 agregado semanal coherente (reserved_hours >= used_hours)",
+   "ok": true,
+   "det": "(200, '[{\"week_start\": \"2026-11-23\", \"reserved_hours\": 3.0, \"used_hours\": null, \"no_show_count\": 0, \"occupancy_during_reservation_p50\": null}]')"
+  }
+ ]
+}

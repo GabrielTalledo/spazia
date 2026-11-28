@@ -1,0 +1,6 @@
+{
+ "alarma": "tesis-spazia-prod-window-too-long",
+ "metrica": "Spazia/Probe EnvironmentOn (Minimum, periodo 3600 s, 12 periodos >= 1)",
+ "significado": "la sonda publica 1 si el estado power_on y cdn_domain estan fijados; 12 horas consecutivas con 1 = entorno encendido mas de max_window_hours (12) (INV-15)",
+ "disparo": "desde 2026-11-27 06:45 -05"
+}

@@ -1,0 +1,50 @@
+[
+ {
+  "fe": "FE-118",
+  "what": "operador crea tarea report de fecha fija en +90 s (201)",
+  "ok": true,
+  "det": "(201, None)"
+ },
+ {
+  "fe": "FE-118",
+  "what": "operador crea tarea notice de fecha fija en +90 s (201)",
+  "ok": true,
+  "det": "(201, None)"
+ },
+ {
+  "fe": "FE-118",
+  "what": "tarea report: historial de ejecuciones con estado succeeded y número de intento",
+  "ok": true,
+  "det": "[('succeeded', 1, None)]"
+ },
+ {
+  "fe": "FE-118",
+  "what": "tarea report: last_run_at fijado tras ejecutar",
+  "ok": true,
+  "det": "2026-11-27T22:40:36.590722Z"
+ },
+ {
+  "fe": "FE-118",
+  "what": "tarea notice: historial de ejecuciones con estado succeeded y número de intento",
+  "ok": false,
+  "det": "[('skipped', 1, 'No hay un manejador registrado para este tipo de tarea.')]"
+ },
+ {
+  "fe": "FE-118",
+  "what": "tarea notice: last_run_at fijado tras ejecutar",
+  "ok": true,
+  "det": "2026-11-27T22:40:36.590722Z"
+ },
+ {
+  "fe": "FE-118",
+  "what": "operador no crea tareas de limpieza (403)",
+  "ok": true,
+  "det": "403"
+ },
+ {
+  "fe": "FE-118",
+  "what": "cron_expr y run_at a la vez => 400/422 (exactamente uno)",
+  "ok": true,
+  "det": "400"
+ }
+]

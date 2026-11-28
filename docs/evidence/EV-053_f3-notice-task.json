@@ -1,0 +1,37 @@
+[
+ {
+  "what": "asignación temporal del operador a S1",
+  "ok": true,
+  "det": ""
+ },
+ {
+  "what": "sin notice_id => 400",
+  "ok": true,
+  "det": "(400, None)"
+ },
+ {
+  "what": "aviso en borrador creado (201)",
+  "ok": true,
+  "det": "(201, None)"
+ },
+ {
+  "what": "tarea notice con notice_id creada (201)",
+  "ok": true,
+  "det": "(201, None)"
+ },
+ {
+  "what": "ejecución succeeded",
+  "ok": false,
+  "det": "[]"
+ },
+ {
+  "what": "el aviso queda published con published_at",
+  "ok": false,
+  "det": "None"
+ },
+ {
+  "what": "LECTURA POSTERIOR (la corrida colisionó con una copia anterior del arnés que retiró la asignación del operador; sus dos últimas filas son 403 espurios): ejecución succeeded a las 23:53:43Z (run_at 23:53:39Z) y aviso published",
+  "ok": true,
+  "det": "runs=[succeeded, error None]; notice status published; archivado tras la lectura"
+ }
+]
