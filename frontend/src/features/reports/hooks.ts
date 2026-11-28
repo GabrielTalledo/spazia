@@ -1,10 +1,21 @@
 // Ganchos de los reportes: lista paginada que se refresca sola mientras alguno esté en cola o en proceso (FE-73) y la
 // solicitud, que pone el nuevo reporte al inicio sin esperar a la siguiente consulta.
-import { useInfiniteQuery, useMutation, useQueryClient, type InfiniteData } from "@tanstack/react-query";
-import { listReports, requestReport, type Report, type ReportCreate } from "./api";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type InfiniteData } from "@tanstack/react-query";
+import { ApiError } from "../../api/http";
+import {
+  generateSummary,
+  getSummary,
+  listReports,
+  publishSummary,
+  requestReport,
+  type Report,
+  type ReportCreate,
+  type ReportSummary,
+} from "./api";
 
 export const rkeys = {
   list: (spaceId: string) => ["reports", spaceId] as const,
+  summary: (spaceId: string, reportId: string) => ["reports", spaceId, "summary", reportId] as const,
 };
 
 type Page = { items: Report[]; next_cursor: string | null };
@@ -36,4 +47,34 @@ export function useRequestReport(spaceId: string) {
       void qc.invalidateQueries({ queryKey: rkeys.list(spaceId) });
     },
   });
+}
+
+/** Resumen vigente de un reporte: `null` cuando todavía no se generó (404). */
+export const useSummary = (spaceId: string, reportId: string) =>
+  useQuery({
+    queryKey: rkeys.summary(spaceId, reportId),
+    queryFn: async ({ signal }): Promise<ReportSummary | null> => {
+      try {
+        return await getSummary(spaceId, reportId, { signal });
+      } catch (e) {
+        if (e instanceof ApiError && e.status === 404) return null;
+        throw e;
+      }
+    },
+    staleTime: 15_000,
+  });
+
+/** Generar y publicar dejan el resumen nuevo en caché y releen la lista (la insignia del estado del resumen). */
+export function useSummaryActions(spaceId: string, reportId: string) {
+  const qc = useQueryClient();
+  const done = (s: ReportSummary) => {
+    qc.setQueryData(rkeys.summary(spaceId, reportId), s);
+    void qc.invalidateQueries({ queryKey: rkeys.list(spaceId), exact: true });
+  };
+  const generate = useMutation({
+    mutationFn: (force: boolean) => generateSummary(spaceId, reportId, force),
+    onSuccess: done,
+  });
+  const publish = useMutation({ mutationFn: () => publishSummary(spaceId, reportId), onSuccess: done });
+  return { generate, publish };
 }

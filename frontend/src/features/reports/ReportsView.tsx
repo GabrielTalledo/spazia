@@ -17,6 +17,7 @@ import { useReports, useRequestReport } from "./hooks";
 import { reportsMessages } from "./messages";
 import { ReportForm } from "./ReportForm";
 import { ReportList } from "./ReportList";
+import { SummaryPanel } from "./SummaryPanel";
 
 registerMessages(reportsMessages);
 
@@ -31,6 +32,7 @@ export default function ReportsView() {
   const pedir = useRequestReport(spaceId);
   const [aviso, setAviso] = useState<Aviso | null>(null);
   const [bajando, setBajando] = useState<string | null>(null);
+  const [resumenDe, setResumenDe] = useState<string | null>(null);
   const reportes = lista.data?.pages.flatMap((p) => p.items) ?? [];
   const enProceso = reportes.some((r) => r.status === "queued" || r.status === "running");
 
@@ -88,7 +90,13 @@ export default function ReportsView() {
       return <EmptyState icon={FileText} title={t("reports.empty")} hint={t("reports.emptyHint")} />;
     return (
       <>
-        <ReportList reports={reportes} downloading={bajando} onDownload={(r) => void descargar(r)} />
+        <ReportList
+          reports={reportes}
+          downloading={bajando}
+          onDownload={(r) => void descargar(r)}
+          openSummary={resumenDe}
+          onSummary={(r) => setResumenDe((a) => (a === r.report_id ? null : r.report_id))}
+        />
         {lista.hasNextPage ? (
           <Button variant="outline" disabled={lista.isFetchingNextPage} onClick={() => void lista.fetchNextPage()}>
             {t("reports.more")}
@@ -143,6 +151,16 @@ export default function ReportsView() {
             {enProceso ? <p className="text-xs text-fg-3">{t("reports.working")}</p> : null}
             {cuerpo()}
           </div>
+          {resumenDe && reportes.some((r) => r.report_id === resumenDe) ? (
+            <div className="xl:col-start-2">
+              <SummaryPanel
+                key={resumenDe}
+                spaceId={spaceId}
+                report={reportes.find((r) => r.report_id === resumenDe) as Report}
+                onClose={() => setResumenDe(null)}
+              />
+            </div>
+          ) : null}
         </div>
       )}
     </section>

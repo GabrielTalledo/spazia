@@ -241,4 +241,11 @@ export const assistantMessages = {
   "assistant.data.draftNote": "Es un borrador: no se ha enviado.",
   "assistant.data.proposalNote": "Requiere tu confirmación en la sección correspondiente antes de aplicarse.",
   "assistant.chart.x": "Eje",
+  "assistant.chart.plot": "Gráfico: {title}",
+  "assistant.chart.read": "{x}: {values}",
+  "assistant.chart.keys": "Recórrelo con el cursor o las flechas.",
+  "assistant.chart.legend": "Series del gráfico",
+  "assistant.chart.empty": "No hay valores para dibujar en este periodo.",
+  "assistant.chart.low": "Menor",
+  "assistant.chart.high": "Mayor",
 } as const;

@@ -21,3 +21,17 @@ export const listReports = (spaceId: string, cursor?: string, o?: GetOptions) =>
 export const requestReport = (spaceId: string, body: ReportCreate) => sendJson<Report>("POST", base(spaceId), body);
 export const downloadReport = (spaceId: string, reportId: string) =>
   getJson<Download>(`${base(spaceId)}/${encodeURIComponent(reportId)}/download`);
+
+export type ReportSummary = Schemas["ReportSummary"];
+export type SummaryParagraph = ReportSummary["paragraphs"][number];
+const summaryUrl = (spaceId: string, reportId: string) => `${base(spaceId)}/${encodeURIComponent(reportId)}/summary`;
+
+/** Resumen vigente del reporte (FE-115); 404 significa que aún no se generó ninguno. */
+export const getSummary = (spaceId: string, reportId: string, o?: GetOptions) =>
+  getJson<ReportSummary>(summaryUrl(spaceId, reportId), o);
+/** Pide la narración; `force` ignora la caché y cuenta contra el límite diario de regeneraciones. */
+export const generateSummary = (spaceId: string, reportId: string, force: boolean) =>
+  sendJson<ReportSummary>("POST", summaryUrl(spaceId, reportId), force ? { force: true } : undefined);
+/** Publica el resumen: el servidor rechaza con 409 si queda alguna cifra sin verificar. */
+export const publishSummary = (spaceId: string, reportId: string) =>
+  sendJson<ReportSummary>("POST", `${summaryUrl(spaceId, reportId)}/publish`);

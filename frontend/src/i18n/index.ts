@@ -1,5 +1,6 @@
 // Función `t()` con clave tipada: único camino para que un texto llegue a la interfaz.
 import type { identityMessages } from "../features/identity/messages";
+import type { aiAdminMessages } from "../features/ai-admin/messages";
 import type { adminMessages } from "../features/admin/messages";
 import type { spacesMessages } from "../features/spaces/messages";
 import type { mapMessages } from "../features/map/messages";
@@ -42,7 +43,8 @@ export type Key =
   | keyof typeof opsMessages
   | keyof typeof costsMessages
   | keyof typeof fleetMessages
-  | keyof typeof modelsMessages;
+  | keyof typeof modelsMessages
+  | keyof typeof aiAdminMessages;
 export type Params = Record<string, string | number>;
 
 const extra: Record<string, string> = {};
