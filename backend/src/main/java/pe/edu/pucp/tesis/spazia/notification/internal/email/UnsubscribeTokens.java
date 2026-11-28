@@ -8,6 +8,12 @@ public interface UnsubscribeTokens {
 
     String issue(UUID userId, EmailKind kind, Instant now);
 
+    /**
+     * Token determinista para un lote de correo: el mismo destinatario, lote ({@code batchKey}) e instante de emisión dan el mismo
+     * token, de modo que un reintento con la misma {@code Idempotency-Key} envía un mensaje idéntico (SPEC-021 R18).
+     */
+    String issueFor(UUID userId, EmailKind kind, Instant issuedAt, String batchKey);
+
     /** Lanza {@link MalformedToken} (400), {@link InvalidToken} (401) o {@link UnknownKey} (404). */
     Verified verify(String token, Instant now);
 

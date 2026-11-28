@@ -29,10 +29,11 @@ public class ContractRegistry {
       Set.of("get", "put", "post", "delete", "patch", "head", "options");
 
   /**
-   * Operación del contrato. anonymous: no exige sesión (security vacío o credencial propia); ownCredential: se
-   * autentica con una credencial propia distinta de la sesión (p. ej. el token firmado de baja, ADR-0020), que valida
-   * su controlador; al no usar cookies, tampoco aplica la defensa anti-CSRF. credentialParam: parámetro de consulta
-   * donde viaja esa credencial, o null si la operación no tiene una.
+   * Operación del contrato. anonymous: no exige sesión (security vacío o credencial propia);
+   * ownCredential: se autentica solo con una credencial propia, sin alternativa de sesión (p. ej. el
+   * token firmado de baja, ADR-0020), que valida su controlador; al no usar cookies, tampoco aplica
+   * la defensa anti-CSRF. credentialParam: parámetro de consulta donde viaja esa credencial, o null
+   * si la operación no tiene una.
    */
   public record Operation(
       boolean anonymous, boolean ownCredential, String credentialParam, Set<String> queryParams) {}
@@ -90,9 +91,12 @@ public class ContractRegistry {
             .filter(s -> !s.isEmpty() && !s.containsKey("session"))
             .flatMap(s -> s.keySet().stream())
             .toList();
-    boolean ownCredential = !own.isEmpty();
+    boolean sessionAlternative =
+        list(op.get("security")).stream().anyMatch(s -> map(s).containsKey("session"));
+    // Solo queda fuera del CSRF de sesión si no admite sesión: con sesión hay credencial ambiental.
+    boolean ownCredential = !own.isEmpty() && !sessionAlternative;
     return new Operation(
-        open || ownCredential, ownCredential, queryCredential(root, own), query);
+        open || !own.isEmpty(), ownCredential, queryCredential(root, own), query);
   }
 
   /** Nombre del parámetro del primer esquema propio que viaja en la consulta (securitySchemes). */

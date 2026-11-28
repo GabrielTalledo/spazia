@@ -121,10 +121,14 @@ spazia:
       daily-budget: ${SPAZIA_MAIL_DAILY_BUDGET:80}
       retry-window-hours: 24
       max-attempts: 3
-      # Claves HMAC de la baja en un clic (DPR-032): prefijo de SSM, nunca la clave; sin prefijo, clave efimera.
+      # Claves HMAC de la baja en un clic (DPR-032): prefijo de SSM, nunca la clave. Sin prefijo solo con provider none (clave
+      # efimera); con resend el arranque falla. previous-kids: kid anteriores que aun verifican (lista separada por comas).
+      # trust-viewer-address: limitar por CloudFront-Viewer-Address; solo rige si origin-secret-enabled tambien es true.
       unsubscribe:
         parameter-prefix: ${SPAZIA_MAIL_UNSUBSCRIBE_PARAMETER_PREFIX:}
         active-kid: ${SPAZIA_MAIL_UNSUBSCRIBE_ACTIVE_KID:local}
+        previous-kids: ${SPAZIA_MAIL_UNSUBSCRIBE_PREVIOUS_KIDS:}
+        trust-viewer-address: ${SPAZIA_TRUST_CLOUDFRONT_VIEWER_ADDRESS:false}
     delivery-poll-ms: 300000
     reminder-interval-ms: 60000
     token-purge-cron: "0 40 3 * * *"

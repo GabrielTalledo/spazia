@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
+import jakarta.servlet.http.Cookie;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -14,6 +15,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.web.servlet.MockMvc;
 import pe.edu.pucp.tesis.spazia.notification.internal.email.EmailKind;
 import pe.edu.pucp.tesis.spazia.notification.internal.email.UnsubscribeTokens;
@@ -73,6 +75,33 @@ class OneClickUnsubscribeApiTest {
         assertThat(mvc.perform(get("/api/v1/email-unsubscribe?token=abc")).andReturn().getResponse().getStatus())
                 .isEqualTo(400);
         assertThat(oneClick("abc")).isEqualTo(400);
+    }
+
+    @Test
+    @DisplayName("R14: por encima de 10 por minuto desde una IP responde 429 con Retry-After; la cabecera del visitante no se cree "
+            + "sin confianza explícita en el origen")
+    void rateLimitedWithRetryAfter() throws Exception {
+        MockHttpServletResponse last = null;
+        for (int i = 0; i < 11; i++) {
+            String viewer = "203.0.113." + i + ":5000";
+            last = mvc.perform(get("/api/v1/email-unsubscribe").queryParam("token", "abc")
+                    .header("CloudFront-Viewer-Address", viewer).with(r -> {
+                        r.setRemoteAddr("10.77.0.1");
+                        return r;
+                    })).andReturn().getResponse();
+        }
+        assertThat(last.getStatus()).isEqualTo(429);
+        assertThat(Integer.parseInt(last.getHeader("Retry-After"))).isBetween(1, 60);
+        assertThat(last.getContentType()).startsWith("application/problem+json");
+    }
+
+    @Test
+    @DisplayName("R14: con cookie de sesión la baja no queda fuera del CSRF: sin Origin ni token anti-CSRF responde 403")
+    void csrfExemptionOnlyWithoutSession() throws Exception {
+        var response = mvc.perform(post("/api/v1/email-unsubscribe").queryParam("token", "abc")
+                .cookie(new Cookie("__Host-session", "cualquiera"))
+                .contentType(MediaType.APPLICATION_FORM_URLENCODED).content("List-Unsubscribe=One-Click")).andReturn().getResponse();
+        assertThat(response.getStatus()).isEqualTo(403);
     }
 
     @Test

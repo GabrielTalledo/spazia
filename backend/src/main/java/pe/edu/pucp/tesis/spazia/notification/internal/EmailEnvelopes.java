@@ -42,8 +42,10 @@ class EmailEnvelopes {
 
     NotificationChannel.Envelope envelope(String to, UUID recipient, List<NotificationStore.Due> items, Instant now) {
         EmailKind kind = items.getFirst().kind();
-        Optional<String> token = kind.unsubscribable() ? Optional.of(tokens.issue(recipient, kind, now)) : Optional.empty();
         String key = sha256(String.join(",", items.stream().map(NotificationStore.Due::dedupKey).sorted().toList()));
+        // El token sale del lote y no del reloj: un reintento con la misma Idempotency-Key repite el mensaje idéntico (R18).
+        Instant issuedAt = items.stream().map(NotificationStore.Due::createdAt).min(Instant::compareTo).orElse(now);
+        Optional<String> token = kind.unsubscribable() ? Optional.of(tokens.issueFor(recipient, kind, issuedAt, key)) : Optional.empty();
         if (items.size() == 1) {
             NotificationStore.Due item = items.getFirst();
             var mail = composer.compose(kind, templateFor(item.template(), kind), Locale.forLanguageTag("es-PE"), model(item.payload()),

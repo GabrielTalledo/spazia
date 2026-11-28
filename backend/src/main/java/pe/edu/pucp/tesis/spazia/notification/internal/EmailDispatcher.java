@@ -37,6 +37,7 @@ class EmailDispatcher {
     private static final ZoneId LIMA = ZoneId.of("America/Lima");
     private static final Duration LEASE = Duration.ofMinutes(10);
     private static final int BATCH = 200;
+    private static final Duration COMPOSE_RETRY = Duration.ofMinutes(5);
 
     /** Resultado de una pasada, para el registro y las pruebas. */
     record Pass(int sent, int waitingBudget, int retried, int failed) {
@@ -94,12 +95,10 @@ class EmailDispatcher {
                 case WAIT -> waiting += b.ids().size();
                 case EXPIRED -> failed += b.ids().size();
                 case SEND -> {
-                    if (deliver(b, now)) {
-                        sent += b.ids().size();
-                    } else if (b.attempts() >= maxAttempts) {
-                        failed += b.ids().size();
-                    } else {
-                        retried += b.ids().size();
+                    switch (deliver(b, now)) {
+                        case SENT -> sent += b.ids().size();
+                        case FAILED -> failed += b.ids().size();
+                        case RETRY -> retried += b.ids().size();
                     }
                 }
             }
@@ -108,6 +107,8 @@ class EmailDispatcher {
     }
 
     private enum Kind { SEND, WAIT, EXPIRED }
+
+    private enum Outcome { SENT, RETRY, FAILED }
 
     private record Batch(Kind kind, List<UUID> ids, String to, int attempts, List<NotificationStore.Due> items, UUID recipient) {
 
@@ -180,22 +181,38 @@ class EmailDispatcher {
         return d.retryUntil() != null ? d.retryUntil() : d.createdAt().plus(window);
     }
 
-    private boolean deliver(Batch b, Instant now) {
+    /**
+     * Arma y envía un lote. Cualquier fallo queda en ese lote: si ni siquiera se pudo armar el mensaje (compositor o clave de SSM),
+     * devuelve la unidad del presupuesto y el intento, y espera; si el envío falló, reintenta con espera exponencial o marca la falla.
+     * El motivo guardado es genérico: nunca lleva el mensaje de la excepción, que podría traer datos personales.
+     */
+    private Outcome deliver(Batch b, Instant now) {
+        NotificationChannel.Envelope envelope;
+        try {
+            envelope = mail.envelope(b.to(), b.recipient(), b.items(), now);
+        } catch (RuntimeException ex) {
+            LOG.warn("notification.dispatch compose_failed error={}", ex.getClass().getSimpleName());
+            LocalDate day = now.atZone(LIMA).toLocalDate();
+            tx.executeWithoutResult(s -> store.releaseUnsent(b.ids(), day, now.plus(COMPOSE_RETRY),
+                    "No se pudo preparar el correo; se reintentará"));
+            return Outcome.RETRY;
+        }
         try {
             pace();
-            NotificationChannel.SendResult result = email.send(mail.envelope(b.to(), b.recipient(), b.items(), now));
+            NotificationChannel.SendResult result = email.send(envelope);
             store.markSent(b.ids(), now);
             if (result != null && result.providerMessageId() != null) {
                 store.providerMessage(b.ids(), result.providerMessageId());
             }
-            return true;
-        } catch (NotificationChannel.DeliveryFailed ex) {
+            return Outcome.SENT;
+        } catch (RuntimeException ex) {
+            String reason = ex instanceof NotificationChannel.DeliveryFailed ? ex.getMessage() : "Error inesperado al enviar el correo";
             if (b.attempts() >= maxAttempts) {
-                store.markFailed(b.ids(), ex.getMessage());
-            } else {
-                store.markRetry(b.ids(), now.plus(Duration.ofMinutes(1L << b.attempts())), ex.getMessage());
+                store.markFailed(b.ids(), reason);
+                return Outcome.FAILED;
             }
-            return false;
+            store.markRetry(b.ids(), now.plus(Duration.ofMinutes(1L << b.attempts())), reason);
+            return Outcome.RETRY;
         }
     }
 
