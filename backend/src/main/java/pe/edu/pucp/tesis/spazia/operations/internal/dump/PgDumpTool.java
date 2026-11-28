@@ -3,7 +3,9 @@ package pe.edu.pucp.tesis.spazia.operations.internal.dump;
 import java.io.IOException;
 import java.net.URI;
 import java.nio.file.Path;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.TimeUnit;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
@@ -29,17 +31,41 @@ class PgDumpTool implements DumpTool {
         this.binary = binary;
     }
 
+    /** Orden de volcado. Los datos de cron se excluyen: tienen RLS y no se pueden leer (su definición sí va). */
+    List<String> command(String target) {
+        URI uri = uri();
+        int port = uri.getPort() < 0 ? 5432 : uri.getPort();
+        return List.of(binary, "-Fc", "--no-password", "--exclude-table-data=cron.*", "-h", uri.getHost(), "-p", Integer.toString(port),
+                "-U", user, "-d", uri.getPath().substring(1), "-f", target);
+    }
+
+    /** Entorno del proceso: la contraseña y las mismas exigencias de TLS que la conexión de la aplicación. */
+    Map<String, String> environment() {
+        Map<String, String> environment = new LinkedHashMap<>();
+        if (!password.isEmpty()) {
+            environment.put("PGPASSWORD", password);
+        }
+        String query = uri().getQuery();
+        for (String pair : query == null ? new String[0] : query.split("&")) {
+            String[] parts = pair.split("=", 2);
+            if (parts.length == 2 && parts[0].equals("sslmode")) {
+                environment.put("PGSSLMODE", parts[1]);
+            } else if (parts.length == 2 && parts[0].equals("sslrootcert")) {
+                environment.put("PGSSLROOTCERT", parts[1]);
+            }
+        }
+        return environment;
+    }
+
+    private URI uri() {
+        return URI.create(url.replaceFirst("^jdbc:", ""));
+    }
+
     @Override
     public void dump(Path target) throws IOException, InterruptedException {
-        URI uri = URI.create(url.replaceFirst("^jdbc:", ""));
-        int port = uri.getPort() < 0 ? 5432 : uri.getPort();
-        List<String> command = List.of(binary, "-Fc", "-h", uri.getHost(), "-p", Integer.toString(port), "-U", user,
-                "-d", uri.getPath().substring(1), "-f", target.toString());
-        ProcessBuilder builder = new ProcessBuilder(command).redirectErrorStream(true);
+        ProcessBuilder builder = new ProcessBuilder(command(target.toString())).redirectErrorStream(true);
         builder.redirectOutput(ProcessBuilder.Redirect.DISCARD);
-        if (!password.isEmpty()) {
-            builder.environment().put("PGPASSWORD", password);
-        }
+        builder.environment().putAll(environment());
         Process process = builder.start();
         if (!process.waitFor(30, TimeUnit.MINUTES)) {
             process.destroyForcibly();

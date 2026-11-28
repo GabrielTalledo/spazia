@@ -66,7 +66,8 @@ locals {
     db_bootstrap         = local.db_bootstrap_active
     db_master_secret_arn = local.db_master_secret_arn
     rds_ca_url           = local.rds_ca_bundle_url
-    bootstrap_sql_b64    = base64encode(file("${path.module}/../../../backend/src/main/resources/db/bootstrap/bootstrap.sql"))
+    # Sin las líneas de comentario: los datos de usuario tienen un tope de 16384 bytes.
+    bootstrap_sql_b64 = base64encode(replace(file("${path.module}/../../../backend/src/main/resources/db/bootstrap/bootstrap.sql"), "/(?m)^--[^\n]*\n/", ""))
   }) : ""
 }
 

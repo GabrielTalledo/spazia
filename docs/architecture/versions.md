@@ -58,6 +58,7 @@ Registro de la versión fijada de cada componente, con su fuente oficial y la fe
 | Imagen de compilación del núcleo | `eclipse-temurin:21-jdk-noble`, digest `sha256:dc333cda…6708de` | [Docker Hub](https://hub.docker.com/_/eclipse-temurin) | 2026-11-25 |
 | Imagen para jlink del núcleo (ARM64) | `eclipse-temurin:21-jdk-alpine`, digest `sha256:c07bb82e…d22f13` | [Docker Hub](https://hub.docker.com/_/eclipse-temurin) | 2026-11-25 |
 | Imagen de ejecución del núcleo | `alpine:3.22` + JRE 21 recortado con jlink, digest `sha256:49340b34…e898f`; imagen arm64 98,7 MB MEDIDO | [Docker Hub](https://hub.docker.com/_/alpine) | 2026-11-25 |
+| Cliente `pg_dump` de la imagen del núcleo | `postgres:18-alpine3.23`, digest `sha256:339a86bf…3059d5` (18.7); imagen amd64 de 158 MB MEDIDO, arm64 [NO VERIFICADO] | [Docker Hub](https://hub.docker.com/_/postgres) | 2026-11-28 |
 | `actions/checkout` | v7.0.1 (`3d3c42e5…`) | [GitHub](https://github.com/actions/checkout) | 2026-11-25 |
 | `actions/setup-python` | v7.1.0 (`6d4fd22b…`) | [GitHub](https://github.com/actions/setup-python) | 2026-11-25 |
 | `actions/setup-go` | v7.1.0 (`d8cbb804…`) | [GitHub](https://github.com/actions/setup-go) | 2026-11-25 |
