@@ -5820,8 +5820,8 @@ paths:
       summary: Reenviar una entrega
       x-roles:
       - admin
-      description: Crea una entrega nueva con el mismo event_id. 409 si la original está pending o retrying; 429 pasados 20
-        reenvíos por webhook y hora.
+      description: Crea una entrega nueva con el mismo event_id. 409 si la original está pending o retrying, o si el webhook no está active; 429 pasados
+        20 reenvíos por webhook y hora.
       parameters:
       - $ref: '#/components/parameters/space_id'
       - $ref: '#/components/parameters/webhook_id'
