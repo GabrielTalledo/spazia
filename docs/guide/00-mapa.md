@@ -35,7 +35,7 @@ Esta página indica, para cada módulo del núcleo, dónde están su código, su
 > F1: el módulo devices suma la serie de latidos y el nombre del nodo (contrato 1.4.0); ver `docs/guide/modules/devices.md`.
 
 ## F3 · Qué lote tocó qué módulo
-OpenAPI 1.9.0 (164 operaciones; 1.6.0 por el lote 01, 1.7.0 por el 05, 1.8.0 por el 06 y 1.9.0 por el 02). Las columnas SPEC y ADR de la tabla generada no se llenan solas; esta tabla las completa a mano.
+OpenAPI 1.10.0 (166 operaciones; 1.6.0 por el lote 01, 1.7.0 por el 05, 1.8.0 por el 06, 1.9.0 por el 02 y 1.10.0 por FE-94). Las columnas SPEC y ADR de la tabla generada no se llenan solas; esta tabla las completa a mano.
 
 | Lote | SPEC · ADR | Módulos (guía) | Migraciones | Pruebas principales |
 |---|---|---|---|---|

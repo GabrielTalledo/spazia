@@ -22,6 +22,7 @@
 - **R4.** Cuando se busca por `correlation_id` (32 hex, uuid o `traceparent`) o `msg_id`, el sistema debe devolver todos los registros del recorrido nodo, cola y núcleo; el `operator` solo ve los de sus espacios asignados.
 - **R5.** Cuando el planificador ejecuta PARTITION_MAINTENANCE, el sistema debe crear las particiones diarias de `app_log` y aplicar la retención de 30 días; con PURGE, debe borrar en lotes de 1000 lo vencido (ai_call 90 días, ai_conversation al vencer, sesiones vencidas, reservas de más de 12 meses según 03 §8).
 - **R6.** Cuando una persona pide exportar sus datos, el sistema debe entregar un archivo JSON con lo guardado de ella; al borrar su cuenta, debe eliminar sus filas personales, anonimizar la cuenta y verificar en la misma transacción que no queden residuales (si queda alguno, revierte).
+- **R7 (FE-94).** Rectificación: `PATCH /me` corrige `display_name` (1 a 80 caracteres) y audita `identity.profile.rectified` sin guardar valores; consentimiento y preferencias ya los cubren `/me/notification-consents` y `/me/preferences`. Retención: `GET /privacy/retention` (solo lectura) lista plazo y mecanismo por tipo de dato; cada PURGE audita `operations.retention.purged` con lo borrado por tabla.
 
 **Criterios de aceptación.**
 - **R2.** Dado un registro de auditoría, cuando se ejecuta UPDATE o DELETE con la identidad de la aplicación, entonces falla y la fila no cambia.
@@ -42,4 +43,4 @@
 
 ## 3. Pruebas
 
-`AuditAndAppLogApiTest` (R1 a R4), `RetentionAndPartitionsTest` (R5) y `PrivacyArcoTest` (R6, CP-29). CP-27 en la nube queda [NO VERIFICADO] hasta el arnés del lote 08.
+`AuditAndAppLogApiTest` (R1 a R4), `RetentionAndPartitionsTest` (R5) y `PrivacyArcoTest` (R6, CP-29) y `PrivacyRectifyAndRetentionTest` (R7). CP-27 en la nube queda [NO VERIFICADO] hasta el arnés del lote 08.
