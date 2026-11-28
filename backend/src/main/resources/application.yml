@@ -40,6 +40,26 @@ logging:
       console: logstash
 
 spazia:
+  assistant:
+    # none = modo sin IA; http en producción; scripted solo en perfiles de prueba y local (DPR-036).
+    provider: ${SPAZIA_ASSISTANT_PROVIDER:none}
+    ssm-prefix: /tesis-spazia/prod/llm
+    timeout: 20s
+    circuit:
+      failures: 3
+      window: 60s
+      open-for: 60s
+    prompt-cache: true
+    # USD por millón de tokens.
+    pricing:
+      input-per-mtok: 0.10
+      cache-read-per-mtok: 0.01
+      cache-write-per-mtok: 0.125
+      output-per-mtok: 0.50
+    rate:
+      per-user-per-minute: 10
+      per-ip-per-minute: 60
+    free-text-max-chars: 200
   security:
     allowed-origin: ${SPAZIA_ALLOWED_ORIGIN:http://localhost:5173}
     origin-secret-enabled: ${SPAZIA_ORIGIN_SECRET_ENABLED:false}

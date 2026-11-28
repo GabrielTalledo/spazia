@@ -1,0 +1,151 @@
+package pe.edu.pucp.tesis.spazia.assistant.internal.tools;
+
+import java.security.SecureRandom;
+import java.sql.Timestamp;
+import java.sql.Types;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Component;
+import pe.edu.pucp.tesis.spazia.assistant.internal.guard.FreeText;
+import pe.edu.pucp.tesis.spazia.shared.SpaceAccessPolicy;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * Ejecuta herramientas con la autorización del usuario en cada llamada y guarda el resultado con un identificador ligado a quien lo
+ * pidió (FE-74, SPEC-019 R2 a R5; capa 3 de las barreras). Sin SQL sobre tablas de otros módulos.
+ */
+@Component
+public class ToolExecutor {
+
+    public static final Duration RESULT_TTL = Duration.ofDays(30);
+    private static final Logger LOG = LoggerFactory.getLogger(ToolExecutor.class);
+    private static final SecureRandom RANDOM = new SecureRandom();
+
+    /** Quién pide y en qué conversación y pregunta (nulas en consultas guiadas). */
+    public record Context(UUID userId, String role, UUID conversationId, UUID questionId) {
+    }
+
+    /** {@code error} es nulo si hubo resultado; {@code blocked} marca un rechazo de autorización. */
+    public record Outcome(String resultId, String tool, Map<String, Object> data, String error, boolean blocked, Instant at) {
+        public boolean ok() {
+            return error == null;
+        }
+    }
+
+    private final ToolCatalog catalog;
+    private final ToolRunners runners;
+    private final SpaceAccessPolicy policy;
+    private final JdbcClient jdbc;
+    private final JsonMapper mapper;
+    private final Clock clock;
+
+    ToolExecutor(ToolCatalog catalog, ToolRunners runners, SpaceAccessPolicy policy, JdbcClient jdbc, JsonMapper mapper,
+            Clock clock) {
+        this.catalog = catalog;
+        this.runners = runners;
+        this.policy = policy;
+        this.jdbc = jdbc;
+        this.mapper = mapper;
+        this.clock = clock;
+    }
+
+    public Outcome execute(Context ctx, String name, Map<String, Object> input) {
+        ToolCatalog.Tool tool = catalog.byName(name).orElse(null);
+        if (tool == null || !tool.roles().contains(ctx.role())) {
+            return failure(name, "unauthorized", true);
+        }
+        if (!SchemaCheck.valid(tool.inputSchema(), input)) {
+            return failure(name, "invalid_input", false);
+        }
+        List<UUID> spaces = new ArrayList<>();
+        if (input.get("space_id") instanceof String id) {
+            spaces.add(UUID.fromString(id));
+        }
+        if (input.get("space_ids") instanceof List<?> ids) {
+            ids.forEach(id -> spaces.add(UUID.fromString((String) id)));
+        }
+        if (!spaces.stream().allMatch(s -> visible(s, tool.roles()))) {
+            return failure(name, "out_of_scope", true);
+        }
+        try {
+            return name.equals("render_chart") ? renderChart(ctx, input)
+                    : store(ctx, name, spaces, FreeText.sanitize(runners.run(name, input, ctx.userId(), ctx.role())));
+        } catch (IllegalArgumentException e) {
+            return failure(name, "invalid_input", false);
+        } catch (RuntimeException e) {
+            LOG.warn("La herramienta {} falló: {}", name, e.getClass().getSimpleName());
+            return failure(name, "tool_failed", false);
+        }
+    }
+
+    private boolean visible(UUID space, Set<String> roles) {
+        return policy.check(space, roles) == SpaceAccessPolicy.Decision.ALLOWED;
+    }
+
+    /** Resultado propio, de la misma conversación y con alcance todavía vigente. */
+    public Optional<Map<String, Object>> owned(Context ctx, String resultId) {
+        return jdbc.sql("""
+                        SELECT data::text, array_to_string(space_ids, ',') FROM ai_tool_result
+                        WHERE result_id = ? AND app_user_id = ? AND ai_conversation_id IS NOT DISTINCT FROM ? AND expires_at > ?""")
+                .param(resultId).param(ctx.userId()).param(new org.springframework.jdbc.core.SqlParameterValue(Types.OTHER, ctx.conversationId()))
+                .param(Timestamp.from(clock.instant()))
+                .query((rs, i) -> new String[] {rs.getString(1), rs.getString(2)}).optional()
+                .filter(row -> row[1] == null || row[1].isEmpty() || java.util.Arrays.stream(row[1].split(","))
+                        .allMatch(s -> visible(UUID.fromString(s), Set.of("user", "operator", "admin"))))
+                .map(row -> mapper.readValue(row[0], new TypeReference<Map<String, Object>>() {
+                }));
+    }
+
+    private Outcome renderChart(Context ctx, Map<String, Object> input) {
+        List<Map<String, Object>> series = new ArrayList<>();
+        List<String> ids = ((List<?>) input.get("result_ids")).stream().map(String::valueOf).toList();
+        List<UUID> spaces = new ArrayList<>();
+        for (String id : ids) {
+            Map<String, Object> data = owned(ctx, id).orElse(null);
+            if (data == null) {
+                return failure("render_chart", "result_not_found", false);
+            }
+            if (data.get("space_id") instanceof String s) {
+                spaces.add(UUID.fromString(s));
+            }
+            Charts.series(id, data).ifPresent(series::add);
+        }
+        if (series.isEmpty()) {
+            return failure("render_chart", "nothing_to_chart", false);
+        }
+        return store(ctx, "render_chart", spaces, Charts.spec((String) input.get("chart_type"), series, ids));
+    }
+
+    @SuppressWarnings("unchecked")
+    private Outcome store(Context ctx, String tool, List<UUID> spaces, Object data) {
+        String id = "r_" + Long.toString(RANDOM.nextLong() >>> 1, 36);
+        Instant now = clock.instant();
+        String json = mapper.writeValueAsString(data);
+        jdbc.sql("""
+                        INSERT INTO ai_tool_result (result_id, app_user_id, ai_conversation_id, ai_question_id, tool, space_ids, data,
+                                                    created_at, expires_at)
+                        VALUES (?, ?, ?, ?, ?, string_to_array(?, ',')::uuid[], ?::jsonb, ?, ?)""")
+                .param(id).param(ctx.userId()).param(new org.springframework.jdbc.core.SqlParameterValue(Types.OTHER, ctx.conversationId())).param(new org.springframework.jdbc.core.SqlParameterValue(Types.OTHER, ctx.questionId())).param(tool)
+                .param(String.join(",", spaces.stream().map(UUID::toString).distinct().toList())).param(json)
+                .param(Timestamp.from(now)).param(Timestamp.from(now.plus(RESULT_TTL))).update();
+        Map<String, Object> stored = new LinkedHashMap<>(mapper.readValue(json, new TypeReference<Map<String, Object>>() {
+        }));
+        return new Outcome(id, tool, stored, null, false, now);
+    }
+
+    private Outcome failure(String tool, String error, boolean blocked) {
+        return new Outcome(null, tool, Map.of(), error, blocked, clock.instant());
+    }
+}
