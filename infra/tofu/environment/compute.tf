@@ -15,6 +15,10 @@ resource "aws_eip" "core" {
 # imagen por resumen y reinicio/reversión por systemd (SPEC-003 §2.8); sin estado local, todo sale de Parameter Store.
 # Los secretos llegan al contenedor por un archivo en memoria (/run/spazia/core.env). La plantilla evita comentarios
 # largos: EC2 limita los datos de usuario a 16384 bytes antes de comprimir (db_wiring y backup_mail lo prueban).
+# db-lib.sh pasa la contraseña por PGPASSFILE (0600) con escape de «:» y «\», nunca por argumentos.
+# R10: SPAZIA_TRUST_CLOUDFRONT_VIEWER_ADDRESS va junto a SPAZIA_ORIGIN_SECRET_ENABLED (la IP del visitante solo es
+# fiable si la petición pasó por CloudFront). SPAZIA_MAIL_UNSUBSCRIBE_PREVIOUS_KIDS es opcional y queda sin definir
+# hasta la primera rotación del kid de la baja (ADR-0020).
 locals {
   user_data = local.core_on ? templatefile("${path.module}/cloud-init/user-data.sh.tftpl", {
     region          = var.region
