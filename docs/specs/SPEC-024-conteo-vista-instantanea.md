@@ -12,7 +12,7 @@
 | **PV/CP** | CP-22 (ampliado), PV-07 (g), PV-14 (zonas y validación) |
 | **SD** | SD-09 |
 | **Deltas** | DLT-016, DLT-017, DLT-036, DLT-037 |
-| **ADR** | ADR-0023; ADR-0017 (respaldo lógico) |
+| **ADR** | ADR-0023; ADR-0024 (cierre de brechas, §7); ADR-0017 (respaldo lógico) |
 | **Acciones** | DAT-06 (modelo y capacidad del nodo emulado, [SUPUESTO]) |
 
 ## 1. Requisitos
@@ -222,3 +222,80 @@ El MVP tenía captura de configuración con zonas, pero guardaba la imagen y no 
 - Umbrales de deriva y calidad: [SUPUESTO] hasta la campaña con el nodo doméstico.
 - `dump` con el `pg_dump` del contenedor del núcleo: la versión debe coincidir con la de la base; se fija en la imagen del contenedor.
 - Las cuotas por usuario y espacio dependen de `rate_bucket`; una carrera puede admitir una vista de más; se acepta (conteo atómico por `INSERT … ON CONFLICT`).
+
+## 7. Cierre de brechas (LOTE-F4-07, ADR-0024)
+
+Esta sección prevalece sobre §2 y §3 donde las contradiga. No cambia ningún requisito R1 a R16 ni ningún criterio; solo el CÓMO.
+
+### 7.1 Correcciones de §2
+- **§2.1 B.**
+  - `state.v1` no existe. El estado reportado es `shadow-reported.v1`, que lleva `agent_params_schema_ref {version, sha256}` y `vision_operational`; no lleva el esquema completo.
+  - El esquema completo se registra con la versión del agente (§7.3 P2).
+  - R2 se lee así: «el esquema de parámetros registrado para la versión del agente que el nodo reporta».
+- **§2.1 E.**
+  - `count_quality_day` es por zona: PK `(space_id, zone_id, day)`, con `node_id` como columna. `CountQuality` sigue informándose por nodo y día, agregando sus zonas.
+  - `node.agent_params_schema` y `node.vision_operational` son una caché. La escribe `devices` al leer lo reportado en el *Shadow*.
+- **§2.1 F.**
+  - El cliente efímero usa Eclipse Paho MQTT v5 sobre WSS, con la URL prefirmada por SigV4 (`http-auth-aws` del SDK v2). No usa AWS CRT.
+  - Los paquetes internos son `devices/internal/instant/**` (no `snapshot/**`).
+  - Los canales son `SnapshotChannel`: `MqttSnapshotChannel` para `dev` y `prod`, e `InMemorySnapshotChannel` solo para `local` y `test`.
+- **§2.1 G.**
+  - El identificador de cliente es `tesis-spazia-<env>-snap-<command_id>`.
+  - El permiso no es una política IoT: con SigV4 IoT Core evalúa la política IAM del rol de la instancia, que da Allow `iot:Connect` en `client/tesis-spazia-<env>-snap-*`, `iot:Subscribe` en `topicfilter/tesis-spazia/<env>/v1/*/snapshots/*` e `iot:Receive` en `topic/…/snapshots/*`, más Deny de `iot:Subscribe` en `topicfilter/*#*` y `topicfilter/*+*`.
+  - `aws_iot_policy.snapshot_viewer` (prefijo `snapview-`) se retira.
+  - El filtro de registros se aplica a `devices.internal.instant`.
+  - Propiedad nueva: `spazia.devices.snapshot.channel` (`memory` | `mqtt`); el núcleo no arranca con `prod` y `memory`.
+- **§2.1 H.**
+  - El código del nodo vive en `edge/spazia_node/{vision,capture}/**`, no en `snapshot/**`.
+  - Los resultados de validación usan `validation.v1` (§7.2), no el tópico `validation/{command_id}`.
+- **§2.2.** `space` define el puerto `ZoneTargets` y lo implementa `devices`. Así se mantiene la única dirección `devices → space`.
+
+### 7.2 Contratos y datos añadidos (todos aditivos)
+
+| Pieza | Cambio |
+|---|---|
+| `zone-set.v1` (nuevo, `urn:spazia:schema:zone-set:1`) | `state.desired` del *Shadow* con nombre `zones`: `{schema: "zone-set/1", zones_version ≥ 1, image_width_px 160..320, zones: 0..20 × {zone_id: uuid, name: ^[a-z0-9_-]{1,40}$, polygon_px: enteros 0..320, 6..64 elementos, en pares x,y}}`, solo zonas activas, `additionalProperties: false`; reportado `{zones_version}`. Peor caso ≤ 7 680 B (CALCULADO 7 499 B) |
+| `validation.v1` (nuevo, `urn:spazia:schema:validation:1`) | `allOf` del sobre + `command_id`, `session_id`, `window_start`, `window_end`, `zones_version`, `model`, `part` y `parts` (1..12) y `samples` (1..60, ítems de `validation-result.v1`); `reason` ∈ {`on_demand`, `backfill`}; sin `node_id` (INV-06) |
+| `occupancy.v1` | Cada conteo gana `confidence` opcional (0..1 o null; nulo sin detecciones o con `skipped` o `error`) |
+| AsyncAPI `node-messaging` 1.2.0 | Canales `validationIngest` (`$aws/rules/{rule}/v1/{node_id}/validation`) y `zonesShadow{Update,Delta,GetAccepted}`; `validationResult` queda obsoleto |
+| OpenAPI 1.12.0 | `AgentRelease` gana `params_schema` (opcional, ≤ 8 KB) y `params_schema_sha256` (solo lectura); `createValidationCampaign` da 409 también sin conjunto de zonas publicado (`code: zones_not_published`); `setNodeConfig` y `setSpaceNodeConfig` dan 409 `code: agent_params_schema_unavailable` (el patrón de `Problem.code` es `^[a-z][a-z0-9_]{2,63}$`). `ZoneSetCreate` no cambia: el núcleo responde 422 si una coordenada sale de 0..`image_width_px` |
+| Migración `devices` | `agent_release.params_schema jsonb` y `params_schema_sha256 text`, con `CHECK` de hex de 64 y de ≤ 8192 B |
+| Migración `occupancy` | `occupancy_count.confidence real` con `CHECK` 0..1; `validation_session_part (session_id, part, parts, samples, sums jsonb, received_at, PK (session_id, part))` |
+| Infraestructura | `ingest_kinds` gana `validation`; la política del nodo gana el *Shadow* `zones` (≤ 2 048 caracteres); IAM del rol según §7.1; Mosquitto con oyente WebSocket en `infra/local/compose.yaml` |
+
+### 7.3 Comportamiento
+- **P1 (FE-66, R1).**
+  1. `createZoneVersion` crea las filas de la versión y emite `ZoneSetPublished`.
+  2. `devices` escribe el *Shadow* `zones` y luego `vision.zones_version`.
+  3. El nodo persiste el último conjunto válido y cuenta con el de la versión pedida; mientras no llega, usa el anterior y declara su versión.
+  4. Una sesión de validación con otro `zones_version` termina `failed`.
+- **P2 (FE-67, R2).**
+  1. Al registrar una versión del agente se guarda su esquema; el hash es el SHA-256 del JSON compacto con claves ordenadas.
+  2. `setNodeConfig` resuelve la referencia reportada y valida con `AgentParamsCheck`: 422 con el puntero del campo.
+  3. Si hay referencia y no se resuelve: 409, sin publicar.
+  4. Sin referencia: solo `vision-config.v1`.
+- **P3 (FE-69, FE-70, R11, R13).**
+  1. El nodo envía la validación por la cola local, en partes de ≤ 60 muestras.
+  2. En `devices`, `ValidationMessageHandler` exige que la orden sea un `run_validation_capture` de ese nodo y es idempotente por `msg_id`.
+  3. `occupancy` acumula por `(session_id, part)` y pasa la sesión a `captured` cuando están todas las partes.
+  4. `run_validation_capture` corre en segundo plano y no bloquea `capture_snapshot`; una segunda validación simultánea responde `busy`.
+- **P4 (FE-103, R3).** Igual que §2.1 G, con el cliente y el permiso de §7.1.
+- **Avisos (R6, R13, R16).** Los consume `notification/internal/CountingNotices.java`, después de que LOTE-F4-04 esté en `main`.
+
+### 7.4 Tareas y pruebas añadidas
+
+| # | Tarea | Cubre | Prueba clave |
+|---|---|---|---|
+| T10 | Contratos y migraciones de §7.2 | R1, R2, R11, R13 | `contracts/harness/run.py`; CP-01; peor caso de `zone-set.v1` |
+| T11 | *Shadow* `zones` y `ZoneTargets` | R1 | `ZoneVersionIT`, `ZoneShadowIT` |
+| T12 | Esquema del agente registrado y 422/409 | R2 | `NodeConfigAgentParamsIT` |
+| T13 | Validación por la ingesta en partes | R11, R12 | `ValidationMessageHandlerIT`, `ValidationCampaignIT` |
+| T14 | Confianza del conteo | R13, R14 | `CountQualityJobIT` |
+| T15 | Canal Paho + SigV4 e IAM | R3, R4, PV-07 (g) | `IotWebSocketUrlSignerTest`, `MqttSnapshotChannelIT` (Mosquitto en contenedor) |
+| T16 | Filtro de registros binarios | R9 | `SnapshotLogSweepIT` (0 coincidencias de `FFD8FF` y de `data:image`) |
+| T17 | Avisos de deriva, mitad de cuota y fallo del respaldo | R6, R13, R16 | prueba de `CountingNotices` con el doble de correo |
+| T18 | Nodo: *Shadow* `zones`, partes, `confidence` y emulador por MQTT local | R1, R8, R11 | `edge/tests/test_zones_shadow.py`, `test_capture*.py` |
+
+### 7.5 Riesgos añadidos
+- **Límite del *Shadow*.** El de 8 KB está [NO VERIFICADO] contra la cuota de la cuenta, y el margen del peor caso es de 693 B. Condición de cambio en ADR-0024 §6.
+- **Política del nodo.** Está cerca de 2 048 caracteres; se mide con `tofu console`.
