@@ -34,8 +34,10 @@ resource "aws_cloudfront_origin_access_control" "web" {
 
 # Fuera de servicio (ADR-0010): una API recibe application/problem+json (RFC 9457) y el
 # visitante una página breve. Retry-After orienta a los clientes; nada se guarda en caché.
+# Existe mientras exista la CDN; power_on solo cambia su asociación en la distribución. Con
+# count atado a power_on, la apertura la borraba antes de desasociarla (409 FunctionInUse).
 resource "aws_cloudfront_function" "out_of_service" {
-  count = local.cdn_enabled && !local.core_on ? 1 : 0
+  count = local.cdn_enabled ? 1 : 0
 
   name    = "${local.name_prefix}-out-of-service"
   runtime = "cloudfront-js-2.0"
@@ -81,7 +83,7 @@ resource "aws_cloudfront_key_group" "photos" {
 }
 
 resource "aws_cloudfront_distribution" "web" {
-  depends_on = [aws_cloudfront_function.spa_fallback]
+  depends_on = [aws_cloudfront_function.spa_fallback, aws_cloudfront_function.out_of_service]
 
   count = local.cdn_enabled ? 1 : 0
 
