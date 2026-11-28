@@ -2,7 +2,8 @@
 // Escenario protegido: lo escribe y mantiene el rol de aseguramiento de calidad a partir de la especificación.
 // Intención:
 //  - FE-66: las zonas son del administrador; cada cambio crea una versión nueva y las anteriores no se alteran;
-//    la vista instantánea respeta propósito y rol, no se pide a un nodo sin conteo operativo (sin publicar orden) y su cuota se informa.
+//    la vista instantánea respeta propósito y rol, no se pide a un nodo sin conteo operativo (sin publicar orden), se audita sin la
+//    imagen y su cuota se informa. Del mismo lote, el plan de mantenimiento (SPEC-024 R15): roles, validación y órdenes sin duplicar.
 //  - FE-103: una campaña de validación calcula cobertura y error a partir de las sesiones con conteo manual, solo la gobierna el
 //    administrador, y la calidad del conteo se consulta por espacio.
 // Limitación declarada: la imagen que devuelve el nodo, su caducidad y la verificación con conteo real no se cubren sin nodo con cámara.
@@ -10,8 +11,8 @@
 // Ejecución: ACCEPT_F4=all node --experimental-strip-types --test --test-concurrency=1 tools/acceptance/backend/FE-66_F4-07_zonas-y-vista-instantanea.spec.ts
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { createQueues, startCore, seedSite, actor, api, scalar, startFakeIot, iotEnv, uuid, commandTopic, ALWAYS_OPEN, type Core, type Queues, type FakeIot } from "./SPEC-006_ingest-support.spec.ts";
-import { f3Skip } from "./SPEC-002_f3-support.spec.ts";
+import { createQueues, startCore, seedSite, actor, api, scalar, startFakeIot, iotEnv, uuid, commandTopic, waitFor, count, ALWAYS_OPEN, type Core, type Queues, type FakeIot } from "./SPEC-006_ingest-support.spec.ts";
+import { f3Skip, limaDate } from "./SPEC-002_f3-support.spec.ts";
 import { skipOf, sqlRun } from "./SPEC-019_f4-support.spec.ts";
 
 const ENV = await f3Skip();
@@ -57,6 +58,10 @@ test("FE-66 · vista instantánea: el operador no pide propósito de configuraci
   const r = await api(core!, "POST", P, op, { purpose: "view", reason: "verify_occupancy" });
   assert.equal(r.status, 409, "el nodo no tiene conteo operativo");
   assert.equal(orders(), 0, "no se publicó ninguna orden al nodo");
+  // SPEC-024 R10: el pedido queda auditado con actor, espacio, nodo, propósito, motivo y resultado, sin la imagen.
+  const audited = `SELECT count(*) FROM audit_log WHERE space_id='${s.spaceId}' AND actor_id IS NOT NULL AND detail->>'node_id'='${s.nodeId}'
+    AND detail->>'purpose'='view' AND detail->>'reason'='verify_occupancy' AND detail ? 'outcome' AND detail ? 'bytes' AND length(detail::text) < 2000`;
+  await waitFor("auditoría del pedido", () => count(audited), (n) => n >= 1, 30_000);
 });
 
 test("FE-66 · la cuota de vistas instantáneas se informa con sus límites de 6 por hora y 20 por día", { skip: skipOf("FE-66", ENV), timeout: 120_000 }, async () => {
@@ -114,4 +119,54 @@ test("FE-103 · la calidad del conteo por espacio responde para operador y admin
   assert.equal((await api(core!, "GET", P, actor("operator", [s.spaceId]))).status, 200);
   assert.equal((await api(core!, "GET", P, actor("admin"))).status, 200);
   assert.equal((await api(core!, "GET", P, actor("user"))).status, 403);
+});
+
+// SPEC-024 R15 (FE-18, tarea del mismo lote): el plan general es del administrador; el del espacio, de su personal; la tarea crea una
+// orden de trabajo por elemento vencido y no duplica al volver a correr.
+test("FE-66 · R15 · plan de mantenimiento: roles y validación, y dos corridas de la tarea dejan una orden por elemento vencido", { skip: skipOf("FE-66", ENV), timeout: 300_000 }, async () => {
+  const s = seedSite({ status: "active", openingHours: ALWAYS_OPEN });
+  const adm = actor("admin", [], { mfa: true }), op = actor("operator", [s.spaceId]), u = actor("user");
+  const other = seedSite({ status: "active", openingHours: ALWAYS_OPEN });
+  const G = "/api/v1/maintenance-plan", MP = `/api/v1/spaces/${s.spaceId}/maintenance-plan`, MO = `/api/v1/spaces/${other.spaceId}/maintenance-plan`;
+  const today = limaDate(Date.now());
+  const item = (title: string, extra: Record<string, unknown> = {}) => ({ title, every_days: 7, next_due: today, active: true, ...extra });
+  assert.equal((await api(core!, "GET", G, op)).status, 403, "el plan general es solo del administrador");
+  assert.equal((await api(core!, "POST", G, op, item("General"))).status, 403);
+  assert.equal((await api(core!, "GET", G, adm)).status, 200);
+  assert.equal((await api(core!, "GET", MP, u)).status, 403, "el usuario no gestiona el plan del espacio");
+  assert.equal((await api(core!, "POST", MO, op, item("Ajeno"))).status, 403, "espacio visible fuera de su ámbito");
+  for (const [bad, why] of [[{ every_days: 0 }, "frecuencia 0"], [{ every_days: 367 }, "frecuencia > 366"], [{ title: "" }, "título vacío"],
+    [{ title: "x".repeat(121) }, "título > 120"], [{ next_due: "2026-13-40" }, "fecha inválida"], [{ active: "si" }, "activo no booleano"],
+    [{ space_id: other.spaceId }, "espacio distinto del de la ruta"], [{ asset: "a".repeat(121) }, "activo > 120"]] as const) {
+    assert.equal((await api(core!, "POST", MP, op, item("Bomba", bad))).status, 400, why);
+  }
+  const ids: string[] = [];
+  for (const t of ["Revisar bomba", "Limpiar filtros"]) {
+    const r = await api(core!, "POST", MP, op, item(t, { asset: "Bomba 1" }));
+    assert.equal(r.status, 201, `crear elemento: ${r.status} ${JSON.stringify(r.body)?.slice(0, 200)}`);
+    assert.equal(r.body.space_id, s.spaceId);
+    ids.push(r.body.plan_item_id);
+  }
+  assert.equal((await api(core!, "GET", MP, op)).body.items.length, 2, "la lista trae los dos elementos");
+  const foreign = await api(core!, "POST", MO, adm, item("De otro"));
+  assert.equal(foreign.status, 201);
+  assert.equal((await api(core!, "PUT", `${MP}/${foreign.body.plan_item_id}`, adm, item("Cambio"))).status, 404, "elemento de otro espacio bajo esta ruta");
+  assert.equal((await api(core!, "DELETE", `${MP}/${foreign.body.plan_item_id}`, adm)).status, 404);
+  const il = ids.map((i) => `'${i}'`).join(",");
+  assert.ok(count(`SELECT count(*) FROM audit_log WHERE entity_id IN (${il})`) >= 2, "cada alta queda auditada");
+  // La tarea corre dos veces: dos ejecuciones de tareas del espacio en ventanas distintas.
+  const soon = (sec: number) => new Date(Date.now() + sec * 1000).toISOString();
+  const tasks: string[] = [];
+  for (const [i, at] of [soon(20), soon(50)].entries()) {
+    const r = await api(core!, "POST", `/api/v1/spaces/${s.spaceId}/scheduled-tasks`, adm,
+      { scope: "space", kind: "maintenance_plan", title: `Plan ${i + 1}`, timezone: "America/Lima", run_at: at, enabled: true, params: {} });
+    assert.equal(r.status, 201, `crear tarea del plan: ${r.status} ${JSON.stringify(r.body)?.slice(0, 200)}`);
+    tasks.push(r.body.scheduled_task_id);
+  }
+  const tl = tasks.map((t) => `'${t}'`).join(",");
+  await waitFor("las dos corridas terminan", () => count(`SELECT count(*) FROM task_run WHERE scheduled_task_id IN (${tl}) AND status IN ('succeeded','failed','skipped')`), (n) => n === 2, 180_000, 2000);
+  assert.equal(count(`SELECT count(*) FROM task_run WHERE scheduled_task_id IN (${tl}) AND status='succeeded'`), 2, "ambas corridas terminan bien");
+  assert.equal(count(`SELECT count(*) FROM work_item WHERE plan_item_id IN (${il})`), 2, "una orden por elemento vencido, sin duplicados");
+  assert.equal(count(`SELECT count(*) FROM work_item WHERE plan_item_id IN (${il}) AND space_id='${s.spaceId}' AND source_task='maintenance_plan'`), 2, "con origen de tarea y en su espacio");
+  assert.equal(count(`SELECT count(*) FROM maintenance_plan_item WHERE plan_item_id IN (${il}) AND next_due > '${today}'`), 2, "la próxima fecha avanza");
 });
