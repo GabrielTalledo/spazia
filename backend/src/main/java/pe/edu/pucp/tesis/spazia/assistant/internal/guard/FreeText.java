@@ -1,0 +1,51 @@
+package pe.edu.pucp.tesis.spazia.assistant.internal.guard;
+
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.regex.Pattern;
+
+/** Texto libre como dato no confiable: delimitado, truncado a 200 caracteres y sin correos, teléfonos ni documentos (X-23, R4). */
+public final class FreeText {
+
+    public static final int MAX_CHARS = 200;
+    public static final String OPEN = "<dato_no_confiable>";
+    public static final String CLOSE = "</dato_no_confiable>";
+    private static final Set<String> FREE_FIELDS =
+            Set.of("title", "description", "reason", "name", "space_name", "display_name", "message", "notes");
+    private static final Pattern EMAIL = Pattern.compile("[\\p{L}0-9._%+-]+@[\\p{L}0-9.-]+\\.[\\p{L}]{2,}");
+    // Teléfonos y documentos: 8 o más dígitos, con separadores simples opcionales.
+    private static final Pattern NUMBER = Pattern.compile("(?<![\\p{L}0-9_-])\\+?(?:\\d[ .]?){7,14}\\d(?![0-9_-])");
+
+    private FreeText() {
+    }
+
+    public static String mask(String text) {
+        return NUMBER.matcher(EMAIL.matcher(text).replaceAll("[correo]")).replaceAll("[número]");
+    }
+
+    public static boolean containsPersonalData(String text) {
+        return EMAIL.matcher(text).find() || NUMBER.matcher(text).find();
+    }
+
+    public static String wrap(String text) {
+        String clean = text.replace(OPEN, "").replace(CLOSE, "");
+        clean = mask(clean);
+        return OPEN + (clean.length() > MAX_CHARS ? clean.substring(0, MAX_CHARS) : clean) + CLOSE;
+    }
+
+    /** Recorre el resultado de una herramienta y trata cada campo de texto libre. */
+    public static Object sanitize(Object value) {
+        if (value instanceof Map<?, ?> map) {
+            Map<String, Object> out = new LinkedHashMap<>();
+            map.forEach((k, v) -> out.put(String.valueOf(k),
+                    v instanceof String s && FREE_FIELDS.contains(String.valueOf(k)) ? wrap(s) : sanitize(v)));
+            return out;
+        }
+        if (value instanceof List<?> list) {
+            return list.stream().map(FreeText::sanitize).toList();
+        }
+        return value;
+    }
+}
