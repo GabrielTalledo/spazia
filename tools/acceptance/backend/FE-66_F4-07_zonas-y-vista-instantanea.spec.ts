@@ -10,7 +10,7 @@
 // Ejecución: ACCEPT_F4=all node --experimental-strip-types --test --test-concurrency=1 tools/acceptance/backend/FE-66_F4-07_zonas-y-vista-instantanea.spec.ts
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { createQueues, startCore, seedSite, actor, api, scalar, startFakeIot, iotEnv, uuid, ALWAYS_OPEN, type Core, type Queues, type FakeIot } from "./SPEC-006_ingest-support.spec.ts";
+import { createQueues, startCore, seedSite, actor, api, scalar, startFakeIot, iotEnv, uuid, commandTopic, ALWAYS_OPEN, type Core, type Queues, type FakeIot } from "./SPEC-006_ingest-support.spec.ts";
 import { f3Skip } from "./SPEC-002_f3-support.spec.ts";
 import { skipOf, sqlRun } from "./SPEC-019_f4-support.spec.ts";
 
@@ -22,7 +22,7 @@ before(async () => {
   iot = await startFakeIot();
   core = await startCore(q.url, { SPAZIA_ASSISTANT_PROVIDER: "none", ...iotEnv(iot) });
 });
-after(async () => { core?.stop(); await (iot as any)?.close?.(); });
+after(() => { core?.stop(); iot?.stop(); });
 
 const square = (o = 0) => [[10 + o, 10 + o], [100 + o, 10 + o], [100 + o, 100 + o], [10 + o, 100 + o]];
 const zones = (n: string, o = 0) => ({ image_width_px: 320, zones: [{ name: n, polygon_px: square(o), active: true }] });
@@ -48,14 +48,15 @@ test("FE-66 · vista instantánea: el operador no pide propósito de configuraci
   const s = seedSite({ status: "active", openingHours: ALWAYS_OPEN });
   const op = actor("operator", [s.spaceId]), other = actor("operator", [seedSite({ status: "active" }).spaceId]), u = actor("user");
   const P = `/api/v1/spaces/${s.spaceId}/nodes/${s.nodeId}/snapshots`;
-  const before = (iot as any).calls?.length ?? 0;
+  // Solo cuentan las órdenes a este nodo: otras publicaciones diferidas (p. ej. el documento de zonas) no son órdenes.
+  const orders = () => iot!.calls.filter((c) => c.op === "Publish" && c.topic === commandTopic(s.nodeId)).length;
   assert.equal((await api(core!, "POST", P, op, { purpose: "config", reason: "zone_setup" })).status, 403, "propósito de configuración solo administrador");
   assert.equal((await api(core!, "POST", P, u, { purpose: "view", reason: "verify_occupancy" })).status, 403);
   assert.equal((await api(core!, "POST", P, other, { purpose: "view", reason: "verify_occupancy" })).status, 403, "operador no asignado a un espacio activo");
   assert.equal((await api(core!, "POST", P, op, { purpose: "view", reason: "porque_si" })).status, 400, "motivo fuera de la lista");
   const r = await api(core!, "POST", P, op, { purpose: "view", reason: "verify_occupancy" });
   assert.equal(r.status, 409, "el nodo no tiene conteo operativo");
-  assert.equal(((iot as any).calls?.length ?? 0), before, "no se publicó ninguna orden al nodo");
+  assert.equal(orders(), 0, "no se publicó ninguna orden al nodo");
 });
 
 test("FE-66 · la cuota de vistas instantáneas se informa con sus límites de 6 por hora y 20 por día", { skip: skipOf("FE-66", ENV), timeout: 120_000 }, async () => {
@@ -76,6 +77,11 @@ test("FE-103 · campaña de validación: cobertura y error se calculan de las se
   const t = Date.now() + 3600_000;
   const spec = { node_id: s.nodeId, name: "Campaña de prueba", sessions: [0, 1, 2].map((i) => ({ starts_at: new Date(t + i * 600_000).toISOString(), duration_s: 120 })) };
   assert.equal((await api(core!, "POST", V, op, spec)).status, 403);
+  // El nodo queda con conteo operativo: cámara, en línea, visión pedida en su configuración y reportada como operativa.
+  sqlRun(`UPDATE node SET has_camera=true, link_state='online' WHERE node_id='${s.nodeId}'`);
+  iot!.setDesired(s.nodeId, { vision: { enabled: true } });
+  iot!.setReported(s.nodeId, { vision_operational: true });
+  assert.ok((await api(core!, "POST", `/api/v1/spaces/${s.spaceId}/zones`, adm, zones("gradas"))).status < 300, "la campaña mide contra zonas publicadas");
   const c = await api(core!, "POST", V, adm, spec);
   assert.equal(c.status, 201, `crear campaña: ${JSON.stringify(c.body).slice(0, 200)}`);
   const id = c.body.campaign_id;
@@ -84,7 +90,7 @@ test("FE-103 · campaña de validación: cobertura y error se calculan de las se
   const sessions: any[] = (await api(core!, "GET", `${V}/${id}`, adm)).body.sessions;
   assert.equal(sessions.length, 3);
   // Las sesiones capturadas y su media automática se siembran; el conteo manual entra por la API.
-  sessions.forEach((x, i) => sqlRun(`UPDATE validation_session SET state='captured', auto_mean='{"gradas": ${i === 0 ? 4 : 6}}'::jsonb WHERE session_id='${x.session_id}'`));
+  sessions.forEach((x, i) => sqlRun(`UPDATE validation_session SET state='captured', auto_counts='{"gradas": {"mean": ${i === 0 ? 4 : 6}, "samples": 8, "ok_ratio": 1}}'::jsonb WHERE session_id='${x.session_id}'`));
   const M = (sid: string) => `${V}/${id}/sessions/${sid}/manual-count`;
   assert.equal((await api(core!, "PUT", M(sessions[0].session_id), op, { counts: { gradas: 5 } })).status, 403);
   assert.equal((await api(core!, "PUT", M(sessions[0].session_id), adm, { counts: { gradas: -1 } })).status, 400);
@@ -103,7 +109,8 @@ test("FE-103 · campaña de validación: cobertura y error se calculan de las se
 
 test("FE-103 · la calidad del conteo por espacio responde para operador y administrador y se niega al usuario", { skip: skipOf("FE-103", ENV), timeout: 120_000 }, async () => {
   const s = seedSite({ status: "active", openingHours: ALWAYS_OPEN });
-  const P = `/api/v1/spaces/${s.spaceId}/count-quality`;
+  const day = new Date().toISOString().slice(0, 10);
+  const P = `/api/v1/spaces/${s.spaceId}/count-quality?from=${day}&to=${day}`;
   assert.equal((await api(core!, "GET", P, actor("operator", [s.spaceId]))).status, 200);
   assert.equal((await api(core!, "GET", P, actor("admin"))).status, 200);
   assert.equal((await api(core!, "GET", P, actor("user"))).status, 403);
