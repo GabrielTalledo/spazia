@@ -19,8 +19,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 import pe.edu.pucp.tesis.spazia.identity.FeatureSwitch;
 import pe.edu.pucp.tesis.spazia.identity.FeatureSwitches;
-import pe.edu.pucp.tesis.spazia.integration.WebhookDisabled;
 import pe.edu.pucp.tesis.spazia.shared.AuditRequested;
+import pe.edu.pucp.tesis.spazia.shared.WebhookDisabled;
 
 /**
  * Despachador de la bandeja de salida (SPEC-022 R11 a R14; D-44): firma con HMAC-SHA256, envía a la IP validada en el momento de

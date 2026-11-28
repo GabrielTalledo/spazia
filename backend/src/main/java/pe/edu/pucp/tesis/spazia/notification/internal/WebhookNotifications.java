@@ -7,7 +7,7 @@ import java.util.Map;
 import java.util.UUID;
 import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.stereotype.Component;
-import pe.edu.pucp.tesis.spazia.integration.WebhookDisabled;
+import pe.edu.pucp.tesis.spazia.shared.WebhookDisabled;
 import tools.jackson.databind.json.JsonMapper;
 
 /**

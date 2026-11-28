@@ -138,7 +138,7 @@ Desvío (LOTE-F4-01, DPR-037, D-11): `webhook_delivery_attempt` (PK `space_id, w
 Parámetro `webhook-kek` (SecureString, `random_password` de 32 B, solo legible por el rol del núcleo); regla de tasa del filtro del borde para `/api/public/*` (300 peticiones por IP cada 5 min [SUPUESTO], D-13); comportamiento de caché `/api/public/*` sin caché (TTL 0) que reenvía `X-Api-Key`.
 
 ### 2.2 Módulos
-`integration` depende de `space`, `telemetry`, `occupancy`, `booking`, `alerting`, `reporting`, `scheduling`, `devices`, `audit` y `shared` solo por su API publicada; nadie depende de `integration`. `ModularityTest` lo verifica.
+`integration` depende de `space`, `telemetry`, `occupancy`, `booking`, `alerting`, `reporting`, `scheduling`, `devices`, `audit`, `identity` (solo `FeatureSwitches`) y `shared` solo por su API publicada; nadie depende de `integration`. `ModuleBoundariesTest` lo verifica.
 
 ### 2.3 Eventos
 Consume los cuatro de 2.1 F. Mapeo: `AlertChanged.change = opened` → `alert.opened`; `closed` → `alert.closed`; los demás cambios de alerta no se envían. `NodeStatusChanged` con `spaceId` nulo no se envía.
