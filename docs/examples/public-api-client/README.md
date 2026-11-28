@@ -12,3 +12,9 @@ La clave va siempre en la cabecera `X-Api-Key`; en la dirección se rechaza con 
 
 ## Verificación de un webhook
 `verify_webhook(secret, headers, body)` recalcula `v1,` + base64(HMAC-SHA256(secreto, `Webhook-Timestamp` + "." + cuerpo)) sobre el cuerpo exacto recibido, compara en tiempo constante y rechaza marcas con más de 300 s de desfase. Usa `Webhook-Id` o el `id` del CloudEvent para descartar duplicados: un reenvío conserva el mismo `id`.
+
+## Prueba
+Comprueba el verificador con un vector fijo, un cuerpo alterado y una marca vencida:
+```sh
+python -m unittest -v test_client
+```

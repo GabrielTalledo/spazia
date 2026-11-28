@@ -10,6 +10,7 @@ import json
 import os
 import sys
 import time
+import urllib.error
 import urllib.request
 
 TOLERANCE_S = 300
@@ -33,8 +34,10 @@ def get(path: str) -> dict:
 
 def verify_webhook(secret: str, headers: dict, body: bytes, now: float | None = None) -> bool:
     """Devuelve True si la firma coincide y la marca de tiempo está dentro de la tolerancia."""
-    timestamp = headers.get("Webhook-Timestamp", "")
-    signature = headers.get("Webhook-Signature", "")
+    # Los nombres de cabecera HTTP no distinguen mayúsculas y cada servidor los entrega a su manera.
+    received = {name.lower(): value for name, value in headers.items()}
+    timestamp = received.get("webhook-timestamp", "")
+    signature = received.get("webhook-signature", "")
     if not timestamp.isdigit() or abs((now or time.time()) - int(timestamp)) > TOLERANCE_S:
         return False
     digest = hmac.new(secret.encode(), timestamp.encode() + b"." + body, hashlib.sha256).digest()
