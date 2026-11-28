@@ -8,28 +8,34 @@ data "aws_region" "current" {}
 locals {
   iot_arn_base = "arn:${data.aws_partition.current.partition}:iot:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}"
 
-  # Tópicos propios del nodo, siempre bajo el nombre de la cosa conectada (INV-06).
-  node_publish_topics = concat(
-    [for k in local.ingest_kinds : "$aws/rules/${local.names.iot_rule}/v1/${local.thing_name_var}/${k}"],
-    [
-      "${local.topic_prefix}/${local.thing_name_var}/snapshots/*",
-      "$aws/things/${local.thing_name_var}/shadow/name/config/update",
-      "$aws/things/${local.thing_name_var}/shadow/name/config/get",
-      "$aws/things/${local.thing_name_var}/jobs/*",
-    ],
-  )
+  # Tópicos propios del nodo, siempre bajo el nombre de la cosa conectada (INV-06). Las sombras
+  # con nombre son config y zones (polígonos, ADR-0024 P1, CFL-003); validation/* no se concede.
+  # La ingesta va en una sola entrada con «*» tras la cosa propia: la lista por tipo excede los
+  # 2048 caracteres (ADR-0024 R2) y la regla solo encamina los tipos de ingest_kinds.
+  node_publish_topics = [
+    "$aws/rules/${local.names.iot_rule}/v1/${local.thing_name_var}/*",
+    "${local.topic_prefix}/${local.thing_name_var}/snapshots/*",
+    "$aws/things/${local.thing_name_var}/shadow/name/config/update",
+    "$aws/things/${local.thing_name_var}/shadow/name/config/get",
+    "$aws/things/${local.thing_name_var}/shadow/name/zones/update",
+    "$aws/things/${local.thing_name_var}/shadow/name/zones/get",
+    "$aws/things/${local.thing_name_var}/jobs/*",
+  ]
 
   # Filtros con comodín, siempre bajo la cosa propia: la política de IoT admite como
   # máximo 2048 caracteres y la lista explícita de respuestas de sombra y trabajos la excede.
   node_subscribe_topics = [
     "${local.topic_prefix}/${local.thing_name_var}/commands",
     "$aws/things/${local.thing_name_var}/shadow/name/config/*",
+    "$aws/things/${local.thing_name_var}/shadow/name/zones/*",
     "$aws/things/${local.thing_name_var}/jobs/*",
   ]
 
-  # Ingesta: el nodo y el tipo salen del tópico, nunca del cuerpo (INV-06).
-  ingest_sql   = "SELECT *, topic(2) AS node_id, topic(3) AS kind, timestamp() AS received_at FROM 'v1/+/+' WHERE clientid() = topic(2)"
-  presence_sql = "SELECT *, topic(5) AS node_id, 'presence' AS kind, topic(4) AS presence_event, timestamp() AS received_at FROM '$aws/events/presence/+/+'"
+  # Ingesta: el nodo y el tipo salen del tópico, nunca del cuerpo (INV-06); solo los tipos del
+  # contrato AsyncAPI llegan a la cola, porque la política admite cualquier tipo bajo la cosa propia.
+  ingest_kind_filter = join(" OR ", [for k in local.ingest_kinds : "topic(3) = '${k}'"])
+  ingest_sql         = "SELECT *, topic(2) AS node_id, topic(3) AS kind, timestamp() AS received_at FROM 'v1/+/+' WHERE clientid() = topic(2) AND (${local.ingest_kind_filter})"
+  presence_sql       = "SELECT *, topic(5) AS node_id, 'presence' AS kind, topic(4) AS presence_event, timestamp() AS received_at FROM '$aws/events/presence/+/+'"
 }
 
 resource "aws_iot_thing_type" "node" {
@@ -47,8 +53,19 @@ resource "aws_iot_policy" "node" {
   name = local.names.iot_policy
 
   # Sin Sid y con suscripción y recepción en una sola sentencia: IoT Core admite como
-  # máximo 2048 caracteres por política.
-  policy = jsonencode({
+  # máximo 2048 caracteres por política; la precondición lo comprueba en el plan.
+  policy = local.node_policy_document
+
+  lifecycle {
+    precondition {
+      condition     = length(local.node_policy_document) <= 2048
+      error_message = "La política IoT del nodo excede 2048 caracteres."
+    }
+  }
+}
+
+locals {
+  node_policy_document = jsonencode({
     Version = "2012-10-17"
     Statement = [
       {
@@ -156,31 +173,4 @@ resource "aws_iot_topic_rule" "presence" {
   }
 
   tags = local.common_tags
-}
-
-# Cliente MQTT efímero de la vista instantánea (F4, ADR-0022, INV-07): identificador con prefijo propio, nunca el de
-# un nodo ni el de la consola, y solo recibe las imágenes bajo snapshots/. Sin publicar y sin telemetría.
-resource "aws_iot_policy" "snapshot_viewer" {
-  name = "${local.name_prefix}-snapshot-viewer"
-
-  policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [
-      {
-        Effect   = "Allow"
-        Action   = ["iot:Connect"]
-        Resource = ["${local.iot_arn_base}:client/${local.name_prefix}-snapview-*"]
-      },
-      {
-        Effect   = "Allow"
-        Action   = ["iot:Subscribe"]
-        Resource = ["${local.iot_arn_base}:topicfilter/${local.topic_prefix}/*/snapshots/*"]
-      },
-      {
-        Effect   = "Allow"
-        Action   = ["iot:Receive"]
-        Resource = ["${local.iot_arn_base}:topic/${local.topic_prefix}/*/snapshots/*"]
-      },
-    ]
-  })
 }
