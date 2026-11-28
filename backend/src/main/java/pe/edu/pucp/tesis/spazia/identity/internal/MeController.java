@@ -16,6 +16,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
@@ -71,6 +72,25 @@ class MeController {
         }
         return profiles.me(access.actor().orElseThrow().userId()).<ResponseEntity<?>>map(ResponseEntity::ok)
                 .orElseGet(() -> problems.response(request, 401, null));
+    }
+
+    /** Rectificación ARCO: corrige el nombre visible de la propia cuenta; el correo y el rol no cambian aquí. Se audita sin guardar los valores. */
+    @PatchMapping("/api/v1/me")
+    ResponseEntity<?> rectifyMe(@RequestBody JsonNode body, HttpServletRequest request) {
+        Optional<ResponseEntity<?>> denied = access.requireRole(request, "user", "operator", "admin");
+        if (denied.isPresent()) {
+            return denied.get();
+        }
+        String name = body.isObject() && body.size() == 1 && body.path("display_name").isString() ? body.path("display_name").asString().strip() : null;
+        if (name == null || name.isEmpty() || name.length() > 80 || name.codePoints().anyMatch(Character::isISOControl)) {
+            return problems.response(request, 400, List.of(new FieldIssue("display_name", "Debe ser un texto de 1 a 80 caracteres, sin saltos de línea.")));
+        }
+        UUID id = access.actor().orElseThrow().userId();
+        tx.executeWithoutResult(s -> {
+            jdbc.sql("UPDATE app_user SET display_name = ? WHERE app_user_id = ?").param(name).param(id).update();
+            audit.user("identity.profile.rectified", "app_user", id, null, id, Map.of("fields", List.of("display_name")));
+        });
+        return profiles.me(id).<ResponseEntity<?>>map(ResponseEntity::ok).orElseGet(() -> problems.response(request, 401, null));
     }
 
     /** Baja ARCO: borra sus datos personales según 03 §8, anonimiza la cuenta, verifica que no quede nada y cierra sus flujos en vivo (RNF-13, CP-29). */

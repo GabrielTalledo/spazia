@@ -7,13 +7,14 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
+import pe.edu.pucp.tesis.spazia.audit.AuditTrail;
 import pe.edu.pucp.tesis.spazia.scheduling.ScheduledTaskHandler;
 import pe.edu.pucp.tesis.spazia.scheduling.TaskType;
 
 /**
  * Purga por retención de los datos con plazo (03 §8, DLT-025, DAT-03): borra en lotes de 1000, cada uno en su propia transacción, para no
  * bloquear la base. {@code app_log} (30 días) y {@code audit_log} (1 año) vencen por partición y se mantienen en
- * {@code maintain_log_partitions()}, porque la aplicación no puede borrar filas de esos registros (DLT-019). Idempotente.
+ * {@code maintain_log_partitions()}, porque la aplicación no puede borrar filas de esos registros (DLT-019). Cada ejecución deja una fila de auditoría con lo borrado por tabla (FE-94). Idempotente.
  */
 @Component
 class RetentionPurgeHandler implements ScheduledTaskHandler {
@@ -35,9 +36,11 @@ class RetentionPurgeHandler implements ScheduledTaskHandler {
     private static final Logger LOG = LoggerFactory.getLogger(RetentionPurgeHandler.class);
 
     private final JdbcClient jdbc;
+    private final AuditTrail audit;
 
-    RetentionPurgeHandler(JdbcClient jdbc) {
+    RetentionPurgeHandler(JdbcClient jdbc, AuditTrail audit) {
         this.jdbc = jdbc;
+        this.audit = audit;
     }
 
     @Override
@@ -49,6 +52,7 @@ class RetentionPurgeHandler implements ScheduledTaskHandler {
     public void run(TaskContext context) {
         Map<String, Integer> purged = purgeAll();
         jdbc.sql("SELECT maintain_log_partitions()").query().singleRow();
+        audit.system("operations.retention.purged", "scheduled_task", context.scheduledTaskId(), null, Map.of("purged", purged));
         LOG.info("Purga por retención terminada (ejecución {}): {}", context.taskRunId(), purged);
     }
 

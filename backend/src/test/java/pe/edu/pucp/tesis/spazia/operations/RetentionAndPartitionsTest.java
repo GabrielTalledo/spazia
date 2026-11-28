@@ -54,6 +54,14 @@ class RetentionAndPartitionsTest {
     }
 
     @Test
+    @DisplayName("FE-94: cada purga programada deja una fila de auditoría del sistema con lo borrado por tabla")
+    void purgeIsAudited() throws Exception {
+        handler(TaskType.PURGE).run(context());
+        assertThat(jdbc.sql("SELECT count(*) FROM audit_log WHERE action = 'operations.retention.purged' AND actor_kind = 'system'")
+                .query(Integer.class).single()).isGreaterThanOrEqualTo(1);
+    }
+
+    @Test
     @DisplayName("D-18: el mantenimiento de particiones es idempotente y mantiene las particiones diarias de app_log")
     void partitionMaintenanceIsIdempotent() throws Exception {
         ScheduledTaskHandler handler = handler(TaskType.PARTITION_MAINTENANCE);
