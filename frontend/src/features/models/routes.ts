@@ -10,9 +10,11 @@ export const modelsRoute: AppRoute = {
   icon: "models",
   access: ACCESS.solo,
   phase: "F4",
-  built: false,
+  built: true,
 };
 
 export const modelsAfter = "/admin/nodes";
 
-export const modelsViews: FeatureViews = {};
+export const modelsViews: FeatureViews = {
+  "/admin/models": () => import("./ModelsView"),
+};

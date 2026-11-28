@@ -1,6 +1,4 @@
 #!/bin/bash
-# Arranque del núcleo (SPEC-007 R17, R34, R37, R40; D-03, D-14, SD-13): IP elástica, base, imagen por
-# resumen y reinicio/reversión por systemd (SPEC-003 §2.8). Sin estado local: todo sale de Parameter Store.
 set -euo pipefail
 exec > >(tee -a /var/log/spazia-boot.log) 2>&1
 
@@ -202,7 +200,6 @@ fi
 aws ecr get-login-password | docker login --username AWS --password-stdin "$REGISTRY_HOST" >/dev/null
 docker pull "$REPOSITORY_URL@$DIGEST"
 
-# Los secretos (cabecera del origen y contraseñas de los roles) viajan por un archivo en memoria,
 install -d -m 700 /run/spazia
 SECRET=$(aws ssm get-parameter --name "$PARAMETER_PATH/edge/origin-verify" --with-decryption --query Parameter.Value --output text)
 umask 077
@@ -241,6 +238,7 @@ DB_MOUNT=()
   echo "SPAZIA_BACKUP_PITRWINDOWDAYS=${pitr_window_days}"
 %{ endif ~}
   echo "SPAZIA_REPORTS_BUCKET=${reports_bucket}"
+  printf 'SPAZIA_%s\n' ARTIFACTS_BUCKET=${artifacts_bucket} AWS_ACCOUNT_ID=${aws_account_id} JOBS_PRESIGN_ROLE_ARN=${jobs_presign_role_arn}
 %{ if mail_provider != "none" ~}
   echo "SPAZIA_MAIL_PROVIDER=${mail_provider}"
   echo "SPAZIA_MAIL_FROM=${mail_from}"

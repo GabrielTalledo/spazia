@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import asyncio
 import uuid
+from collections.abc import Callable
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -28,7 +29,7 @@ from .queue import OutboxQueue
 from .shadow import ShadowSync
 
 SAMPLES_PER_MINUTE = 6
-MODEL = "people@1.0.0"
+MODEL = "people@1.0.0"  # modelo de fábrica, sin un despliegue firmado
 BACKFILL_AGE = timedelta(seconds=120)  # más de dos periodos de lectura: el envío es de reposición (03 L573)
 MAX_GAP_MINUTES = 60
 UNSYNCED_RETRY_S = 5.0
@@ -58,6 +59,7 @@ class Agent(DispatchMixin, LocalAlertsMixin):
             state_dir.mkdir(parents=True, exist_ok=True)
         self.state = "operational"  # o "degraded_clock" (Degradado: reloj)
         self.restart_requested = False
+        self.deployed_model: Callable[[], str | None] = lambda: None  # lo fija el despliegue (SPEC-023)
         self._outbox = OutboxSender(queue, publisher, ctl.clock, BACKFILL_AGE)
         self.shadow = ShadowSync(self, state_dir, self._outbox.bucket)
         self.config = self.shadow.restore(config)  # la configuración aplicada sobrevive al reinicio (R34)
@@ -115,7 +117,7 @@ class Agent(DispatchMixin, LocalAlertsMixin):
             "quality": sample.quality,
             "skip_reason": sample.skip_reason,
             "age_s": 0,
-            "model_version": MODEL,
+            "model_version": self.deployed_model() or MODEL,
         }
         self._seq += 1
         level = occupancy_level(sample.count, self.config.occupancy_levels)
@@ -135,7 +137,7 @@ class Agent(DispatchMixin, LocalAlertsMixin):
             "queue_depth": depth,
             "queue_purged_total": self.queue.purged_unacked_total(),
             "agent_version": __version__,
-            "model_version": MODEL if camera else None,
+            "model_version": (self.deployed_model() or MODEL) if camera else None,
             **(stats() if camera and callable(stats := getattr(counter, "stats", None)) else NO_COUNT_STATS),
         }
 

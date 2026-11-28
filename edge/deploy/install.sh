@@ -139,4 +139,11 @@ install_file "$DEPLOY/$UNIT" "/etc/systemd/system/$UNIT" "root:root" 644
 booted && systemctl daemon-reload
 enable_unit "$UNIT"
 
+# 10. Clave pública de firma (SPEC-023): este guion no la trae; solo avisa si el nodo no tiene dónde leerla.
+site=$("$PREFIX/venv/bin/python" -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])')
+if [ ! -f "$site/spazia_node/signing/model-signing-public.pem" ] &&
+	! grep -q '^SPAZIA_SIGNING_PUBLIC_KEY=' "$ETC/agent.env" 2>/dev/null; then
+	echo "aviso: sin clave pública de firma (SPAZIA_SIGNING_PUBLIC_KEY en $ETC/agent.env) se rechaza todo despliegue"
+fi
+
 echo "cambios: $CHANGES"

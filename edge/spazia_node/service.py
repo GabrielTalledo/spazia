@@ -16,6 +16,7 @@ from pathlib import Path
 
 from .agent import Agent
 from .config import NodeConfig
+from .deploy import attach
 from .hal import Controllers, real, simulated
 from .hal.base import Clock
 from .queue import OutboxQueue
@@ -88,8 +89,10 @@ async def serve(settings: dict, transport: Transport, ctl: Controllers | None = 
     link.extra_topics = (shadow_topic(thing, "get/accepted"), shadow_topic(thing, "update/delta"))
     agent = Agent(thing, config, ctl, queue, link, state_dir=data_dir / "state")
     link.handler = agent.handle_message
+    deployment = attach(agent, link, data_dir)  # antes de conectar: agrega las suscripciones de Jobs (SPEC-023)
     notify("READY=1")
-    helpers = [asyncio.ensure_future(c) for c in (_supervise(agent, ctl.clock), _connect_when_synced(link, ctl.clock))]
+    background = (_supervise(agent, ctl.clock), _connect_when_synced(link, ctl.clock), deployment.run())
+    helpers = [asyncio.ensure_future(c) for c in background]
     try:
         await agent.run()
     finally:
@@ -98,6 +101,7 @@ async def serve(settings: dict, transport: Transport, ctl: Controllers | None = 
         for task in helpers:
             task.cancel()
         await asyncio.gather(*helpers, return_exceptions=True)
+        await deployment.close()  # un trabajo a medias se retoma al arrancar
         agent.commands.close()
         queue.close()
     return EXIT_RESTART if agent.restart_requested else 0

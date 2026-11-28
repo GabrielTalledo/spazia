@@ -1,6 +1,6 @@
 # Módulo `devices`
 
-**Estado.** Implementado (LOTE-F1-04 y LOTE-F1-06; SPEC-006 R11 a R18, R25 a R28 y R45 a R47): ingesta, nodos y asignación, configuración por *Shadow*, órdenes con reintentos y vigencia, estado de enlace, latidos y eventos consultables, y corte y reactivación manual con TOTP. En F3 se añaden reenvío de órdenes, mensajes de pantalla, alta guiada y alarma local (LOTE-F3-05, SPEC-017; ver «F3 · Cambios»); las capturas de cámara (`/snapshots`) y los despliegues de modelos siguen pendientes.
+**Estado.** Implementado (LOTE-F1-04 y LOTE-F1-06; SPEC-006 R11 a R18, R25 a R28 y R45 a R47): ingesta, nodos y asignación, configuración por *Shadow*, órdenes con reintentos y vigencia, estado de enlace, latidos y eventos consultables, y corte y reactivación manual con TOTP. En F3 se añaden reenvío de órdenes, mensajes de pantalla, alta guiada y alarma local (LOTE-F3-05, SPEC-017; ver «F3 · Cambios»); las capturas de cámara (`/snapshots`) siguen pendientes. En F4 se añaden los modelos firmados y sus despliegues (ver «F4 · Modelos firmados»).
 
 ## 1. Responsabilidad
 Nodos, configuración, órdenes, eventos, vistas de la cámara, modelos y despliegues; concentra las tres vías hacia el nodo y la cuarentena de un nodo desbocado. Fuente: 06 §3, D-05, D-07, D-27. Qué no hace: no guarda lecturas ni conteos (los entrega a `telemetry` y `occupancy` por el puerto `NodeMessageHandler`), no lee tablas de otro módulo ni usa clases de `internal` ajenas.
@@ -66,3 +66,15 @@ Pregunta de defensa: **¿por qué guardar la versión deseada si ya existe el *S
 - Dependencias: se suma `scheduling`. Pruebas: `DeviceOrdersApiTest`, `LocalAlarmsTest`.
 
 Pregunta de defensa: **¿por qué el núcleo no firma el certificado en la nube?** Porque su rol no puede crear ni vincular en IoT (RNF-12, `IotLeastPrivilegeTest`); darle ese permiso ampliaría el daño de un núcleo comprometido a toda la flota.
+
+## F4 · Modelos firmados (LOTE-F4-06, SPEC-023, ADR-0022)
+- **Registro** (FE-64): `model-versions` y `agent-releases` generan el manifiesto canónico (JCS) con contador monótono por tipo y entregan una URL prefirmada de subida (15 min, SHA-256 obligatorio). El núcleo verifica tamaño y huella en el depósito y la firma Ed25519 solo con la clave pública. Aprobar es de `admin` con TOTP y exige artefacto y firma verificados y, en modelos, métricas (también `ck_model_version_approved`). No se retira una versión activa.
+- **Firma**: fuera de la plataforma, `python scripts/sign-model.py --manifest <archivo> --key <clave privada>` sobre los bytes de `GET .../manifest`.
+- **Despliegue** (FE-65): `model-deployments` (global de `admin` con TOTP; por espacio para `operator`, con todos los nodos de ese espacio) crea un *rollout*: un trabajo solo para el canario y, si queda sano, otro para el resto. Aborta si el canario falla o si falla el 10 % o más del resto. El documento lleva solo metadatos; *Jobs* prefirma la URL cuando el nodo lo pide. `rollback_model` usa el mismo camino.
+- **Estados**: `JobStatusPoller` consulta *Jobs* cada 30 s solo con *rollouts* abiertos y cada 5 s cierra los despliegues con un `deploy_failed` ya ingerido. Al activar, la versión anterior del nodo pasa a `superseded` y se publica `ModelDeploymentFinished`. Otros módulos leen la versión activa por `ModelDeployments`.
+- **Certificados** (SD-09): la tarea `cert_expiry` publica `CertificateExpiring` una vez por umbral (30, 7 y 1 días) y nodo.
+- **Configuración** (`spazia.devices.models.*`): sin depósito rige el almacén en memoria y sin IoT, el doble de *Jobs*. En la nube hacen falta depósito, cuenta y rol de prefirmado; sin ellos no se crea ningún trabajo (503).
+- **Pendiente**: `agent-deployments` (trabajo `update_agent` por etapas) no está implementado porque no hay tabla que guarde sus etapas y estado.
+- **Métricas**: `spazia_model_rollouts_total{state}` y `spazia_model_deployments_total{status,result_code}`. **Pruebas**: `ModelLifecycleApiTest` (INV-12, CP-38), `CertExpiryHandlerTest`, `scripts/test_sign_model.py`.
+
+Pregunta de defensa: **¿qué pasa si el núcleo queda comprometido?** No puede fabricar un artefacto aceptable: la clave privada nunca está en la plataforma y el nodo verifica la firma, el contador y la huella antes de instalar.

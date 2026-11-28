@@ -221,8 +221,9 @@ resource "aws_cloudwatch_log_group" "core" {
 }
 
 # Despliegue de modelos por IoT Jobs (F4, ADR-0021). Va en una política aparte para que la del núcleo conserve su
-# garantía de no crear en IoT (AUD-F1-13): aquí solo trabajos del proyecto (job/tesis-spazia-*) y, por exigencia de
-# CreateJob, las cosas destino (UUID, INV-06; IoT no admite acotarlas por etiqueta). Sin tipos, certificados ni cosas.
+# garantía de no crear en IoT (AUD-F1-13): solo trabajos del proyecto (job/tesis-spazia-*) y, por exigencia de
+# CreateJob, las cosas destino (UUID, INV-06; IoT no admite acotarlas por etiqueta); además, pasar el rol de Jobs y
+# leer el vencimiento de certificados (cert_expiry). Sin crear tipos, certificados ni cosas.
 data "aws_iam_policy_document" "core_iot_jobs" {
   statement {
     sid     = "IotJobsDeploy"
@@ -231,6 +232,25 @@ data "aws_iam_policy_document" "core_iot_jobs" {
       "arn:${local.partition}:iot:${var.region}:${local.account_id}:job/${local.project}-*",
       "arn:${local.partition}:iot:${var.region}:${local.account_id}:thing/*",
     ]
+  }
+
+  # CreateJob con presignedUrlConfig exige pasar el rol de la URL prefirmada (model_jobs.tf), solo hacia IoT.
+  statement {
+    sid       = "PassJobsPresignRole"
+    actions   = ["iam:PassRole"]
+    resources = [local.jobs_presign_role_arn]
+    condition {
+      test     = "StringEquals"
+      variable = "iam:PassedToService"
+      values   = ["iot.amazonaws.com"]
+    }
+  }
+
+  # Tarea cert_expiry (SD-09, SPEC-023 R16): solo lectura del vencimiento; cert/* no se acota (AUD-F1-13).
+  statement {
+    sid       = "IotCertificateExpiry"
+    actions   = ["iot:DescribeCertificate"]
+    resources = ["arn:${local.partition}:iot:${var.region}:${local.account_id}:cert/*"]
   }
 }
 

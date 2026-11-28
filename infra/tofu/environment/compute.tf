@@ -11,6 +11,10 @@ resource "aws_eip" "core" {
   tags = { Name = local.names.eip }
 }
 
+# Datos de usuario (cloud-init/user-data.sh.tftpl; SPEC-007 R17, R34, R37, R40; D-03, D-14, SD-13): IP elástica, base,
+# imagen por resumen y reinicio/reversión por systemd (SPEC-003 §2.8); sin estado local, todo sale de Parameter Store.
+# Los secretos llegan al contenedor por un archivo en memoria (/run/spazia/core.env). La plantilla evita comentarios
+# largos: EC2 limita los datos de usuario a 16384 bytes antes de comprimir (db_wiring y backup_mail lo prueban).
 locals {
   user_data = local.core_on ? templatefile("${path.module}/cloud-init/user-data.sh.tftpl", {
     region          = var.region
@@ -44,6 +48,11 @@ locals {
 
     # Reportes (ADR-0015): depósito y prefijo de spazia.reports.*; la URL firmada la emite el núcleo.
     reports_bucket = local.persistent.reports_bucket
+
+    # Modelos firmados (SPEC-023, ADR-0021): spazia.devices.models.bucket y .jobs.{account-id, presign-role-arn}.
+    artifacts_bucket      = local.persistent.buckets.artifacts
+    aws_account_id        = local.account_id
+    jobs_presign_role_arn = local.jobs_presign_role_arn
 
     # Conexión a la base y bootstrap (R34, R37, R40; ADR-0009): sin secretos, solo ubicación y modo.
     db_host              = local.rds_enabled ? aws_db_instance.this[0].address : ""

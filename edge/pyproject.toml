@@ -18,6 +18,7 @@ include = ["spazia_node*"]
 
 [tool.setuptools.package-data]
 "spazia_node.emulator.ui" = ["static/*"]
+"spazia_node.signing" = ["*.pem"]  # clave pública de firma, si se instala dentro del paquete (SPEC-023)
 
 [tool.ruff]
 line-length = 120
