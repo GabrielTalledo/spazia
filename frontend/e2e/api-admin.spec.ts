@@ -167,7 +167,12 @@ async function conIntegracion(page: Page, rol: Rol, e: Escenario = escenario(), 
       if (metodo === "GET") return r.fulfill({ json: e.clientes });
       const no = exigir();
       if (no) return r.fulfill(no);
-      const nuevo = cliente(3, { ...cuerpo, key_prefix: `spz_${"k7m2".concat("q9xa")}`, last_used_at: null, created_at: hace(0) });
+      const nuevo = cliente(3, {
+        ...cuerpo,
+        key_prefix: `spz_${"k7m2".concat("q9xa")}`,
+        last_used_at: null,
+        created_at: hace(0),
+      });
       e.clientes.push(nuevo);
       return r.fulfill({ status: 201, json: { ...nuevo, api_key: CLAVE } });
     }
