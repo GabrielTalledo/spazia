@@ -2,29 +2,195 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:spazia:schema:event:1",
   "title": "event v1",
-  "description": "Un evento por mensaje; msg_id es su clave de deduplicación (INV-02). Códigos de 02 §8.3 y threshold_crossed de 03 D-05.",
-  "allOf": [{ "$ref": "urn:spazia:schema:envelope:1" }],
+  "description": "Un evento por mensaje; msg_id es su clave de deduplicación (INV-02). Códigos de 02 §8.3 y threshold_crossed de 03 D-05. deploy_failed lleva el código de rechazo o retorno del despliegue firmado (SPEC-023 R9, R10); drift_suspected lo emite el núcleo en node_event, no el nodo (SPEC-024 R13).",
+  "allOf": [
+    {
+      "$ref": "urn:spazia:schema:envelope:1"
+    },
+    {
+      "if": {
+        "properties": {
+          "code": {
+            "const": "deploy_failed"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "detail": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "enum": [
+                  "unsigned_manifest",
+                  "signature_invalid",
+                  "hash_mismatch",
+                  "counter_not_monotonic",
+                  "kind_mismatch",
+                  "target_mismatch",
+                  "agent_too_old",
+                  "rollback_not_previous",
+                  "download_failed",
+                  "smoke_failed",
+                  "health_timeout",
+                  "rolled_back"
+                ]
+              },
+              "detail": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "operation": {
+                "enum": [
+                  "deploy_model",
+                  "rollback_model",
+                  "update_agent"
+                ]
+              },
+              "name": {
+                "type": "string",
+                "pattern": "^[a-z0-9_-]{1,40}$"
+              },
+              "version": {
+                "$ref": "urn:spazia:schema:envelope:1#/$defs/semver"
+              },
+              "counter": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "stage": {
+                "enum": [
+                  "restore_config"
+                ]
+              },
+              "error": {
+                "type": "string",
+                "maxLength": 200
+              }
+            },
+            "anyOf": [
+              {
+                "required": [
+                  "stage",
+                  "error"
+                ],
+                "description": "Configuración guardada no aplicable al arrancar (SPEC-005 R34, contrato previo a 1.11.0)."
+              },
+              {
+                "required": [
+                  "code",
+                  "detail"
+                ],
+                "description": "Rechazo o retorno de un despliegue firmado (SPEC-023 R9, R10)."
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "code": {
+            "const": "drift_suspected"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "detail": {
+            "type": "object",
+            "required": [
+              "metric",
+              "baseline",
+              "current"
+            ],
+            "properties": {
+              "metric": {
+                "enum": [
+                  "confidence",
+                  "ok_ratio"
+                ]
+              },
+              "baseline": {
+                "type": "number"
+              },
+              "current": {
+                "type": "number"
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
   "type": "object",
-  "required": ["code", "ts", "detail"],
+  "required": [
+    "code",
+    "ts",
+    "detail"
+  ],
   "properties": {
     "code": {
-      "enum": ["node_started", "sensor_fault", "camera_fault", "queue_high", "storage_low", "temperature_high", "throttling", "time_unsynced", "deploy_failed", "threshold_crossed"]
+      "enum": [
+        "node_started",
+        "sensor_fault",
+        "camera_fault",
+        "queue_high",
+        "storage_low",
+        "temperature_high",
+        "throttling",
+        "time_unsynced",
+        "deploy_failed",
+        "threshold_crossed",
+        "drift_suspected"
+      ]
     },
-    "ts": { "$ref": "urn:spazia:schema:envelope:1#/$defs/utc_timestamp" },
-    "detail": { "type": "object", "maxProperties": 16 }
+    "ts": {
+      "$ref": "urn:spazia:schema:envelope:1#/$defs/utc_timestamp"
+    },
+    "detail": {
+      "type": "object",
+      "maxProperties": 16
+    }
   },
-  "if": { "properties": { "code": { "const": "threshold_crossed" } } },
+  "if": {
+    "properties": {
+      "code": {
+        "const": "threshold_crossed"
+      }
+    }
+  },
   "then": {
     "properties": {
       "detail": {
         "type": "object",
-        "required": ["variable", "value", "threshold", "direction", "reading_ts"],
+        "required": [
+          "variable",
+          "value",
+          "threshold",
+          "direction",
+          "reading_ts"
+        ],
         "properties": {
-          "variable": { "$ref": "urn:spazia:schema:envelope:1#/$defs/variable_code" },
-          "value": { "type": "number" },
-          "threshold": { "type": "number" },
-          "direction": { "enum": ["above", "below"] },
-          "reading_ts": { "$ref": "urn:spazia:schema:envelope:1#/$defs/utc_timestamp" }
+          "variable": {
+            "$ref": "urn:spazia:schema:envelope:1#/$defs/variable_code"
+          },
+          "value": {
+            "type": "number"
+          },
+          "threshold": {
+            "type": "number"
+          },
+          "direction": {
+            "enum": [
+              "above",
+              "below"
+            ]
+          },
+          "reading_ts": {
+            "$ref": "urn:spazia:schema:envelope:1#/$defs/utc_timestamp"
+          }
         }
       }
     }

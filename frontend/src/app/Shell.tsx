@@ -13,6 +13,7 @@ import { LiveProvider } from "../live/LiveProvider";
 import { TopNotice } from "./ConnectionStatus";
 import { Header } from "./Header";
 import { Sidebar } from "./Sidebar";
+import { useFocusHeading } from "./useFocusHeading";
 import { useMediaQuery } from "./useMediaQuery";
 import { loginPath } from "./routes";
 import { MeContext, RenameContext, useSessionLoader } from "./useSession";
@@ -51,6 +52,8 @@ export function Shell() {
     setAbiertaEn(null);
     requestAnimationFrame(() => (aContenido ? document.getElementById("main") : menuRef.current)?.focus());
   };
+
+  useFocusHeading(pathname);
 
   useEffect(() => {
     if (!abierta) return;

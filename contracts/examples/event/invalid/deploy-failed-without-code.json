@@ -1,0 +1,13 @@
+{
+  "v": 1,
+  "msg_id": "0193a5bd-0000-7000-a000-000000000023",
+  "sent_at": "2026-11-28T15:20:01Z",
+  "config_version": 7,
+  "reason": "on_change",
+  "code": "deploy_failed",
+  "ts": "2026-11-28T15:19:58Z",
+  "detail": {
+    "detail": "Fallo el despliegue.",
+    "operation": "deploy_model"
+  }
+}

@@ -13,6 +13,17 @@ data "aws_iam_policy_document" "replication_assume" {
       type        = "Service"
       identifiers = ["s3.amazonaws.com"]
     }
+    # Suplente confundido (SR-11): solo S3 de esta cuenta y desde el depósito de respaldos.
+    condition {
+      test     = "StringEquals"
+      variable = "aws:SourceAccount"
+      values   = [data.aws_caller_identity.current.account_id]
+    }
+    condition {
+      test     = "ArnLike"
+      variable = "aws:SourceArn"
+      values   = [aws_s3_bucket.this["backups"].arn]
+    }
   }
 }
 
@@ -41,7 +52,7 @@ data "aws_iam_policy_document" "backups_replication" {
 
   statement {
     sid       = "WriteDestination"
-    actions   = ["s3:ReplicateObject", "s3:ReplicateDelete", "s3:ReplicateTags"]
+    actions   = ["s3:ReplicateObject", "s3:ReplicateTags"]
     resources = ["${var.backup_offsite.bucket_arn}/*"]
   }
 }

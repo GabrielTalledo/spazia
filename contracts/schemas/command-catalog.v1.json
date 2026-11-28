@@ -1,6 +1,6 @@
 {
   "catalog": "command-catalog/1",
-  "description": "Catálogo de órdenes a nodos (02 §8.3, §8.5) con su clase y vigencia (DLT-016, SD-04). La configuración viaja solo por el Shadow config; update_config es solo un aviso para releerlo, sin cuerpo de configuración (CFL-003). Los archivos (modelo, agente) viajan por Jobs. Roles según la matriz 02 §3.2: toda orden del nodo es de operator (sus nodos) y admin (FE-56); desplegar o revertir un modelo aprobado, operator y admin (FE-65); update_agent, solo admin (FE-57).",
+  "description": "Catálogo de órdenes a nodos (02 §8.3, §8.5) con su clase y vigencia (DLT-016, SD-04). La configuración viaja solo por el Shadow config; update_config es solo un aviso para releerlo, sin cuerpo de configuración (CFL-003). Los archivos (modelo, agente) viajan por Jobs. Roles según la matriz 02 §3.2: toda orden del nodo es de operator (sus nodos) y admin (FE-56); desplegar o revertir un modelo aprobado, operator y admin (FE-65); update_agent, solo admin (FE-57). capture_config_image y run_validation_capture, solo admin (DLT-017, SPEC-024).",
   "classes": {
     "interactive": {
       "validity_s": 60
@@ -72,18 +72,16 @@
     "capture_config_image": {
       "class": "interactive",
       "roles": [
-        "operator",
         "admin"
       ],
-      "provisional": true
+      "provisional": false
     },
     "run_validation_capture": {
       "class": "maintenance",
       "roles": [
-        "operator",
         "admin"
       ],
-      "provisional": true
+      "provisional": false
     },
     "restart_service": {
       "class": "maintenance",

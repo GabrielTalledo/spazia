@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:spazia:schema:model-manifest:1",
+  "title": "Manifiesto firmado de modelo o agente v1",
+  "description": "Manifiesto de un artefacto que el nodo verifica antes de activar (SPEC-023, D-07, INV-12). Bytes firmados: la serialización canónica JCS (RFC 8785) del objeto, en UTF-8, sin salto final. La firma es Ed25519 (RFC 8032) pura, de 64 B, en base64 estándar (88 caracteres), hecha fuera de la nube. El destino es `env:<entorno>` o `node:<node_id>`; las etapas del despliegue las define el trabajo, no el destino firmado.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["v", "kind", "name", "version", "format", "size_bytes", "sha256", "min_agent_version", "target", "counter", "issued_at"],
+  "properties": {
+    "v": { "const": 1 },
+    "kind": { "enum": ["model", "agent"] },
+    "name": { "type": "string", "pattern": "^[a-z0-9_-]{1,40}$" },
+    "version": { "$ref": "urn:spazia:schema:envelope:1#/$defs/semver" },
+    "format": { "enum": ["ncnn", "agent_bundle"] },
+    "size_bytes": { "type": "integer", "minimum": 1, "maximum": 104857600 },
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "source_weights_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$", "description": "SHA-256 de los pesos de origen; obligatorio si kind = model y prohibido si kind = agent." },
+    "min_agent_version": { "$ref": "urn:spazia:schema:envelope:1#/$defs/semver" },
+    "target": { "type": "string", "pattern": "^(env:(dev|prod)|node:[0-9a-f-]{36})$" },
+    "counter": { "type": "integer", "minimum": 1, "description": "Contador monótono por tipo; el nodo rechaza uno menor o igual al máximo aplicado." },
+    "issued_at": { "$ref": "urn:spazia:schema:envelope:1#/$defs/utc_timestamp" }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "kind": { "const": "model" } } },
+      "then": { "properties": { "format": { "const": "ncnn" } }, "required": ["source_weights_sha256"] }
+    },
+    {
+      "if": { "properties": { "kind": { "const": "agent" } } },
+      "then": { "properties": { "format": { "const": "agent_bundle" } }, "not": { "required": ["source_weights_sha256"] } }
+    }
+  ]
+}

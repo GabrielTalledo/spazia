@@ -155,6 +155,27 @@ data "aws_iam_policy_document" "core" {
     resources = ["arn:${local.partition}:lambda:${var.region}:${local.account_id}:function:${local.name_prefix}-node-provisioner"]
   }
 
+  # Asistente (F4, ADR-0018, AA-07): la clave del proveedor (llm/api-key) y la alterna (llm/alt-api-key, puede no
+  # existir) las carga el tesista como SecureString. Su lectura ya la da ReadEnvironmentParameters (ssm:GetParameter
+  # sobre /tesis-spazia/<env>/*); aquí solo el descifrado, con la clave administrada aws/ssm y solo vía SSM.
+  statement {
+    sid       = "DecryptAssistantApiKeys"
+    actions   = ["kms:Decrypt"]
+    resources = [data.aws_kms_alias.ssm.target_key_arn]
+    condition {
+      test     = "StringEquals"
+      variable = "kms:ViaService"
+      values   = ["ssm.${var.region}.amazonaws.com"]
+    }
+  }
+
+  # Modelos firmados (F4, ADR-0021): URL prefirmada de lectura solo del prefijo models/ de artefactos.
+  statement {
+    sid       = "ModelArtifactObjects"
+    actions   = ["s3:GetObject", "s3:PutObject"]
+    resources = ["arn:${local.partition}:s3:::${local.persistent.buckets.artifacts}/models/*"]
+  }
+
   # Acciones sin recurso (H3, lista cerrada).
   statement {
     sid       = "IotDescribeEndpoint"
@@ -207,4 +228,26 @@ resource "aws_iam_role_policy" "core" {
 resource "aws_cloudwatch_log_group" "core" {
   name              = "/${local.project}/${var.environment}/core"
   retention_in_days = var.log_retention_days
+}
+
+# Despliegue de modelos por IoT Jobs (F4, ADR-0021). Va en una política aparte para que la del núcleo conserve su
+# garantía de no crear en IoT (AUD-F1-13): aquí solo trabajos del proyecto (job/tesis-spazia-*) y, por exigencia de
+# CreateJob, las cosas destino (UUID, INV-06; IoT no admite acotarlas por etiqueta). Sin tipos, certificados ni cosas.
+data "aws_iam_policy_document" "core_iot_jobs" {
+  statement {
+    sid     = "IotJobsDeploy"
+    actions = ["iot:CreateJob", "iot:DescribeJobExecution", "iot:CancelJob"]
+    resources = [
+      "arn:${local.partition}:iot:${var.region}:${local.account_id}:job/${local.project}-*",
+      "arn:${local.partition}:iot:${var.region}:${local.account_id}:thing/*",
+    ]
+  }
+}
+
+resource "aws_iam_role_policy" "core_iot_jobs" {
+  count = local.core_on ? 1 : 0
+
+  name   = "${local.names.core_role}-iot-jobs"
+  role   = aws_iam_role.core[0].id
+  policy = data.aws_iam_policy_document.core_iot_jobs.json
 }

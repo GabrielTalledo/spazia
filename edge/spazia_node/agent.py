@@ -8,7 +8,6 @@ El mismo código corre en el nodo real y en el emulado; solo cambian los control
 from __future__ import annotations
 
 import asyncio
-import json
 import uuid
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -18,13 +17,15 @@ from .aggregator import MinuteAggregator, ThresholdWatcher, rules_from_config
 from .clock_schedule import ActiveSchedule, floor_minute, on_grid, seconds_to_next_multiple
 from .commands import CommandRunner, default_handlers
 from .config import NodeConfig
+from .dispatch import DispatchMixin, topic_for
 from .envelope import UuidV7Generator, build_message, check_message, minute_iso, utc_iso
 from .hal import Controllers
 from .hal.base import NO_COUNT_STATS, VARIABLES, is_available
 from .hal.guard import guard_controllers
+from .local_alerts import LocalAlertsMixin
 from .publisher import BUCKET_RATE, OutboxSender, Publisher, ReadingsBatcher, occupancy_level
 from .queue import OutboxQueue
-from .shadow import ShadowSync, shadow_topic
+from .shadow import ShadowSync
 
 SAMPLES_PER_MINUTE = 6
 MODEL = "people@1.0.0"
@@ -34,13 +35,10 @@ UNSYNCED_RETRY_S = 5.0
 EXIT_STEPS = 20
 DRAIN_STEP_S = 1 / BUCKET_RATE  # una ficha por paso: el vaciado sostiene el relleno del cubo
 
-
-def topic_for(env: str, node_id: str, kind: str) -> str:
-    """El node_id y el tipo viajan solo en el tópico (INV-06)."""
-    return f"$aws/rules/tesis_spazia_{env}_ingest/v1/{node_id}/{kind}"
+__all__ = ["Agent", "Controllers", "topic_for"]
 
 
-class Agent:
+class Agent(DispatchMixin, LocalAlertsMixin):
     def __init__(
         self,
         node_id: str,
@@ -151,33 +149,6 @@ class Agent:
             self._alarm_lines = None  # la alerta se cerró en el nodo: vuelve a la página normal (F-02)
             self._refresh_display()
 
-    def _raise_alarm(self, crossing: dict) -> None:
-        """Alarma local por regla, también sin enlace (02 §8.3): página de alertas y zumbador según la configuración."""
-        if self.config.local_display:
-            self._alarm_lines = ["ALERTA", f"{crossing['variable']} {crossing['value']:g}"]
-            self._refresh_display()
-        if self.config.local_sound:
-            self.ctl.buzzer.beep(3)
-
-    def _refresh_display(self) -> None:
-        """Prioridad de la pantalla: alarma local, luego aviso vigente y por último la página normal."""
-        self.ctl.display.show(self._alarm_lines or (self._notice[0] if self._notice else self._normal_lines))
-
-    def show_notice(self, lines: list[str], ttl_s: int) -> None:
-        """Muestra un aviso del operador durante `ttl_s` segundos; después vuelve solo a la página normal (DLT-016)."""
-        self._notice = (lines, self.ctl.clock.now() + timedelta(seconds=ttl_s))
-        self._refresh_display()
-
-    def clear_notice(self) -> None:
-        """Orden `clear_display`: retira el aviso y la alarma mostrada; la regla vuelve a sonar solo si se rearma."""
-        self._notice = self._alarm_lines = None
-        self._refresh_display()
-
-    def _expire_notice(self, now: datetime) -> None:
-        if self._notice is not None and now >= self._notice[1]:
-            self._notice = None
-            self._refresh_display()
-
     def _check_queue_high(self, depth: int) -> None:
         """Emite queue_high una sola vez al cruzar el umbral y rearma al bajar (D-06)."""
         high = depth >= self.config.queue_high
@@ -189,35 +160,10 @@ class Agent:
             self.ctl.buzzer.beep()
         self._high_signalled = high
 
-    async def handle_message(self, topic: str, payload: bytes) -> None:
-        """Enrutador para `Link(on_message=...)`: órdenes, `get/accepted` y `update/delta` del Shadow."""
-        if topic.endswith("/commands"):
-            await self.handle_command(payload)
-        elif topic == shadow_topic(self.node_id, "get/accepted"):
-            await self.handle_shadow_get(json.loads(payload))
-        elif topic == shadow_topic(self.node_id, "update/delta"):
-            await self.handle_shadow_delta(json.loads(payload))
-
-    async def handle_command(self, raw: bytes) -> None:
-        await self.commands.handle(raw)
-
-    async def _ack_sink(self, body: dict) -> None:
-        """Encola el acuse como prioritario y lo envía ya si hay ficha; nunca espera dentro del manejador."""
-        if self.ctl.clock.is_synchronized():
-            topic, now = topic_for(self.config.env, self.node_id, "ack"), self.ctl.clock.now()
-            self._outbox.enqueue_urgent(topic, self._build("ack", body, "on_demand"), now)
-        await self._outbox.drain()
-
     async def pump(self) -> None:
         """Un paso de envío sin esperas: primero *Shadow* y acuses, luego datos; todo respeta el cubo (R27)."""
         if await self.shadow.sync(self._outbox):  # con el enlace caído no se gastan fichas en la cola
             await self._outbox.drain()
-
-    async def handle_shadow_get(self, doc: dict) -> None:
-        await self.shadow.on_document(doc, partial=False)
-
-    async def handle_shadow_delta(self, doc: dict) -> None:
-        await self.shadow.on_document(doc, partial=True)
 
     def reconfigure(self, config: NodeConfig) -> None:
         """Aplica una configuración nueva: reglas, horario y agenda se recalculan (decisión 4)."""

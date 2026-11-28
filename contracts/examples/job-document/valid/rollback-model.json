@@ -1,0 +1,19 @@
+{
+  "v": 1,
+  "operation": "rollback_model",
+  "stage": 2,
+  "artifact": {
+    "kind": "model",
+    "name": "people",
+    "version": "1.2.0",
+    "size_bytes": 9700000,
+    "sha256": "c89d97677ba071a6dc105655ff9a378f2367bb80d5a86977bd72a1248c38e0bb",
+    "signature": "YlEBchiz1oVfzsgI3GGt9QgV22MI8Dg7sYcU9AhAckZNjZ810dRC4Ak3WZ2FW1S1MvyVD7lZ1EQ8uQaVvWvhBg==",
+    "min_agent_version": "1.0.0",
+    "url": "${aws:iot:s3-presigned-url:https://example-bucket.s3.amazonaws.com/models/people-1.2.0.ncnn.tar}",
+    "format": "ncnn",
+    "target": "env:prod",
+    "counter": 11,
+    "manifest": "eyJjb3VudGVyIjoxMSwiZm9ybWF0IjoibmNubiIsImlzc3VlZF9hdCI6IjIwMjYtMTEtMjBUMTU6MDA6MDBaIiwia2luZCI6Im1vZGVsIiwibWluX2FnZW50X3ZlcnNpb24iOiIxLjAuMCIsIm5hbWUiOiJwZW9wbGUiLCJzaGEyNTYiOiJjODlkOTc2NzdiYTA3MWE2ZGMxMDU2NTVmZjlhMzc4ZjIzNjdiYjgwZDVhODY5NzdiZDcyYTEyNDhjMzhlMGJiIiwic2l6ZV9ieXRlcyI6OTcwMDAwMCwic291cmNlX3dlaWdodHNfc2hhMjU2IjoiOWQ4MzA3ZmUzN2I5ZTQ1MzBjM2YxY2RhMzdlYjg3MDk4NDlkNTU5ZWFkYmQ4NWMwNmMwZDUyOTFmMjRmYmVjNCIsInRhcmdldCI6ImVudjpwcm9kIiwidiI6MSwidmVyc2lvbiI6IjEuMi4wIn0="
+  }
+}

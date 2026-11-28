@@ -1,9 +1,12 @@
 // Piezas comunes de las notificaciones: interruptor accesible, icono por tipo de aviso, tarjeta de módulo y aviso breve.
 // El interruptor sigue la estructura de `@shadcn/switch` sobre un botón nativo (sin dependencia nueva) y solo anima transform.
 import {
+  AlarmClock,
   BellRing,
+  CalendarClock,
   CalendarCheck,
   CalendarX2,
+  ClipboardList,
   FileText,
   Info,
   Megaphone,
@@ -23,6 +26,9 @@ export const KIND_ICON: Record<SourceKind, LucideIcon> = {
   closure: CalendarX2,
   report: FileText,
   bulletin: Newspaper,
+  daily_ops: ClipboardList,
+  reminder: AlarmClock,
+  reservation_event: CalendarClock,
 };
 export const FallbackIcon = BellRing;
 

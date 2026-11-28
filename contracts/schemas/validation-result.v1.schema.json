@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:spazia:schema:validation-result:1",
+  "title": "Resultado de una sesión de validación v1",
+  "description": "Conteos por zona que el nodo devuelve tras run_validation_capture (SPEC-024, R11, D-27). Solo conteos: ningún campo admite imagen ni base64 (INV-07), por eso toda cadena lleva maxLength 64. Tópico tesis-spazia/{env}/v1/{node_id}/validation/{command_id}, QoS 1, sin retención.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["v", "command_id", "node_id", "session_id", "window_start", "window_end", "zones_version", "model", "samples"],
+  "properties": {
+    "v": { "const": 1 },
+    "command_id": { "$ref": "urn:spazia:schema:envelope:1#/$defs/uuid", "maxLength": 64 },
+    "node_id": { "$ref": "urn:spazia:schema:envelope:1#/$defs/uuid", "maxLength": 64 },
+    "session_id": { "$ref": "urn:spazia:schema:envelope:1#/$defs/uuid", "maxLength": 64 },
+    "window_start": { "$ref": "urn:spazia:schema:envelope:1#/$defs/utc_timestamp", "maxLength": 64 },
+    "window_end": { "$ref": "urn:spazia:schema:envelope:1#/$defs/utc_timestamp", "maxLength": 64 },
+    "zones_version": { "type": "integer", "minimum": 1 },
+    "model": { "type": "string", "maxLength": 64, "pattern": "^[a-z0-9_-]{1,40}@\\d+\\.\\d+\\.\\d+$" },
+    "samples": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 720,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["at", "counts", "quality", "confidence"],
+        "properties": {
+          "at": { "$ref": "urn:spazia:schema:envelope:1#/$defs/utc_timestamp", "maxLength": 64 },
+          "counts": {
+            "type": "object",
+            "maxProperties": 20,
+            "propertyNames": { "pattern": "^[a-z0-9_-]{1,40}$" },
+            "additionalProperties": { "type": "integer", "minimum": 0, "maximum": 500 }
+          },
+          "quality": { "enum": ["ok", "low_confidence", "degraded_light", "skipped", "fallback", "error"] },
+          "confidence": { "type": ["number", "null"], "minimum": 0, "maximum": 1 }
+        }
+      }
+    }
+  }
+}

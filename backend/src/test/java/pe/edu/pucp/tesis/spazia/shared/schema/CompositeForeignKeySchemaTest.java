@@ -63,7 +63,12 @@ class CompositeForeignKeySchemaTest {
                 "work_item -> alert (space_id,alert_id)",
                 "notification -> recipient_rule (space_id,recipient_rule_id)",
                 "notice -> closure (space_id,closure_id)",
-                "webhook_delivery -> webhook (space_id,webhook_id)");
+                "webhook_delivery -> webhook (space_id,webhook_id)",
+                // F4 (SPEC-022 y SPEC-024 §2.1 E; D-11): FK compuestas de las tablas nuevas.
+                "count_quality_day -> zone (space_id,zone_id)",
+                "webhook_delivery_attempt -> webhook_delivery (space_id,webhook_delivery_id)",
+                "api_client_usage_hour -> api_client_space (api_client_id,space_id)",
+                "validation_session -> validation_campaign (space_id,campaign_id)");
     }
 
     @Test
@@ -116,7 +121,7 @@ class CompositeForeignKeySchemaTest {
                 + "VALUES (gen_random_uuid(), ?, 'closure', 't', 'b', ?, 'draft')", a, closureB))).isEqualTo(FK_VIOLATION);
         UUID hook = UUID.randomUUID();
         exec(c, "INSERT INTO webhook (webhook_id, space_id, url, secret_ciphertext, event_types, status) "
-                + "VALUES (?, ?, 'https://example.org/h', '\\x00'::bytea, ARRAY['alert'], 'active')", hook, b);
+                + "VALUES (?, ?, 'https://example.org/h', '\\x00'::bytea, ARRAY['alert.opened'], 'active')", hook, b);
         assertThat(sqlState(() -> exec(c, "INSERT INTO webhook_delivery (webhook_delivery_id, space_id, webhook_id, event_id, event_type, "
                 + "payload, state, next_attempt_at) VALUES (gen_random_uuid(), ?, ?, gen_random_uuid(), 'alert', '{}'::jsonb, 'pending', now())",
                 a, hook))).isEqualTo(FK_VIOLATION);

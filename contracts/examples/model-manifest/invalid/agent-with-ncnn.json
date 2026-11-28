@@ -1,0 +1,13 @@
+{
+  "v": 1,
+  "kind": "agent",
+  "name": "spazia_node",
+  "version": "1.4.0",
+  "format": "ncnn",
+  "size_bytes": 2400000,
+  "sha256": "feb6047c3c3e60323886afc10ad59e9d4df248b597b254a5f724c5fae18a384c",
+  "min_agent_version": "1.0.0",
+  "target": "env:prod",
+  "counter": 13,
+  "issued_at": "2026-11-28T15:00:00Z"
+}

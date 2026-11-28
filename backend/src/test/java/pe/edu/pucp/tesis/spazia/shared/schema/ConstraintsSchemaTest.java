@@ -49,7 +49,11 @@ class ConstraintsSchemaTest {
                 nullable.add(rs.getString(1));
             }
         }
-        assertThat(nullable).containsExactlyInAnyOrder("command", "scheduled_task", "audit_log");
+        assertThat(nullable).containsExactlyInAnyOrder("command", "scheduled_task", "audit_log",
+                // F4 (SPEC-024 §2.1 E): catálogo de plataforma, space_id nulo = aplica a todos los espacios.
+                "maintenance_plan_item", "model_rollout",
+                // F4 (SPEC-019 §2.1 E): conversaciones y bloqueos del asistente sin espacio (consulta global).
+                "ai_conversation", "ai_block_event");
     }
 
     @Test

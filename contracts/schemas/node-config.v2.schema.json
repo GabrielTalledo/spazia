@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:spazia:schema:node-config:2",
   "title": "node-config/2",
-  "description": "Estado deseado del nodo en el Shadow con nombre config (02 §8.2, 03 D-07). Documento ≤ 8 KB (límite del Shadow). Esquema abierto: los campos conocidos se tipan y los desconocidos se toleran, porque un esquema cerrado rechazó documentos reales del Shadow en el antecedente (X-02). El bloque vision lo valida además el módulo de conteo.",
+  "description": "Estado deseado del nodo en el Shadow con nombre config (02 §8.2, 03 D-07). Documento ≤ 8 KB (límite del Shadow). Esquema abierto: los campos conocidos se tipan y los desconocidos se toleran, porque un esquema cerrado rechazó documentos reales del Shadow en el antecedente (X-02). El bloque vision lo valida vision-config v1 (SPEC-024).",
   "type": "object",
   "required": ["schema", "version"],
   "properties": {
@@ -64,14 +64,22 @@
         "page_every_s": { "type": "integer", "minimum": 2, "maximum": 120, "default": 8 }
       }
     },
-    "vision": {
+"vision": {
       "type": "object",
-      "description": "Bloque del módulo de conteo; abierto para sus campos propios.",
+      "description": "Bloque del módulo de conteo; abierto. Sus campos se rigen por vision-config v1 (SPEC-024): el núcleo valida allí el documento completo antes de publicarlo; aquí se mantiene abierto para no rechazar Shadows existentes.",
       "properties": {
         "enabled": { "type": "boolean", "default": false },
         "every_s": { "type": "integer", "minimum": 5, "maximum": 3600, "default": 60 },
         "model": { "type": "string", "pattern": "^[a-z0-9_-]+@[0-9]+\\.[0-9]+\\.[0-9]+$" },
-        "zones_version": { "type": "integer", "minimum": 1 }
+        "zones_version": { "type": "integer", "minimum": 1 },
+        "min_confidence": { "type": "number", "minimum": 0.05, "maximum": 0.95 },
+        "nms_iou": { "type": "number", "minimum": 0.1, "maximum": 0.9 },
+        "input_size": { "enum": [320, 416, 640] },
+        "min_box_px": { "type": "integer", "minimum": 4, "maximum": 200 },
+        "max_detections": { "type": "integer", "minimum": 1, "maximum": 300 },
+        "light_min_lux_proxy": { "type": "number", "minimum": 0, "maximum": 255 },
+        "smoothing_window": { "type": "integer", "minimum": 1, "maximum": 10 },
+        "snapshot": { "type": "object" }
       }
     }
   }

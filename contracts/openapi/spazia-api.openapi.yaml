@@ -2,7 +2,7 @@
 openapi: 3.1.0
 info:
   title: API de Spazia
-  version: 1.10.0
+  version: 1.11.0
   description: 'API del núcleo bajo /api/v1 (SPEC-002), más el ingreso OIDC en /auth/login y /auth/callback. Rutas en plural
     y kebab-case; errores RFC 9457 en español claro con correlation_id. x-roles indica los roles admitidos; toda ruta de datos
     exige sesión (INV-05, 03 D-09): public solo aparece en /auth/login, /auth/callback y /api/v1/health, que no devuelven
@@ -118,7 +118,8 @@ paths:
       tags:
       - identity
       summary: Rectificar mi perfil (ARCO)
-      description: Corrige el nombre visible de la propia cuenta (1 a 80 caracteres); deja una fila de auditoría sin guardar los valores (FE-94).
+      description: Corrige el nombre visible de la propia cuenta (1 a 80 caracteres); deja una fila de auditoría sin guardar
+        los valores (FE-94).
       x-roles:
       - user
       - operator
@@ -170,7 +171,8 @@ paths:
       tags:
       - identity
       summary: Exportar mis datos (ARCO)
-      description: Sin parámetros devuelve el enlace y su vigencia; con download=true entrega el archivo adjunto mis-datos.json (03 §8) y deja una fila de auditoría.
+      description: Sin parámetros devuelve el enlace y su vigencia; con download=true entrega el archivo adjunto mis-datos.json
+        (03 §8) y deja una fila de auditoría.
       parameters:
       - name: download
         in: query
@@ -495,7 +497,8 @@ paths:
       x-roles:
       - operator
       - admin
-      description: Sube boundary_version en 1 y registra la geometría anterior en la auditoría. 409 si expected_version no coincide; 422 si el polígono se autointersecta (DLT-035).
+      description: Sube boundary_version en 1 y registra la geometría anterior en la auditoría. 409 si expected_version no
+        coincide; 422 si el polígono se autointersecta (DLT-035).
       parameters:
       - $ref: '#/components/parameters/space_id'
       requestBody:
@@ -654,7 +657,6 @@ paths:
       - space
       summary: Nueva versión de una zona
       x-roles:
-      - operator
       - admin
       parameters:
       - $ref: '#/components/parameters/space_id'
@@ -663,14 +665,14 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/Zone'
+              $ref: '#/components/schemas/ZoneSetCreate'
       responses:
         '201':
           description: Hecho.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Zone'
+                $ref: '#/components/schemas/ZoneSet'
         '400':
           $ref: '#/components/responses/BadRequest'
         '403':
@@ -681,6 +683,9 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '409':
           $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+      description: Crea una versión nueva del conjunto de zonas; 409 si el nodo no tiene conteo operativo. Solo admin (DLT-017).
   /api/v1/spaces/{space_id}/photos:
     get:
       operationId: listPhotos
@@ -882,6 +887,7 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+      description: Un valor null significa «sin dato», nunca cero (INV-03).
   /api/v1/spaces/{space_id}/recommendations:
     get:
       operationId: listRecommendations
@@ -1754,6 +1760,21 @@ paths:
       - admin
       parameters:
       - $ref: '#/components/parameters/space_id'
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - draft
+          - published
+          - archived
+      - name: include_expired
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
       responses:
         '200':
           description: Hecho.
@@ -1835,6 +1856,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /api/v1/spaces/{space_id}/indicators:
     get:
       operationId: listIndicators
@@ -2408,8 +2431,8 @@ paths:
       tags:
       - devices
       summary: Poner el nodo en cuarentena
-      description: 'Acción sensible: exige TOTP vigente (03 D-09, DLT-028). Desactiva el certificado del nodo (INV-15) y
-        deja una fila de auditoría.'
+      description: 'Acción sensible: exige TOTP vigente (03 D-09, DLT-028). Desactiva el certificado del nodo (INV-15) y deja
+        una fila de auditoría.'
       x-sensitive: true
       x-roles:
       - admin
@@ -2438,8 +2461,8 @@ paths:
       tags:
       - devices
       summary: Reactivar el nodo en cuarentena
-      description: 'Acción sensible: exige TOTP vigente (03 D-09, DLT-028). Reactiva el certificado del nodo y deja una
-        fila de auditoría.'
+      description: 'Acción sensible: exige TOTP vigente (03 D-09, DLT-028). Reactiva el certificado del nodo y deja una fila
+        de auditoría.'
       x-sensitive: true
       x-roles:
       - admin
@@ -2510,9 +2533,9 @@ paths:
       tags:
       - devices
       summary: Serie agregada de una métrica de latido (≤ 500 puntos, hasta 30 días)
-      description: 'El servidor elige la cubeta por amplitud: hasta 24 h cada 5 min, hasta 7 d cada 1 h y hasta 30 d cada 6 h.
-        La ventana se recorta a 30 días; los huecos salen con mean, min y max nulos y n = 0 (INV-03). Misma autorización que getNode
-        (INV-05): un operator ajeno recibe 404.'
+      description: 'El servidor elige la cubeta por amplitud: hasta 24 h cada 5 min, hasta 7 d cada 1 h y hasta 30 d cada
+        6 h. La ventana se recorta a 30 días; los huecos salen con mean, min y max nulos y n = 0 (INV-03). Misma autorización
+        que getNode (INV-05): un operator ajeno recibe 404.'
       x-roles:
       - operator
       - admin
@@ -2622,7 +2645,8 @@ paths:
       - admin
       description: version debe ser la vigente + 1; si no, 409. Viaja por el Shadow config (CFL-003) con la versión vigente
         del Shadow como versión esperada (concurrencia optimista); de dos escrituras simultáneas con la misma version, una
-        responde 202 y la otra 409 (AUD-F1-15).
+        responde 202 y la otra 409 (AUD-F1-15). El bloque vision se valida contra vision-config v1 y contra el esquema de
+        parámetros del agente (422).
       parameters:
       - $ref: '#/components/parameters/node_id'
       requestBody:
@@ -2760,8 +2784,10 @@ paths:
       summary: Vista instantánea censurada
       x-roles:
       - admin
-      description: Respuesta en la misma petición; 504 si la imagen no llega en 30 s y la orden queda expired (03 D-27). 409
-        si el conteo no está operativo.
+      description: 'Respuesta en la misma petición; 504 si la imagen no llega en 30 s y la orden queda expired (03 D-27).
+        409 si el conteo no está operativo. purpose = config exige admin y reason = zone_setup; purpose = view exige reason
+        distinto de zone_setup. Con el interruptor instant_view apagado responde 409 con code = instant_view_disabled (SPEC-019).
+        Sin conteo operativo: 409 not_operational.'
       parameters:
       - $ref: '#/components/parameters/node_id'
       requestBody:
@@ -2841,7 +2867,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ModelVersion'
+                $ref: '#/components/schemas/ModelVersionRegistered'
         '400':
           $ref: '#/components/responses/BadRequest'
         '403':
@@ -2852,6 +2878,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '409':
           $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
   /api/v1/model-deployments:
     post:
       operationId: deployModel
@@ -2885,9 +2913,10 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '409':
           $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
       description: 'Acción sensible: exige TOTP vigente (03 D-09, DLT-028: despliegue de flota). Despliega o revierte una
-        versión aprobada, primero al nodo canario (FE-65). El operador despliega en su espacio por la ruta del espacio
-        (DLT-036).'
+        versión aprobada, primero al nodo canario (FE-65). El operador despliega en su espacio por la ruta del espacio (DLT-036).'
       x-sensitive: true
     get:
       operationId: listModelDeployments
@@ -3118,7 +3147,8 @@ paths:
       - operator
       - admin
       description: Respuesta en la misma petición; 504 si la imagen no llega en 30 s y la orden queda expired (03 D-27). 409
-        si el conteo no está operativo.
+        si el conteo no está operativo. purpose = config devuelve 403 a operator. Con el interruptor instant_view apagado
+        responde 409 con code = instant_view_disabled (SPEC-019).
       parameters:
       - $ref: '#/components/parameters/space_id'
       - $ref: '#/components/parameters/node_id'
@@ -3249,7 +3279,13 @@ paths:
           $ref: '#/components/responses/NotFound'
         '401':
           $ref: '#/components/responses/Unauthorized'
-      description: 'Acción sensible: exige TOTP vigente (03 D-09).'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+      description: 'Acción sensible: exige TOTP vigente (03 D-09). La validación de destino (solo https en el puerto 443,
+        sin direcciones privadas ni de metadatos) devuelve 400 con errors[].field = url y code = destination_not_allowed.
+        Con el interruptor webhooks apagado (setFeatureSwitch) las entregas se retienen en la cola de salida sin descartarse.'
       x-sensitive: true
   /api/v1/spaces/{space_id}/webhooks/{webhook_id}:
     patch:
@@ -3283,7 +3319,37 @@ paths:
           $ref: '#/components/responses/NotFound'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
       description: 'Acción sensible: exige TOTP vigente (03 D-09).'
+      x-sensitive: true
+    delete:
+      operationId: deleteWebhook
+      tags:
+      - integration
+      summary: Borrar webhook
+      x-roles:
+      - admin
+      description: 'Responde 409 si hay entregas pending o retrying: primero pausar el webhook. Acción sensible: exige TOTP
+        vigente (03 D-09).'
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      - $ref: '#/components/parameters/webhook_id'
+      responses:
+        '204':
+          description: Hecho, sin contenido.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/TotpRequired'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
       x-sensitive: true
   /api/v1/spaces/{space_id}/webhooks/{webhook_id}/deliveries:
     get:
@@ -3378,6 +3444,10 @@ paths:
           $ref: '#/components/responses/NotFound'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
       description: 'Acción sensible: exige TOTP vigente (03 D-09).'
       x-sensitive: true
   /api/v1/api-clients/{api_client_id}/revoke:
@@ -3479,6 +3549,12 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '429':
           $ref: '#/components/responses/TooManyRequests'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConversationCreate'
     get:
       operationId: listConversations
       tags:
@@ -3545,6 +3621,29 @@ paths:
           $ref: '#/components/responses/NotFound'
         '401':
           $ref: '#/components/responses/Unauthorized'
+    delete:
+      operationId: deleteConversation
+      tags:
+      - assistant
+      summary: Borrar una conversación
+      x-roles:
+      - user
+      - operator
+      - admin
+      description: 404 si es ajena o no existe.
+      parameters:
+      - $ref: '#/components/parameters/conversation_id'
+      responses:
+        '204':
+          description: Hecho, sin contenido.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /api/v1/assistant/conversations/{conversation_id}/messages:
     post:
       operationId: sendAssistantMessage
@@ -3555,7 +3654,10 @@ paths:
       - user
       - operator
       - admin
-      description: Las herramientas disponibles dependen del rol (T-01..T-21, esquemas Tool*); cada cifra cita un result_id.
+      description: 'Las herramientas disponibles dependen del rol (T-01..T-21, esquemas Tool*); cada cifra cita un result_id.
+        409: ai_disabled, ai_unavailable o conversation_expired. 429 con Retry-After y code en quota_exhausted, budget_exhausted,
+        space_cap_reached, platform_budget_exhausted o rate_limited. 400 space_required si ni el mensaje ni la conversación
+        tienen espacio. El evento SSE error usa code en provider_unavailable, turn_limit_reached o internal.'
       parameters:
       - $ref: '#/components/parameters/conversation_id'
       requestBody:
@@ -3600,6 +3702,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '429':
           $ref: '#/components/responses/TooManyRequests'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /api/v1/stream:
     get:
       operationId: openStream
@@ -4010,7 +4114,7 @@ paths:
       summary: Cambiar configuración y topes de la IA
       x-roles:
       - admin
-      description: 'Acción sensible: exige TOTP vigente (03 D-09).'
+      description: 'Acción sensible: exige TOTP vigente (03 D-09). 400 si daily_questions.user está fuera de [3, 10].'
       requestBody:
         required: true
         content:
@@ -4163,7 +4267,8 @@ paths:
       summary: Actualizar el agente por etapas (update_agent)
       x-roles:
       - admin
-      description: 'Acción sensible: exige TOTP vigente (03 D-09). Crea el Job update_agent por etapas.'
+      description: 'Acción sensible: exige TOTP vigente (03 D-09). Crea el Job update_agent por etapas. La version debe ser
+        un AgentRelease approved; si no, 409.'
       requestBody:
         required: true
         content:
@@ -4199,6 +4304,10 @@ paths:
           $ref: '#/components/responses/TotpRequired'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
       x-sensitive: true
   /api/v1/health:
     get:
@@ -4384,9 +4493,8 @@ paths:
       - user
       - operator
       - admin
-      description: Reemplaza el documento completo. expected_version debe ser la versión guardada (0 si no hay fila); si
-        otra pestaña guardó antes, 409 y la interfaz recarga. Un valor fuera de las listas responde 400 con el campo en
-        errors.
+      description: Reemplaza el documento completo. expected_version debe ser la versión guardada (0 si no hay fila); si otra
+        pestaña guardó antes, 409 y la interfaz recarga. Un valor fuera de las listas responde 400 con el campo en errors.
       requestBody:
         required: true
         content:
@@ -4460,8 +4568,8 @@ paths:
       - operator
       - admin
       description: Los tramos van en orden creciente, contiguos y sin huecos (el primero sin from y el último sin to); si
-        no, 422. expected_version obsoleta responde 409. Solo cambia el color del mapa; el nivel de ocupación con
-        histéresis (RF-14) sigue en el espacio.
+        no, 422. expected_version obsoleta responde 409. Solo cambia el color del mapa; el nivel de ocupación con histéresis
+        (RF-14) sigue en el espacio.
       parameters:
       - $ref: '#/components/parameters/space_id'
       - $ref: '#/components/parameters/map_layer'
@@ -4540,8 +4648,8 @@ paths:
       - operator
       - admin
       description: Vista multiespacio (FE-98, 03 D-11, AP-02). El servidor interseca space_ids con el alcance de la sesión
-        (operator, sus espacios asignados; user, los activos) y omite en silencio los que quedan fuera; sin space_ids
-        usa todo el alcance. Solo lectura; toda acción se hace en la ruta de un único espacio.
+        (operator, sus espacios asignados; user, los activos) y omite en silencio los que quedan fuera; sin space_ids usa
+        todo el alcance. Solo lectura; toda acción se hace en la ruta de un único espacio.
       parameters:
       - $ref: '#/components/parameters/q_space_ids'
       responses:
@@ -4576,9 +4684,9 @@ paths:
       x-roles:
       - operator
       - admin
-      description: Paso 1 de la subida directa (03 D-22, ADR-0013). Valida tipo y tamaño declarados y devuelve una URL
-        prefirmada de corta duración hacia la zona de entrada del depósito privado. La foto queda en estado pending hasta
-        confirmarla; sin confirmar, se descarta sola. Tipo o tamaño no admitidos, 422; galería llena, 409.
+      description: Paso 1 de la subida directa (03 D-22, ADR-0013). Valida tipo y tamaño declarados y devuelve una URL prefirmada
+        de corta duración hacia la zona de entrada del depósito privado. La foto queda en estado pending hasta confirmarla;
+        sin confirmar, se descarta sola. Tipo o tamaño no admitidos, 422; galería llena, 409.
       parameters:
       - $ref: '#/components/parameters/space_id'
       requestBody:
@@ -4619,9 +4727,9 @@ paths:
       x-roles:
       - operator
       - admin
-      description: Paso 2 (ADR-0013). El servidor comprueba que el objeto existe y que su tamaño y su firma de formato
-        coinciden con lo declarado; luego genera la miniatura y la variante media sin metadatos EXIF y descarta el original.
-        Responde 202 con status processing. Objeto ausente o ya confirmado, 409; contenido distinto de lo declarado, 422.
+      description: Paso 2 (ADR-0013). El servidor comprueba que el objeto existe y que su tamaño y su firma de formato coinciden
+        con lo declarado; luego genera la miniatura y la variante media sin metadatos EXIF y descarta el original. Responde
+        202 con status processing. Objeto ausente o ya confirmado, 409; contenido distinto de lo declarado, 422.
       parameters:
       - $ref: '#/components/parameters/space_id'
       - $ref: '#/components/parameters/space_photo_id'
@@ -4650,8 +4758,8 @@ paths:
       tags:
       - notification
       summary: Marcar como leídas todas las notificaciones
-      description: Lectura masiva del centro de notificaciones (FE-36). Marca las de la plataforma no leídas de la persona en
-        sesión, opcionalmente solo hasta un instante o de un espacio; nunca toca las de otra persona.
+      description: Lectura masiva del centro de notificaciones (FE-36). Marca las de la plataforma no leídas de la persona
+        en sesión, opcionalmente solo hasta un instante o de un espacio; nunca toca las de otra persona.
       x-roles:
       - user
       - operator
@@ -4689,8 +4797,8 @@ paths:
       tags:
       - notification
       summary: Canal preferido y consentimientos vigentes
-      description: FE-30. Sin canal elegido rige la plataforma; el correo solo se usa con consentimiento vigente (DLT-015). La
-        plataforma siempre registra el aviso (INV-10) y no requiere consentimiento.
+      description: FE-30. Sin canal elegido rige la plataforma; el correo solo se usa con consentimiento vigente (DLT-015).
+        La plataforma siempre registra el aviso (INV-10) y no requiere consentimiento.
       x-roles:
       - user
       - operator
@@ -4968,8 +5076,8 @@ paths:
       tags:
       - reporting
       summary: Estadísticas de reservas
-      description: FE-111. Cifras iguales a las del registro de reservas en el rango. user recibe solo las propias y sin
-        by_user; operator y admin, las del espacio.
+      description: FE-111. Cifras iguales a las del registro de reservas en el rango. user recibe solo las propias y sin by_user;
+        operator y admin, las del espacio.
       x-roles:
       - user
       - operator
@@ -5102,7 +5210,8 @@ paths:
       tags:
       - reporting
       summary: Fijar la meta de un indicador
-      description: Con higher_is_better, alert_value <= warn_value; con lower_is_better, alert_value >= warn_value; si no, 422.
+      description: Con higher_is_better, alert_value <= warn_value; con lower_is_better, alert_value >= warn_value; si no,
+        422.
       x-roles:
       - operator
       - admin
@@ -5237,7 +5346,8 @@ paths:
       - devices
       summary: Iniciar el alta guiada de un nodo
       description: FE-52. Registra el nodo, firma su certificado a partir de la CSR (la clave privada no sale del nodo), vincula
-        la política y lo asigna al espacio elegido. El alta termina cuando el nodo publica por primera vez (RNF-10, <= 15 min).
+        la política y lo asigna al espacio elegido. El alta termina cuando el nodo publica por primera vez (RNF-10, <= 15
+        min).
       x-roles:
       - admin
       requestBody:
@@ -5335,9 +5445,9 @@ paths:
       tags:
       - devices
       summary: Publicar un mensaje manual o programado en la pantalla
-      description: FE-117. Sin starts_at se muestra ya; con starts_at futuro queda programado. Cada emisión es una orden
-        display_message con su TTL de SD-04; el mensaje deja de mostrarse en ends_at. node_id nulo alcanza a todos los nodos
-        asignados al espacio; un nodo de otro espacio responde 404 (DLT-037).
+      description: FE-117. Sin starts_at se muestra ya; con starts_at futuro queda programado. Cada emisión es una orden display_message
+        con su TTL de SD-04; el mensaje deja de mostrarse en ends_at. node_id nulo alcanza a todos los nodos asignados al
+        espacio; un nodo de otro espacio responde 404 (DLT-037).
       x-roles:
       - operator
       - admin
@@ -5402,8 +5512,8 @@ paths:
       tags:
       - devices
       summary: Reenviar una orden con el mismo identificador
-      description: SD-04 y DLT-016. Reenvía la misma orden (mismo command_id, attempt + 1) mientras siga vigente; tras 3
-        reenvíos o vencida responde 409. El nodo no la ejecuta dos veces (INV-08).
+      description: SD-04 y DLT-016. Reenvía la misma orden (mismo command_id, attempt + 1) mientras siga vigente; tras 3 reenvíos
+        o vencida responde 409. El nodo no la ejecuta dos veces (INV-08).
       x-roles:
       - operator
       - admin
@@ -5611,6 +5721,2018 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /api/v1/api-clients/{api_client_id}/usage:
+    get:
+      operationId: getApiClientUsage
+      tags:
+      - integration
+      summary: Uso por hora de una clave
+      x-roles:
+      - admin
+      description: Ventana de hasta 7 días; por omisión, las últimas 24 horas.
+      parameters:
+      - $ref: '#/components/parameters/api_client_id'
+      - $ref: '#/components/parameters/q_from'
+      - $ref: '#/components/parameters/q_to'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiClientUsage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/spaces/{space_id}/webhooks/{webhook_id}/rotate-secret:
+    post:
+      operationId: rotateWebhookSecret
+      tags:
+      - integration
+      summary: Rotar el secreto del webhook
+      x-roles:
+      - admin
+      description: 'El secreto nuevo se muestra una sola vez y el anterior deja de valer de inmediato. 409 si el webhook está
+        disabled. Acción sensible: exige TOTP vigente (03 D-09).'
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      - $ref: '#/components/parameters/webhook_id'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhookCreated'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/TotpRequired'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+      x-sensitive: true
+  /api/v1/spaces/{space_id}/webhooks/{webhook_id}/test:
+    post:
+      operationId: testWebhook
+      tags:
+      - integration
+      summary: Probar el webhook
+      x-roles:
+      - admin
+      description: Crea una entrega webhook.ping por el camino normal. 409 si no está active; 429 pasadas 5 pruebas por webhook
+        y hora.
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      - $ref: '#/components/parameters/webhook_id'
+      responses:
+        '202':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhookDelivery'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /api/v1/spaces/{space_id}/webhooks/{webhook_id}/deliveries/{webhook_delivery_id}/redeliver:
+    post:
+      operationId: redeliverWebhookDelivery
+      tags:
+      - integration
+      summary: Reenviar una entrega
+      x-roles:
+      - admin
+      description: Crea una entrega nueva con el mismo event_id. 409 si la original está pending o retrying; 429 pasados 20
+        reenvíos por webhook y hora.
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      - $ref: '#/components/parameters/webhook_id'
+      - $ref: '#/components/parameters/webhook_delivery_id'
+      responses:
+        '202':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhookDelivery'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /api/v1/model-versions/{model_version_id}:
+    get:
+      operationId: getModelVersion
+      tags:
+      - devices
+      summary: Una versión del modelo
+      x-roles:
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/model_version_id'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModelVersion'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/model-versions/{model_version_id}/manifest:
+    get:
+      operationId: getModelManifest
+      tags:
+      - devices
+      summary: Manifiesto canónico para firmar
+      x-roles:
+      - admin
+      description: Devuelve model-manifest.v1 con los bytes exactos que se firman (JCS, RFC 8785).
+      parameters:
+      - $ref: '#/components/parameters/model_version_id'
+      responses:
+        '200':
+          description: Hecho.
+          headers: &id001
+            Cache-Control:
+              schema:
+                const: no-store
+          content:
+            application/json:
+              schema: &id002
+                $ref: ../schemas/model-manifest.v1.schema.json
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/model-versions/{model_version_id}/artifact/verify:
+    post:
+      operationId: verifyModelArtifact
+      tags:
+      - devices
+      summary: Verificar el artefacto subido
+      x-roles:
+      - admin
+      description: 409 si el objeto no existe o su SHA-256 no coincide.
+      parameters:
+      - $ref: '#/components/parameters/model_version_id'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModelVersion'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/v1/model-versions/{model_version_id}/signature:
+    put:
+      operationId: setModelSignature
+      tags:
+      - devices
+      summary: Registrar la firma
+      x-roles:
+      - admin
+      description: 409 si ya está aprobada; 422 si la firma no verifica con la clave pública.
+      parameters:
+      - $ref: '#/components/parameters/model_version_id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ArtifactSignature'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModelVersion'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+  /api/v1/model-versions/{model_version_id}/metrics:
+    put:
+      operationId: setModelMetrics
+      tags:
+      - devices
+      summary: Registrar las métricas de evaluación
+      x-roles:
+      - admin
+      description: 409 si ya está aprobada.
+      parameters:
+      - $ref: '#/components/parameters/model_version_id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModelMetrics'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModelVersion'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/v1/model-versions/{model_version_id}/approve:
+    post:
+      operationId: approveModelVersion
+      tags:
+      - devices
+      summary: Aprobar la versión
+      x-roles:
+      - admin
+      description: '409 si falta la métrica, la firma o el artefacto verificado. Acción sensible: exige TOTP vigente (03 D-09).'
+      parameters:
+      - $ref: '#/components/parameters/model_version_id'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModelVersion'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/TotpRequired'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+      x-sensitive: true
+  /api/v1/model-versions/{model_version_id}/retire:
+    post:
+      operationId: retireModelVersion
+      tags:
+      - devices
+      summary: Retirar la versión
+      x-roles:
+      - admin
+      description: 409 si está activa en algún nodo.
+      parameters:
+      - $ref: '#/components/parameters/model_version_id'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModelVersion'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/v1/model-rollouts/{rollout_id}:
+    get:
+      operationId: getModelRollout
+      tags:
+      - devices
+      summary: Estado de un despliegue escalonado
+      x-roles:
+      - operator
+      - admin
+      description: Para operator responde 404 si algún nodo no es de sus espacios.
+      parameters:
+      - $ref: '#/components/parameters/rollout_id'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModelRollout'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/model-rollouts/{rollout_id}/abort:
+    post:
+      operationId: abortModelRollout
+      tags:
+      - devices
+      summary: Abortar el despliegue
+      x-roles:
+      - admin
+      description: 409 si ya terminó.
+      parameters:
+      - $ref: '#/components/parameters/rollout_id'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModelRollout'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/v1/spaces/{space_id}/model-rollouts/{rollout_id}/abort:
+    post:
+      operationId: abortSpaceModelRollout
+      tags:
+      - devices
+      summary: Abortar el despliegue de un espacio
+      x-roles:
+      - operator
+      - admin
+      description: 409 si ya terminó.
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      - $ref: '#/components/parameters/rollout_id'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModelRollout'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/v1/agent-releases:
+    get:
+      operationId: listAgentReleases
+      tags:
+      - devices
+      summary: Versiones del agente
+      x-roles:
+      - admin
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/AgentRelease'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: registerAgentRelease
+      tags:
+      - devices
+      summary: Registrar una versión del agente
+      x-roles:
+      - admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AgentRelease'
+      responses:
+        '201':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentReleaseRegistered'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /api/v1/agent-releases/{agent_release_id}/manifest:
+    get:
+      operationId: getAgentManifest
+      tags:
+      - devices
+      summary: Manifiesto del agente para firmar
+      x-roles:
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/agent_release_id'
+      responses:
+        '200':
+          description: Hecho.
+          headers: *id001
+          content:
+            application/json:
+              schema: *id002
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/agent-releases/{agent_release_id}/artifact/verify:
+    post:
+      operationId: verifyAgentArtifact
+      tags:
+      - devices
+      summary: Verificar el artefacto del agente
+      x-roles:
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/agent_release_id'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentRelease'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/v1/agent-releases/{agent_release_id}/signature:
+    put:
+      operationId: setAgentSignature
+      tags:
+      - devices
+      summary: Registrar la firma del agente
+      x-roles:
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/agent_release_id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ArtifactSignature'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentRelease'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+  /api/v1/agent-releases/{agent_release_id}/approve:
+    post:
+      operationId: approveAgentRelease
+      tags:
+      - devices
+      summary: Aprobar la versión del agente
+      x-roles:
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/agent_release_id'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentRelease'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/TotpRequired'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+      description: 'Acción sensible: exige TOTP vigente (03 D-09).'
+      x-sensitive: true
+  /api/v1/spaces/{space_id}/zones/versions:
+    get:
+      operationId: listZoneVersions
+      tags:
+      - space
+      summary: Versiones de las zonas
+      x-roles:
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      - $ref: '#/components/parameters/q_cursor'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ZoneSet'
+                  next_cursor:
+                    anyOf:
+                    - type: string
+                    - type: 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/spaces/{space_id}/snapshots/quota:
+    get:
+      operationId: getSnapshotQuota
+      tags:
+      - devices
+      summary: Cuota de vistas instantáneas
+      x-roles:
+      - operator
+      - admin
+      description: Cuota del usuario actual.
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SnapshotQuota'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/spaces/{space_id}/validation-campaigns:
+    get:
+      operationId: listValidationCampaigns
+      tags:
+      - occupancy
+      summary: Campañas de validación
+      x-roles:
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ValidationCampaign'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: createValidationCampaign
+      tags:
+      - occupancy
+      summary: Crear campaña de validación
+      x-roles:
+      - admin
+      description: 409 si el nodo no tiene conteo o ya hay una campaña abierta.
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ValidationCampaignCreate'
+      responses:
+        '201':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationCampaign'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /api/v1/spaces/{space_id}/validation-campaigns/{campaign_id}:
+    get:
+      operationId: getValidationCampaign
+      tags:
+      - occupancy
+      summary: Una campaña de validación
+      x-roles:
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      - $ref: '#/components/parameters/campaign_id'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationCampaign'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/spaces/{space_id}/validation-campaigns/{campaign_id}/cancel:
+    post:
+      operationId: cancelValidationCampaign
+      tags:
+      - occupancy
+      summary: Cancelar la campaña
+      x-roles:
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      - $ref: '#/components/parameters/campaign_id'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationCampaign'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/v1/spaces/{space_id}/validation-campaigns/{campaign_id}/sessions/{session_id}/manual-count:
+    put:
+      operationId: setManualCount
+      tags:
+      - occupancy
+      summary: Registrar el conteo manual de una sesión
+      x-roles:
+      - admin
+      description: 409 si la sesión no tiene captura; 422 si una zona es desconocida.
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      - $ref: '#/components/parameters/campaign_id'
+      - $ref: '#/components/parameters/session_id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ManualCount'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationSession'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+  /api/v1/spaces/{space_id}/count-quality:
+    get:
+      operationId: getCountQuality
+      tags:
+      - occupancy
+      summary: Calidad del conteo por día
+      x-roles:
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      - name: from
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+      - name: to
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+        description: Rango máximo de 92 días.
+      - name: node_id
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/CountQuality'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/maintenance-plan:
+    get:
+      operationId: listMaintenancePlan
+      tags:
+      - operations
+      summary: Plan de mantenimiento general
+      x-roles:
+      - admin
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/MaintenancePlanItem'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: createMaintenancePlanItem
+      tags:
+      - operations
+      summary: Crear tarea del plan
+      x-roles:
+      - admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MaintenancePlanItem'
+      responses:
+        '201':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenancePlanItem'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/maintenance-plan/{plan_item_id}:
+    put:
+      operationId: updateMaintenancePlanItem
+      tags:
+      - operations
+      summary: Editar tarea del plan
+      x-roles:
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/plan_item_id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MaintenancePlanItem'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenancePlanItem'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      operationId: deleteMaintenancePlanItem
+      tags:
+      - operations
+      summary: Borrar tarea del plan
+      x-roles:
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/plan_item_id'
+      responses:
+        '204':
+          description: Hecho, sin contenido.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/spaces/{space_id}/maintenance-plan:
+    get:
+      operationId: listSpaceMaintenancePlan
+      tags:
+      - operations
+      summary: Plan de mantenimiento del espacio
+      x-roles:
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/MaintenancePlanItem'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: createSpaceMaintenancePlanItem
+      tags:
+      - operations
+      summary: Crear tarea del plan del espacio
+      x-roles:
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MaintenancePlanItem'
+      responses:
+        '201':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenancePlanItem'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/spaces/{space_id}/maintenance-plan/{plan_item_id}:
+    put:
+      operationId: updateSpaceMaintenancePlanItem
+      tags:
+      - operations
+      summary: Editar tarea del plan del espacio
+      x-roles:
+      - operator
+      - admin
+      description: 404 si la tarea es de otro espacio (DLT-037 c).
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      - $ref: '#/components/parameters/plan_item_id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MaintenancePlanItem'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenancePlanItem'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      operationId: deleteSpaceMaintenancePlanItem
+      tags:
+      - operations
+      summary: Borrar tarea del plan del espacio
+      x-roles:
+      - operator
+      - admin
+      description: 404 si la tarea es de otro espacio (DLT-037 c).
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      - $ref: '#/components/parameters/plan_item_id'
+      responses:
+        '204':
+          description: Hecho, sin contenido.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/assistant/quota:
+    get:
+      operationId: getAssistantQuota
+      tags:
+      - assistant
+      summary: Mi cuota del asistente
+      x-roles:
+      - user
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/q_space_id'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssistantQuota'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/assistant/guided-queries:
+    get:
+      operationId: listGuidedQueries
+      tags:
+      - assistant
+      summary: Consultas guiadas
+      x-roles:
+      - user
+      - operator
+      - admin
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/GuidedQuery'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/assistant/guided-queries/{guided_query_key}:
+    post:
+      operationId: runGuidedQuery
+      tags:
+      - assistant
+      summary: Ejecutar una consulta guiada
+      x-roles:
+      - user
+      - operator
+      - admin
+      description: 400 invalid_params; 403 fuera de ámbito; 404 si la clave no existe o el rol no la permite; 429 rate_limited.
+        No consume cuota de IA.
+      parameters:
+      - $ref: '#/components/parameters/guided_query_key'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GuidedQueryRun'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GuidedQueryResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /api/v1/feature-switches:
+    get:
+      operationId: listFeatureSwitches
+      tags:
+      - identity
+      summary: Interruptores de la plataforma
+      x-roles:
+      - admin
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/FeatureSwitch'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/feature-switches/{switch_key}:
+    put:
+      operationId: setFeatureSwitch
+      tags:
+      - identity
+      summary: Cambiar un interruptor
+      x-roles:
+      - admin
+      description: 'Efecto con enabled = false: ai apaga todo uso del modelo; ai_assistant, modo sin IA; ai_report_summary,
+        409 ai_disabled en el resumen; ai_daily_ops, parte diario sin texto generado; email, solo plataforma; public_api,
+        la API pública responde 503; webhooks, las entregas se retienen en la cola de salida; instant_view, la vista instantánea
+        responde 409 instant_view_disabled. Acción sensible: exige TOTP vigente (03 D-09).'
+      parameters:
+      - $ref: '#/components/parameters/switch_key'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FeatureSwitchWrite'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeatureSwitch'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/TotpRequired'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      x-sensitive: true
+  /api/v1/spaces/{space_id}/ai-budget:
+    get:
+      operationId: getSpaceAiBudget
+      tags:
+      - assistant
+      summary: Tope de IA del espacio
+      x-roles:
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      - name: month
+        in: query
+        required: false
+        schema:
+          type: string
+          pattern: ^[0-9]{4}-[0-9]{2}$
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SpaceAiBudget'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      operationId: setSpaceAiBudget
+      tags:
+      - assistant
+      summary: Cambiar el tope de IA del espacio
+      x-roles:
+      - admin
+      description: 400 cap_above_platform_budget.
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SpaceAiBudgetWrite'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SpaceAiBudget'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/assistant/usage:
+    get:
+      operationId: getAiUsage
+      tags:
+      - assistant
+      summary: Uso de la IA
+      x-roles:
+      - admin
+      description: 400 invalid_range si el rango supera 92 días.
+      parameters:
+      - name: from
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+      - name: to
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+        description: Rango máximo de 92 días.
+      - $ref: '#/components/parameters/q_space_id'
+      - name: group_by
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - day
+          - space
+          - role
+          - feature
+          default: day
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AiUsageSummary'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/assistant/calls:
+    get:
+      operationId: listAiCalls
+      tags:
+      - assistant
+      summary: Llamadas a la IA (solo metadatos)
+      x-roles:
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/q_from'
+      - $ref: '#/components/parameters/q_to'
+      - $ref: '#/components/parameters/q_space_id'
+      - name: feature
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - assistant
+          - report_summary
+          - daily_ops
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - reserved
+          - answered
+          - refused
+          - failed
+          - released
+      - $ref: '#/components/parameters/q_cursor'
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 200
+          default: 50
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AiCallPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/assistant/blocks:
+    get:
+      operationId: listAiBlocks
+      tags:
+      - assistant
+      summary: Bloqueos de las barreras de la IA
+      x-roles:
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/q_from'
+      - $ref: '#/components/parameters/q_to'
+      - name: layer
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - prefilter
+          - intent
+          - authorization
+          - output
+      - $ref: '#/components/parameters/q_cursor'
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 200
+          default: 50
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AiBlockPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/spaces/{space_id}/reports/{report_id}/summary:
+    get:
+      operationId: getReportSummary
+      tags:
+      - reporting
+      summary: Resumen del reporte
+      x-roles:
+      - operator
+      - admin
+      description: 404 si el reporte no existe o aún no tiene resumen.
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      - $ref: '#/components/parameters/report_id'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportSummary'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: generateReportSummary
+      tags:
+      - reporting
+      summary: Generar el resumen del reporte
+      x-roles:
+      - operator
+      - admin
+      description: '409: report_not_ready, report_kind_not_supported, ai_disabled, ai_unavailable o summary_published. 429:
+        budget_exhausted, space_cap_reached, platform_budget_exhausted o regeneration_limit. Solo los reportes weekly, monthly,
+        custom y bulletin admiten resumen.'
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      - $ref: '#/components/parameters/report_id'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReportSummaryRequest'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportSummary'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /api/v1/spaces/{space_id}/reports/{report_id}/summary/publish:
+    post:
+      operationId: publishReportSummary
+      tags:
+      - reporting
+      summary: Publicar el resumen del reporte
+      x-roles:
+      - operator
+      - admin
+      description: '409: unverified_figures, summary_published o summary_stale.'
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      - $ref: '#/components/parameters/report_id'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportSummary'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/v1/me/favorite-spaces:
+    get:
+      operationId: getMyFavoriteSpaces
+      tags:
+      - identity
+      summary: Mis espacios favoritos
+      x-roles:
+      - user
+      - operator
+      - admin
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FavoriteSpaceList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      operationId: setMyFavoriteSpaces
+      tags:
+      - identity
+      summary: Reemplazar mis espacios favoritos
+      x-roles:
+      - user
+      - operator
+      - admin
+      description: '400: too_many_favorites o duplicate_space; 404 si un espacio no es visible.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FavoriteSpacesWrite'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FavoriteSpaceList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/me/notices:
+    get:
+      operationId: listMyNotices
+      tags:
+      - notification
+      summary: Avisos vigentes de mis espacios
+      x-roles:
+      - user
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/q_space_id'
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 50
+          default: 20
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyNoticeList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/spaces/{space_id}/notice-audience-preview:
+    post:
+      operationId: previewNoticeAudience
+      tags:
+      - notification
+      summary: Vista previa de la audiencia de un aviso
+      x-roles:
+      - operator
+      - admin
+      description: Solo devuelve conteos. 400 invalid_range.
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NoticeAudience'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NoticeAudiencePreview'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/spaces/{space_id}/message-templates:
+    get:
+      operationId: listMessageTemplates
+      tags:
+      - notification
+      summary: Plantillas de mensaje
+      x-roles:
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/MessageTemplate'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: createMessageTemplate
+      tags:
+      - notification
+      summary: Crear plantilla
+      x-roles:
+      - operator
+      - admin
+      description: 400 unknown_variable; 409 template_name_taken.
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MessageTemplateWrite'
+      responses:
+        '201':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageTemplate'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/v1/spaces/{space_id}/message-templates/{template_id}:
+    patch:
+      operationId: updateMessageTemplate
+      tags:
+      - notification
+      summary: Editar plantilla
+      x-roles:
+      - operator
+      - admin
+      description: 400 unknown_variable; 409 template_name_taken.
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      - $ref: '#/components/parameters/template_id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MessageTemplatePatch'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageTemplate'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      operationId: deleteMessageTemplate
+      tags:
+      - notification
+      summary: Borrar plantilla
+      x-roles:
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      - $ref: '#/components/parameters/template_id'
+      responses:
+        '204':
+          description: Hecho, sin contenido.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/spaces/{space_id}/message-templates/{template_id}/render:
+    post:
+      operationId: renderMessageTemplate
+      tags:
+      - notification
+      summary: Vista previa de una plantilla
+      x-roles:
+      - operator
+      - admin
+      description: '400: missing_variable o invalid_variable_value.'
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      - $ref: '#/components/parameters/template_id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TemplateVariables'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderedMessage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/email-unsubscribe:
+    get:
+      operationId: describeEmailUnsubscribe
+      tags:
+      - notification
+      summary: Qué baja pide el enlace
+      x-roles:
+      - user
+      description: 'No tiene efectos; alimenta la página de confirmación. Sin sesión ni cookies: lo autoriza el token firmado
+        de la consulta (no hay protección CSRF de sesión). Límite de 10 por minuto por IP [SUPUESTO]. El token se redacta
+        de los registros. Errores: 400 malformed_token, 401 invalid_signature o token_expired, 403 kind_not_unsubscribable,
+        404 unknown_key.'
+      security: &id003
+      - unsubscribe_token: []
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmailUnsubscribeInfo'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+      parameters:
+      - name: token
+        in: query
+        required: true
+        schema:
+          type: string
+          maxLength: 512
+        description: Token firmado de baja (ADR-0020).
+    post:
+      operationId: unsubscribeEmail
+      tags:
+      - notification
+      summary: Darse de baja de un tipo de correo (un clic)
+      x-roles:
+      - user
+      description: 'Responde 204 ante cualquier token válido, también si la baja ya estaba aplicada (idempotente). 400 malformed_body.
+        Sin sesión ni cookies: lo autoriza el token firmado de la consulta (no hay protección CSRF de sesión). Límite de 10
+        por minuto por IP [SUPUESTO]. El token se redacta de los registros. Errores: 400 malformed_token, 401 invalid_signature
+        o token_expired, 403 kind_not_unsubscribable, 404 unknown_key.'
+      security: *id003
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/EmailUnsubscribeForm'
+      responses:
+        '204':
+          description: Hecho, sin contenido.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+      parameters:
+      - name: token
+        in: query
+        required: true
+        schema:
+          type: string
+          maxLength: 512
+        description: Token firmado de baja (ADR-0020).
+  /api/v1/spaces/{space_id}/daily-ops-reports:
+    get:
+      operationId: listDailyOpsReports
+      tags:
+      - reporting
+      summary: Partes diarios
+      x-roles:
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      - name: from
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+      - name: to
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+        description: Rango máximo de 31 días.
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/DailyOpsReportSummary'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/spaces/{space_id}/daily-ops-reports/{report_date}:
+    get:
+      operationId: getDailyOpsReport
+      tags:
+      - reporting
+      summary: Un parte diario
+      x-roles:
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      - $ref: '#/components/parameters/report_date'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DailyOpsReport'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
 components:
   securitySchemes:
     session:
@@ -5619,6 +7741,11 @@ components:
       name: __Host-session
       description: Cookie opaca __Host-session (HttpOnly, Secure, SameSite=Lax) respaldada en PostgreSQL; la fija /auth/callback
         (03 D-09).
+    unsubscribe_token:
+      type: apiKey
+      in: query
+      name: token
+      description: Token firmado de baja de un tipo de correo (ADR-0020). No usa sesión ni cookies; se redacta de los registros.
   parameters:
     indicator_code:
       name: indicator_code
@@ -6039,6 +8166,91 @@ components:
         type: string
         format: uuid
       description: Zona de conteo.
+    model_version_id:
+      name: model_version_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    rollout_id:
+      name: rollout_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    agent_release_id:
+      name: agent_release_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    webhook_delivery_id:
+      name: webhook_delivery_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    campaign_id:
+      name: campaign_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    session_id:
+      name: session_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    plan_item_id:
+      name: plan_item_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    template_id:
+      name: template_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    guided_query_key:
+      name: guided_query_key
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: ^[a-z][a-z0-9_]{2,40}$
+    switch_key:
+      name: switch_key
+      in: path
+      required: true
+      schema:
+        type: string
+        enum:
+        - ai
+        - ai_assistant
+        - ai_report_summary
+        - ai_daily_ops
+        - email
+        - public_api
+        - webhooks
+        - instant_view
+    report_date:
+      name: report_date
+      in: path
+      required: true
+      schema:
+        type: string
+        format: date
   headers:
     ETag:
       description: Validador del contenido (D-08, R22); el cliente lo devuelve en If-None-Match.
@@ -6120,6 +8332,12 @@ components:
             type: about:blank
             title: Has superado el límite de solicitudes; intenta más tarde
             status: 429
+      headers:
+        Retry-After:
+          description: Segundos hasta poder reintentar.
+          schema:
+            type: integer
+            minimum: 1
     GatewayTimeout:
       description: El nodo no respondió a tiempo.
       content:
@@ -6172,9 +8390,9 @@ components:
         code:
           type: string
           pattern: ^[a-z][a-z0-9_]{2,63}$
-          description: Motivo estable para que la interfaz muestre un mensaje claro (p. ej., slot_taken, outside_hours,
-            policy_max_active, policy_max_daily, policy_advance, policy_duration, cancel_deadline_passed, totp_required,
-            version_conflict). Nunca expone detalles internos.
+          description: Motivo estable para que la interfaz muestre un mensaje claro (p. ej., slot_taken, outside_hours, policy_max_active,
+            policy_max_daily, policy_advance, policy_duration, cancel_deadline_passed, totp_required, version_conflict). Nunca
+            expone detalles internos.
         errors:
           type: array
           items:
@@ -6187,6 +8405,13 @@ components:
                 type: string
               message:
                 type: string
+              code:
+                type: string
+                pattern: ^[a-z][a-z0-9_]{2,63}$
+                description: Motivo estable del error de ese campo (p. ej., destination_not_allowed).
+              pointer:
+                type: string
+                description: Puntero JSON al campo del cuerpo, si aplica.
       description: Problema RFC 9457 (application/problem+json).
     Category:
       type: object
@@ -6367,6 +8592,14 @@ components:
             maxItems: 2
         active:
           type: boolean
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        created_by_name:
+          type: string
+          maxLength: 120
+          readOnly: true
     SpaceVariable:
       type: object
       required:
@@ -6452,8 +8685,8 @@ components:
         age_s:
           type: integer
           minimum: 0
-          description: Edad del dato en segundos, calculada por el servidor (INV-03). Con más de 2 periodos de publicación el valor es
-            nulo y age_s lo informa.
+          description: Edad del dato en segundos, calculada por el servidor (INV-03). Con más de 2 periodos de publicación
+            el valor es nulo y age_s lo informa.
       description: value nulo = «sin dato», nunca 0 (INV-03).
     OccupancyState:
       type: object
@@ -6607,6 +8840,16 @@ components:
           type: integer
         n_expected:
           type: integer
+        quality:
+          type: string
+          enum:
+          - ok
+          - low_confidence
+          - degraded_light
+          - skipped
+          - fallback
+          - error
+          description: Bandera dominante de calidad del conteo en el punto; opcional.
     OccupancySeries:
       type: object
       required:
@@ -6795,8 +9038,9 @@ components:
           - display
           - display_sound
           default: none
-          description: Alarma local en el nodo del espacio al abrirse la alerta (FE-100, F-02); display muestra el aviso en la
-            pantalla y display_sound además emite el patrón sonoro. Al cerrarse la alerta la pantalla vuelve al estado normal.
+          description: Alarma local en el nodo del espacio al abrirse la alerta (FE-100, F-02); display muestra el aviso en
+            la pantalla y display_sound además emite el patrón sonoro. Al cerrarse la alerta la pantalla vuelve al estado
+            normal.
     RecipientRule:
       type: object
       required:
@@ -7069,6 +9313,9 @@ components:
           - closure
           - report
           - bulletin
+          - reminder
+          - daily_ops
+          - reservation_event
         source_id:
           anyOf:
           - type: string
@@ -7138,6 +9385,46 @@ components:
           - type: string
             format: date-time
           - type: 'null'
+        audience:
+          anyOf:
+          - $ref: '#/components/schemas/NoticeAudience'
+          - type: 'null'
+          description: Nulo = tablero para quien ve el espacio, sin correo ni notificación individual.
+        send_email:
+          type: boolean
+          default: false
+          description: true exige audience (400 email_requires_audience).
+        template_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+        variables:
+          anyOf:
+          - &id005
+            type: object
+            propertyNames:
+              $ref: '#/components/schemas/TemplateVariableName'
+            additionalProperties:
+              type: string
+              minLength: 1
+              maxLength: 200
+          - type: 'null'
+        origin:
+          type: string
+          enum:
+          - manual
+          - closure
+          - task
+          readOnly: true
+        delivery:
+          anyOf:
+          - $ref: '#/components/schemas/DeliveryStats'
+          - type: 'null'
+          readOnly: true
+          description: Nulo mientras el aviso es draft.
+      description: Con template_id el servidor renderiza title y body desde la plantilla (400 missing_variable). audience,
+        send_email y variables no se editan tras publicar (409 notice_already_sent).
     IndicatorValue:
       type: object
       required:
@@ -7230,6 +9517,14 @@ components:
             - type: string
               format: date-time
             - type: 'null'
+          summary_status:
+            type: string
+            enum:
+            - none
+            - draft
+            - blocked
+            - published
+            readOnly: true
     Download:
       type: object
       required:
@@ -7309,8 +9604,8 @@ components:
           - type: string
             format: date-time
           - type: 'null'
-      description: operator solo crea report, bulletin, notice y command en sus espacios (DLT-017); purge, dump,
-        partition_maintenance, cert_expiry y daily_ops_report solo existen con alcance global.
+      description: operator solo crea report, bulletin, notice y command en sus espacios (DLT-017); purge, dump, partition_maintenance,
+        cert_expiry y daily_ops_report solo existen con alcance global.
     TaskRun:
       type: object
       required:
@@ -7748,6 +10043,56 @@ components:
           - candidate
           - approved
           - retired
+        format:
+          const: ncnn
+          default: ncnn
+        size_bytes:
+          type: integer
+          minimum: 1
+          maximum: 104857600
+        min_agent_version:
+          type: string
+          pattern: ^[0-9]+\.[0-9]+\.[0-9]+$
+        source_weights_sha256:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+        metrics:
+          anyOf:
+          - $ref: '#/components/schemas/ModelMetrics'
+          - type: 'null'
+        counter:
+          type: integer
+          readOnly: true
+        artifact_status:
+          type: string
+          enum:
+          - awaiting_upload
+          - verified
+          - mismatch
+          readOnly: true
+        signature_status:
+          type: string
+          enum:
+          - missing
+          - valid
+          readOnly: true
+        approved_at:
+          anyOf: &id004
+          - type: string
+            format: date-time
+          - type: 'null'
+          readOnly: true
+        retired_at:
+          anyOf: *id004
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        active_nodes:
+          type: integer
+          minimum: 0
+          readOnly: true
     ModelDeploymentCreate:
       type: object
       required:
@@ -7768,6 +10113,10 @@ components:
           enum:
           - deploy_model
           - rollback_model
+        canary_node_id:
+          type: string
+          format: uuid
+          description: Nodo canario; debe estar en node_ids. Por omisión, el primero.
     ModelDeployment:
       type: object
       required:
@@ -7795,6 +10144,9 @@ components:
           - failed
           - rolled_back
           - superseded
+          - rejected
+          - expired
+          - aborted
         stage:
           type: integer
         requested_at:
@@ -7806,6 +10158,18 @@ components:
             format: date-time
           - type: 'null'
         detail:
+          anyOf:
+          - type: string
+          - type: 'null'
+        rollout_id:
+          type: string
+          format: uuid
+        operation:
+          type: string
+          enum:
+          - deploy_model
+          - rollback_model
+        result_code:
           anyOf:
           - type: string
           - type: 'null'
@@ -7824,18 +10188,38 @@ components:
           type: string
           format: uri
           pattern: ^https://
+          maxLength: 2048
         event_types:
           type: array
           minItems: 1
           items:
-            type: string
+            $ref: '#/components/schemas/WebhookEventType'
+          uniqueItems: true
+          maxItems: 6
         status:
           type: string
           enum:
           - active
           - paused
           - disabled
-      description: El secreto HMAC se muestra una sola vez al crear (WebhookCreated).
+        description:
+          type: string
+          maxLength: 200
+        consecutive_failures:
+          type: integer
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        last_delivery_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          readOnly: true
+      description: 'El secreto HMAC se muestra una sola vez al crear o rotar (WebhookCreated). `status: disabled` lo fija
+        solo el servidor tras 10 entregas muertas seguidas; el admin alterna active y paused.'
     WebhookCreated:
       allOf:
       - $ref: '#/components/schemas/Webhook'
@@ -7880,6 +10264,30 @@ components:
           - type: string
             format: date-time
           - type: 'null'
+        next_attempt_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+        last_error:
+          anyOf:
+          - type: string
+            enum:
+            - timeout
+            - connection
+            - http_status
+            - blocked_destination
+            - redirect
+            - tls
+          - type: 'null'
+        created_at:
+          type: string
+          format: date-time
+        redelivery_of:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
     ApiClient:
       type: object
       required:
@@ -7893,6 +10301,8 @@ components:
           readOnly: true
         name:
           type: string
+          minLength: 1
+          maxLength: 80
         key_prefix:
           type: string
           readOnly: true
@@ -7906,6 +10316,7 @@ components:
         quota_per_minute:
           type: integer
           minimum: 1
+          maximum: 600
         status:
           type: string
           enum:
@@ -7916,6 +10327,26 @@ components:
           - type: string
             format: date-time
           - type: 'null'
+        space_ids:
+          type: array
+          minItems: 1
+          maxItems: 50
+          uniqueItems: true
+          items:
+            type: string
+            format: uuid
+          description: 'Espacios del alcance de la clave. No es requerido por compatibilidad: el servidor responde 400 si
+            falta al crear.'
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        revoked_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          readOnly: true
     ApiClientCreated:
       allOf:
       - $ref: '#/components/schemas/ApiClient'
@@ -8144,6 +10575,14 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ChatMessage'
+        space_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+        expires_at:
+          type: string
+          format: date-time
     ChatMessage:
       type: object
       required:
@@ -8230,10 +10669,13 @@ components:
           - heatmap
         title:
           type: string
+          maxLength: 120
         x_label:
           type: string
+          maxLength: 60
         y_label:
           type: string
+          maxLength: 60
         series:
           type: array
           items:
@@ -8253,11 +10695,24 @@ components:
                   - anyOf:
                     - type: number
                     - type: 'null'
+              result_id:
+                type: string
+                pattern: ^r_[0-9a-z]{6,32}$
         result_ids:
           type: array
           minItems: 1
           items:
             type: string
+        version:
+          const: chart-spec.v1
+        x_kind:
+          enum:
+          - time
+          - category
+          - number
+        y_unit:
+          type: string
+          maxLength: 16
     AssistantDelta:
       type: object
       required:
@@ -8289,6 +10744,22 @@ components:
           type: array
           items:
             type: string
+        refusal:
+          anyOf:
+          - type: 'null'
+          - type: string
+            enum:
+            - out_of_scope
+            - unsafe
+            - unauthorized
+        omitted_figures:
+          type: integer
+          minimum: 0
+        questions_remaining:
+          type:
+          - integer
+          - 'null'
+          minimum: 0
     StreamEvent:
       type: object
       required:
@@ -9563,6 +12034,15 @@ components:
                 enum:
                 - measured
                 - estimated
+              projected_usd:
+                type:
+                - number
+                - 'null'
+              as_of:
+                type:
+                - string
+                - 'null'
+                format: date-time
         total_usd:
           type:
           - number
@@ -9571,6 +12051,27 @@ components:
         budget_usd:
           type: number
           minimum: 0
+        projected_total_usd:
+          type:
+          - number
+          - 'null'
+        ai_usd:
+          type:
+          - number
+          - 'null'
+        ai_reserved_usd:
+          type:
+          - number
+          - 'null'
+        as_of:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        days_elapsed:
+          type: integer
+        days_in_month:
+          type: integer
     AssistantSettings:
       type: object
       required:
@@ -9582,6 +12083,7 @@ components:
       properties:
         enabled:
           type: boolean
+          description: 'Lee y escribe el interruptor ai (fuente única: feature_switch).'
         daily_questions:
           type: object
           required:
@@ -9591,7 +12093,8 @@ components:
           properties:
             user:
               type: integer
-              minimum: 0
+              minimum: 3
+              maximum: 10
             operator:
               type: integer
               minimum: 0
@@ -9604,6 +12107,54 @@ components:
         max_cost_per_question_usd:
           type: number
           minimum: 0
+        role_budgets_usd:
+          type: object
+          properties:
+            operator:
+              type: object
+              properties:
+                daily:
+                  type: number
+                  minimum: 0
+                monthly:
+                  type: number
+                  minimum: 0
+            admin:
+              type: object
+              properties:
+                daily:
+                  type: number
+                  minimum: 0
+                monthly:
+                  type: number
+                  minimum: 0
+        space_monthly_cap_usd:
+          type: number
+          minimum: 0
+          maximum: 50
+        alert_threshold_pct:
+          type: integer
+          minimum: 50
+          maximum: 95
+        max_input_tokens_per_call:
+          type: integer
+          minimum: 1000
+          maximum: 90000
+        max_output_tokens_per_call:
+          type: integer
+          minimum: 100
+          maximum: 2000
+        max_tokens_per_conversation:
+          type: integer
+          minimum: 5000
+          maximum: 99000
+        provider_status:
+          type: string
+          enum:
+          - available
+          - unavailable
+          - unknown
+          readOnly: true
     AllowedDomain:
       type: object
       required:
@@ -10123,6 +12674,10 @@ components:
           description: Decisión vigente por canal que la requiere.
           items:
             $ref: '#/components/schemas/NotificationConsent'
+        email_kinds:
+          type: array
+          items:
+            $ref: '#/components/schemas/EmailKindPreference'
     NotificationSettingsWrite:
       type: object
       additionalProperties: false
@@ -10150,6 +12705,20 @@ components:
               type: string
               minLength: 1
               maxLength: 40
+        email_kinds:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+            - kind
+            - enabled
+            properties:
+              kind:
+                $ref: '#/components/schemas/EmailKind'
+              enabled:
+                type: boolean
+          description: Un tipo no configurable con enabled = false devuelve 400 kind_not_configurable.
     EmailBudget:
       type: object
       required:
@@ -11095,6 +13664,1697 @@ components:
               - ok
               - failing
               - unknown
+    ApiClientUsage:
+      type: object
+      required:
+      - api_client_id
+      - from
+      - to
+      - buckets
+      properties:
+        api_client_id:
+          type: string
+          format: uuid
+        from:
+          type: string
+          format: date-time
+        to:
+          type: string
+          format: date-time
+        buckets:
+          type: array
+          items:
+            type: object
+            required:
+            - hour
+            - requests
+            - throttled
+            properties:
+              hour:
+                type: string
+                format: date-time
+              requests:
+                type: integer
+                minimum: 0
+              throttled:
+                type: integer
+                minimum: 0
+    WebhookEventType:
+      type: string
+      enum:
+      - alert.opened
+      - alert.closed
+      - report.ready
+      - task_run.finished
+      - node.status_changed
+      - webhook.ping
+    ModelMetrics:
+      type: object
+      additionalProperties: false
+      required:
+      - precision
+      - recall
+      - mae
+      - interval_coverage
+      - dataset_label
+      - evaluated_at
+      properties:
+        precision:
+          type: number
+          minimum: 0
+          maximum: 1
+        recall:
+          type: number
+          minimum: 0
+          maximum: 1
+        mae:
+          type: number
+          minimum: 0
+        interval_coverage:
+          type: number
+          minimum: 0
+          maximum: 1
+        dataset_label:
+          type: string
+          minLength: 1
+          maxLength: 120
+        evaluated_at:
+          type: string
+          format: date
+        notes:
+          type: string
+          maxLength: 500
+    ArtifactUpload:
+      type: object
+      required:
+      - url
+      - method
+      - headers
+      - expires_at
+      properties:
+        url:
+          type: string
+          format: uri
+        method:
+          const: PUT
+        headers:
+          type: object
+          required:
+          - x-amz-checksum-sha256
+          - content-length
+          properties:
+            x-amz-checksum-sha256:
+              type: string
+            content-length:
+              type: string
+        expires_at:
+          type: string
+          format: date-time
+    ArtifactSignature:
+      type: object
+      additionalProperties: false
+      required:
+      - signature
+      properties:
+        signature:
+          type: string
+          pattern: ^[A-Za-z0-9+/]{86}==$
+          description: Firma Ed25519 de 64 B en base64 estándar, hecha fuera de la nube sobre el manifiesto canónico (JCS).
+    ModelVersionRegistered:
+      allOf:
+      - $ref: '#/components/schemas/ModelVersion'
+      - type: object
+        required:
+        - upload
+        properties:
+          upload:
+            $ref: '#/components/schemas/ArtifactUpload'
+    ModelRollout:
+      type: object
+      required:
+      - rollout_id
+      - model_version_id
+      - operation
+      - canary_node_id
+      - state
+      - deployments
+      properties:
+        rollout_id:
+          type: string
+          format: uuid
+        model_version_id:
+          type: string
+          format: uuid
+        operation:
+          type: string
+          enum:
+          - deploy_model
+          - rollback_model
+        canary_node_id:
+          type: string
+          format: uuid
+        state:
+          type: string
+          enum:
+          - canary
+          - rolling
+          - succeeded
+          - aborted
+          - failed
+        abort_reason:
+          anyOf:
+          - type: string
+            enum:
+            - canary_failed
+            - failure_ratio
+            - manual
+            - timeout
+          - type: 'null'
+        created_at:
+          type: string
+          format: date-time
+        finished_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+        deployments:
+          type: array
+          items:
+            $ref: '#/components/schemas/ModelDeployment'
+    AgentRelease:
+      type: object
+      required:
+      - version
+      - size_bytes
+      - sha256
+      properties:
+        agent_release_id:
+          type: string
+          format: uuid
+          readOnly: true
+        version:
+          type: string
+          pattern: ^[0-9]+\.[0-9]+\.[0-9]+$
+        size_bytes:
+          type: integer
+          minimum: 1
+          maximum: 104857600
+        sha256:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+        min_agent_version:
+          type: string
+          pattern: ^[0-9]+\.[0-9]+\.[0-9]+$
+        counter:
+          type: integer
+          readOnly: true
+        artifact_status:
+          type: string
+          enum:
+          - awaiting_upload
+          - verified
+          - mismatch
+          readOnly: true
+        signature_status:
+          type: string
+          enum:
+          - missing
+          - valid
+          readOnly: true
+        status:
+          type: string
+          enum:
+          - candidate
+          - approved
+          - retired
+          readOnly: true
+        approved_at:
+          anyOf: *id004
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+    AgentReleaseRegistered:
+      allOf:
+      - $ref: '#/components/schemas/AgentRelease'
+      - type: object
+        required:
+        - upload
+        properties:
+          upload:
+            $ref: '#/components/schemas/ArtifactUpload'
+    ZoneSetCreate:
+      type: object
+      additionalProperties: false
+      required:
+      - zones
+      - image_width_px
+      properties:
+        zones:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items:
+            type: object
+            additionalProperties: false
+            required:
+            - name
+            - polygon_px
+            - active
+            properties:
+              name:
+                type: string
+                pattern: ^[a-z0-9_-]{1,40}$
+              polygon_px:
+                type: array
+                minItems: 3
+                maxItems: 32
+                items:
+                  type: array
+                  minItems: 2
+                  maxItems: 2
+                  items:
+                    type: integer
+              active:
+                type: boolean
+          description: Nombres únicos dentro del conjunto.
+        image_width_px:
+          type: integer
+          minimum: 160
+          maximum: 320
+        node_id:
+          type: string
+          format: uuid
+          description: Nodo donde se aplica; opcional.
+    ZoneSet:
+      type: object
+      required:
+      - version
+      - zones
+      - created_at
+      properties:
+        version:
+          type: integer
+          minimum: 1
+        zones:
+          type: array
+          items:
+            $ref: '#/components/schemas/Zone'
+        created_at:
+          type: string
+          format: date-time
+    VisionConfig:
+      $ref: ../schemas/vision-config.v1.schema.json
+    SnapshotQuota:
+      type: object
+      required:
+      - hour_used
+      - hour_limit
+      - day_used
+      - day_limit
+      - resets_at
+      properties:
+        hour_used:
+          type: integer
+          minimum: 0
+        hour_limit:
+          type: integer
+          minimum: 0
+        day_used:
+          type: integer
+          minimum: 0
+        day_limit:
+          type: integer
+          minimum: 0
+        resets_at:
+          type: string
+          format: date-time
+    ValidationCampaignCreate:
+      type: object
+      additionalProperties: false
+      required:
+      - node_id
+      - name
+      - sessions
+      properties:
+        node_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        sessions:
+          type: array
+          minItems: 1
+          maxItems: 30
+          items:
+            type: object
+            additionalProperties: false
+            required:
+            - starts_at
+            - duration_s
+            properties:
+              starts_at:
+                type: string
+                format: date-time
+              duration_s:
+                type: integer
+                minimum: 60
+                maximum: 3600
+        every_s:
+          type: integer
+          minimum: 5
+          maximum: 60
+          default: 15
+    ValidationSession:
+      type: object
+      required:
+      - session_id
+      - starts_at
+      - duration_s
+      - state
+      - manual_counts
+      - auto_mean
+      - mae
+      - coverage
+      properties:
+        session_id:
+          type: string
+          format: uuid
+        starts_at:
+          type: string
+          format: date-time
+        duration_s:
+          type: integer
+          minimum: 60
+          maximum: 3600
+        state:
+          type: string
+          enum:
+          - scheduled
+          - sent
+          - captured
+          - failed
+          - expired
+        manual_counts:
+          anyOf:
+          - type: object
+            additionalProperties:
+              type: integer
+              minimum: 0
+          - type: 'null'
+        auto_mean:
+          anyOf:
+          - type: object
+            additionalProperties:
+              type:
+              - number
+              - 'null'
+          - type: 'null'
+        mae:
+          type:
+          - number
+          - 'null'
+          minimum: 0
+        coverage:
+          type:
+          - number
+          - 'null'
+          minimum: 0
+          maximum: 1
+    ValidationCampaign:
+      type: object
+      required:
+      - campaign_id
+      - space_id
+      - node_id
+      - name
+      - state
+      - model_version
+      - zones_version
+      - sessions_planned
+      - sessions_with_manual
+      - coverage
+      - mae
+      - mape
+      - created_at
+      - sessions
+      properties:
+        campaign_id:
+          type: string
+          format: uuid
+        space_id:
+          type: string
+          format: uuid
+        node_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          maxLength: 80
+        state:
+          type: string
+          enum:
+          - planned
+          - running
+          - completed
+          - cancelled
+        model_version:
+          type:
+          - string
+          - 'null'
+        zones_version:
+          type: integer
+          minimum: 1
+        sessions_planned:
+          type: integer
+          minimum: 0
+        sessions_with_manual:
+          type: integer
+          minimum: 0
+        coverage:
+          type: number
+          minimum: 0
+          maximum: 1
+        mae:
+          type:
+          - number
+          - 'null'
+          minimum: 0
+        mape:
+          type:
+          - number
+          - 'null'
+          minimum: 0
+        created_at:
+          type: string
+          format: date-time
+        sessions:
+          type: array
+          items:
+            $ref: '#/components/schemas/ValidationSession'
+    ManualCount:
+      type: object
+      additionalProperties: false
+      required:
+      - counts
+      properties:
+        counts:
+          type: object
+          minProperties: 1
+          maxProperties: 20
+          additionalProperties:
+            type: integer
+            minimum: 0
+            maximum: 500
+        observer_note:
+          type: string
+          maxLength: 300
+    CountQuality:
+      type: object
+      required:
+      - node_id
+      - day
+      - samples
+      - expected_samples
+      - ratios
+      - mean_confidence
+      - drift_suspected
+      properties:
+        node_id:
+          type: string
+          format: uuid
+        day:
+          type: string
+          format: date
+        samples:
+          type: integer
+          minimum: 0
+        expected_samples:
+          type: integer
+          minimum: 0
+        ratios:
+          type: object
+          required:
+          - ok
+          - low_confidence
+          - degraded_light
+          - skipped
+          - fallback
+          - error
+          - missing
+          properties:
+            ok:
+              type: number
+              minimum: 0
+              maximum: 1
+            low_confidence:
+              type: number
+              minimum: 0
+              maximum: 1
+            degraded_light:
+              type: number
+              minimum: 0
+              maximum: 1
+            skipped:
+              type: number
+              minimum: 0
+              maximum: 1
+            fallback:
+              type: number
+              minimum: 0
+              maximum: 1
+            error:
+              type: number
+              minimum: 0
+              maximum: 1
+            missing:
+              type: number
+              minimum: 0
+              maximum: 1
+        mean_confidence:
+          type:
+          - number
+          - 'null'
+          minimum: 0
+          maximum: 1
+        drift_suspected:
+          type: boolean
+    MaintenancePlanItem:
+      type: object
+      required:
+      - title
+      - every_days
+      - next_due
+      - active
+      properties:
+        plan_item_id:
+          type: string
+          format: uuid
+          readOnly: true
+        space_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          description: Nulo solo por la ruta global.
+        title:
+          type: string
+          minLength: 1
+          maxLength: 120
+        description:
+          type: string
+          maxLength: 1000
+        asset:
+          type: string
+          maxLength: 120
+        every_days:
+          type: integer
+          minimum: 1
+          maximum: 366
+        next_due:
+          type: string
+          format: date
+        active:
+          type: boolean
+    ConversationCreate:
+      type: object
+      additionalProperties: false
+      properties:
+        space_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+    AssistantQuota:
+      type: object
+      required:
+      - mode
+      - reason
+      - role
+      - questions_limit
+      - questions_used
+      - questions_remaining
+      - resets_at
+      properties:
+        mode:
+          type: string
+          enum:
+          - ai
+          - no_ai
+        reason:
+          anyOf:
+          - type: 'null'
+          - type: string
+            enum:
+            - ai_disabled
+            - provider_unavailable
+            - quota_exhausted
+            - budget_exhausted
+            - space_cap_reached
+            - platform_budget_exhausted
+        role:
+          type: string
+          enum:
+          - user
+          - operator
+          - admin
+        questions_limit:
+          type: integer
+          minimum: 1
+        questions_used:
+          type: integer
+          minimum: 0
+        questions_remaining:
+          type: integer
+          minimum: 0
+        resets_at:
+          type: string
+          format: date-time
+          description: Próximo 00:00 de America/Lima.
+        daily_budget_usd:
+          type:
+          - number
+          - 'null'
+          minimum: 0
+        daily_spent_usd:
+          type:
+          - number
+          - 'null'
+          minimum: 0
+        monthly_budget_usd:
+          type:
+          - number
+          - 'null'
+          minimum: 0
+        monthly_spent_usd:
+          type:
+          - number
+          - 'null'
+          minimum: 0
+        space_cap_used_pct:
+          type:
+          - integer
+          - 'null'
+          minimum: 0
+          maximum: 100
+    GuidedQuery:
+      type: object
+      required:
+      - guided_query_key
+      - label
+      - description
+      - params
+      - chartable
+      properties:
+        guided_query_key:
+          type: string
+          pattern: ^[a-z][a-z0-9_]{2,40}$
+        label:
+          type: string
+          maxLength: 80
+        description:
+          type: string
+          maxLength: 200
+        params:
+          type: array
+          items:
+            type: object
+            required:
+            - name
+            - required
+            properties:
+              name:
+                type: string
+                enum:
+                - space_id
+                - date
+                - from
+                - to
+                - duration_min
+                - variable
+              required:
+                type: boolean
+        chartable:
+          type: boolean
+    GuidedQueryRun:
+      type: object
+      additionalProperties: false
+      required:
+      - space_id
+      properties:
+        space_id:
+          type: string
+          format: uuid
+        date:
+          type: string
+          format: date
+        from:
+          type: string
+          format: date-time
+        to:
+          type: string
+          format: date-time
+        duration_min:
+          type: integer
+          minimum: 30
+          maximum: 240
+        variable:
+          type: string
+          pattern: ^[a-z][a-z0-9_]{1,40}$
+    GuidedQueryResult:
+      type: object
+      required:
+      - result
+      - chart
+      properties:
+        result:
+          $ref: '#/components/schemas/ToolResult'
+        chart:
+          anyOf:
+          - $ref: '#/components/schemas/ChartSpec'
+          - type: 'null'
+    FeatureSwitch:
+      type: object
+      required:
+      - switch_key
+      - enabled
+      - effective
+      - updated_at
+      properties:
+        switch_key:
+          type: string
+          enum:
+          - ai
+          - ai_assistant
+          - ai_report_summary
+          - ai_daily_ops
+          - email
+          - public_api
+          - webhooks
+          - instant_view
+        enabled:
+          type: boolean
+        effective:
+          type: boolean
+          description: Para ai_* es enabled y ai; para el resto, enabled.
+        updated_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        updated_by_name:
+          type:
+          - string
+          - 'null'
+          maxLength: 120
+    FeatureSwitchWrite:
+      type: object
+      additionalProperties: false
+      required:
+      - enabled
+      properties:
+        enabled:
+          type: boolean
+    SpaceAiBudget:
+      type: object
+      required:
+      - space_id
+      - month
+      - cap_usd
+      - default_cap_usd
+      - overridden
+      - committed_usd
+      - reserved_usd
+      - used_pct
+      - alert_threshold_pct
+      - alerted_at
+      properties:
+        space_id:
+          type: string
+          format: uuid
+        month:
+          type: string
+          pattern: ^[0-9]{4}-[0-9]{2}$
+        cap_usd:
+          type: number
+          minimum: 0
+          maximum: 50
+        default_cap_usd:
+          type: number
+          minimum: 0
+        overridden:
+          type: boolean
+        committed_usd:
+          type: number
+          minimum: 0
+        reserved_usd:
+          type: number
+          minimum: 0
+        used_pct:
+          type: integer
+          minimum: 0
+        alert_threshold_pct:
+          type: integer
+          minimum: 50
+          maximum: 95
+        alerted_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+    SpaceAiBudgetWrite:
+      type: object
+      additionalProperties: false
+      required:
+      - cap_usd
+      properties:
+        cap_usd:
+          type:
+          - number
+          - 'null'
+          minimum: 0
+          maximum: 50
+          description: null vuelve al tope por omisión.
+    AiUsageSummary:
+      type: object
+      required:
+      - from
+      - to
+      - group_by
+      - totals
+      - groups
+      - provider_status
+      properties:
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        group_by:
+          type: string
+          enum:
+          - day
+          - space
+          - role
+          - feature
+        provider_status:
+          type: string
+          enum:
+          - available
+          - unavailable
+          - unknown
+        totals:
+          $ref: '#/components/schemas/AiUsageBucket'
+        groups:
+          type: array
+          items:
+            allOf:
+            - $ref: '#/components/schemas/AiUsageBucket'
+            - type: object
+              required:
+              - key
+              - label
+              properties:
+                key:
+                  type: string
+                  maxLength: 64
+                label:
+                  type: string
+                  maxLength: 120
+    AiUsageBucket:
+      type: object
+      required:
+      - questions
+      - calls
+      - input_tokens
+      - output_tokens
+      - cache_read_tokens
+      - cache_hit_ratio
+      - response_cache_hits
+      - cost_usd
+      - reserved_usd
+      - p95_latency_ms
+      - blocks_by_layer
+      - refusals
+      - omitted_figures
+      properties:
+        questions:
+          type: integer
+          minimum: 0
+        calls:
+          type: integer
+          minimum: 0
+        input_tokens:
+          type: integer
+          minimum: 0
+        output_tokens:
+          type: integer
+          minimum: 0
+        cache_read_tokens:
+          type: integer
+          minimum: 0
+        cache_hit_ratio:
+          type:
+          - number
+          - 'null'
+          minimum: 0
+          maximum: 1
+        response_cache_hits:
+          type: integer
+          minimum: 0
+        cost_usd:
+          type: number
+          minimum: 0
+        reserved_usd:
+          type: number
+          minimum: 0
+        p95_latency_ms:
+          type:
+          - integer
+          - 'null'
+          minimum: 0
+        blocks_by_layer:
+          type: object
+          required:
+          - prefilter
+          - intent
+          - authorization
+          - output
+          properties:
+            prefilter:
+              type: integer
+              minimum: 0
+            intent:
+              type: integer
+              minimum: 0
+            authorization:
+              type: integer
+              minimum: 0
+            output:
+              type: integer
+              minimum: 0
+        refusals:
+          type: integer
+          minimum: 0
+        omitted_figures:
+          type: integer
+          minimum: 0
+    AiCallPage:
+      type: object
+      required:
+      - items
+      - next_cursor
+      properties:
+        next_cursor:
+          type:
+          - string
+          - 'null'
+        items:
+          type: array
+          items:
+            type: object
+            required:
+            - question_id
+            - created_at
+            - feature
+            - role
+            - space_name
+            - status
+            - steps
+            - tool_calls
+            - tools
+            - model
+            - prompt_version
+            - input_tokens
+            - output_tokens
+            - cache_read_tokens
+            - cost_usd
+            - latency_ms
+            - block_layer
+            - omitted_figures
+            properties:
+              question_id:
+                type: string
+                format: uuid
+              created_at:
+                type: string
+                format: date-time
+              feature:
+                type: string
+                enum:
+                - assistant
+                - report_summary
+                - daily_ops
+              role:
+                type:
+                - string
+                - 'null'
+                enum:
+                - user
+                - operator
+                - admin
+                - null
+              space_name:
+                type: string
+                maxLength: 120
+              status:
+                type: string
+                enum:
+                - reserved
+                - answered
+                - refused
+                - failed
+                - released
+              steps:
+                type: integer
+                minimum: 0
+                maximum: 3
+              tool_calls:
+                type: integer
+                minimum: 0
+                maximum: 12
+              tools:
+                type: array
+                items:
+                  type: string
+                  pattern: ^T-[0-9]{2}$
+              model:
+                type:
+                - string
+                - 'null'
+              prompt_version:
+                type: string
+              input_tokens:
+                type: integer
+                minimum: 0
+              output_tokens:
+                type: integer
+                minimum: 0
+              cache_read_tokens:
+                type: integer
+                minimum: 0
+              cost_usd:
+                type:
+                - number
+                - 'null'
+                minimum: 0
+              latency_ms:
+                type:
+                - integer
+                - 'null'
+                minimum: 0
+              block_layer:
+                type:
+                - string
+                - 'null'
+                enum:
+                - prefilter
+                - intent
+                - authorization
+                - output
+                - null
+              omitted_figures:
+                type: integer
+                minimum: 0
+    AiBlockPage:
+      type: object
+      required:
+      - items
+      - next_cursor
+      properties:
+        next_cursor:
+          type:
+          - string
+          - 'null'
+        items:
+          type: array
+          items:
+            type: object
+            required:
+            - ts
+            - feature
+            - layer
+            - reason_code
+            - role
+            - space_name
+            properties:
+              ts:
+                type: string
+                format: date-time
+              feature:
+                type: string
+                enum:
+                - assistant
+                - report_summary
+                - daily_ops
+              layer:
+                type: string
+                enum:
+                - prefilter
+                - intent
+                - authorization
+                - output
+              reason_code:
+                type: string
+                pattern: ^[a-z][a-z0-9_]{2,63}$
+              role:
+                type:
+                - string
+                - 'null'
+                enum:
+                - user
+                - operator
+                - admin
+                - null
+              space_name:
+                type:
+                - string
+                - 'null'
+                maxLength: 120
+    ReportSummaryRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        force:
+          type: boolean
+          default: false
+    ReportSummary:
+      type: object
+      required:
+      - summary_id
+      - report_id
+      - content_hash
+      - status
+      - paragraphs
+      - unverified_count
+      - model
+      - prompt_version
+      - generated_at
+      - published_at
+      - cached
+      - stale
+      properties:
+        summary_id:
+          type: string
+          format: uuid
+        report_id:
+          type: string
+          format: uuid
+        content_hash:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+        status:
+          type: string
+          enum:
+          - draft
+          - blocked
+          - published
+        paragraphs:
+          type: array
+          maxItems: 8
+          items:
+            type: object
+            required:
+            - text
+            - figures
+            properties:
+              text:
+                type: string
+                maxLength: 1200
+              figures:
+                type: array
+                items:
+                  type: object
+                  required:
+                  - text
+                  - start
+                  - end
+                  - verified
+                  properties:
+                    text:
+                      type: string
+                      maxLength: 40
+                    start:
+                      type: integer
+                      minimum: 0
+                    end:
+                      type: integer
+                      minimum: 0
+                    verified:
+                      type: boolean
+                    fact_label:
+                      type:
+                      - string
+                      - 'null'
+                      maxLength: 120
+        unverified_count:
+          type: integer
+          minimum: 0
+        model:
+          type: string
+        prompt_version:
+          type: string
+        generated_at:
+          type: string
+          format: date-time
+        published_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        cached:
+          type: boolean
+        stale:
+          type: boolean
+    FavoriteSpacesWrite:
+      type: object
+      additionalProperties: false
+      required:
+      - space_ids
+      properties:
+        space_ids:
+          type: array
+          maxItems: 6
+          uniqueItems: true
+          items:
+            type: string
+            format: uuid
+    FavoriteSpaceList:
+      type: object
+      required:
+      - items
+      properties:
+        items:
+          type: array
+          maxItems: 6
+          items:
+            type: object
+            required:
+            - space_id
+            - name
+            - position
+            properties:
+              space_id:
+                type: string
+                format: uuid
+              name:
+                type: string
+                maxLength: 120
+              position:
+                type: integer
+                minimum: 1
+                maximum: 6
+    MyNoticeList:
+      type: object
+      required:
+      - items
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            required:
+            - notice_id
+            - space_id
+            - space_name
+            - kind
+            - title
+            - body
+            - published_at
+            - expires_at
+            properties:
+              notice_id:
+                type: string
+                format: uuid
+              space_id:
+                type: string
+                format: uuid
+              space_name:
+                type: string
+                maxLength: 120
+              kind:
+                type: string
+                enum:
+                - info
+                - closure
+                - maintenance
+                - event
+              title:
+                type: string
+                maxLength: 120
+              body:
+                type: string
+                maxLength: 2000
+              published_at:
+                type: string
+                format: date-time
+              expires_at:
+                type:
+                - string
+                - 'null'
+                format: date-time
+    NoticeAudience:
+      type: object
+      additionalProperties: false
+      required:
+      - kind
+      properties:
+        kind:
+          type: string
+          enum:
+          - space_users
+          - reservation_range
+        from:
+          type: string
+          format: date-time
+        to:
+          type: string
+          format: date-time
+    NoticeAudiencePreview:
+      type: object
+      required:
+      - recipient_count
+      - email_count
+      properties:
+        recipient_count:
+          type: integer
+          minimum: 0
+        email_count:
+          type: integer
+          minimum: 0
+        over_budget:
+          type: boolean
+          description: email_count supera el saldo del día.
+    DeliveryStats:
+      type: object
+      readOnly: true
+      required:
+      - recipients
+      - platform_delivered
+      - platform_read
+      - email_sent
+      - email_failed
+      - email_bounced
+      - email_pending
+      - email_skipped
+      properties:
+        recipients:
+          type: integer
+          minimum: 0
+        platform_delivered:
+          type: integer
+          minimum: 0
+        platform_read:
+          type: integer
+          minimum: 0
+        email_sent:
+          type: integer
+          minimum: 0
+        email_failed:
+          type: integer
+          minimum: 0
+        email_bounced:
+          type:
+          - integer
+          - 'null'
+          minimum: 0
+          description: null = el proveedor no informó.
+        email_pending:
+          type: integer
+          minimum: 0
+        email_skipped:
+          type: integer
+          minimum: 0
+    MessageTemplate:
+      type: object
+      required:
+      - template_id
+      - name
+      - kind
+      - title_template
+      - body_template
+      - variables
+      - updated_at
+      properties:
+        template_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        kind:
+          type: string
+          enum:
+          - info
+          - closure
+          - maintenance
+          - event
+        title_template:
+          type: string
+          minLength: 1
+          maxLength: 160
+        body_template:
+          type: string
+          minLength: 1
+          maxLength: 2400
+        variables:
+          type: array
+          items:
+            $ref: '#/components/schemas/TemplateVariableName'
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+    MessageTemplateWrite:
+      type: object
+      additionalProperties: false
+      required:
+      - name
+      - kind
+      - title_template
+      - body_template
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        kind:
+          type: string
+          enum:
+          - info
+          - closure
+          - maintenance
+          - event
+        title_template:
+          type: string
+          minLength: 1
+          maxLength: 160
+        body_template:
+          type: string
+          minLength: 1
+          maxLength: 2400
+    MessageTemplatePatch:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        kind:
+          type: string
+          enum:
+          - info
+          - closure
+          - maintenance
+          - event
+        title_template:
+          type: string
+          minLength: 1
+          maxLength: 160
+        body_template:
+          type: string
+          minLength: 1
+          maxLength: 2400
+    TemplateVariableName:
+      type: string
+      enum:
+      - space_name
+      - date
+      - start_time
+      - end_time
+      - reason
+      - alternative_space
+      - contact
+    TemplateVariables:
+      type: object
+      additionalProperties: false
+      required:
+      - variables
+      properties:
+        variables: *id005
+    RenderedMessage:
+      type: object
+      required:
+      - title
+      - body
+      properties:
+        title:
+          type: string
+          maxLength: 120
+        body:
+          type: string
+          maxLength: 2000
+    EmailKindPreference:
+      type: object
+      required:
+      - kind
+      - enabled
+      - configurable
+      properties:
+        kind:
+          $ref: '#/components/schemas/EmailKind'
+        enabled:
+          type: boolean
+        configurable:
+          type: boolean
+          readOnly: true
+    EmailKind:
+      type: string
+      enum:
+      - alert_critical
+      - alert
+      - reservation
+      - notice
+      - report
+      - daily_ops
+      - reminder
+    EmailUnsubscribeInfo:
+      type: object
+      required:
+      - kind
+      - already_applied
+      properties:
+        kind:
+          $ref: '#/components/schemas/EmailKind'
+        already_applied:
+          type: boolean
+    EmailUnsubscribeForm:
+      type: object
+      additionalProperties: false
+      required:
+      - List-Unsubscribe
+      properties:
+        List-Unsubscribe:
+          type: string
+          const: One-Click
+    DailyOpsReportSummary:
+      type: object
+      required:
+      - report_date
+      - status
+      - narrative_status
+      - generated_at
+      properties:
+        report_date:
+          type: string
+          format: date
+        status:
+          type: string
+          enum:
+          - ready
+          - partial
+        narrative_status:
+          type: string
+          enum:
+          - ok
+          - ai_disabled
+          - ai_unavailable
+          - budget_exhausted
+          - omitted
+        generated_at:
+          type: string
+          format: date-time
+    DailyOpsReport:
+      allOf:
+      - $ref: '#/components/schemas/DailyOpsReportSummary'
+      - type: object
+        required:
+        - space_id
+        - space_name
+        - sections
+        - narrative
+        properties:
+          space_id:
+            type: string
+            format: uuid
+          space_name:
+            type: string
+            maxLength: 120
+          sections:
+            type: array
+            items:
+              type: object
+              required:
+              - section
+              - label
+              - facts
+              properties:
+                section:
+                  type: string
+                  enum:
+                  - yesterday
+                  - today
+                label:
+                  type: string
+                  maxLength: 80
+                facts:
+                  type: array
+                  items:
+                    type: object
+                    required:
+                    - label
+                    - value
+                    - unit
+                    - text
+                    properties:
+                      label:
+                        type: string
+                        maxLength: 120
+                      value:
+                        type:
+                        - number
+                        - 'null'
+                      unit:
+                        type:
+                        - string
+                        - 'null'
+                        maxLength: 16
+                      text:
+                        type:
+                        - string
+                        - 'null'
+                        maxLength: 300
+          narrative:
+            anyOf:
+            - type: 'null'
+            - type: array
+              maxItems: 4
+              items:
+                type: object
+                required:
+                - text
+                properties:
+                  text:
+                    type: string
+                    maxLength: 800
 webhooks:
   spaceEvent:
     post:

@@ -5,14 +5,15 @@
   "artifact": {
     "kind": "agent",
     "name": "spazia_node",
-    "version": "1.3.0",
+    "version": "1.4.0",
     "size_bytes": 2400000,
-    "sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
-    "signature": "MEUCIQDk3x0examplesignaturebase64AAAAAA==",
+    "sha256": "feb6047c3c3e60323886afc10ad59e9d4df248b597b254a5f724c5fae18a384c",
+    "signature": "lWEShQOZneGVGvJBuQcxY24r0rBXAt3tyaZYCY/bxpxGFZ9fGzDaaYOnolloJNi3vXLzJ7xzzARGXR/2yJ/VAg==",
     "min_agent_version": "1.0.0",
-    "url": "${aws:iot:s3-presigned-url:https://example-bucket.s3.amazonaws.com/agent/spazia_node-1.3.0.tar}",
+    "url": "${aws:iot:s3-presigned-url:https://example-bucket.s3.amazonaws.com/agent/spazia_node-1.4.0.tar}",
     "format": "agent_bundle",
-    "target": "fleet:canary",
-    "counter": 13
+    "target": "env:prod",
+    "counter": 13,
+    "manifest": "eyJjb3VudGVyIjoxMywiZm9ybWF0IjoiYWdlbnRfYnVuZGxlIiwiaXNzdWVkX2F0IjoiMjAyNi0xMS0yOFQxNTowMDowMFoiLCJraW5kIjoiYWdlbnQiLCJtaW5fYWdlbnRfdmVyc2lvbiI6IjEuMC4wIiwibmFtZSI6InNwYXppYV9ub2RlIiwic2hhMjU2IjoiZmViNjA0N2MzYzNlNjAzMjM4ODZhZmMxMGFkNTllOWQ0ZGYyNDhiNTk3YjI1NGE1ZjcyNGM1ZmFlMThhMzg0YyIsInNpemVfYnl0ZXMiOjI0MDAwMDAsInRhcmdldCI6ImVudjpwcm9kIiwidiI6MSwidmVyc2lvbiI6IjEuNC4wIn0="
   }
 }

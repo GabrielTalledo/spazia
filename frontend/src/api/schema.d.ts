@@ -290,7 +290,10 @@ export interface paths {
         /** Zonas de conteo vigentes */
         get: operations["listZones"];
         put?: never;
-        /** Nueva versión de una zona */
+        /**
+         * Nueva versión de una zona
+         * @description Crea una versión nueva del conjunto de zonas; 409 si el nodo no tiene conteo operativo. Solo admin (DLT-017).
+         */
         post: operations["createZoneVersion"];
         delete?: never;
         options?: never;
@@ -378,7 +381,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Serie de ocupación */
+        /**
+         * Serie de ocupación
+         * @description Un valor null significa «sin dato», nunca cero (INV-03).
+         */
         get: operations["getOccupancySeries"];
         put?: never;
         post?: never;
@@ -1092,7 +1098,7 @@ export interface paths {
         get: operations["getNodeConfig"];
         /**
          * Publicar configuración (node-config/2)
-         * @description version debe ser la vigente + 1; si no, 409. Viaja por el Shadow config (CFL-003) con la versión vigente del Shadow como versión esperada (concurrencia optimista); de dos escrituras simultáneas con la misma version, una responde 202 y la otra 409 (AUD-F1-15).
+         * @description version debe ser la vigente + 1; si no, 409. Viaja por el Shadow config (CFL-003) con la versión vigente del Shadow como versión esperada (concurrencia optimista); de dos escrituras simultáneas con la misma version, una responde 202 y la otra 409 (AUD-F1-15). El bloque vision se valida contra vision-config v1 y contra el esquema de parámetros del agente (422).
          */
         put: operations["setNodeConfig"];
         post?: never;
@@ -1148,7 +1154,7 @@ export interface paths {
         put?: never;
         /**
          * Vista instantánea censurada
-         * @description Respuesta en la misma petición; 504 si la imagen no llega en 30 s y la orden queda expired (03 D-27). 409 si el conteo no está operativo.
+         * @description Respuesta en la misma petición; 504 si la imagen no llega en 30 s y la orden queda expired (03 D-27). 409 si el conteo no está operativo. purpose = config exige admin y reason = zone_setup; purpose = view exige reason distinto de zone_setup. Con el interruptor instant_view apagado responde 409 con code = instant_view_disabled (SPEC-019). Sin conteo operativo: 409 not_operational.
          */
         post: operations["captureSnapshot"];
         delete?: never;
@@ -1279,7 +1285,7 @@ export interface paths {
         put?: never;
         /**
          * Vista instantánea censurada
-         * @description Respuesta en la misma petición; 504 si la imagen no llega en 30 s y la orden queda expired (03 D-27). 409 si el conteo no está operativo.
+         * @description Respuesta en la misma petición; 504 si la imagen no llega en 30 s y la orden queda expired (03 D-27). 409 si el conteo no está operativo. purpose = config devuelve 403 a operator. Con el interruptor instant_view apagado responde 409 con code = instant_view_disabled (SPEC-019).
          */
         post: operations["captureSpaceNodeSnapshot"];
         delete?: never;
@@ -1320,7 +1326,7 @@ export interface paths {
         put?: never;
         /**
          * Crear webhook
-         * @description Acción sensible: exige TOTP vigente (03 D-09).
+         * @description Acción sensible: exige TOTP vigente (03 D-09). La validación de destino (solo https en el puerto 443, sin direcciones privadas ni de metadatos) devuelve 400 con errors[].field = url y code = destination_not_allowed. Con el interruptor webhooks apagado (setFeatureSwitch) las entregas se retienen en la cola de salida sin descartarse.
          */
         post: operations["createWebhook"];
         delete?: never;
@@ -1339,7 +1345,11 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Borrar webhook
+         * @description Responde 409 si hay entregas pending o retrying: primero pausar el webhook. Acción sensible: exige TOTP vigente (03 D-09).
+         */
+        delete: operations["deleteWebhook"];
         options?: never;
         head?: never;
         /**
@@ -1453,7 +1463,11 @@ export interface paths {
         get: operations["getConversation"];
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Borrar una conversación
+         * @description 404 si es ajena o no existe.
+         */
+        delete: operations["deleteConversation"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1470,7 +1484,7 @@ export interface paths {
         put?: never;
         /**
          * Enviar mensaje y recibir la respuesta en flujo
-         * @description Las herramientas disponibles dependen del rol (T-01..T-21, esquemas Tool*); cada cifra cita un result_id.
+         * @description Las herramientas disponibles dependen del rol (T-01..T-21, esquemas Tool*); cada cifra cita un result_id. 409: ai_disabled, ai_unavailable o conversation_expired. 429 con Retry-After y code en quota_exhausted, budget_exhausted, space_cap_reached, platform_budget_exhausted o rate_limited. 400 space_required si ni el mensaje ni la conversación tienen espacio. El evento SSE error usa code en provider_unavailable, turn_limit_reached o internal.
          */
         post: operations["sendAssistantMessage"];
         delete?: never;
@@ -1645,7 +1659,7 @@ export interface paths {
         get: operations["getAssistantSettings"];
         /**
          * Cambiar configuración y topes de la IA
-         * @description Acción sensible: exige TOTP vigente (03 D-09).
+         * @description Acción sensible: exige TOTP vigente (03 D-09). 400 si daily_questions.user está fuera de [3, 10].
          */
         put: operations["setAssistantSettings"];
         post?: never;
@@ -1708,7 +1722,7 @@ export interface paths {
         put?: never;
         /**
          * Actualizar el agente por etapas (update_agent)
-         * @description Acción sensible: exige TOTP vigente (03 D-09). Crea el Job update_agent por etapas.
+         * @description Acción sensible: exige TOTP vigente (03 D-09). Crea el Job update_agent por etapas. La version debe ser un AgentRelease approved; si no, 409.
          */
         post: operations["createAgentDeployment"];
         delete?: never;
@@ -2411,6 +2425,967 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/api-clients/{api_client_id}/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Uso por hora de una clave
+         * @description Ventana de hasta 7 días; por omisión, las últimas 24 horas.
+         */
+        get: operations["getApiClientUsage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/spaces/{space_id}/webhooks/{webhook_id}/rotate-secret": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rotar el secreto del webhook
+         * @description El secreto nuevo se muestra una sola vez y el anterior deja de valer de inmediato. 409 si el webhook está disabled. Acción sensible: exige TOTP vigente (03 D-09).
+         */
+        post: operations["rotateWebhookSecret"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/spaces/{space_id}/webhooks/{webhook_id}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Probar el webhook
+         * @description Crea una entrega webhook.ping por el camino normal. 409 si no está active; 429 pasadas 5 pruebas por webhook y hora.
+         */
+        post: operations["testWebhook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/spaces/{space_id}/webhooks/{webhook_id}/deliveries/{webhook_delivery_id}/redeliver": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reenviar una entrega
+         * @description Crea una entrega nueva con el mismo event_id. 409 si la original está pending o retrying; 429 pasados 20 reenvíos por webhook y hora.
+         */
+        post: operations["redeliverWebhookDelivery"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/model-versions/{model_version_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Una versión del modelo */
+        get: operations["getModelVersion"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/model-versions/{model_version_id}/manifest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Manifiesto canónico para firmar
+         * @description Devuelve model-manifest.v1 con los bytes exactos que se firman (JCS, RFC 8785).
+         */
+        get: operations["getModelManifest"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/model-versions/{model_version_id}/artifact/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Verificar el artefacto subido
+         * @description 409 si el objeto no existe o su SHA-256 no coincide.
+         */
+        post: operations["verifyModelArtifact"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/model-versions/{model_version_id}/signature": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Registrar la firma
+         * @description 409 si ya está aprobada; 422 si la firma no verifica con la clave pública.
+         */
+        put: operations["setModelSignature"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/model-versions/{model_version_id}/metrics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Registrar las métricas de evaluación
+         * @description 409 si ya está aprobada.
+         */
+        put: operations["setModelMetrics"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/model-versions/{model_version_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Aprobar la versión
+         * @description 409 si falta la métrica, la firma o el artefacto verificado. Acción sensible: exige TOTP vigente (03 D-09).
+         */
+        post: operations["approveModelVersion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/model-versions/{model_version_id}/retire": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retirar la versión
+         * @description 409 si está activa en algún nodo.
+         */
+        post: operations["retireModelVersion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/model-rollouts/{rollout_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Estado de un despliegue escalonado
+         * @description Para operator responde 404 si algún nodo no es de sus espacios.
+         */
+        get: operations["getModelRollout"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/model-rollouts/{rollout_id}/abort": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Abortar el despliegue
+         * @description 409 si ya terminó.
+         */
+        post: operations["abortModelRollout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/spaces/{space_id}/model-rollouts/{rollout_id}/abort": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Abortar el despliegue de un espacio
+         * @description 409 si ya terminó.
+         */
+        post: operations["abortSpaceModelRollout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agent-releases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Versiones del agente */
+        get: operations["listAgentReleases"];
+        put?: never;
+        /** Registrar una versión del agente */
+        post: operations["registerAgentRelease"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agent-releases/{agent_release_id}/manifest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Manifiesto del agente para firmar */
+        get: operations["getAgentManifest"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agent-releases/{agent_release_id}/artifact/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Verificar el artefacto del agente */
+        post: operations["verifyAgentArtifact"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agent-releases/{agent_release_id}/signature": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Registrar la firma del agente */
+        put: operations["setAgentSignature"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agent-releases/{agent_release_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Aprobar la versión del agente
+         * @description Acción sensible: exige TOTP vigente (03 D-09).
+         */
+        post: operations["approveAgentRelease"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/spaces/{space_id}/zones/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Versiones de las zonas */
+        get: operations["listZoneVersions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/spaces/{space_id}/snapshots/quota": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Cuota de vistas instantáneas
+         * @description Cuota del usuario actual.
+         */
+        get: operations["getSnapshotQuota"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/spaces/{space_id}/validation-campaigns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Campañas de validación */
+        get: operations["listValidationCampaigns"];
+        put?: never;
+        /**
+         * Crear campaña de validación
+         * @description 409 si el nodo no tiene conteo o ya hay una campaña abierta.
+         */
+        post: operations["createValidationCampaign"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/spaces/{space_id}/validation-campaigns/{campaign_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Una campaña de validación */
+        get: operations["getValidationCampaign"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/spaces/{space_id}/validation-campaigns/{campaign_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancelar la campaña */
+        post: operations["cancelValidationCampaign"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/spaces/{space_id}/validation-campaigns/{campaign_id}/sessions/{session_id}/manual-count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Registrar el conteo manual de una sesión
+         * @description 409 si la sesión no tiene captura; 422 si una zona es desconocida.
+         */
+        put: operations["setManualCount"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/spaces/{space_id}/count-quality": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Calidad del conteo por día */
+        get: operations["getCountQuality"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/maintenance-plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Plan de mantenimiento general */
+        get: operations["listMaintenancePlan"];
+        put?: never;
+        /** Crear tarea del plan */
+        post: operations["createMaintenancePlanItem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/maintenance-plan/{plan_item_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Editar tarea del plan */
+        put: operations["updateMaintenancePlanItem"];
+        post?: never;
+        /** Borrar tarea del plan */
+        delete: operations["deleteMaintenancePlanItem"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/spaces/{space_id}/maintenance-plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Plan de mantenimiento del espacio */
+        get: operations["listSpaceMaintenancePlan"];
+        put?: never;
+        /** Crear tarea del plan del espacio */
+        post: operations["createSpaceMaintenancePlanItem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/spaces/{space_id}/maintenance-plan/{plan_item_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Editar tarea del plan del espacio
+         * @description 404 si la tarea es de otro espacio (DLT-037 c).
+         */
+        put: operations["updateSpaceMaintenancePlanItem"];
+        post?: never;
+        /**
+         * Borrar tarea del plan del espacio
+         * @description 404 si la tarea es de otro espacio (DLT-037 c).
+         */
+        delete: operations["deleteSpaceMaintenancePlanItem"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assistant/quota": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mi cuota del asistente */
+        get: operations["getAssistantQuota"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assistant/guided-queries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Consultas guiadas */
+        get: operations["listGuidedQueries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assistant/guided-queries/{guided_query_key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ejecutar una consulta guiada
+         * @description 400 invalid_params; 403 fuera de ámbito; 404 si la clave no existe o el rol no la permite; 429 rate_limited. No consume cuota de IA.
+         */
+        post: operations["runGuidedQuery"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/feature-switches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Interruptores de la plataforma */
+        get: operations["listFeatureSwitches"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/feature-switches/{switch_key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Cambiar un interruptor
+         * @description Efecto con enabled = false: ai apaga todo uso del modelo; ai_assistant, modo sin IA; ai_report_summary, 409 ai_disabled en el resumen; ai_daily_ops, parte diario sin texto generado; email, solo plataforma; public_api, la API pública responde 503; webhooks, las entregas se retienen en la cola de salida; instant_view, la vista instantánea responde 409 instant_view_disabled. Acción sensible: exige TOTP vigente (03 D-09).
+         */
+        put: operations["setFeatureSwitch"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/spaces/{space_id}/ai-budget": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tope de IA del espacio */
+        get: operations["getSpaceAiBudget"];
+        /**
+         * Cambiar el tope de IA del espacio
+         * @description 400 cap_above_platform_budget.
+         */
+        put: operations["setSpaceAiBudget"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assistant/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Uso de la IA
+         * @description 400 invalid_range si el rango supera 92 días.
+         */
+        get: operations["getAiUsage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assistant/calls": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Llamadas a la IA (solo metadatos) */
+        get: operations["listAiCalls"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assistant/blocks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Bloqueos de las barreras de la IA */
+        get: operations["listAiBlocks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/spaces/{space_id}/reports/{report_id}/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Resumen del reporte
+         * @description 404 si el reporte no existe o aún no tiene resumen.
+         */
+        get: operations["getReportSummary"];
+        put?: never;
+        /**
+         * Generar el resumen del reporte
+         * @description 409: report_not_ready, report_kind_not_supported, ai_disabled, ai_unavailable o summary_published. 429: budget_exhausted, space_cap_reached, platform_budget_exhausted o regeneration_limit. Solo los reportes weekly, monthly, custom y bulletin admiten resumen.
+         */
+        post: operations["generateReportSummary"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/spaces/{space_id}/reports/{report_id}/summary/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Publicar el resumen del reporte
+         * @description 409: unverified_figures, summary_published o summary_stale.
+         */
+        post: operations["publishReportSummary"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/favorite-spaces": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mis espacios favoritos */
+        get: operations["getMyFavoriteSpaces"];
+        /**
+         * Reemplazar mis espacios favoritos
+         * @description 400: too_many_favorites o duplicate_space; 404 si un espacio no es visible.
+         */
+        put: operations["setMyFavoriteSpaces"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/notices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Avisos vigentes de mis espacios */
+        get: operations["listMyNotices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/spaces/{space_id}/notice-audience-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Vista previa de la audiencia de un aviso
+         * @description Solo devuelve conteos. 400 invalid_range.
+         */
+        post: operations["previewNoticeAudience"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/spaces/{space_id}/message-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Plantillas de mensaje */
+        get: operations["listMessageTemplates"];
+        put?: never;
+        /**
+         * Crear plantilla
+         * @description 400 unknown_variable; 409 template_name_taken.
+         */
+        post: operations["createMessageTemplate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/spaces/{space_id}/message-templates/{template_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Borrar plantilla */
+        delete: operations["deleteMessageTemplate"];
+        options?: never;
+        head?: never;
+        /**
+         * Editar plantilla
+         * @description 400 unknown_variable; 409 template_name_taken.
+         */
+        patch: operations["updateMessageTemplate"];
+        trace?: never;
+    };
+    "/api/v1/spaces/{space_id}/message-templates/{template_id}/render": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Vista previa de una plantilla
+         * @description 400: missing_variable o invalid_variable_value.
+         */
+        post: operations["renderMessageTemplate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/email-unsubscribe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Qué baja pide el enlace
+         * @description No tiene efectos; alimenta la página de confirmación. Sin sesión ni cookies: lo autoriza el token firmado de la consulta (no hay protección CSRF de sesión). Límite de 10 por minuto por IP [SUPUESTO]. El token se redacta de los registros. Errores: 400 malformed_token, 401 invalid_signature o token_expired, 403 kind_not_unsubscribable, 404 unknown_key.
+         */
+        get: operations["describeEmailUnsubscribe"];
+        put?: never;
+        /**
+         * Darse de baja de un tipo de correo (un clic)
+         * @description Responde 204 ante cualquier token válido, también si la baja ya estaba aplicada (idempotente). 400 malformed_body. Sin sesión ni cookies: lo autoriza el token firmado de la consulta (no hay protección CSRF de sesión). Límite de 10 por minuto por IP [SUPUESTO]. El token se redacta de los registros. Errores: 400 malformed_token, 401 invalid_signature o token_expired, 403 kind_not_unsubscribable, 404 unknown_key.
+         */
+        post: operations["unsubscribeEmail"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/spaces/{space_id}/daily-ops-reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Partes diarios */
+        get: operations["listDailyOpsReports"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/spaces/{space_id}/daily-ops-reports/{report_date}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Un parte diario */
+        get: operations["getDailyOpsReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export interface webhooks {
     spaceEvent: {
@@ -2456,6 +3431,10 @@ export interface components {
             errors?: {
                 field: string;
                 message: string;
+                /** @description Motivo estable del error de ese campo (p. ej., destination_not_allowed). */
+                code?: string;
+                /** @description Puntero JSON al campo del cuerpo, si aplica. */
+                pointer?: string;
             }[];
         };
         Category: {
@@ -2519,6 +3498,9 @@ export interface components {
                 number
             ][];
             active: boolean;
+            /** Format: date-time */
+            readonly created_at?: string;
+            readonly created_by_name?: string;
         };
         SpaceVariable: {
             code: string;
@@ -2596,6 +3578,11 @@ export interface components {
             max: number | null;
             n_valid?: number;
             n_expected?: number;
+            /**
+             * @description Bandera dominante de calidad del conteo en el punto; opcional.
+             * @enum {string}
+             */
+            quality?: "ok" | "low_confidence" | "degraded_light" | "skipped" | "fallback" | "error";
         };
         OccupancySeries: {
             /** Format: uuid */
@@ -2764,7 +3751,7 @@ export interface components {
             /** Format: uuid */
             notification_id: string;
             /** @enum {string} */
-            source_kind: "alert" | "notice" | "reservation" | "system" | "closure" | "report" | "bulletin";
+            source_kind: "alert" | "notice" | "reservation" | "system" | "closure" | "report" | "bulletin" | "reminder" | "daily_ops" | "reservation_event";
             /** @description Objeto de origen para el enlace (FE-36). */
             source_id?: string | null;
             stage?: ("initial" | "escalation") | null;
@@ -2776,6 +3763,7 @@ export interface components {
             created_at: string;
             read_at: string | null;
         };
+        /** @description Con template_id el servidor renderiza title y body desde la plantilla (400 missing_variable). audience, send_email y variables no se editan tras publicar (409 notice_already_sent). */
         Notice: {
             /** Format: uuid */
             readonly notice_id?: string;
@@ -2787,6 +3775,21 @@ export interface components {
             status: "draft" | "published" | "archived";
             published_at?: string | null;
             expires_at?: string | null;
+            /** @description Nulo = tablero para quien ve el espacio, sin correo ni notificación individual. */
+            audience?: components["schemas"]["NoticeAudience"] | null;
+            /**
+             * @description true exige audience (400 email_requires_audience).
+             * @default false
+             */
+            send_email: boolean;
+            template_id?: string | null;
+            variables?: {
+                [key: string]: string;
+            } | null;
+            /** @enum {string} */
+            readonly origin?: "manual" | "closure" | "task";
+            /** @description Nulo mientras el aviso es draft. */
+            readonly delivery?: components["schemas"]["DeliveryStats"] | null;
         };
         IndicatorValue: {
             indicator_code: string;
@@ -2816,6 +3819,8 @@ export interface components {
             /** Format: date-time */
             created_at?: string;
             finished_at?: string | null;
+            /** @enum {string} */
+            readonly summary_status?: "none" | "draft" | "blocked" | "published";
         };
         Download: {
             /** Format: uri */
@@ -2997,6 +4002,25 @@ export interface components {
             input_size?: number;
             /** @enum {string} */
             status: "candidate" | "approved" | "retired";
+            /**
+             * @default ncnn
+             * @constant
+             */
+            format: "ncnn";
+            size_bytes?: number;
+            min_agent_version?: string;
+            source_weights_sha256?: string;
+            metrics?: components["schemas"]["ModelMetrics"] | null;
+            readonly counter?: number;
+            /** @enum {string} */
+            readonly artifact_status?: "awaiting_upload" | "verified" | "mismatch";
+            /** @enum {string} */
+            readonly signature_status?: "missing" | "valid";
+            readonly approved_at?: string | null;
+            readonly retired_at?: string | null;
+            /** Format: date-time */
+            readonly created_at?: string;
+            readonly active_nodes?: number;
         };
         ModelDeploymentCreate: {
             /** Format: uuid */
@@ -3004,6 +4028,11 @@ export interface components {
             node_ids: string[];
             /** @enum {string} */
             operation?: "deploy_model" | "rollback_model";
+            /**
+             * Format: uuid
+             * @description Nodo canario; debe estar en node_ids. Por omisión, el primero.
+             */
+            canary_node_id?: string;
         };
         ModelDeployment: {
             /** Format: uuid */
@@ -3013,22 +4042,32 @@ export interface components {
             /** Format: uuid */
             node_id: string;
             /** @enum {string} */
-            status: "pending" | "deploying" | "active" | "failed" | "rolled_back" | "superseded";
+            status: "pending" | "deploying" | "active" | "failed" | "rolled_back" | "superseded" | "rejected" | "expired" | "aborted";
             stage: number;
             /** Format: date-time */
             requested_at?: string;
             finished_at?: string | null;
             detail?: string | null;
+            /** Format: uuid */
+            rollout_id?: string;
+            /** @enum {string} */
+            operation?: "deploy_model" | "rollback_model";
+            result_code?: string | null;
         };
-        /** @description El secreto HMAC se muestra una sola vez al crear (WebhookCreated). */
+        /** @description El secreto HMAC se muestra una sola vez al crear o rotar (WebhookCreated). `status: disabled` lo fija solo el servidor tras 10 entregas muertas seguidas; el admin alterna active y paused. */
         Webhook: {
             /** Format: uuid */
             readonly webhook_id?: string;
             /** Format: uri */
             url: string;
-            event_types: string[];
+            event_types: components["schemas"]["WebhookEventType"][];
             /** @enum {string} */
             status: "active" | "paused" | "disabled";
+            description?: string;
+            readonly consecutive_failures?: number;
+            /** Format: date-time */
+            readonly created_at?: string;
+            readonly last_delivery_at?: string | null;
         };
         WebhookCreated: components["schemas"]["Webhook"] & {
             /** @description Se muestra una sola vez. */
@@ -3045,6 +4084,11 @@ export interface components {
             attempts: number;
             last_status?: number | null;
             delivered_at?: string | null;
+            next_attempt_at?: string | null;
+            last_error?: ("timeout" | "connection" | "http_status" | "blocked_destination" | "redirect" | "tls") | null;
+            /** Format: date-time */
+            created_at?: string;
+            redelivery_of?: string | null;
         };
         ApiClient: {
             /** Format: uuid */
@@ -3056,6 +4100,11 @@ export interface components {
             /** @enum {string} */
             status?: "active" | "revoked";
             last_used_at?: string | null;
+            /** @description Espacios del alcance de la clave. No es requerido por compatibilidad: el servidor responde 400 si falta al crear. */
+            space_ids?: string[];
+            /** Format: date-time */
+            readonly created_at?: string;
+            readonly revoked_at?: string | null;
         };
         ApiClientCreated: components["schemas"]["ApiClient"] & {
             /** @description Clave completa; se muestra una sola vez. */
@@ -3148,6 +4197,9 @@ export interface components {
             /** Format: date-time */
             created_at: string;
             messages?: components["schemas"]["ChatMessage"][];
+            space_id?: string | null;
+            /** Format: date-time */
+            expires_at?: string;
         };
         ChatMessage: {
             /** Format: uuid */
@@ -3186,8 +4238,14 @@ export interface components {
                     unknown,
                     number | null
                 ][];
+                result_id?: string;
             }[];
             result_ids: string[];
+            /** @constant */
+            version?: "chart-spec.v1";
+            /** @enum {unknown} */
+            x_kind?: "time" | "category" | "number";
+            y_unit?: string;
         };
         /** @description Evento SSE message.delta: el primero es inmediato y los siguientes se agrupan en ventanas de 1 s (SD-03). */
         AssistantDelta: {
@@ -3202,6 +4260,9 @@ export interface components {
             /** Format: uuid */
             message_id: string;
             result_ids?: string[];
+            refusal?: null | ("out_of_scope" | "unsafe" | "unauthorized");
+            omitted_figures?: number;
+            questions_remaining?: number | null;
         };
         /** @description Forma lógica de cada evento SSE de /stream (D-08). */
         StreamEvent: {
@@ -3650,12 +4711,23 @@ export interface components {
                 amount_usd: number | null;
                 /** @enum {unknown} */
                 basis: "measured" | "estimated";
+                projected_usd?: number | null;
+                /** Format: date-time */
+                as_of?: string | null;
             }[];
             total_usd: number | null;
             budget_usd: number;
+            projected_total_usd?: number | null;
+            ai_usd?: number | null;
+            ai_reserved_usd?: number | null;
+            /** Format: date-time */
+            as_of?: string | null;
+            days_elapsed?: number;
+            days_in_month?: number;
         };
         /** @description Configuración y topes de la IA (03 D-10, RNF-19) [SUPUESTO de campos]. */
         AssistantSettings: {
+            /** @description Lee y escribe el interruptor ai (fuente única: feature_switch). */
             enabled: boolean;
             daily_questions: {
                 user: number;
@@ -3664,6 +4736,23 @@ export interface components {
             };
             monthly_budget_usd: number;
             max_cost_per_question_usd: number;
+            role_budgets_usd?: {
+                operator?: {
+                    daily?: number;
+                    monthly?: number;
+                };
+                admin?: {
+                    daily?: number;
+                    monthly?: number;
+                };
+            };
+            space_monthly_cap_usd?: number;
+            alert_threshold_pct?: number;
+            max_input_tokens_per_call?: number;
+            max_output_tokens_per_call?: number;
+            max_tokens_per_conversation?: number;
+            /** @enum {string} */
+            readonly provider_status?: "available" | "unavailable" | "unknown";
         };
         AllowedDomain: {
             domain: string;
@@ -3886,6 +4975,7 @@ export interface components {
             preferred_channel: "platform" | "email";
             /** @description Decisión vigente por canal que la requiere. */
             consents: components["schemas"]["NotificationConsent"][];
+            email_kinds?: components["schemas"]["EmailKindPreference"][];
         };
         NotificationSettingsWrite: {
             /** @enum {string} */
@@ -3896,6 +4986,11 @@ export interface components {
                 granted: boolean;
                 notice_version: string;
             };
+            /** @description Un tipo no configurable con enabled = false devuelve 400 kind_not_configurable. */
+            email_kinds?: {
+                kind: components["schemas"]["EmailKind"];
+                enabled: boolean;
+            }[];
         };
         EmailBudget: {
             /**
@@ -4248,6 +5343,532 @@ export interface components {
                 status: "ok" | "failing" | "unknown";
             };
         };
+        ApiClientUsage: {
+            /** Format: uuid */
+            api_client_id: string;
+            /** Format: date-time */
+            from: string;
+            /** Format: date-time */
+            to: string;
+            buckets: {
+                /** Format: date-time */
+                hour: string;
+                requests: number;
+                throttled: number;
+            }[];
+        };
+        /** @enum {string} */
+        WebhookEventType: "alert.opened" | "alert.closed" | "report.ready" | "task_run.finished" | "node.status_changed" | "webhook.ping";
+        ModelMetrics: {
+            precision: number;
+            recall: number;
+            mae: number;
+            interval_coverage: number;
+            dataset_label: string;
+            /** Format: date */
+            evaluated_at: string;
+            notes?: string;
+        };
+        ArtifactUpload: {
+            /** Format: uri */
+            url: string;
+            /** @constant */
+            method: "PUT";
+            headers: {
+                "x-amz-checksum-sha256": string;
+                "content-length": string;
+            };
+            /** Format: date-time */
+            expires_at: string;
+        };
+        ArtifactSignature: {
+            /** @description Firma Ed25519 de 64 B en base64 estándar, hecha fuera de la nube sobre el manifiesto canónico (JCS). */
+            signature: string;
+        };
+        ModelVersionRegistered: components["schemas"]["ModelVersion"] & {
+            upload: components["schemas"]["ArtifactUpload"];
+        };
+        ModelRollout: {
+            /** Format: uuid */
+            rollout_id: string;
+            /** Format: uuid */
+            model_version_id: string;
+            /** @enum {string} */
+            operation: "deploy_model" | "rollback_model";
+            /** Format: uuid */
+            canary_node_id: string;
+            /** @enum {string} */
+            state: "canary" | "rolling" | "succeeded" | "aborted" | "failed";
+            abort_reason?: ("canary_failed" | "failure_ratio" | "manual" | "timeout") | null;
+            /** Format: date-time */
+            created_at?: string;
+            finished_at?: string | null;
+            deployments: components["schemas"]["ModelDeployment"][];
+        };
+        AgentRelease: {
+            /** Format: uuid */
+            readonly agent_release_id?: string;
+            version: string;
+            size_bytes: number;
+            sha256: string;
+            min_agent_version?: string;
+            readonly counter?: number;
+            /** @enum {string} */
+            readonly artifact_status?: "awaiting_upload" | "verified" | "mismatch";
+            /** @enum {string} */
+            readonly signature_status?: "missing" | "valid";
+            /** @enum {string} */
+            readonly status?: "candidate" | "approved" | "retired";
+            readonly approved_at?: string | null;
+            /** Format: date-time */
+            readonly created_at?: string;
+        };
+        AgentReleaseRegistered: components["schemas"]["AgentRelease"] & {
+            upload: components["schemas"]["ArtifactUpload"];
+        };
+        ZoneSetCreate: {
+            /** @description Nombres únicos dentro del conjunto. */
+            zones: {
+                name: string;
+                polygon_px: number[][];
+                active: boolean;
+            }[];
+            image_width_px: number;
+            /**
+             * Format: uuid
+             * @description Nodo donde se aplica; opcional.
+             */
+            node_id?: string;
+        };
+        ZoneSet: {
+            version: number;
+            zones: components["schemas"]["Zone"][];
+            /** Format: date-time */
+            created_at: string;
+        };
+        VisionConfig: Record<string, never>;
+        SnapshotQuota: {
+            hour_used: number;
+            hour_limit: number;
+            day_used: number;
+            day_limit: number;
+            /** Format: date-time */
+            resets_at: string;
+        };
+        ValidationCampaignCreate: {
+            /** Format: uuid */
+            node_id: string;
+            name: string;
+            sessions: {
+                /** Format: date-time */
+                starts_at: string;
+                duration_s: number;
+            }[];
+            /** @default 15 */
+            every_s: number;
+        };
+        ValidationSession: {
+            /** Format: uuid */
+            session_id: string;
+            /** Format: date-time */
+            starts_at: string;
+            duration_s: number;
+            /** @enum {string} */
+            state: "scheduled" | "sent" | "captured" | "failed" | "expired";
+            manual_counts: {
+                [key: string]: number;
+            } | null;
+            auto_mean: {
+                [key: string]: number | null;
+            } | null;
+            mae: number | null;
+            coverage: number | null;
+        };
+        ValidationCampaign: {
+            /** Format: uuid */
+            campaign_id: string;
+            /** Format: uuid */
+            space_id: string;
+            /** Format: uuid */
+            node_id: string;
+            name: string;
+            /** @enum {string} */
+            state: "planned" | "running" | "completed" | "cancelled";
+            model_version: string | null;
+            zones_version: number;
+            sessions_planned: number;
+            sessions_with_manual: number;
+            coverage: number;
+            mae: number | null;
+            mape: number | null;
+            /** Format: date-time */
+            created_at: string;
+            sessions: components["schemas"]["ValidationSession"][];
+        };
+        ManualCount: {
+            counts: {
+                [key: string]: number;
+            };
+            observer_note?: string;
+        };
+        CountQuality: {
+            /** Format: uuid */
+            node_id: string;
+            /** Format: date */
+            day: string;
+            samples: number;
+            expected_samples: number;
+            ratios: {
+                ok: number;
+                low_confidence: number;
+                degraded_light: number;
+                skipped: number;
+                fallback: number;
+                error: number;
+                missing: number;
+            };
+            mean_confidence: number | null;
+            drift_suspected: boolean;
+        };
+        MaintenancePlanItem: {
+            /** Format: uuid */
+            readonly plan_item_id?: string;
+            /** @description Nulo solo por la ruta global. */
+            space_id?: string | null;
+            title: string;
+            description?: string;
+            asset?: string;
+            every_days: number;
+            /** Format: date */
+            next_due: string;
+            active: boolean;
+        };
+        ConversationCreate: {
+            space_id?: string | null;
+        };
+        AssistantQuota: {
+            /** @enum {string} */
+            mode: "ai" | "no_ai";
+            reason: null | ("ai_disabled" | "provider_unavailable" | "quota_exhausted" | "budget_exhausted" | "space_cap_reached" | "platform_budget_exhausted");
+            /** @enum {string} */
+            role: "user" | "operator" | "admin";
+            questions_limit: number;
+            questions_used: number;
+            questions_remaining: number;
+            /**
+             * Format: date-time
+             * @description Próximo 00:00 de America/Lima.
+             */
+            resets_at: string;
+            daily_budget_usd?: number | null;
+            daily_spent_usd?: number | null;
+            monthly_budget_usd?: number | null;
+            monthly_spent_usd?: number | null;
+            space_cap_used_pct?: number | null;
+        };
+        GuidedQuery: {
+            guided_query_key: string;
+            label: string;
+            description: string;
+            params: {
+                /** @enum {string} */
+                name: "space_id" | "date" | "from" | "to" | "duration_min" | "variable";
+                required: boolean;
+            }[];
+            chartable: boolean;
+        };
+        GuidedQueryRun: {
+            /** Format: uuid */
+            space_id: string;
+            /** Format: date */
+            date?: string;
+            /** Format: date-time */
+            from?: string;
+            /** Format: date-time */
+            to?: string;
+            duration_min?: number;
+            variable?: string;
+        };
+        GuidedQueryResult: {
+            result: components["schemas"]["ToolResult"];
+            chart: components["schemas"]["ChartSpec"] | null;
+        };
+        FeatureSwitch: {
+            /** @enum {string} */
+            switch_key: "ai" | "ai_assistant" | "ai_report_summary" | "ai_daily_ops" | "email" | "public_api" | "webhooks" | "instant_view";
+            enabled: boolean;
+            /** @description Para ai_* es enabled y ai; para el resto, enabled. */
+            effective: boolean;
+            /** Format: date-time */
+            updated_at: string | null;
+            updated_by_name?: string | null;
+        };
+        FeatureSwitchWrite: {
+            enabled: boolean;
+        };
+        SpaceAiBudget: {
+            /** Format: uuid */
+            space_id: string;
+            month: string;
+            cap_usd: number;
+            default_cap_usd: number;
+            overridden: boolean;
+            committed_usd: number;
+            reserved_usd: number;
+            used_pct: number;
+            alert_threshold_pct: number;
+            /** Format: date-time */
+            alerted_at: string | null;
+        };
+        SpaceAiBudgetWrite: {
+            /** @description null vuelve al tope por omisión. */
+            cap_usd: number | null;
+        };
+        AiUsageSummary: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            /** @enum {string} */
+            group_by: "day" | "space" | "role" | "feature";
+            /** @enum {string} */
+            provider_status: "available" | "unavailable" | "unknown";
+            totals: components["schemas"]["AiUsageBucket"];
+            groups: (components["schemas"]["AiUsageBucket"] & {
+                key: string;
+                label: string;
+            })[];
+        };
+        AiUsageBucket: {
+            questions: number;
+            calls: number;
+            input_tokens: number;
+            output_tokens: number;
+            cache_read_tokens: number;
+            cache_hit_ratio: number | null;
+            response_cache_hits: number;
+            cost_usd: number;
+            reserved_usd: number;
+            p95_latency_ms: number | null;
+            blocks_by_layer: {
+                prefilter: number;
+                intent: number;
+                authorization: number;
+                output: number;
+            };
+            refusals: number;
+            omitted_figures: number;
+        };
+        AiCallPage: {
+            next_cursor: string | null;
+            items: {
+                /** Format: uuid */
+                question_id: string;
+                /** Format: date-time */
+                created_at: string;
+                /** @enum {string} */
+                feature: "assistant" | "report_summary" | "daily_ops";
+                /** @enum {string|null} */
+                role: "user" | "operator" | "admin" | null;
+                space_name: string;
+                /** @enum {string} */
+                status: "reserved" | "answered" | "refused" | "failed" | "released";
+                steps: number;
+                tool_calls: number;
+                tools: string[];
+                model: string | null;
+                prompt_version: string;
+                input_tokens: number;
+                output_tokens: number;
+                cache_read_tokens: number;
+                cost_usd: number | null;
+                latency_ms: number | null;
+                /** @enum {string|null} */
+                block_layer: "prefilter" | "intent" | "authorization" | "output" | null;
+                omitted_figures: number;
+            }[];
+        };
+        AiBlockPage: {
+            next_cursor: string | null;
+            items: {
+                /** Format: date-time */
+                ts: string;
+                /** @enum {string} */
+                feature: "assistant" | "report_summary" | "daily_ops";
+                /** @enum {string} */
+                layer: "prefilter" | "intent" | "authorization" | "output";
+                reason_code: string;
+                /** @enum {string|null} */
+                role: "user" | "operator" | "admin" | null;
+                space_name: string | null;
+            }[];
+        };
+        ReportSummaryRequest: {
+            /** @default false */
+            force: boolean;
+        };
+        ReportSummary: {
+            /** Format: uuid */
+            summary_id: string;
+            /** Format: uuid */
+            report_id: string;
+            content_hash: string;
+            /** @enum {string} */
+            status: "draft" | "blocked" | "published";
+            paragraphs: {
+                text: string;
+                figures: {
+                    text: string;
+                    start: number;
+                    end: number;
+                    verified: boolean;
+                    fact_label?: string | null;
+                }[];
+            }[];
+            unverified_count: number;
+            model: string;
+            prompt_version: string;
+            /** Format: date-time */
+            generated_at: string;
+            /** Format: date-time */
+            published_at: string | null;
+            cached: boolean;
+            stale: boolean;
+        };
+        FavoriteSpacesWrite: {
+            space_ids: string[];
+        };
+        FavoriteSpaceList: {
+            items: {
+                /** Format: uuid */
+                space_id: string;
+                name: string;
+                position: number;
+            }[];
+        };
+        MyNoticeList: {
+            items: {
+                /** Format: uuid */
+                notice_id: string;
+                /** Format: uuid */
+                space_id: string;
+                space_name: string;
+                /** @enum {string} */
+                kind: "info" | "closure" | "maintenance" | "event";
+                title: string;
+                body: string;
+                /** Format: date-time */
+                published_at: string;
+                /** Format: date-time */
+                expires_at: string | null;
+            }[];
+        };
+        NoticeAudience: {
+            /** @enum {string} */
+            kind: "space_users" | "reservation_range";
+            /** Format: date-time */
+            from?: string;
+            /** Format: date-time */
+            to?: string;
+        };
+        NoticeAudiencePreview: {
+            recipient_count: number;
+            email_count: number;
+            /** @description email_count supera el saldo del día. */
+            over_budget?: boolean;
+        };
+        DeliveryStats: {
+            recipients: number;
+            platform_delivered: number;
+            platform_read: number;
+            email_sent: number;
+            email_failed: number;
+            /** @description null = el proveedor no informó. */
+            email_bounced: number | null;
+            email_pending: number;
+            email_skipped: number;
+        };
+        MessageTemplate: {
+            /** Format: uuid */
+            template_id: string;
+            name: string;
+            /** @enum {string} */
+            kind: "info" | "closure" | "maintenance" | "event";
+            title_template: string;
+            body_template: string;
+            readonly variables: components["schemas"]["TemplateVariableName"][];
+            /** Format: date-time */
+            updated_at: string;
+        };
+        MessageTemplateWrite: {
+            name: string;
+            /** @enum {string} */
+            kind: "info" | "closure" | "maintenance" | "event";
+            title_template: string;
+            body_template: string;
+        };
+        MessageTemplatePatch: {
+            name?: string;
+            /** @enum {string} */
+            kind?: "info" | "closure" | "maintenance" | "event";
+            title_template?: string;
+            body_template?: string;
+        };
+        /** @enum {string} */
+        TemplateVariableName: "space_name" | "date" | "start_time" | "end_time" | "reason" | "alternative_space" | "contact";
+        TemplateVariables: {
+            variables: {
+                [key: string]: string;
+            };
+        };
+        RenderedMessage: {
+            title: string;
+            body: string;
+        };
+        EmailKindPreference: {
+            kind: components["schemas"]["EmailKind"];
+            enabled: boolean;
+            readonly configurable: boolean;
+        };
+        /** @enum {string} */
+        EmailKind: "alert_critical" | "alert" | "reservation" | "notice" | "report" | "daily_ops" | "reminder";
+        EmailUnsubscribeInfo: {
+            kind: components["schemas"]["EmailKind"];
+            already_applied: boolean;
+        };
+        EmailUnsubscribeForm: {
+            /** @constant */
+            "List-Unsubscribe": "One-Click";
+        };
+        DailyOpsReportSummary: {
+            /** Format: date */
+            report_date: string;
+            /** @enum {string} */
+            status: "ready" | "partial";
+            /** @enum {string} */
+            narrative_status: "ok" | "ai_disabled" | "ai_unavailable" | "budget_exhausted" | "omitted";
+            /** Format: date-time */
+            generated_at: string;
+        };
+        DailyOpsReport: components["schemas"]["DailyOpsReportSummary"] & {
+            /** Format: uuid */
+            space_id: string;
+            space_name: string;
+            sections: {
+                /** @enum {string} */
+                section: "yesterday" | "today";
+                label: string;
+                facts: {
+                    label: string;
+                    value: number | null;
+                    unit: string | null;
+                    text: string | null;
+                }[];
+            }[];
+            narrative: null | {
+                text: string;
+            }[];
+        };
     };
     responses: {
         /** @description El contenido no cambió desde el validador enviado en If-None-Match; sin cuerpo. */
@@ -4357,6 +5978,8 @@ export interface components {
         /** @description Cuota superada. */
         TooManyRequests: {
             headers: {
+                /** @description Segundos hasta poder reintentar. */
+                "Retry-After"?: number;
                 [name: string]: unknown;
             };
             content: {
@@ -4481,6 +6104,17 @@ export interface components {
         q_space_id: string;
         /** @description Zona de conteo. */
         q_zone_id: string;
+        model_version_id: string;
+        rollout_id: string;
+        agent_release_id: string;
+        webhook_delivery_id: string;
+        campaign_id: string;
+        session_id: string;
+        plan_item_id: string;
+        template_id: string;
+        guided_query_key: string;
+        switch_key: "ai" | "ai_assistant" | "ai_report_summary" | "ai_daily_ops" | "email" | "public_api" | "webhooks" | "instant_view";
+        report_date: string;
     };
     requestBodies: never;
     headers: {
@@ -5062,7 +6696,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Zone"];
+                "application/json": components["schemas"]["ZoneSetCreate"];
             };
         };
         responses: {
@@ -5072,7 +6706,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Zone"];
+                    "application/json": components["schemas"]["ZoneSet"];
                 };
             };
             400: components["responses"]["BadRequest"];
@@ -5080,6 +6714,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
         };
     };
     listPhotos: {
@@ -6097,7 +7732,10 @@ export interface operations {
     };
     listNotices: {
         parameters: {
-            query?: never;
+            query?: {
+                status?: "draft" | "published" | "archived";
+                include_expired?: boolean;
+            };
             header?: never;
             path: {
                 space_id: components["parameters"]["space_id"];
@@ -6180,6 +7818,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     listIndicators: {
@@ -7099,7 +8738,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ModelVersion"];
+                    "application/json": components["schemas"]["ModelVersionRegistered"];
                 };
             };
             400: components["responses"]["BadRequest"];
@@ -7107,6 +8746,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
         };
     };
     listModelDeployments: {
@@ -7168,6 +8808,7 @@ export interface operations {
             403: components["responses"]["TotpRequired"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
         };
     };
     listSpaceScheduledTasks: {
@@ -7451,6 +9092,34 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["TotpRequired"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    deleteWebhook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+                webhook_id: components["parameters"]["webhook_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho, sin contenido. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["TotpRequired"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     updateWebhook: {
@@ -7482,6 +9151,8 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["TotpRequired"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
         };
     };
     listWebhookDeliveries: {
@@ -7569,6 +9240,8 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["TotpRequired"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
         };
     };
     revokeApiClient: {
@@ -7679,7 +9352,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ConversationCreate"];
+            };
+        };
         responses: {
             /** @description Hecho. */
             201: {
@@ -7723,6 +9400,30 @@ export interface operations {
             404: components["responses"]["NotFound"];
         };
     };
+    deleteConversation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversation_id: components["parameters"]["conversation_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho, sin contenido. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
     sendAssistantMessage: {
         parameters: {
             query?: never;
@@ -7752,6 +9453,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             429: components["responses"]["TooManyRequests"];
         };
     };
@@ -8214,6 +9916,8 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["TotpRequired"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
         };
     };
     getHealth: {
@@ -9500,6 +11204,1793 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PlatformHealth"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getApiClientUsage: {
+        parameters: {
+            query?: {
+                /** @description Inicio del intervalo [from, to). */
+                from?: components["parameters"]["q_from"];
+                /** @description Fin del intervalo. */
+                to?: components["parameters"]["q_to"];
+            };
+            header?: never;
+            path: {
+                api_client_id: components["parameters"]["api_client_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiClientUsage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    rotateWebhookSecret: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+                webhook_id: components["parameters"]["webhook_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebhookCreated"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["TotpRequired"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    testWebhook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+                webhook_id: components["parameters"]["webhook_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebhookDelivery"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    redeliverWebhookDelivery: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+                webhook_id: components["parameters"]["webhook_id"];
+                webhook_delivery_id: components["parameters"]["webhook_delivery_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebhookDelivery"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getModelVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                model_version_id: components["parameters"]["model_version_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelVersion"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getModelManifest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                model_version_id: components["parameters"]["model_version_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    verifyModelArtifact: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                model_version_id: components["parameters"]["model_version_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelVersion"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    setModelSignature: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                model_version_id: components["parameters"]["model_version_id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ArtifactSignature"];
+            };
+        };
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelVersion"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+        };
+    };
+    setModelMetrics: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                model_version_id: components["parameters"]["model_version_id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModelMetrics"];
+            };
+        };
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelVersion"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    approveModelVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                model_version_id: components["parameters"]["model_version_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelVersion"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["TotpRequired"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    retireModelVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                model_version_id: components["parameters"]["model_version_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelVersion"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    getModelRollout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rollout_id: components["parameters"]["rollout_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelRollout"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    abortModelRollout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rollout_id: components["parameters"]["rollout_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelRollout"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    abortSpaceModelRollout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+                rollout_id: components["parameters"]["rollout_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelRollout"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    listAgentReleases: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["AgentRelease"][];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    registerAgentRelease: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgentRelease"];
+            };
+        };
+        responses: {
+            /** @description Hecho. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentReleaseRegistered"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getAgentManifest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agent_release_id: components["parameters"]["agent_release_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    verifyAgentArtifact: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agent_release_id: components["parameters"]["agent_release_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentRelease"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    setAgentSignature: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agent_release_id: components["parameters"]["agent_release_id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ArtifactSignature"];
+            };
+        };
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentRelease"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+        };
+    };
+    approveAgentRelease: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agent_release_id: components["parameters"]["agent_release_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentRelease"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["TotpRequired"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    listZoneVersions: {
+        parameters: {
+            query?: {
+                /** @description Cursor opaco de la página siguiente (OC-02). */
+                cursor?: components["parameters"]["q_cursor"];
+            };
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["ZoneSet"][];
+                        next_cursor?: string | null;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getSnapshotQuota: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SnapshotQuota"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listValidationCampaigns: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["ValidationCampaign"][];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createValidationCampaign: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ValidationCampaignCreate"];
+            };
+        };
+        responses: {
+            /** @description Hecho. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationCampaign"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getValidationCampaign: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+                campaign_id: components["parameters"]["campaign_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationCampaign"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    cancelValidationCampaign: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+                campaign_id: components["parameters"]["campaign_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationCampaign"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    setManualCount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+                campaign_id: components["parameters"]["campaign_id"];
+                session_id: components["parameters"]["session_id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ManualCount"];
+            };
+        };
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidationSession"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+        };
+    };
+    getCountQuality: {
+        parameters: {
+            query: {
+                from: string;
+                /** @description Rango máximo de 92 días. */
+                to: string;
+                node_id?: string;
+            };
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["CountQuality"][];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listMaintenancePlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["MaintenancePlanItem"][];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createMaintenancePlanItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MaintenancePlanItem"];
+            };
+        };
+        responses: {
+            /** @description Hecho. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaintenancePlanItem"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updateMaintenancePlanItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_item_id: components["parameters"]["plan_item_id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MaintenancePlanItem"];
+            };
+        };
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaintenancePlanItem"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    deleteMaintenancePlanItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_item_id: components["parameters"]["plan_item_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho, sin contenido. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listSpaceMaintenancePlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["MaintenancePlanItem"][];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createSpaceMaintenancePlanItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MaintenancePlanItem"];
+            };
+        };
+        responses: {
+            /** @description Hecho. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaintenancePlanItem"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updateSpaceMaintenancePlanItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+                plan_item_id: components["parameters"]["plan_item_id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MaintenancePlanItem"];
+            };
+        };
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaintenancePlanItem"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    deleteSpaceMaintenancePlanItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+                plan_item_id: components["parameters"]["plan_item_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho, sin contenido. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getAssistantQuota: {
+        parameters: {
+            query?: {
+                /** @description Filtro por espacio. */
+                space_id?: components["parameters"]["q_space_id"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistantQuota"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listGuidedQueries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["GuidedQuery"][];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    runGuidedQuery: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                guided_query_key: components["parameters"]["guided_query_key"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GuidedQueryRun"];
+            };
+        };
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GuidedQueryResult"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listFeatureSwitches: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["FeatureSwitch"][];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    setFeatureSwitch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                switch_key: components["parameters"]["switch_key"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeatureSwitchWrite"];
+            };
+        };
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeatureSwitch"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["TotpRequired"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getSpaceAiBudget: {
+        parameters: {
+            query?: {
+                month?: string;
+            };
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpaceAiBudget"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    setSpaceAiBudget: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SpaceAiBudgetWrite"];
+            };
+        };
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpaceAiBudget"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getAiUsage: {
+        parameters: {
+            query: {
+                from: string;
+                /** @description Rango máximo de 92 días. */
+                to: string;
+                /** @description Filtro por espacio. */
+                space_id?: components["parameters"]["q_space_id"];
+                group_by?: "day" | "space" | "role" | "feature";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiUsageSummary"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listAiCalls: {
+        parameters: {
+            query?: {
+                /** @description Inicio del intervalo [from, to). */
+                from?: components["parameters"]["q_from"];
+                /** @description Fin del intervalo. */
+                to?: components["parameters"]["q_to"];
+                /** @description Filtro por espacio. */
+                space_id?: components["parameters"]["q_space_id"];
+                feature?: "assistant" | "report_summary" | "daily_ops";
+                status?: "reserved" | "answered" | "refused" | "failed" | "released";
+                /** @description Cursor opaco de la página siguiente (OC-02). */
+                cursor?: components["parameters"]["q_cursor"];
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiCallPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listAiBlocks: {
+        parameters: {
+            query?: {
+                /** @description Inicio del intervalo [from, to). */
+                from?: components["parameters"]["q_from"];
+                /** @description Fin del intervalo. */
+                to?: components["parameters"]["q_to"];
+                layer?: "prefilter" | "intent" | "authorization" | "output";
+                /** @description Cursor opaco de la página siguiente (OC-02). */
+                cursor?: components["parameters"]["q_cursor"];
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiBlockPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getReportSummary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+                report_id: components["parameters"]["report_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportSummary"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    generateReportSummary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+                report_id: components["parameters"]["report_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ReportSummaryRequest"];
+            };
+        };
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportSummary"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    publishReportSummary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+                report_id: components["parameters"]["report_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportSummary"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    getMyFavoriteSpaces: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FavoriteSpaceList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    setMyFavoriteSpaces: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FavoriteSpacesWrite"];
+            };
+        };
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FavoriteSpaceList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listMyNotices: {
+        parameters: {
+            query?: {
+                /** @description Filtro por espacio. */
+                space_id?: components["parameters"]["q_space_id"];
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyNoticeList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    previewNoticeAudience: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoticeAudience"];
+            };
+        };
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoticeAudiencePreview"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listMessageTemplates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["MessageTemplate"][];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createMessageTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MessageTemplateWrite"];
+            };
+        };
+        responses: {
+            /** @description Hecho. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageTemplate"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    deleteMessageTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+                template_id: components["parameters"]["template_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho, sin contenido. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updateMessageTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+                template_id: components["parameters"]["template_id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MessageTemplatePatch"];
+            };
+        };
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageTemplate"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    renderMessageTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+                template_id: components["parameters"]["template_id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TemplateVariables"];
+            };
+        };
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RenderedMessage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    describeEmailUnsubscribe: {
+        parameters: {
+            query: {
+                /** @description Token firmado de baja (ADR-0020). */
+                token: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailUnsubscribeInfo"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    unsubscribeEmail: {
+        parameters: {
+            query: {
+                /** @description Token firmado de baja (ADR-0020). */
+                token: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/x-www-form-urlencoded": components["schemas"]["EmailUnsubscribeForm"];
+            };
+        };
+        responses: {
+            /** @description Hecho, sin contenido. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listDailyOpsReports: {
+        parameters: {
+            query: {
+                from: string;
+                /** @description Rango máximo de 31 días. */
+                to: string;
+            };
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["DailyOpsReportSummary"][];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getDailyOpsReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+                report_date: components["parameters"]["report_date"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DailyOpsReport"];
                 };
             };
             400: components["responses"]["BadRequest"];
