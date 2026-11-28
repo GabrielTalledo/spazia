@@ -6,11 +6,6 @@ data "aws_caller_identity" "current" {}
 
 data "aws_partition" "current" {}
 
-# Clave administrada de Parameter Store: descifra las claves del proveedor del asistente (iam.tf).
-data "aws_kms_alias" "ssm" {
-  name = "alias/aws/ssm"
-}
-
 data "aws_region" "current" {}
 
 # Lista de prefijos administrada de la CDN para orígenes (D-13, INV-14).

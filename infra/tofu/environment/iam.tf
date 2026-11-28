@@ -155,19 +155,9 @@ data "aws_iam_policy_document" "core" {
     resources = ["arn:${local.partition}:lambda:${var.region}:${local.account_id}:function:${local.name_prefix}-node-provisioner"]
   }
 
-  # Asistente (F4, ADR-0018, AA-07): la clave del proveedor (llm/api-key) y la alterna (llm/alt-api-key, puede no
-  # existir) las carga el tesista como SecureString. Su lectura ya la da ReadEnvironmentParameters (ssm:GetParameter
-  # sobre /tesis-spazia/<env>/*); aquí solo el descifrado, con la clave administrada aws/ssm y solo vía SSM.
-  statement {
-    sid       = "DecryptAssistantApiKeys"
-    actions   = ["kms:Decrypt"]
-    resources = [data.aws_kms_alias.ssm.target_key_arn]
-    condition {
-      test     = "StringEquals"
-      variable = "kms:ViaService"
-      values   = ["ssm.${var.region}.amazonaws.com"]
-    }
-  }
+  # Asistente (F4, ADR-0018, AA-07): la clave del proveedor (llm/api-key y llm/alt-api-key, puede no existir) la carga
+  # el tesista como SecureString. La lee ReadEnvironmentParameters (ssm:GetParameter sobre /tesis-spazia/<env>/*) y,
+  # como la clave de fotos, se descifra con la clave administrada aws/ssm sin kms:Decrypt propio.
 
   # Modelos firmados (F4, ADR-0021): URL prefirmada de lectura solo del prefijo models/ de artefactos.
   statement {
