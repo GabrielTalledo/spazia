@@ -40,7 +40,9 @@ public final class TestDatabase {
                     .withDatabaseName("postgres")
                     .withUsername("postgres")
                     .withPassword("admin-test-only")
-                    .withCommand("postgres", "-c", "shared_preload_libraries=pg_cron", "-c", "cron.database_name=postgres");
+                    // Cada contexto de Spring en caché retiene su pool y su escucha; el límite por omisión (100) no alcanza.
+                    .withCommand("postgres", "-c", "shared_preload_libraries=pg_cron", "-c", "cron.database_name=postgres",
+                            "-c", "max_connections=300");
             CONTAINER.start();
             prepareTemplate();
         } catch (Exception e) {
