@@ -6,7 +6,7 @@
 Reglas, evaluación y ciclo de vida de las alertas. Fuente: 03 §6. Qué no hace: no lee tablas de otro módulo ni usa clases de `internal` ajenas.
 
 ## 2. API
-API pública: el evento `AlertChanged`; el resto está en `alerting/internal/`. Dependencias permitidas, declaradas con `@ApplicationModule(allowedDependencies = …)`: `shared`, `shared :: web`, `space`, `audit`, `telemetry`, `occupancy`, `devices`. La prueba de módulos (CP-03) falla ante una dependencia fuera de esa lista, un ciclo o un acceso a `internal` ajeno.
+API pública: el evento `AlertChanged` y, desde LOTE-F4-02, la interfaz con nombre `alerting :: query` ([`AlertQuery`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/alerting/api/query/AlertQuery.java)): alertas de un espacio por rango y estado opcional para la herramienta T-13 del asistente, que aplica la autorización; el resto está en `alerting/internal/`. Dependencias permitidas, declaradas con `@ApplicationModule(allowedDependencies = …)`: `shared`, `shared :: web`, `space`, `audit`, `telemetry`, `occupancy`, `devices`. La prueba de módulos (CP-03) falla ante una dependencia fuera de esa lista, un ciclo o un acceso a `internal` ajeno.
 
 ## 3. Tablas
 `alert`, `alert_rule` y `recipient_rule` (destinatarios por rol o por persona y silencio activable, `V202611261300`; la lee `notification`). F3 añade el índice `ix_alert_space_opened (space_id, opened_at)` (`V202611271401`) para los indicadores y la exportación por espacio.
@@ -14,11 +14,11 @@ API pública: el evento `AlertChanged`; el resto está en `alerting/internal/`. 
 ## 4. Eventos
 Ver §4 de F2: publica `AlertChanged` y consume `ThresholdCrossed`.
 
-## 5. Invariantes que protegerá
+## 5. Invariantes que protege
 Ciclo de vida de la alerta (abre, reconoce, cierra), un episodio abierto por regla (`uq_alert_open_rule`) y reacción a eventos sin leer tablas ajenas (INV-11).
 
 ## 6. Pruebas
-Ver §4 y §5: pruebas del ciclo de vida y del motor, `LocalAlarmListenerTest` y `ModuleBoundariesTest` (CP-03).
+`AlertLifecycleTest` (transiciones puras), `LocalAlarmListenerTest` y `ModuleBoundariesTest` (CP-03).
 
 ## 7. Decisiones
 D-02 (monolito modular), RNF-22 (fronteras verificadas); 03 §6. Dibujo de las dependencias: `docs/architecture/c4-components.md`.
@@ -39,5 +39,6 @@ D-02 (monolito modular), RNF-22 (fronteras verificadas); 03 §6. Dibujo de las d
 1. **¿Cómo se evita una alerta por cada lectura?** Un episodio abierto por regla (índice único parcial) y permanencia de entrada y de salida; ver `AlertLifecycle`.
 2. **¿Qué pasa si el nodo deja de enviar datos con la alerta abierta?** El reloj cierra la alerta tras la permanencia de salida; no depende de que lleguen lecturas.
 3. **¿Por qué un `backfill` no abre alertas?** `ThresholdCrossed` solo se publica con envío en vivo (R15).
+4. **¿Por qué el asistente no lee la tabla `alert`?** Porque `alerting` publica `AlertQuery` como interfaz con nombre; `assistant` solo puede depender de `alerting :: query` y CP-03 rechaza cualquier acceso a `internal`.
 
 Código: `backend/src/main/java/pe/edu/pucp/tesis/spazia/alerting/`.

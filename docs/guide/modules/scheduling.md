@@ -14,6 +14,7 @@ Programa tareas periódicas o de fecha fija por espacio o globales y las ejecuta
 - Dependencias permitidas: `shared`, `shared :: web`, `space`, `audit`.
 
 ## 3. Tablas
+- F4 (`V202611281500__scheduling_daily_ops_task.sql`): siembra, de forma idempotente, la tarea global `DAILY_OPS_REPORT` a las 06:00 de America/Lima [SUPUESTO de hora]; `scheduled_task.created_by` admite nulo solo para estas tareas sembradas por el sistema, y las creadas por la API siguen guardando a su autor.
 - `scheduled_task`: expresión de cinco campos o `run_at`, zona horaria y `next_run_at`.
 - `task_run`: una fila por ventana con `uq_task_run_window`, estado, intento, error y `retry_at`.
 

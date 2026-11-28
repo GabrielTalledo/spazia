@@ -6,19 +6,19 @@
 Recomendaciones de horario y condiciones por reglas con norma y sus textos. Fuente: 03 §6. Qué no hace: no lee tablas de otro módulo ni usa clases de `internal` ajenas.
 
 ## 2. API
-API pública vacía (el paquete raíz solo contiene `package-info.java`; la implementación está en `recommendation/internal/`). Dependencias permitidas, declaradas con `@ApplicationModule(allowedDependencies = …)`: `shared`, `space`, `telemetry`, `occupancy`, `booking`. La prueba de módulos (CP-03) falla ante una dependencia fuera de esa lista, un ciclo o un acceso a `internal` ajeno.
+API pública: interfaz con nombre `recommendation :: query` ([`RecommendationQuery`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/recommendation/api/query/RecommendationQuery.java), LOTE-F4-02), que entrega los consejos vigentes de un espacio a la herramienta del asistente con el texto propio del espacio cuando no usa marcadores; la implementación está en `recommendation/internal/`. Dependencias permitidas, declaradas con `@ApplicationModule(allowedDependencies = …)`: `shared`, `space`, `telemetry`, `occupancy`, `booking`. La prueba de módulos (CP-03) falla ante una dependencia fuera de esa lista, un ciclo o un acceso a `internal` ajeno.
 
 ## 3. Tablas
 `recommendation_text` (textos editables por espacio y código, `V202611261210`); las reglas y sus normas están en el código, versionadas.
 
 ## 4. Eventos
-Ninguno publicado ni consumido todavía. Las relaciones previstas están en `docs/architecture/c4-components.md`.
+No publica ni consume eventos; ofrece la condición esperada a `booking` por el puerto `ExpectedConditionSource`. Relaciones: `docs/architecture/c4-components.md`.
 
-## 5. Invariantes que protegerá
-Protegerá que toda recomendación cite la regla y la norma que la produce.
+## 5. Invariantes que protege
+Protege que toda recomendación cite la regla y la norma que la produce.
 
 ## 6. Pruebas
-Hoy solo `ModuleBoundariesTest` (Spring Modulith `verify()`, CP-03), que comprueba las fronteras de este módulo junto con las de los demás. Las pruebas de dominio llegan con la implementación.
+`RecommendationRulesTest`, `RecommendationTextsApiTest`, `TextTemplateTest` y `ModuleBoundariesTest` (CP-03).
 
 ## 7. Decisiones
 D-02 (monolito modular), RNF-22 (fronteras verificadas); 03 §6. Dibujo de las dependencias: `docs/architecture/c4-components.md`.
@@ -37,5 +37,7 @@ Código: `backend/src/main/java/pe/edu/pucp/tesis/spazia/recommendation/`.
 
 ## F3 · Textos editables con variables (FE-109)
 Los textos por espacio se aplican sin desplegar. Al guardar, `TextTemplate.unknownVariables` rechaza con 422 las variables no disponibles; al responder, `TextTemplate.render` sustituye `{iuv}`, `{temperatura}` y `{humedad}` con la última lectura, o con «—» si falta (INV-03). Antes solo se sustituían las dos primeras.
+
+Pregunta de defensa (F4): **¿el asistente puede dar un consejo distinto del de la pantalla?** `RecommendationQuery` declara las mismas reglas de protección solar e hidratación que la vista y usa solo lecturas de los últimos 15 min; el modelo redacta sobre ese resultado. Como la consulta no invoca a `RecommendationRules` sino que replica sus umbrales, una divergencia futura es un riesgo conocido que conviene cubrir con una prueba común.
 
 Pregunta de defensa: **¿por qué validar las variables al guardar y no al mostrar?** Para que un texto mal escrito no llegue nunca al usuario como `{xyz}`: el error se corrige en quien edita, no en quien lee.
