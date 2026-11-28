@@ -26,7 +26,8 @@ export function Sidebar({ movil, abierta, alCerrar, alNavegar }: Props) {
   }, [movil, abierta]);
   const { role } = useMe();
   const entradas = menuFor(role);
-  const posicion = abierta ? "translate-x-0" : "-translate-x-full";
+  // Cerrado y fuera de pantalla no es un contenedor de desplazamiento: a 390 px solo se desplaza el contenido.
+  const panelMovil = abierta ? "translate-x-0 overflow-y-auto shadow-overlay" : "-translate-x-full overflow-hidden";
   return (
     <>
       {movil && abierta ? <div className="fixed inset-0 z-30 bg-scrim" onClick={alCerrar} aria-hidden="true" /> : null}
@@ -36,10 +37,8 @@ export function Sidebar({ movil, abierta, alCerrar, alNavegar }: Props) {
         aria-modal={movil && abierta ? true : undefined}
         aria-label={movil && abierta ? t("shell.menu") : undefined}
         className={cn(
-          "flex shrink-0 flex-col overflow-y-auto border-r border-border bg-bg",
-          movil
-            ? cn("fixed inset-y-0 left-0 z-40 w-56 motion-fade", posicion, abierta && "shadow-overlay")
-            : "w-(--sidebar-w)",
+          "flex shrink-0 flex-col border-r border-border bg-bg",
+          movil ? cn("fixed inset-y-0 left-0 z-40 w-56 motion-fade", panelMovil) : "w-(--sidebar-w) overflow-y-auto",
         )}
       >
         {movil ? (

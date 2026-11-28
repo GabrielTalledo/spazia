@@ -1,0 +1,9 @@
+subject: Spazia: tu reserva está confirmada
+intro: Estos son los detalles de tu reserva.
+action: Ver mi reserva
+{{title}}
+
+{{intro}}
+
+{{rows}}
+{{paragraphs}}

@@ -121,6 +121,18 @@ spazia:
       daily-budget: ${SPAZIA_MAIL_DAILY_BUDGET:80}
       retry-window-hours: 24
       max-attempts: 3
+      # Claves HMAC de la baja en un clic (DPR-032): prefijo de SSM, nunca la clave; sin prefijo, clave efimera.
+      unsubscribe:
+        parameter-prefix: ${SPAZIA_MAIL_UNSUBSCRIBE_PARAMETER_PREFIX:}
+        active-kid: ${SPAZIA_MAIL_UNSUBSCRIBE_ACTIVE_KID:local}
+    delivery-poll-ms: 300000
+    reminder-interval-ms: 60000
+    token-purge-cron: "0 40 3 * * *"
+  # Parte diario de operacion (SPEC-021 R13).
+  reporting:
+    daily:
+      retention-days: 90
+      purge-cron: "0 20 3 * * *"
   # Reportes y exportaciones (LOTE-F3-03, ADR-0015). Los archivos se guardan en el depósito de reportes; sin depósito, en memoria.
   reports:
     bucket: ${SPAZIA_REPORTS_BUCKET:}

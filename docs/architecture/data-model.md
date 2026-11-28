@@ -614,8 +614,10 @@ Avisos publicados (FE-99, FE-32).
 | enabled | boolean | — | |
 | next_run_at | timestamptz | — | |
 | last_run_at | timestamptz | sí | nunca ejecutada |
-| created_by | uuid | — | FK `app_user` |
+| created_by | uuid | sí | FK `app_user`; nulo solo en las tareas de plataforma que siembra una migración (sin autor) |
 | created_at, updated_at | timestamptz | — | |
+
+Semilla: `V202611281500__scheduling_daily_ops_task` crea, si no existe, la tarea global `daily_ops_report` con `0 6 * * *` en America/Lima (SPEC-021 R15) y `created_by` nulo.
 
 Índice: `ix_scheduled_task_due (next_run_at) WHERE enabled` (AP-14: lote de 10 cada 30 s con `FOR UPDATE SKIP LOCKED`).
 

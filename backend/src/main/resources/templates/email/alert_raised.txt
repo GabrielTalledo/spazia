@@ -1,0 +1,9 @@
+subject: Spazia: {{title}}
+intro: Se registró una alerta en un espacio a tu cargo.
+action: Revisar la alerta
+{{title}}
+
+{{intro}}
+
+{{rows}}
+{{paragraphs}}

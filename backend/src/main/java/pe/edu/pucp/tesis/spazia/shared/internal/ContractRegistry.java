@@ -28,8 +28,14 @@ public class ContractRegistry {
   private static final Set<String> METHODS =
       Set.of("get", "put", "post", "delete", "patch", "head", "options");
 
-  /** Operación del contrato; anonymous es true si declara security vacío. */
-  public record Operation(boolean anonymous, Set<String> queryParams) {}
+  /**
+   * Operación del contrato. anonymous: no exige sesión (security vacío o credencial propia); ownCredential: se
+   * autentica con una credencial propia distinta de la sesión (p. ej. el token firmado de baja, ADR-0020), que valida
+   * su controlador; al no usar cookies, tampoco aplica la defensa anti-CSRF. credentialParam: parámetro de consulta
+   * donde viaja esa credencial, o null si la operación no tiene una.
+   */
+  public record Operation(
+      boolean anonymous, boolean ownCredential, String credentialParam, Set<String> queryParams) {}
 
   private final Map<PathPattern, Map<String, Operation>> byPath = new LinkedHashMap<>();
 
@@ -74,11 +80,30 @@ public class ContractRegistry {
         query.add((String) param.get("name"));
       }
     }
-    boolean anonymous =
+    boolean open =
         op.containsKey("security")
             && (list(op.get("security")).isEmpty()
                 || list(op.get("security")).stream().anyMatch(s -> map(s).isEmpty()));
-    return new Operation(anonymous, query);
+    List<String> own =
+        list(op.get("security")).stream()
+            .map(ContractRegistry::map)
+            .filter(s -> !s.isEmpty() && !s.containsKey("session"))
+            .flatMap(s -> s.keySet().stream())
+            .toList();
+    boolean ownCredential = !own.isEmpty();
+    return new Operation(
+        open || ownCredential, ownCredential, queryCredential(root, own), query);
+  }
+
+  /** Nombre del parámetro del primer esquema propio que viaja en la consulta (securitySchemes). */
+  private String queryCredential(Map<String, Object> root, List<String> schemes) {
+    Map<String, Object> declared = map(map(root.get("components")).get("securitySchemes"));
+    return schemes.stream()
+        .map(name -> map(declared.get(name)))
+        .filter(s -> "query".equals(s.get("in")))
+        .map(s -> (String) s.get("name"))
+        .findFirst()
+        .orElse(null);
   }
 
   private Map<String, Object> resolve(Map<String, Object> root, Map<String, Object> node) {
