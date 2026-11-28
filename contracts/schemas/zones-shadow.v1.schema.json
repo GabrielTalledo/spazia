@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:spazia:schema:zones-shadow:1",
+  "title": "Documento del Shadow zones",
+  "description": "Documento del Shadow con nombre zones tal como lo publica o devuelve IoT Core (update, update/delta, get/accepted), análogo a shadow-config v1 (ADR-0024 P1): state.desired es zone-set/1 y state.reported es {zones_version}. Abierto para metadata, version, timestamp y clientToken del servicio (X-02).",
+  "type": "object",
+  "required": ["state"],
+  "properties": {
+    "state": {
+      "type": "object",
+      "properties": {
+        "desired": { "$ref": "urn:spazia:schema:zone-set:1" },
+        "reported": {
+          "type": "object",
+          "required": ["zones_version"],
+          "properties": {
+            "zones_version": { "type": "integer", "minimum": 1, "description": "Versión del último conjunto válido que el nodo guardó y aplica." }
+          }
+        },
+        "delta": { "type": "object" }
+      }
+    },
+    "metadata": { "type": "object" },
+    "version": { "type": "integer", "minimum": 0 },
+    "timestamp": { "type": "integer", "minimum": 0 },
+    "clientToken": { "type": "string", "maxLength": 64 }
+  }
+}

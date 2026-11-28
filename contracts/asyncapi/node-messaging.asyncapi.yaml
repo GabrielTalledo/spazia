@@ -2,11 +2,11 @@
 asyncapi: 3.0.0
 info:
   title: Mensajería del nodo Spazia
-  version: 1.1.0
+  version: 1.2.0
   description: |
     Tres vías hacia el nodo, una por semántica: estado deseado y reportado por el Shadow `config`
-    (node-config/2, ≤ 8 KB), órdenes cortas por tópico con vencimiento, y archivos por Jobs con URL prefirmada.
-    Del nodo a la nube, cinco tipos de mensaje por Basic Ingest, sin space_id en el cuerpo (INV-06):
+    (node-config/2, ≤ 8 KB) y por el Shadow `zones` (zone-set/1, ADR-0024), órdenes cortas por tópico con vencimiento, y archivos por Jobs con URL prefirmada.
+    Del nodo a la nube, seis tipos de mensaje por Basic Ingest (validation desde 1.2.0), sin space_id en el cuerpo (INV-06):
     la regla `tesis_spazia_<entorno>_ingest` ejecuta
     `SELECT *, topic(2) AS node_id, topic(3) AS kind, timestamp() AS received_at WHERE clientid() = topic(2)`
     sobre el tópico sin el prefijo `$aws/rules/<regla>/`. El segmento {node_id} es el nombre del Thing, igual al
@@ -64,6 +64,15 @@ channels:
     messages:
       ack:
         $ref: "#/components/messages/ack"
+  ingestValidation:
+    address: "$aws/rules/tesis_spazia_{env}_ingest/v1/{node_id}/validation"
+    description: |
+      Partes del resultado de una sesión de validación (ADR-0024 P3, SPEC-024 §7.2), ≤ 60 muestras cada una, por la
+      cola local del nodo: hereda la durabilidad (INV-01), la idempotencia por msg_id (INV-02) y el node_id del tópico (INV-06).
+    parameters: *ingestParams
+    messages:
+      validation:
+        $ref: "#/components/messages/validation"
   ingestPresence:
     address: "$aws/events/presence/+/{node_id}"
     description: |
@@ -99,8 +108,10 @@ channels:
         $ref: "#/components/messages/snapshotError"
   validationResult:
     address: "tesis-spazia/{env}/v1/{node_id}/validation/{command_id}"
+    x-deprecated: true
     description: |
-      Conteos por zona de una sesión de validación (SPEC-024, D-27). QoS 1, sin retención. El nodo responde a
+      Obsoleto desde 1.2.0 (ADR-0024 P3): el nodo envía la validación por ingestValidation; el canal se conserva por
+      la regla de compatibilidad, sin regla ni consumidor. Conteos por zona de una sesión de validación (SPEC-024, D-27). QoS 1, sin retención. El nodo responde a
       run_validation_capture; solo viajan conteos, nunca imagen (INV-07).
     parameters:
       env:
@@ -136,6 +147,31 @@ channels:
     messages:
       shadowDocument:
         $ref: "#/components/messages/shadowDocument"
+  zonesShadowUpdate:
+    address: "$aws/things/{node_id}/shadow/name/zones/update"
+    description: El nodo reporta {zones_version} del último conjunto válido que guardó (ADR-0024 P1).
+    parameters:
+      node_id:
+        $ref: "#/components/parameters/node_id"
+    messages:
+      zonesReported:
+        $ref: "#/components/messages/zonesReported"
+  zonesShadowDelta:
+    address: "$aws/things/{node_id}/shadow/name/zones/update/delta"
+    parameters:
+      node_id:
+        $ref: "#/components/parameters/node_id"
+    messages:
+      zonesDelta:
+        $ref: "#/components/messages/zonesDelta"
+  zonesShadowGetAccepted:
+    address: "$aws/things/{node_id}/shadow/name/zones/get/accepted"
+    parameters:
+      node_id:
+        $ref: "#/components/parameters/node_id"
+    messages:
+      zonesDocument:
+        $ref: "#/components/messages/zonesDocument"
   jobsNotifyNext:
     address: "$aws/things/{node_id}/jobs/notify-next"
     description: |
@@ -177,12 +213,17 @@ operations:
     action: receive
     channel:
       $ref: "#/channels/commands"
+  sendValidation:
+    action: send
+    channel:
+      $ref: "#/channels/ingestValidation"
   sendSnapshot:
     action: send
     channel:
       $ref: "#/channels/snapshotResponse"
   sendValidationResult:
     action: send
+    x-deprecated: true
     channel:
       $ref: "#/channels/validationResult"
   reportShadow:
@@ -197,6 +238,18 @@ operations:
     action: receive
     channel:
       $ref: "#/channels/shadowGetAccepted"
+  reportZones:
+    action: send
+    channel:
+      $ref: "#/channels/zonesShadowUpdate"
+  receiveZonesDelta:
+    action: receive
+    channel:
+      $ref: "#/channels/zonesShadowDelta"
+  receiveZonesDocument:
+    action: receive
+    channel:
+      $ref: "#/channels/zonesShadowGetAccepted"
   receiveJob:
     action: receive
     channel:
@@ -333,9 +386,44 @@ components:
         schemaFormat: application/schema+json;version=draft-2020-12
         schema:
           $ref: "../schemas/snapshot-error.v1.schema.json"
+    validation:
+      name: validation
+      title: Parte del resultado de una sesión de validación
+      correlationId:
+        location: "$message.payload#/command_id"
+      bindings:
+        mqtt:
+          qos: 1
+          retain: false
+      payload:
+        schemaFormat: application/schema+json;version=draft-2020-12
+        schema:
+          $ref: "../schemas/validation.v1.schema.json"
+      examples:
+        - name: unaParte
+          payload:
+            v: 1
+            msg_id: 0193a5c3-0000-7000-a000-000000000101
+            sent_at: "2026-11-28T16:01:02Z"
+            config_version: 7
+            reason: on_demand
+            command_id: 0193a5c3-0000-7000-a000-00000000001a
+            session_id: 0193a5c3-0000-7000-a000-00000000003c
+            window_start: "2026-11-28T16:00:00Z"
+            window_end: "2026-11-28T16:01:00Z"
+            zones_version: 3
+            model: people@1.3.0
+            part: 1
+            parts: 1
+            samples:
+              - at: "2026-11-28T16:00:00Z"
+                counts: { cancha: 8, gradas: 3 }
+                quality: ok
+                confidence: 0.81
     validationResult:
       name: validationResult
-      title: Resultado de una sesión de validación
+      title: Resultado de una sesión de validación (obsoleto)
+      x-deprecated: true
       correlationId:
         location: "$message.payload#/command_id"
       bindings:
@@ -368,6 +456,35 @@ components:
         schemaFormat: application/schema+json;version=draft-2020-12
         schema:
           $ref: "../schemas/shadow-config.v1.schema.json"
+    zonesReported:
+      name: zonesReported
+      title: Estado reportado del Shadow zones
+      payload:
+        schemaFormat: application/schema+json;version=draft-2020-12
+        schema:
+          $ref: "../schemas/zones-shadow.v1.schema.json"
+      examples:
+        - name: reportado
+          payload:
+            state:
+              reported: { zones_version: 3 }
+    zonesDelta:
+      name: zonesDelta
+      title: Diferencia del Shadow zones
+      description: |
+        El servicio publica en state los campos de zone-set/1 que difieren del reportado; el nodo pide el documento
+        completo (get), lo valida (incluida la paridad de polygon_px), lo guarda y reporta su zones_version.
+      payload:
+        schemaFormat: application/schema+json;version=draft-2020-12
+        schema:
+          $ref: "../schemas/zones-shadow.v1.schema.json"
+    zonesDocument:
+      name: zonesDocument
+      title: Documento completo del Shadow zones
+      payload:
+        schemaFormat: application/schema+json;version=draft-2020-12
+        schema:
+          $ref: "../schemas/zones-shadow.v1.schema.json"
     jobDocument:
       name: jobDocument
       title: Documento de Job (modelo o agente)

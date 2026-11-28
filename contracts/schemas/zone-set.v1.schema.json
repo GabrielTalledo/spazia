@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:spazia:schema:zone-set:1",
+  "title": "Conjunto de zonas del conteo v1",
+  "description": "state.desired del Shadow con nombre zones (ADR-0024 P1, SPEC-024 §7.2, FE-66, CFL-003): polígonos de las zonas activas de una versión, en píxeles de la imagen de image_width_px de ancho. polygon_px es una lista plana [x0, y0, x1, y1, …] para caber en 8 KB (peor caso 20 × 32 puntos ≤ 7 680 B); su paridad la comprueban el núcleo y el nodo. Lo reportado por el nodo es solo {zones_version}. Sin imágenes (INV-07).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "zones_version", "image_width_px", "zones"],
+  "properties": {
+    "schema": { "const": "zone-set/1" },
+    "zones_version": { "type": "integer", "minimum": 1, "description": "Versión del conjunto; casa con vision.zones_version del Shadow config." },
+    "image_width_px": { "type": "integer", "minimum": 160, "maximum": 320, "description": "Ancho de la imagen de referencia de las coordenadas." },
+    "zones": {
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 20,
+      "description": "Solo las zonas activas de la versión.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["zone_id", "name", "polygon_px"],
+        "properties": {
+          "zone_id": { "$ref": "urn:spazia:schema:envelope:1#/$defs/uuid" },
+          "name": { "type": "string", "pattern": "^[a-z0-9_-]{1,40}$" },
+          "polygon_px": {
+            "type": "array",
+            "minItems": 6,
+            "maxItems": 64,
+            "description": "Vértices en pares x, y (de 3 a 32 puntos), enteros de 0 a 320.",
+            "items": { "type": "integer", "minimum": 0, "maximum": 320 }
+          }
+        }
+      }
+    }
+  }
+}

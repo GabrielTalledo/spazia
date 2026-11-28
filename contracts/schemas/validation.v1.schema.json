@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:spazia:schema:validation:1",
+  "title": "validation v1",
+  "description": "Una parte del resultado de una sesión de validación, enviada por Basic Ingest con kind = validation (ADR-0024 P3, SPEC-024 §7.2, R11). El node_id sale del tópico, nunca del cuerpo (INV-06); el núcleo acumula por (session_id, part) y un duplicado no suma dos veces (INV-02). part ≤ parts lo comprueban el arnés y el núcleo. Solo conteos, nunca imagen (INV-07). Peor caso por parte ≈ 57 KB (CALCULADO).",
+  "allOf": [{ "$ref": "urn:spazia:schema:envelope:1" }],
+  "type": "object",
+  "required": ["command_id", "session_id", "window_start", "window_end", "zones_version", "model", "part", "parts", "samples"],
+  "properties": {
+    "reason": {
+      "enum": ["on_demand", "backfill"],
+      "description": "on_demand para la respuesta a run_validation_capture (DLT-034); backfill para una parte enviada al vaciar la cola local."
+    },
+    "command_id": { "$ref": "urn:spazia:schema:envelope:1#/$defs/uuid", "description": "command_id de la orden run_validation_capture." },
+    "session_id": { "$ref": "urn:spazia:schema:envelope:1#/$defs/uuid" },
+    "window_start": { "$ref": "urn:spazia:schema:envelope:1#/$defs/utc_timestamp" },
+    "window_end": { "$ref": "urn:spazia:schema:envelope:1#/$defs/utc_timestamp" },
+    "zones_version": { "type": "integer", "minimum": 1, "description": "Versión del conjunto de zonas con que contó el nodo; si difiere de la de la campaña, la sesión termina failed." },
+    "model": { "type": "string", "maxLength": 64, "pattern": "^[a-z0-9_-]{1,40}@\\d+\\.\\d+\\.\\d+$" },
+    "part": { "type": "integer", "minimum": 1, "maximum": 12, "description": "Número de esta parte, de 1 a parts." },
+    "parts": { "type": "integer", "minimum": 1, "maximum": 12, "description": "Total de partes de la sesión." },
+    "samples": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 60,
+      "items": { "$ref": "urn:spazia:schema:validation-result:1#/properties/samples/items" }
+    }
+  }
+}

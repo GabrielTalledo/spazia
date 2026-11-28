@@ -37,6 +37,12 @@
           "type": ["string", "null"],
           "pattern": "^[a-z0-9_-]+@[0-9]+\\.[0-9]+\\.[0-9]+$",
           "description": "nombre@versión del modelo; nulo en fallback sin modelo."
+        },
+        "confidence": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Media de las puntuaciones de las detecciones aceptadas (ADR-0024 P3, R13). Nula sin detecciones o con quality skipped o error: «sin dato», nunca 0 (INV-03). Opcional."
         }
       },
       "if": { "properties": { "quality": { "enum": ["skipped", "error"] } } },
@@ -46,7 +52,8 @@
           "count": { "type": "null" },
           "count_low": { "type": "null" },
           "count_high": { "type": "null" },
-          "skip_reason": { "type": "string", "minLength": 1 }
+          "skip_reason": { "type": "string", "minLength": 1 },
+          "confidence": { "type": "null" }
         }
       },
       "else": {
