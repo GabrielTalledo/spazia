@@ -74,8 +74,10 @@ Pregunta de defensa: **¿por qué el núcleo no firma el certificado en la nube?
 - **Estados**: `JobStatusPoller` consulta *Jobs* cada 30 s solo con *rollouts* abiertos y cada 5 s cierra los despliegues con un `deploy_failed` ya ingerido. Al activar, la versión anterior del nodo pasa a `superseded` y se publica `ModelDeploymentFinished`. Otros módulos leen la versión activa por `ModelDeployments`.
 - **Certificados** (SD-09): la tarea `cert_expiry` publica `CertificateExpiring` una vez por umbral (30, 7 y 1 días) y nodo.
 - **Configuración** (`spazia.devices.models.*`): sin depósito rige el almacén en memoria y sin IoT, el doble de *Jobs*. En la nube hacen falta depósito, cuenta y rol de prefirmado; sin ellos no se crea ningún trabajo (503).
-- **Pendiente**: `agent-deployments` (trabajo `update_agent` por etapas) no está implementado porque no hay tabla que guarde sus etapas y estado.
+- **Actualización del agente** (FE-57, SPEC-023 R17 y R18): `GET|POST /api/v1/agent-deployments` ([`AgentDeploymentController`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/devices/internal/models/AgentDeploymentController.java)), solo `admin` y crear exige TOTP; solo una versión aprobada y firmada. `AgentDeploymentProgress` lanza un trabajo `update_agent` por etapa (la primera es el canario): cualquier falla en la primera aborta y, en las siguientes, aborta una proporción de fallas igual o mayor que el umbral configurado. Tablas `agent_deployment` y `agent_deployment_node` (`V202611281400`).
 - **Métricas**: `spazia_model_rollouts_total{state}` y `spazia_model_deployments_total{status,result_code}`. **Pruebas**: `ModelLifecycleApiTest` (INV-12, CP-38), `CertExpiryHandlerTest`, `scripts/test_sign_model.py`.
+
+Pregunta de defensa: **¿por qué la actualización del agente va por etapas?** Porque un agente defectuoso deja al nodo sin conteo ni telemetría; el canario limita el daño a un nodo y el umbral detiene el resto antes de propagar la falla.
 
 Pregunta de defensa: **¿qué pasa si el núcleo queda comprometido?** No puede fabricar un artefacto aceptable: la clave privada nunca está en la plataforma y el nodo verifica la firma, el contador y la huella antes de instalar.
 
