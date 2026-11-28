@@ -1,0 +1,29 @@
+{
+ "at": "2026-11-27T23:47:54Z",
+ "results": [
+  {
+   "fe": "FE-52",
+   "what": "alta guiada aceptada (202) con certificado en la respuesta",
+   "ok": true,
+   "det": "(202, 'first_publish', None)"
+  },
+  {
+   "fe": "FE-52",
+   "what": "estado del alta posterior no repite el certificado",
+   "ok": true,
+   "det": "(200, 'first_publish', 'in_progress')"
+  },
+  {
+   "fe": "FE-52",
+   "what": "el alta termina done/completed con la primera publicación en <= 15 min",
+   "ok": true,
+   "det": "(('completed', 'done', None), 16)"
+  },
+  {
+   "fe": "FE-52",
+   "what": "el nodo queda active, asignado al espacio elegido y en línea",
+   "ok": true,
+   "det": "('active', True, True)"
+  }
+ ]
+}

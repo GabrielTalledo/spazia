@@ -1,0 +1,94 @@
+{
+ "cls_390": [
+  {
+   "rol": "admin",
+   "ruta": "/admin/backup",
+   "i": 0,
+   "url": "/admin/backup",
+   "cls": 0.016,
+   "h": [
+    "Salud de la plataforma",
+    "Objetivos de servicio"
+   ]
+  },
+  {
+   "rol": "admin",
+   "ruta": "/admin/backup",
+   "i": 1,
+   "url": "/admin/backup",
+   "cls": 0.016,
+   "h": [
+    "Salud de la plataforma",
+    "Objetivos de servicio"
+   ]
+  },
+  {
+   "rol": "admin",
+   "ruta": "/admin/backup",
+   "i": 2,
+   "url": "/admin/backup",
+   "cls": 0.016,
+   "h": [
+    "Salud de la plataforma",
+    "Objetivos de servicio"
+   ]
+  },
+  {
+   "rol": "admin",
+   "ruta": "/ops/devices",
+   "i": 0,
+   "url": "/ops/devices",
+   "cls": 0,
+   "h": [
+    "Dispositivos"
+   ]
+  },
+  {
+   "rol": "admin",
+   "ruta": "/ops/devices",
+   "i": 1,
+   "url": "/ops/devices",
+   "cls": 0.024,
+   "h": [
+    "Dispositivos"
+   ]
+  },
+  {
+   "rol": "admin",
+   "ruta": "/ops/devices",
+   "i": 2,
+   "url": "/ops/devices",
+   "cls": 0,
+   "h": [
+    "Dispositivos"
+   ]
+  }
+ ],
+ "fe92_alarmas_lectura": [
+  {
+   "alarma": "backup-failure",
+   "estado": "OK"
+  },
+  {
+   "alarma": "ingest-dlq-not-empty",
+   "estado": "OK"
+  },
+  {
+   "alarma": "ingest-oldest-age",
+   "estado": "OK"
+  },
+  {
+   "alarma": "probe-silence",
+   "estado": "OK"
+  },
+  {
+   "alarma": "probe-unhealthy",
+   "estado": "OK"
+  },
+  {
+   "alarma": "window-too-long",
+   "estado": "ALARM"
+  }
+ ],
+ "nota": "todas con 1 accion (SNS); suscripcion email confirmada; disparo no probado (solo lectura)"
+}

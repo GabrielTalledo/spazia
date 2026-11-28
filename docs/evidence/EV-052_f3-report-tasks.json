@@ -1,0 +1,56 @@
+[
+ {
+  "fe": "FE-73",
+  "what": "solicitud de reporte pdf con 2 secciones (202)",
+  "ok": true,
+  "det": "(202, None)"
+ },
+ {
+  "fe": "FE-73",
+  "what": "reporte pdf llega a ready",
+  "ok": true,
+  "det": "ready"
+ },
+ {
+  "fe": "FE-73",
+  "what": "descarga pdf: firma del formato b'%PDF' y tamaño > 1 KB",
+  "ok": true,
+  "det": "(200, 1387)"
+ },
+ {
+  "fe": "FE-73",
+  "what": "solicitud de reporte xlsx con 2 secciones (202)",
+  "ok": true,
+  "det": "(202, None)"
+ },
+ {
+  "fe": "FE-73",
+  "what": "reporte xlsx llega a ready",
+  "ok": true,
+  "det": "ready"
+ },
+ {
+  "fe": "FE-73",
+  "what": "descarga xlsx: firma del formato b'PK' y tamaño > 1 KB",
+  "ok": true,
+  "det": "(200, 3956)"
+ },
+ {
+  "fe": "FE-73",
+  "what": "xlsx: libro con >= 1 hoja (secciones elegidas)",
+  "ok": true,
+  "det": "['xl/worksheets/sheet1.xml']"
+ },
+ {
+  "fe": "FE-73",
+  "what": "formato inválido => 400",
+  "ok": true,
+  "det": "400"
+ },
+ {
+  "fe": "ERR",
+  "what": "tasks",
+  "ok": false,
+  "det": "KeyError('otpauth_uri')"
+ }
+]

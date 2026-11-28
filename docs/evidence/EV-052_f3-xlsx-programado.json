@@ -1,0 +1,22 @@
+[
+ {
+  "what": "tarea de informe xlsx de fecha fija creada (201)",
+  "ok": true,
+  "det": "201"
+ },
+ {
+  "what": "ejecución succeeded",
+  "ok": true,
+  "det": "[('succeeded', None)]"
+ },
+ {
+  "what": "la tarea generó un reporte nuevo en formato xlsx con estado ready",
+  "ok": true,
+  "det": "[('xlsx', 'ready')]"
+ },
+ {
+  "what": "descarga xlsx programado con firma PK",
+  "ok": true,
+  "det": "(200, 3911)"
+ }
+]

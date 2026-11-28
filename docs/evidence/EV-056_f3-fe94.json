@@ -1,0 +1,62 @@
+[
+ {
+  "what": "retención visible para user (200, filas)",
+  "ok": true,
+  "det": "(200, 8, ['account', 'preferences', 'reservation', 'assistant_usage', 'assistant_conversation', 'session', 'app_log', 'audit_log'])"
+ },
+ {
+  "what": "retención visible para operator (200, filas)",
+  "ok": true,
+  "det": "(200, 8, ['account', 'preferences', 'reservation', 'assistant_usage', 'assistant_conversation', 'session', 'app_log', 'audit_log'])"
+ },
+ {
+  "what": "retención visible para admin (200, filas)",
+  "ok": true,
+  "det": "(200, 8, ['account', 'preferences', 'reservation', 'assistant_usage', 'assistant_conversation', 'session', 'app_log', 'audit_log'])"
+ },
+ {
+  "what": "los tres roles ven la misma política",
+  "ok": true,
+  "det": ""
+ },
+ {
+  "what": "PATCH /me rectifica el nombre (200)",
+  "ok": true,
+  "det": "(200, 'QA Rectificado')"
+ },
+ {
+  "what": "GET /me refleja el nombre",
+  "ok": true,
+  "det": ""
+ },
+ {
+  "what": "nombre vacío => 400",
+  "ok": true,
+  "det": "400"
+ },
+ {
+  "what": "nombre de 81 caracteres => 400",
+  "ok": true,
+  "det": "400"
+ },
+ {
+  "what": "exportación incluye el nombre rectificado",
+  "ok": true,
+  "det": "200"
+ },
+ {
+  "what": "auditoría de la rectificación visible (sin valores)",
+  "ok": true,
+  "det": "1"
+ },
+ {
+  "what": "limpieza: nombre original repuesto",
+  "ok": true,
+  "det": "200"
+ },
+ {
+  "what": "purga auditada operations.retention.purged ya registrada",
+  "ok": false,
+  "det": "(200, 0)"
+ }
+]

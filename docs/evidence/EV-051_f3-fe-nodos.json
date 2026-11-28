@@ -1,0 +1,236 @@
+{
+ "cmds": {
+  "at": "2026-11-27T22:36:42Z",
+  "results": [
+   {
+    "fe": "FE-56",
+    "what": "sync_time: vigencia == clase maintenance (300 s)",
+    "ok": true,
+    "det": "300.0"
+   },
+   {
+    "fe": "FE-56",
+    "what": "sync_time: termina succeeded",
+    "ok": true,
+    "det": "(['sent', 'succeeded'], None, 'Hora sincronizada')"
+   },
+   {
+    "fe": "FE-56",
+    "what": "flush_queue: vigencia == clase maintenance (300 s)",
+    "ok": true,
+    "det": "300.0"
+   },
+   {
+    "fe": "FE-56",
+    "what": "flush_queue: termina succeeded",
+    "ok": true,
+    "det": "(['sent', 'received', 'succeeded'], None, 'Envío de la cola iniciado; sale al ritmo del cubo de fichas')"
+   },
+   {
+    "fe": "FE-56",
+    "what": "play_sound: vigencia == clase interactive (60 s)",
+    "ok": true,
+    "det": "60.0"
+   },
+   {
+    "fe": "FE-56",
+    "what": "play_sound: termina succeeded",
+    "ok": true,
+    "det": "(['sent', 'received', 'succeeded'], None, None)"
+   },
+   {
+    "fe": "FE-56",
+    "what": "display_message: vigencia == clase interactive (60 s)",
+    "ok": true,
+    "det": "60.0"
+   },
+   {
+    "fe": "FE-56",
+    "what": "display_message: termina succeeded",
+    "ok": true,
+    "det": "(['sent', 'received', 'succeeded'], None, None)"
+   },
+   {
+    "fe": "FE-56",
+    "what": "clear_display: vigencia == clase interactive (60 s)",
+    "ok": true,
+    "det": "60.0"
+   },
+   {
+    "fe": "FE-56",
+    "what": "clear_display: termina succeeded",
+    "ok": true,
+    "det": "(['sent', 'received', 'succeeded'], None, None)"
+   },
+   {
+    "fe": "FE-56",
+    "what": "restart_service: vigencia == clase maintenance (300 s)",
+    "ok": true,
+    "det": "300.0"
+   },
+   {
+    "fe": "FE-56",
+    "what": "restart_service: termina succeeded",
+    "ok": false,
+    "det": "(['sent', 'received', 'failed'], 'unsupported', 'Este nodo no tiene ese servicio')"
+   },
+   {
+    "fe": "FE-56",
+    "what": "restart_service: vigencia == clase maintenance (300 s)",
+    "ok": true,
+    "det": "300.0"
+   },
+   {
+    "fe": "FE-56",
+    "what": "restart_service: termina succeeded",
+    "ok": true,
+    "det": "(['sent', 'succeeded'], None, 'Reinicio programado')"
+   },
+   {
+    "fe": "FE-56",
+    "what": "capture_config_image: vigencia == clase interactive (60 s)",
+    "ok": true,
+    "det": "60.0"
+   },
+   {
+    "fe": "FE-56",
+    "what": "capture_config_image: termina succeeded",
+    "ok": false,
+    "det": "(['sent', 'expired'], 'expired', None)"
+   }
+  ]
+ },
+ "msgs_alarm": {
+  "at": "2026-11-27T22:43:06Z",
+  "results": [
+   {
+    "fe": "FE-117",
+    "what": "mensaje manual inmediato creado (201, active)",
+    "ok": true,
+    "det": "(201, 'active')"
+   },
+   {
+    "fe": "FE-117",
+    "what": "orden display_message del mensaje manual: succeeded en el nodo",
+    "ok": true,
+    "det": "(['received', 'succeeded'], 'display_message')"
+   },
+   {
+    "fe": "FE-117",
+    "what": "cancelar mensaje activo: cancelled",
+    "ok": true,
+    "det": "(200, 'cancelled')"
+   },
+   {
+    "fe": "FE-117",
+    "what": "cancelar emitió clear_display al nodo",
+    "ok": true,
+    "det": "['clear_display', 'display_message', 'clear_display', 'display_message', 'clear_display']"
+   },
+   {
+    "fe": "FE-117",
+    "what": "mensaje programado: 201 y status scheduled",
+    "ok": true,
+    "det": "(201, 'scheduled')"
+   },
+   {
+    "fe": "FE-117",
+    "what": "ends_at > 3600 s => 422",
+    "ok": true,
+    "det": "422"
+   },
+   {
+    "fe": "FE-117",
+    "what": "programado pasa a active al llegar starts_at y emite su orden",
+    "ok": true,
+    "det": "active"
+   },
+   {
+    "fe": "FE-117",
+    "what": "orden del programado: succeeded en el nodo",
+    "ok": true,
+    "det": "['received', 'succeeded']"
+   },
+   {
+    "fe": "FE-100",
+    "what": "regla con local_alarm=display_sound creada",
+    "ok": true,
+    "det": "(201, '{\"alert_rule_id\": \"8ae22f26-d979-4bc3-9b39-6c917e227cd0\", \"source\": \"variable\", \"variable\": \"temperature\", \"operator\": \"above\", \"threshold_low\": null,')"
+   },
+   {
+    "fe": "FE-100",
+    "what": "la regla abre una alerta (variable cumple)",
+    "ok": true,
+    "det": "open"
+   },
+   {
+    "fe": "FE-100",
+    "what": "el nodo del espacio recibió display_message y play_sound de la alarma",
+    "ok": true,
+    "det": "[('play_sound', 'succeeded'), ('display_message', 'succeeded'), ('clear_display', 'succeeded')]"
+   },
+   {
+    "fe": "FE-100",
+    "what": "display_message de la alarma: succeeded",
+    "ok": true,
+    "det": "['succeeded']"
+   },
+   {
+    "fe": "FE-100",
+    "what": "play_sound de la alarma: succeeded",
+    "ok": true,
+    "det": "['succeeded']"
+   },
+   {
+    "fe": "FE-100",
+    "what": "al cerrar la alerta el nodo recibe clear_display",
+    "ok": true,
+    "det": "[('play_sound', '22:42:51'), ('display_message', '22:42:51'), ('clear_display', '22:42:46'), ('play_sound', '22:42:21'), ('display_message', '22:42:21')]"
+   }
+  ]
+ },
+ "audit": {
+  "at": "2026-11-27T22:44:14Z",
+  "results": [
+   {
+    "fe": "FE-61",
+    "what": "auditoría por espacio y fecha trae filas de órdenes IoT con actor (manuales y del sistema)",
+    "ok": false,
+    "det": "(200, 34, ['alert.closed', 'alert.opened', 'alert_rule.created', 'command.issue', 'display_message.cancel', 'display_message.create', 'scheduled_task.created', 'scheduled_task.updated'])"
+   },
+   {
+    "fe": "FE-61",
+    "what": "auditoría inmutable: DELETE no permitido",
+    "ok": true,
+    "det": "404"
+   },
+   {
+    "fe": "FE-61",
+    "what": "auditoría inmutable: PUT no permitido",
+    "ok": true,
+    "det": "404"
+   },
+   {
+    "fe": "FE-61",
+    "what": "auditoría inmutable: PATCH no permitido",
+    "ok": true,
+    "det": "404"
+   }
+  ]
+ },
+ "onboard_rsa": {
+  "at": "2026-11-27T22:43:36Z",
+  "results": [
+   {
+    "fe": "FE-52",
+    "what": "alta guiada aceptada (202) con certificado en la respuesta",
+    "ok": false,
+    "det": "(202, 'certificate', 'certificate_failed')"
+   }
+  ]
+ },
+ "notas": {
+  "onboard_ec": "1.ª corrida con CSR EC P-256: 202, step=certificate, error_code=certificate_failed (mismo resultado con RSA 2048); log core: \"El aprovisionador de nodos de la nube no esta desplegado\" (CloudNodeProvisioner.issue)",
+  "fe12": "no ejecutada: la reserva de S1 empieza 23:00Z y la corrida se agendó 23:08Z"
+ }
+}

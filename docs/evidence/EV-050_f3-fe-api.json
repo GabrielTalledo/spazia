@@ -1,0 +1,526 @@
+{
+ "o1": [
+  {
+   "fe": "FE-46",
+   "what": "catálogo (admin): los 27 indicadores de F3 (IND-01..26 y 30), cada uno con nombre, fuente y operación visibles",
+   "ok": true,
+   "det": "(200, 27)"
+  },
+  {
+   "fe": "FE-46",
+   "what": "catálogo (user): subconjunto no vacío, contenido en el del admin",
+   "ok": true,
+   "det": "(200, 6)"
+  },
+  {
+   "fe": "FE-46",
+   "what": "comparación IND-01 entre 3 espacios: un registro por espacio pedido",
+   "ok": true,
+   "det": "(200, ['Cancha 1', 'Cancha 2', 'Cancha 3'])"
+  },
+  {
+   "fe": "FE-46",
+   "what": "comparación == indicadores del espacio Cancha 1 (días y valores)",
+   "ok": true,
+   "det": "(200, 8)"
+  },
+  {
+   "fe": "FE-46",
+   "what": "comparación == indicadores del espacio Cancha 2 (días y valores)",
+   "ok": true,
+   "det": "(200, 8)"
+  },
+  {
+   "fe": "FE-46",
+   "what": "comparación == indicadores del espacio Cancha 3 (días y valores)",
+   "ok": true,
+   "det": "(200, 8)"
+  },
+  {
+   "fe": "FE-46",
+   "what": "user ve indicadores del subconjunto (200)",
+   "ok": true,
+   "det": "200"
+  },
+  {
+   "fe": "FE-46",
+   "what": "user no ve calidad de datos (403)",
+   "ok": true,
+   "det": "403"
+  },
+  {
+   "fe": "FE-76",
+   "what": "operator patrón hourly_profile: 200, sufficient == (days_with_data >= min_days)",
+   "ok": true,
+   "det": "(200, (1, 7, 24))"
+  },
+  {
+   "fe": "FE-76",
+   "what": "operator patrón day_hour: 200, sufficient == (days_with_data >= min_days)",
+   "ok": true,
+   "det": "(200, (1, 28, 168))"
+  },
+  {
+   "fe": "FE-76",
+   "what": "operator patrón weekday: 200, sufficient == (days_with_data >= min_days)",
+   "ok": true,
+   "det": "(200, (1, 14, 7))"
+  },
+  {
+   "fe": "FE-76",
+   "what": "operator patrón week: 200, sufficient == (days_with_data >= min_days)",
+   "ok": true,
+   "det": "(200, (1, 21, 1))"
+  },
+  {
+   "fe": "FE-76",
+   "what": "admin patrón hourly_profile: 200, sufficient == (days_with_data >= min_days)",
+   "ok": true,
+   "det": "(200, (1, 7, 24))"
+  },
+  {
+   "fe": "FE-76",
+   "what": "admin patrón day_hour: 200, sufficient == (days_with_data >= min_days)",
+   "ok": true,
+   "det": "(200, (1, 28, 168))"
+  },
+  {
+   "fe": "FE-76",
+   "what": "admin patrón weekday: 200, sufficient == (days_with_data >= min_days)",
+   "ok": true,
+   "det": "(200, (1, 14, 7))"
+  },
+  {
+   "fe": "FE-76",
+   "what": "admin patrón week: 200, sufficient == (days_with_data >= min_days)",
+   "ok": true,
+   "det": "(200, (1, 21, 1))"
+  },
+  {
+   "fe": "FE-76",
+   "what": "perfil horario (espacio QA con datos): horas con dato y mediana == serie por hora en hora local (n puntos = 1 por hora)",
+   "ok": true,
+   "det": "([11, 12, 17], [11, 12, 17])"
+  },
+  {
+   "fe": "FE-76",
+   "what": "user ve el perfil horario (U: perfil)",
+   "ok": true,
+   "det": "200"
+  },
+  {
+   "fe": "FE-76",
+   "what": "user no ve el mapa día x hora (403)",
+   "ok": true,
+   "det": "403"
+  },
+  {
+   "fe": "FE-76",
+   "what": "periodo sin datos: indica el mínimo de días y sufficient=false",
+   "ok": true,
+   "det": "(200, (0, 7))"
+  },
+  {
+   "fe": "FE-91",
+   "what": "consulta de auditoría (admin) devuelve filas",
+   "ok": true,
+   "det": "(200, 100)"
+  },
+  {
+   "fe": "FE-91",
+   "what": "filtro por acción indicator_goal.deleted: todas las filas la cumplen",
+   "ok": true,
+   "det": "1"
+  },
+  {
+   "fe": "FE-91",
+   "what": "filtro por espacio: todas del espacio",
+   "ok": true,
+   "det": "11"
+  },
+  {
+   "fe": "FE-91",
+   "what": "filtro por actor: todas del actor",
+   "ok": true,
+   "det": "91"
+  },
+  {
+   "fe": "FE-91",
+   "what": "filtro por fecha (from = hace 1 h): todas las filas >= from y hay filas",
+   "ok": true,
+   "det": "(200, 13, ['2026-11-27T22:12:56.073752Z'])"
+  },
+  {
+   "fe": "FE-91",
+   "what": "filtro por fecha en el pasado remoto: 0 filas",
+   "ok": true,
+   "det": "200"
+  },
+  {
+   "fe": "FE-91",
+   "what": "PUT sobre una fila de auditoría no existe (404/405; registro inalterable)",
+   "ok": true,
+   "det": "404"
+  },
+  {
+   "fe": "FE-91",
+   "what": "PATCH sobre una fila de auditoría no existe (404/405; registro inalterable)",
+   "ok": true,
+   "det": "404"
+  },
+  {
+   "fe": "FE-91",
+   "what": "DELETE sobre una fila de auditoría no existe (404/405; registro inalterable)",
+   "ok": true,
+   "det": "404"
+  },
+  {
+   "fe": "FE-91",
+   "what": "operador no consulta la auditoría (403)",
+   "ok": true,
+   "det": "403"
+  }
+ ],
+ "o2": [
+  {
+   "fe": "FE-30",
+   "what": "ajustes iniciales del operador (200)",
+   "ok": true,
+   "det": "{'preferred_channel': 'platform', 'consents': []}"
+  },
+  {
+   "fe": "FE-30",
+   "what": "correo como canal sin consentimiento => 422",
+   "ok": true,
+   "det": "(422, None)"
+  },
+  {
+   "fe": "FE-30",
+   "what": "consentimiento registrado con fecha y versión del aviso",
+   "ok": true,
+   "det": "(200, [{'channel': 'email', 'granted': True, 'decided_at': '2026-11-27T22:21:57.027995Z', 'notice_version': '2026-11'}])"
+  },
+  {
+   "fe": "FE-30",
+   "what": "con consentimiento, canal preferido email (200)",
+   "ok": true,
+   "det": "(200, 'email')"
+  },
+  {
+   "fe": "FE-30",
+   "what": "persiste al releer",
+   "ok": true,
+   "det": "{'preferred_channel': 'email', 'consents': [{'channel': 'email', 'granted': True, 'decided_at': '2026-11-27T22:21:57.027995Z', 'notice_version': '2026-11'}]}"
+  },
+  {
+   "fe": "FE-30",
+   "what": "retiro del consentimiento (200) y vuelve a plataforma",
+   "ok": true,
+   "det": "(200, {'preferred_channel': 'platform', 'consents': [{'channel': 'email', 'granted': False, 'decided_at': '2026-11-27T22:21:58.066469Z', 'notice_version': '2026-11'}]})"
+  },
+  {
+   "fe": "FE-30",
+   "what": "historial: la concesión y el retiro quedan con fecha, del más reciente al más antiguo",
+   "ok": true,
+   "det": "[(False, '2026-11-27T22:21:58.066469Z'), (True, '2026-11-27T22:21:57.027995Z')]"
+  },
+  {
+   "fe": "FE-36",
+   "what": "bandeja del admin con avisos (200)",
+   "ok": true,
+   "det": "(200, 5)"
+  },
+  {
+   "fe": "FE-36",
+   "what": "cada aviso trae origen (source_kind) y para reporte/aviso/cierre su source_id (enlace al origen)",
+   "ok": true,
+   "det": "['report']"
+  },
+  {
+   "fe": "FE-36",
+   "what": "lectura individual (200/204)",
+   "ok": true,
+   "det": "204"
+  },
+  {
+   "fe": "FE-36",
+   "what": "el aviso queda con read_at y los demás sin tocar",
+   "ok": true,
+   "det": "5"
+  },
+  {
+   "fe": "FE-36",
+   "what": "lectura masiva (200/204)",
+   "ok": true,
+   "det": "200"
+  },
+  {
+   "fe": "FE-36",
+   "what": "tras leer todo no quedan sin leer",
+   "ok": true,
+   "det": "(200, 0)"
+  },
+  {
+   "fe": "FE-36",
+   "what": "user tiene su propia bandeja (200) sin avisos ajenos",
+   "ok": true,
+   "det": "200"
+  },
+  {
+   "fe": "FE-109",
+   "what": "editar el texto con variables {iuv} y {temperatura} (200, con updated_at)",
+   "ok": true,
+   "det": "(200, 'no_recent_data')"
+  },
+  {
+   "fe": "FE-109",
+   "what": "segundo cambio versiona (updated_at avanza)",
+   "ok": true,
+   "det": "('2026-11-27T22:22:03.008099Z', '2026-11-27T22:22:04.496370Z')"
+  },
+  {
+   "fe": "FE-109",
+   "what": "se aplica sin desplegar: /recommendations muestra el texto nuevo con las variables resueltas (sin llaves)",
+   "ok": true,
+   "det": "QA F3 11272221: IUV — y temperatura — v2"
+  },
+  {
+   "fe": "FE-109",
+   "what": "user no edita textos (403)",
+   "ok": true,
+   "det": "403"
+  },
+  {
+   "fe": "FE-109",
+   "what": "texto de 281 caracteres => 400/422",
+   "ok": true,
+   "det": "400"
+  },
+  {
+   "fe": "FE-108",
+   "what": "crea regla (rol, severidad mínima, canal, silencio 22:00-06:00) 201",
+   "ok": true,
+   "det": "(201, None)"
+  },
+  {
+   "fe": "FE-108",
+   "what": "la regla se lista con sus campos",
+   "ok": false,
+   "det": "None"
+  },
+  {
+   "fe": "FE-108",
+   "what": "edita severidad, canal y silencio (200)",
+   "ok": false,
+   "det": "(504, None)"
+  },
+  {
+   "fe": "FE-108",
+   "what": "severidad inválida => 400",
+   "ok": false,
+   "det": "504"
+  },
+  {
+   "fe": "FE-108",
+   "what": "hora de silencio inválida => 400",
+   "ok": false,
+   "det": "504"
+  },
+  {
+   "fe": "FE-108",
+   "what": "user no crea reglas (403)",
+   "ok": false,
+   "det": "504"
+  },
+  {
+   "fe": "FE-108",
+   "what": "limpieza: regla eliminada (204/200)",
+   "ok": false,
+   "det": "504"
+  },
+  {
+   "fe": "FE-32",
+   "what": "(preparación) el usuario reserva en el espacio de prueba (201)",
+   "ok": false,
+   "det": "(504, None)"
+  }
+ ],
+ "o3": [
+  {
+   "fe": "FE-108",
+   "what": "crea regla (rol, severidad mínima, canal, silencio 22:00-06:00) 201",
+   "ok": true,
+   "det": "(201, None)"
+  },
+  {
+   "fe": "FE-108",
+   "what": "la regla se lista con sus campos",
+   "ok": true,
+   "det": "{'recipient_rule_id': '2145419c-44b4-4265-969c-e10430e3a754', 'stage': 'initial', 'min_severity': 'medium', 'target_role': 'operator', 'channel': 'platform', 'quiet_start': '22:00', 'quiet_end': '06:00', 'enabled': True}"
+  },
+  {
+   "fe": "FE-108",
+   "what": "edita severidad, canal y silencio (200)",
+   "ok": false,
+   "det": "(404, {'type': 'about:blank', 'title': 'No encontramos lo que buscas', 'status': 404, 'correlation_id': '42a47487bde8e599cdd15d7d63e8830d'})"
+  },
+  {
+   "fe": "FE-108",
+   "what": "severidad inválida => 400",
+   "ok": true,
+   "det": "400"
+  },
+  {
+   "fe": "FE-108",
+   "what": "hora de silencio inválida => 400",
+   "ok": true,
+   "det": "400"
+  },
+  {
+   "fe": "FE-108",
+   "what": "user no crea reglas (403)",
+   "ok": true,
+   "det": "403"
+  },
+  {
+   "fe": "FE-108",
+   "what": "limpieza: regla eliminada (204/200)",
+   "ok": false,
+   "det": "404"
+  },
+  {
+   "fe": "FE-32",
+   "what": "(preparación) el usuario reserva en el espacio de prueba (201)",
+   "ok": true,
+   "det": "(201, None)"
+  },
+  {
+   "fe": "FE-32",
+   "what": "admin programa cierre por mantenimiento con notify_affected: 201 y affected_reservations >= 1",
+   "ok": true,
+   "det": "(201, 1, None)"
+  },
+  {
+   "fe": "FE-32",
+   "what": "el afectado recibe 1 aviso de cierre en su bandeja (con enlace al origen)",
+   "ok": true,
+   "det": "[('Mantenimiento programado', 'closure')]"
+  },
+  {
+   "fe": "FE-32",
+   "what": "la reserva afectada queda en estado no confirmado (cancelled/released)",
+   "ok": true,
+   "det": "released"
+  },
+  {
+   "fe": "FE-111",
+   "what": "estadísticas: total y por estado == conteo del registro de reservas del mismo intervalo",
+   "ok": false,
+   "det": "((1, {'confirmed': 0, 'cancelled': 0, 'no_show': 0, 'released': 1, 'completed': 0}), 0, {})"
+  },
+  {
+   "fe": "FE-111",
+   "what": "el registro tiene >= 1 reserva (la prueba no es vacía)",
+   "ok": false,
+   "det": "0"
+  },
+  {
+   "fe": "FE-111",
+   "what": "user ve estadísticas (U: propias) 200",
+   "ok": true,
+   "det": "200"
+  },
+  {
+   "fe": "FE-32",
+   "what": "limpieza: cierre eliminado (204/200)",
+   "ok": true,
+   "det": "204"
+  }
+ ],
+ "o4": [
+  {
+   "fe": "FE-47",
+   "what": "b001 6h: completitud en [0,1], edad, huecos y latencia por salto presentes",
+   "ok": true,
+   "det": "compl=0.0 gaps=1 p50=None"
+  },
+  {
+   "fe": "FE-47",
+   "what": "b001 6h: completitud == minutos con dato de la serie / 360 (±0,02)",
+   "ok": true,
+   "det": "api=0.0 ref=0.0 min=0"
+  },
+  {
+   "fe": "FE-47",
+   "what": "b001 24h: completitud en [0,1], edad, huecos y latencia por salto presentes",
+   "ok": true,
+   "det": "compl=0.0 gaps=1 p50=None"
+  },
+  {
+   "fe": "FE-47",
+   "what": "b001 7d: completitud en [0,1], edad, huecos y latencia por salto presentes",
+   "ok": true,
+   "det": "compl=0.0154 gaps=5 p50=62.828649"
+  },
+  {
+   "fe": "FE-47",
+   "what": "a32c 6h: completitud en [0,1], edad, huecos y latencia por salto presentes",
+   "ok": true,
+   "det": "compl=0.0556 gaps=2 p50=62.1507965"
+  },
+  {
+   "fe": "FE-47",
+   "what": "a32c 6h: completitud == minutos con dato de la serie / 360 (±0,02)",
+   "ok": true,
+   "det": "api=0.0556 ref=0.0556 min=20"
+  },
+  {
+   "fe": "FE-47",
+   "what": "a32c 24h: completitud en [0,1], edad, huecos y latencia por salto presentes",
+   "ok": true,
+   "det": "compl=0.0139 gaps=2 p50=62.1507965"
+  },
+  {
+   "fe": "FE-47",
+   "what": "a32c 7d: completitud en [0,1], edad, huecos y latencia por salto presentes",
+   "ok": true,
+   "det": "compl=0.002 gaps=2 p50=62.1507965"
+  },
+  {
+   "fe": "FE-47",
+   "what": "ventana inválida => 400",
+   "ok": true,
+   "det": "400"
+  },
+  {
+   "fe": "FE-47",
+   "what": "calidad por nodo (200, mismo nodo)",
+   "ok": true,
+   "det": "200"
+  },
+  {
+   "fe": "FE-86",
+   "what": "el semáforo cambia al cruzar la meta (valor IND-01 fijo; 5 combinaciones dirección/umbral)",
+   "ok": true,
+   "det": "{'rojo': (200, 'red', 6.97), 'ámbar': (200, 'amber', 6.96999979019165), 'verde': (200, 'green', 6.96999979019165), 'rojo-hib': (200, 'red', 6.96999979019165), 'verde-hib': (200, 'green', 6.96999979019165)}"
+  },
+  {
+   "fe": "FE-86",
+   "what": "umbrales incoherentes (aviso > alerta con menor es mejor) => 400/422",
+   "ok": true,
+   "det": "422"
+  },
+  {
+   "fe": "FE-86",
+   "what": "user no fija metas (403)",
+   "ok": true,
+   "det": "403"
+  },
+  {
+   "fe": "FE-86",
+   "what": "limpieza: meta eliminada (204/200)",
+   "ok": true,
+   "det": "204"
+  }
+ ]
+}
