@@ -116,7 +116,7 @@ class GuidedQueryController {
                 "generated_at", outcome.at().toString());
         Object chart = null;
         if (query.chartable()) {
-            Map<String, Object> wanted = Map.of("result_id", outcome.resultId(), "chart_type", "bar");
+            Map<String, Object> wanted = Map.of("result_ids", List.of(outcome.resultId()), "chart_type", "bar");
             ToolExecutor.Outcome rendered = executor.execute(new ToolExecutor.Context(user, role, null, null), "render_chart", wanted);
             chart = rendered.ok() ? rendered.data() : null;
         }

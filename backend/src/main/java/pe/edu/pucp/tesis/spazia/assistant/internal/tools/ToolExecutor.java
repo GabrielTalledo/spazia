@@ -45,15 +45,17 @@ public class ToolExecutor {
     }
 
     private final ToolCatalog catalog;
+    private final ChartCatalog charts;
     private final ToolRunners runners;
     private final SpaceAccessPolicy policy;
     private final JdbcClient jdbc;
     private final JsonMapper mapper;
     private final Clock clock;
 
-    ToolExecutor(ToolCatalog catalog, ToolRunners runners, SpaceAccessPolicy policy, JdbcClient jdbc, JsonMapper mapper,
+    ToolExecutor(ToolCatalog catalog, ChartCatalog charts, ToolRunners runners, SpaceAccessPolicy policy, JdbcClient jdbc, JsonMapper mapper,
             Clock clock) {
         this.catalog = catalog;
+        this.charts = charts;
         this.runners = runners;
         this.policy = policy;
         this.jdbc = jdbc;
@@ -94,38 +96,51 @@ public class ToolExecutor {
         return policy.check(space, roles) == SpaceAccessPolicy.Decision.ALLOWED;
     }
 
-    /** Resultado propio, de la misma conversación y con alcance todavía vigente. */
+    /** Resultado propio, de la misma conversación y con alcance todavía vigente, sin los datos auxiliares de graficado. */
     public Optional<Map<String, Object>> owned(Context ctx, String resultId) {
+        return source(ctx, resultId).map(s -> withoutChartData(s.data()));
+    }
+
+    /** Resultado propio con su herramienta de origen y datos completos (R2: ajeno, de otra conversación o vencido → vacío). */
+    Optional<ChartCatalog.Source> source(Context ctx, String resultId) {
         return jdbc.sql("""
-                        SELECT data::text, array_to_string(space_ids, ',') FROM ai_tool_result
+                        SELECT tool, data::text, array_to_string(space_ids, ',') FROM ai_tool_result
                         WHERE result_id = ? AND app_user_id = ? AND ai_conversation_id IS NOT DISTINCT FROM ? AND expires_at > ?""")
                 .param(resultId).param(ctx.userId()).param(new org.springframework.jdbc.core.SqlParameterValue(Types.OTHER, ctx.conversationId()))
                 .param(Timestamp.from(clock.instant()))
-                .query((rs, i) -> new String[] {rs.getString(1), rs.getString(2)}).optional()
-                .filter(row -> row[1] == null || row[1].isEmpty() || java.util.Arrays.stream(row[1].split(","))
+                .query((rs, i) -> new String[] {rs.getString(1), rs.getString(2), rs.getString(3)}).optional()
+                .filter(row -> row[2] == null || row[2].isEmpty() || java.util.Arrays.stream(row[2].split(","))
                         .allMatch(s -> visible(UUID.fromString(s), Set.of("user", "operator", "admin"))))
-                .map(row -> mapper.readValue(row[0], new TypeReference<Map<String, Object>>() {
-                }));
+                .map(row -> new ChartCatalog.Source(resultId, row[0], mapper.readValue(row[1], new TypeReference<Map<String, Object>>() {
+                })));
     }
 
+    /** Gráfico declarativo desde 1 a 4 resultados propios (T-19, SPEC-020 R1 y R2); el modelo solo elige resultados y tipo. */
     private Outcome renderChart(Context ctx, Map<String, Object> input) {
-        List<Map<String, Object>> series = new ArrayList<>();
-        List<String> ids = ((List<?>) input.get("result_ids")).stream().map(String::valueOf).toList();
+        List<String> ids = ((List<?>) input.get("result_ids")).stream().map(String::valueOf).distinct().toList();
+        List<ChartCatalog.Source> sources = new ArrayList<>();
         List<UUID> spaces = new ArrayList<>();
         for (String id : ids) {
-            Map<String, Object> data = owned(ctx, id).orElse(null);
-            if (data == null) {
+            ChartCatalog.Source source = source(ctx, id).orElse(null);
+            if (source == null) {
                 return failure("render_chart", "result_not_found", false);
             }
-            if (data.get("space_id") instanceof String s) {
+            if (source.data().get("space_id") instanceof String s) {
                 spaces.add(UUID.fromString(s));
             }
-            Charts.series(id, data).ifPresent(series::add);
+            sources.add(source);
         }
-        if (series.isEmpty()) {
-            return failure("render_chart", "nothing_to_chart", false);
+        ChartCatalog.Built built = charts.build((String) input.get("chart_type"), sources);
+        if (built.error() != null) {
+            return failure("render_chart", built.error(), false);
         }
-        return store(ctx, "render_chart", spaces, Charts.spec((String) input.get("chart_type"), series, ids));
+        return store(ctx, "render_chart", spaces, built.spec());
+    }
+
+    private static Map<String, Object> withoutChartData(Map<String, Object> data) {
+        Map<String, Object> visible = new LinkedHashMap<>(data);
+        visible.remove(Charts.CHART_DATA);
+        return visible;
     }
 
     @SuppressWarnings("unchecked")
@@ -140,7 +155,7 @@ public class ToolExecutor {
                 .param(id).param(ctx.userId()).param(new org.springframework.jdbc.core.SqlParameterValue(Types.OTHER, ctx.conversationId())).param(new org.springframework.jdbc.core.SqlParameterValue(Types.OTHER, ctx.questionId())).param(tool)
                 .param(String.join(",", spaces.stream().map(UUID::toString).distinct().toList())).param(json)
                 .param(Timestamp.from(now)).param(Timestamp.from(now.plus(RESULT_TTL))).update();
-        Map<String, Object> stored = new LinkedHashMap<>(mapper.readValue(json, new TypeReference<Map<String, Object>>() {
+        Map<String, Object> stored = withoutChartData(mapper.readValue(json, new TypeReference<Map<String, Object>>() {
         }));
         return new Outcome(id, tool, stored, null, false, now);
     }

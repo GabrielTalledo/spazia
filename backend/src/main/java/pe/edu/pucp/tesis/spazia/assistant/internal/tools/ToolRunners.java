@@ -53,8 +53,16 @@ class ToolRunners {
             case "best_time_window" -> bestWindow(out, space, day(in, "date"), ((Number) in.get("duration_minutes")).intValue(), zone);
             case "peak_hours" -> {
                 Range r = range(in, zone, 366);
-                out.put("peaks", q.occupancy().peakHours(space, r.from(), r.to(), zone).stream().map(p -> Map.of("weekday", p.weekday(),
-                        "hour", p.hour(), "mean_occupancy", p.meanOccupancy(), "n", p.n())).toList());
+                Integer capacity = q.spaces().profile(space).map(p -> p.capacity()).orElse(null);
+                out.put("peaks", q.occupancy().peakHours(space, r.from(), r.to(), zone).stream().map(p -> {
+                    Map<String, Object> peak = new LinkedHashMap<>();
+                    peak.put("weekday", p.weekday());
+                    peak.put("hour", p.hour());
+                    peak.put("mean_occupancy", p.meanOccupancy());
+                    peak.put("occupancy_pct", capacity == null ? null : Charts.round1(p.meanOccupancy() * 100 / capacity));
+                    peak.put("n", p.n());
+                    return peak;
+                }).toList());
             }
             case "list_events_and_closures" -> {
                 Range r = range(in, zone, 366);
@@ -67,7 +75,10 @@ class ToolRunners {
                 out.put("variable", variable);
                 out.put("from", r.from().toString());
                 out.put("to", r.to().toString());
-                out.putAll(SeriesTools.summary(minutes(space, variable, r)));
+                out.put("unit", unit(space, variable));
+                List<Minute> series = minutes(space, variable, r);
+                out.putAll(SeriesTools.summary(series));
+                out.put(Charts.CHART_DATA, Map.of("series", SeriesTools.timeline(series, zone)));
             }
             case "find_intervals" -> {
                 String variable = (String) in.get("variable");
@@ -79,14 +90,18 @@ class ToolRunners {
             case "compare_periods" -> compare(out, space, in, zone);
             case "hourly_profile" -> {
                 String variable = (String) in.get("variable");
+                String dayType = (String) in.getOrDefault("day_type", "all");
+                List<Minute> series = minutes(space, variable, range(in, zone, MAX_DAYS));
                 out.put("variable", variable);
-                out.put("hours", SeriesTools.hourly(minutes(space, variable, range(in, zone, MAX_DAYS)), zone,
-                        (String) in.getOrDefault("day_type", "all")));
+                out.put("unit", unit(space, variable));
+                out.put("hours", SeriesTools.hourly(series, zone, dayType));
+                out.put(Charts.CHART_DATA, Map.of("heatmap", SeriesTools.weekdayHourly(series, zone, dayType)));
             }
             case "get_indicator" -> {
                 Range r = range(in, zone, 366);
                 String code = (String) in.get("indicator_code");
                 out.put("indicators", q.reporting().indicator(space, code, r.from(), r.to()));
+                indicatorLabel(out, code, zone);
             }
             case "list_alerts" -> {
                 Range r = in.containsKey("from") && in.containsKey("to") ? range(in, zone, 366)
@@ -97,6 +112,7 @@ class ToolRunners {
                 Range r = range(in, zone, 366);
                 String code = (String) in.get("indicator_code");
                 out.put("group_by", "day");
+                indicatorLabel(out, code, zone);
                 out.put("groups", q.reporting().indicator(space, code, r.from(), r.to()).stream()
                         .map(v -> Map.of("key", v.get("day"), "indicators", List.of(v))).toList());
             }
@@ -114,9 +130,25 @@ class ToolRunners {
         return out;
     }
 
+    /** Nombre y unidad del indicador para el gráfico (T-12, T-14) y la zona con que se ubican sus días. */
+    private void indicatorLabel(Map<String, Object> out, String code, ZoneId zone) {
+        q.reporting().indicatorLabel(code).ifPresent(l -> {
+            out.put("indicator_name", l.name());
+            out.put("unit", l.unit());
+        });
+        out.put(Charts.CHART_DATA, Map.of("timezone", zone.getId()));
+    }
+
+    /** Unidad de la variable habilitada en el espacio; nula si no lo está. */
+    private String unit(UUID space, String variable) {
+        var enabled = q.spaces().enabledVariables(space).get(variable);
+        return enabled == null ? null : q.spaces().variableUnit(enabled.variableId());
+    }
+
     private void compare(Map<String, Object> out, UUID space, Map<String, Object> in, ZoneId zone) {
         String variable = (String) in.get("variable");
         out.put("variable", variable);
+        out.put("unit", unit(space, variable));
         Double[] means = new Double[2];
         int i = 0;
         for (String key : List.of("period_a", "period_b")) {

@@ -21,7 +21,7 @@ import pe.edu.pucp.tesis.spazia.space.SpaceDirectory;
  * muestra «sin dato», nunca cero (INV-03).
  */
 @Component
-class ReportContent {
+public class ReportContent {
 
     /** Secciones en el orden del reporte con su título y los indicadores que agrupan (adenda 1.6.0 de SPEC-002). */
     static final Map<String, String> TITLES = new LinkedHashMap<>();
@@ -40,11 +40,21 @@ class ReportContent {
     static final List<String> GOAL_HEADERS = List.of("Indicador", "Valor del periodo", "Unidad", "Estado de la meta");
 
     /** Sección lista para dibujar: título, encabezados y filas (texto, número o nulo). */
-    record Section(String key, String title, List<String> headers, List<Object[]> rows) {
+    public record Section(String key, String title, List<String> headers, List<Object[]> rows) {
     }
 
     /** Documento completo: nombre del espacio, periodo y secciones. */
-    record Document(String spaceName, LocalDate from, LocalDate to, String kind, List<Section> sections) {
+    public record Document(String spaceName, LocalDate from, LocalDate to, String kind, List<Section> sections,
+                           List<String> summary) {
+
+        public Document(String spaceName, LocalDate from, LocalDate to, String kind, List<Section> sections) {
+            this(spaceName, from, to, kind, sections, List.of());
+        }
+
+        /** El mismo documento con el resumen publicado como primera sección (SPEC-020 R7). */
+        public Document withSummary(List<String> paragraphs) {
+            return new Document(spaceName, from, to, kind, sections, paragraphs);
+        }
     }
 
     private final IndicatorService indicators;
@@ -59,7 +69,7 @@ class ReportContent {
         this.jdbc = jdbc;
     }
 
-    Document build(ReportStore.Report r) {
+    public Document build(ReportStore.Report r) {
         ZoneId zone = spaces.timezone(r.spaceId());
         Instant from = r.periodStart().atStartOfDay(zone).toInstant();
         Instant to = r.periodEnd().plusDays(1).atStartOfDay(zone).toInstant();

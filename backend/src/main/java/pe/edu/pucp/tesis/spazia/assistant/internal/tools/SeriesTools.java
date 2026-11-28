@@ -83,6 +83,48 @@ final class SeriesTools {
         }).toList();
     }
 
+    /**
+     * Serie agregada para graficar T-08 (SPEC-020 §2.1): media por hora o, si pasaría de 500 puntos, media por día civil de la zona
+     * del espacio. Cada punto es {@code {ts, value}} con el inicio del intervalo.
+     */
+    static List<Map<String, Object>> timeline(List<Minute> minutes, ZoneId zone) {
+        boolean daily = minutes.stream().map(m -> m.ts().getEpochSecond() / 3600).distinct().count() > 500;
+        TreeMap<Instant, double[]> buckets = new TreeMap<>();
+        for (Minute m : minutes) {
+            ZonedDateTime local = m.ts().atZone(zone).truncatedTo(java.time.temporal.ChronoUnit.HOURS);
+            Instant key = (daily ? local.truncatedTo(java.time.temporal.ChronoUnit.DAYS) : local).toInstant();
+            double[] acc = buckets.computeIfAbsent(key, k -> new double[2]);
+            acc[0] += m.mean();
+            acc[1]++;
+        }
+        return buckets.entrySet().stream().map(e -> {
+            Map<String, Object> p = new LinkedHashMap<>();
+            p.put("ts", e.getKey().toString());
+            p.put("value", round(e.getValue()[0] / e.getValue()[1]));
+            return p;
+        }).toList();
+    }
+
+    /** Mediana por día de la semana (1 = lunes) y hora local, para el mapa de calor de T-11 (SPEC-020 §2.1). */
+    static List<Map<String, Object>> weekdayHourly(List<Minute> minutes, ZoneId zone, String dayType) {
+        TreeMap<Integer, List<Minute>> cells = new TreeMap<>();
+        for (Minute m : minutes) {
+            ZonedDateTime local = m.ts().atZone(zone);
+            int weekday = local.getDayOfWeek().getValue();
+            if (!"all".equals(dayType) && weekday >= 6 != "weekend".equals(dayType)) {
+                continue;
+            }
+            cells.computeIfAbsent(weekday * 100 + local.getHour(), k -> new ArrayList<>()).add(m);
+        }
+        return cells.entrySet().stream().map(e -> {
+            Map<String, Object> c = new LinkedHashMap<>();
+            c.put("weekday", e.getKey() / 100);
+            c.put("hour", e.getKey() % 100);
+            c.put("p50", percentile(values(e.getValue()), 0.50));
+            return c;
+        }).toList();
+    }
+
     /** Correlación de Spearman sobre los minutos comunes; exploratoria. */
     static Map<String, Object> spearman(List<Minute> x, List<Minute> y) {
         Map<Instant, Double> other = new HashMap<>();

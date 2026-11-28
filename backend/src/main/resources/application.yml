@@ -121,6 +121,11 @@ spazia:
       daily-budget: ${SPAZIA_MAIL_DAILY_BUDGET:80}
       retry-window-hours: 24
       max-attempts: 3
+  # Costo de nube (FE-93, SPEC-020 §2.2): «cloudwatch» lee AWS/Billing (us-east-1); vacío o «none» deja la nube sin cifra.
+  costs:
+    cloud:
+      source: ${SPAZIA_COSTS_CLOUD_SOURCE:none}
+      region: us-east-1
   # Reportes y exportaciones (LOTE-F3-03, ADR-0015). Los archivos se guardan en el depósito de reportes; sin depósito, en memoria.
   reports:
     bucket: ${SPAZIA_REPORTS_BUCKET:}

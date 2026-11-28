@@ -1,0 +1,64 @@
+{
+  "version": "projections.v1",
+  "weekdays": ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"],
+  "tools": {
+    "peak_hours": {
+      "types": ["bar", "line"],
+      "x_kind": "category",
+      "title": "Horas de mayor ocupación",
+      "x_label": "Día y hora",
+      "y_label": "Ocupación media",
+      "unit": "%",
+      "series": {"occupancy": "Ocupación media"}
+    },
+    "summarize_variable": {
+      "types": ["line", "area", "scatter"],
+      "x_kind": "time",
+      "title": "Evolución de la variable en el periodo",
+      "x_label": "Fecha y hora",
+      "y_label": "Valor medio",
+      "series": {"mean": "Valor medio"}
+    },
+    "compare_periods": {
+      "types": ["bar"],
+      "x_kind": "category",
+      "title": "Comparación de dos periodos",
+      "x_label": "Estadístico",
+      "y_label": "Valor",
+      "series": {"a": "Primer periodo", "b": "Segundo periodo", "mean": "Media"}
+    },
+    "hourly_profile": {
+      "types": ["line", "bar", "heatmap"],
+      "x_kind": "category",
+      "title": "Perfil por hora del día",
+      "x_label": "Hora",
+      "y_label": "Valor",
+      "series": {"p50": "Valor típico", "p90": "Valor alto (9 de cada 10 por debajo)"}
+    },
+    "get_indicator": {
+      "types": ["bar", "line"],
+      "x_kind": "time",
+      "title": "Indicador por día",
+      "x_label": "Día",
+      "y_label": "Valor del indicador",
+      "series": {"value": "Indicador"}
+    },
+    "reservation_stats": {
+      "types": ["bar", "line"],
+      "x_kind": "time",
+      "title": "Uso de las reservas por día",
+      "x_label": "Día",
+      "y_label": "Valor del indicador",
+      "series": {"value": "Indicador de reservas"}
+    },
+    "data_quality": {
+      "types": ["bar"],
+      "x_kind": "category",
+      "title": "Calidad de los datos",
+      "x_label": "Dimensión",
+      "y_label": "Completitud",
+      "unit": "%",
+      "series": {"completeness": "Completitud"}
+    }
+  }
+}

@@ -18,9 +18,9 @@ import org.springframework.stereotype.Component;
  * generen el mismo reporte, y un reporte por ejecución programada ({@code origin_kind = 'task'}, {@code origin_id = task_run_id}).
  */
 @Component
-class ReportStore {
+public class ReportStore {
 
-    record Report(UUID id, UUID spaceId, String kind, LocalDate periodStart, LocalDate periodEnd, String format, List<String> sections,
+    public record Report(UUID id, UUID spaceId, String kind, LocalDate periodStart, LocalDate periodEnd, String format, List<String> sections,
                   String status, String objectKey, String originKind, UUID originId, Instant createdAt, Instant finishedAt) {
     }
 
@@ -63,9 +63,21 @@ class ReportStore {
                 """).param("now", utc(now)).param("before", utc(staleBefore)).update();
     }
 
-    Optional<Report> find(UUID spaceId, UUID id) {
+    public Optional<Report> find(UUID spaceId, UUID id) {
         return jdbc.sql("SELECT " + COLUMNS + " FROM report WHERE report_id = :id AND space_id = :s").param("id", id).param("s", spaceId)
                 .query(ReportStore::map).optional();
+    }
+
+    /** Estado del resumen de cada reporte dado; los reportes sin resumen no aparecen (ReportSummary, FE-115). */
+    java.util.Map<UUID, String> summaryStatuses(List<UUID> reportIds) {
+        java.util.Map<UUID, String> out = new java.util.HashMap<>();
+        if (!reportIds.isEmpty()) {
+            jdbc.sql("SELECT report_id, status FROM report_summary WHERE report_id IN (:ids)").param("ids", reportIds)
+                    .query(rs -> {
+                        out.put(rs.getObject(1, UUID.class), rs.getString(2));
+                    });
+        }
+        return out;
     }
 
     Optional<Report> byTaskRun(UUID taskRunId) {
