@@ -1,6 +1,6 @@
 # Módulo `reporting`
 
-**Estado.** F3: indicadores, patrones, calidad del dato, metas y exportación implementados (SPEC-015). Reportes PDF, Excel y CSV y boletines programados: LOTE-F3-02 (`internal/reports`, SPEC-014).
+**Estado.** F3: indicadores, patrones, calidad del dato, metas y exportación implementados (SPEC-015). Resumen de reportes con cifras verificadas y neutralización de exportaciones: LOTE-F4-03 (SPEC-020). Reportes PDF, Excel y CSV y boletines programados: LOTE-F3-02 (`internal/reports`, SPEC-014).
 
 ## 1. Responsabilidad
 Calcula los indicadores del catálogo IND (02 §6), los patrones por variable, la calidad del dato por nodo, las estadísticas de reservas, las metas con semáforo y las exportaciones CSV y Excel. Qué no hace: no escribe en tablas de otros módulos ni usa clases de `internal` ajenas.
@@ -14,26 +14,28 @@ Sin API pública Java. Rutas REST (OpenAPI 1.6.0, etiqueta `reporting`):
 - `internal/exports`: `/spaces/{id}/export`.
 - `internal/reports` (SPEC-014):
   - `/spaces/{id}/reports`: GET con cursor y POST, que devuelve 202 y deja el reporte en cola.
-  - `/spaces/{id}/reports/{id}/download`: firma una URL de 15 min; 409 si el reporte no está listo.
+  - `/spaces/{id}/reports/{id}/download`: firma una URL de 15 min como máximo, con nombre y tipo de contenido fijados; 409 si el reporte no está listo; cada URL emitida se audita (`report.exported`).
   - Tareas REPORT y BULLETIN del planificador.
   - Generación en PDF, Excel o CSV con secciones elegibles, guardada en el depósito S3 privado (en memoria si no hay depósito).
 
-API pública Java: el evento `ReportReady` (paquete raíz).
+- `internal/summary` (SPEC-020, FE-115, DLT-019): `/spaces/{id}/reports/{id}/summary` (GET y POST con `force` opcional) y `.../summary/publish`, para `operator` y `admin` con alcance. Una cifra que no sale de los hechos deja el resumen `blocked` y publicar responde 409; publicar rehace el archivo con la sección «Resumen»; hasta 3 regeneraciones por día y reporte. Con la IA apagada o caída el reporte sigue completo.
+
+API pública Java: el evento `ReportReady` y el puerto de narración `ReportNarrator` con `NarrationRequest`, `Narration` y `Fact` (paquete raíz), que implementa `assistant`.
 
 Dependencias permitidas: `shared`, `shared :: web`, `space`, `telemetry`, `occupancy`, `booking`, `alerting`, `devices`, `scheduling`.
 
 ## 3. Tablas
-`indicator_day` (valores diarios; se guardan solo días cerrados con 24 h de margen para el dato tardío y dentro de los 90 días de retención de minutos) e `indicator_goal` (metas). Lee en solo lectura `occupancy_*`, `reservation`, `calendar_slot`, `closure`, `alert`, `node*` y `reading_*` porque sus dueños no publican vista de consulta (desvío conocido, TODO(SPEC-015)).
+`indicator_day` (valores diarios; se guardan solo días cerrados con 24 h de margen para el dato tardío y dentro de los 90 días de retención de minutos) e `indicator_goal` (metas) y `report_summary` (un resumen por reporte). Lee en solo lectura `occupancy_*`, `reservation`, `calendar_slot`, `closure`, `alert`, `node*` y `reading_*` porque sus dueños no publican vista de consulta (desvío conocido, TODO(SPEC-015)).
 
 ## 4. Eventos
-- Publica `shared.AuditRequested` al fijar o retirar una meta y al pedir un reporte.
+- Publica `shared.AuditRequested` al fijar o retirar una meta y al pedir y descargar un reporte y al generar o publicar su resumen.
 - Publica `ReportReady` en la misma transacción que marca un reporte como listo. Es la marca durable previa al envío, y la ventana programada se avisa una sola vez. El correo lo envía `notification`.
 
 ## 5. Invariantes que protege
-INV-03 (sin dato, nulo; IND-18 nunca se inventa) e INV-05 (alcance por espacio: 404 si no es visible, 403 si está fuera de alcance, DLT-037).
+INV-03 (sin dato, nulo; IND-18 nunca se inventa), INV-09 (el reporte no depende de la IA), SR-07 (ningún texto exportado se evalúa como fórmula) e INV-05 (alcance por espacio: 404 si no es visible, 403 si está fuera de alcance, DLT-037).
 
 ## 6. Pruebas
-`DailyIndicatorsTest` (cálculo de referencia y nulos), `PatternServiceTest` (granularidad y días insuficientes), `ReportingApiTest` (exportación igual a la fuente, reservas iguales al registro, metas 422, 403/404), `ReportApiTest` (CP-14: un aviso por ventana tras el reintento; la descarga da 409, 200 y 401) y `ModuleBoundariesTest` (CP-03).
+`DailyIndicatorsTest` (cálculo de referencia y nulos), `PatternServiceTest` (granularidad y días insuficientes), `ReportingApiTest` (exportación igual a la fuente, reservas iguales al registro, metas 422, 403/404), `ReportApiTest` (CP-14: un aviso por ventana tras el reintento; la descarga da 409, 200 y 401) `ReportSummaryTest` (SPEC-020 R4 a R8, R12 y R13), `CsvFormulaNeutralizationTest` (R11) y `ModuleBoundariesTest` (CP-03).
 
 ## 7. Decisiones
 D-02, D-17, RNF-22; SPEC-015 (supuestos de días mínimos y umbrales IUV).

@@ -42,6 +42,13 @@ class ReportStorageConfig {
             return "memory://reports/" + key;
         }
 
+        @Override
+        public String presignGet(String key, Duration ttl, String contentDisposition, String contentType) {
+            return presignGet(key, ttl) + "?response-content-disposition="
+                    + java.net.URLEncoder.encode(contentDisposition, java.nio.charset.StandardCharsets.UTF_8)
+                    + "&response-content-type=" + java.net.URLEncoder.encode(contentType, java.nio.charset.StandardCharsets.UTF_8);
+        }
+
         byte[] get(String key) {
             return objects.get(key);
         }
@@ -69,6 +76,13 @@ class ReportStorageConfig {
         @Override
         public String presignGet(String key, Duration ttl) {
             return presigner.presignGetObject(b -> b.signatureDuration(ttl).getObjectRequest(g -> g.bucket(bucket).key(key)))
+                    .url().toString();
+        }
+
+        @Override
+        public String presignGet(String key, Duration ttl, String contentDisposition, String contentType) {
+            return presigner.presignGetObject(b -> b.signatureDuration(ttl).getObjectRequest(
+                    g -> g.bucket(bucket).key(key).responseContentDisposition(contentDisposition).responseContentType(contentType)))
                     .url().toString();
         }
 

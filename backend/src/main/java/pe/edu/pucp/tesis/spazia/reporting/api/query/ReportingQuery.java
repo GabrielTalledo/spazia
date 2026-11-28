@@ -6,8 +6,10 @@ import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Component;
+import pe.edu.pucp.tesis.spazia.reporting.internal.indicators.IndicatorCatalog;
 import pe.edu.pucp.tesis.spazia.reporting.internal.indicators.IndicatorService;
 import pe.edu.pucp.tesis.spazia.reporting.internal.quality.QualityService;
 
@@ -23,6 +25,14 @@ public class ReportingQuery {
         this.indicators = indicators;
         this.quality = quality;
         this.clock = clock;
+    }
+
+    /** Nombre legible y unidad de un indicador del catálogo, para rotular su gráfico (T-12, T-14; SPEC-020 §2.1). */
+    public record IndicatorLabel(String name, String unit) {
+    }
+
+    public Optional<IndicatorLabel> indicatorLabel(String code) {
+        return IndicatorCatalog.find(code).map(d -> new IndicatorLabel(d.name(), d.unit()));
     }
 
     public List<Map<String, Object>> indicator(UUID spaceId, String code, Instant from, Instant to) {

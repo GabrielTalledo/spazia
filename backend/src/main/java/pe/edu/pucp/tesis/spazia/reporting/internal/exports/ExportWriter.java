@@ -12,6 +12,7 @@ import org.dhatim.fastexcel.Worksheet;
 /**
  * Escritura de una tabla exportada en CSV (RFC 4180, UTF-8, coma y punto decimal) o en Excel con fastexcel (ADR-0015, FE-48). Una
  * celda nula queda vacía, nunca en cero (INV-03); los reales se escriben con sus decimales guardados, sin ruido de coma flotante.
+ * Todo texto que empiece por {@code = + - @}, tabulador o retorno se antecede con un apóstrofo (SR-07) y en Excel va como cadena.
  */
 public final class ExportWriter {
 
@@ -34,9 +35,14 @@ public final class ExportWriter {
             if (i > 0) {
                 sb.append(',');
             }
-            sb.append(escape(text(cells[i])));
+            sb.append(escape(cells[i] instanceof Number ? text(cells[i]) : neutralize(text(cells[i]))));
         }
         sb.append("\r\n");
+    }
+
+    /** Antepone un apóstrofo a un texto que una hoja de cálculo evaluaría como fórmula (SR-07, R11). */
+    public static String neutralize(String s) {
+        return !s.isEmpty() && "=+-@\t\r".indexOf(s.charAt(0)) >= 0 ? "'" + s : s;
     }
 
     /** Texto de una celda: números sin notación científica; nulo, vacío. */
@@ -70,7 +76,7 @@ public final class ExportWriter {
         Workbook wb = new Workbook(os, "Spazia", "1.0");
         Worksheet ws = wb.newWorksheet(t.sheet());
         for (int c = 0; c < t.headers().size(); c++) {
-            ws.value(0, c, t.headers().get(c));
+            ws.value(0, c, neutralize(t.headers().get(c)));
         }
         for (int r = 0; r < t.rows().size(); r++) {
             Object[] row = t.rows().get(r);
@@ -78,7 +84,7 @@ public final class ExportWriter {
                 if (row[c] instanceof Number) {
                     ws.value(r + 1, c, number(row[c]));
                 } else if (row[c] != null) {
-                    ws.value(r + 1, c, row[c].toString());
+                    ws.value(r + 1, c, neutralize(row[c].toString()));
                 }
             }
         }

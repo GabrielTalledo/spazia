@@ -20,15 +20,17 @@ import pe.edu.pucp.tesis.spazia.reporting.internal.exports.ExportWriter;
  * Dibuja un reporte en PDF (OpenPDF), Excel o CSV (fastexcel y RFC 4180 de {@link ExportWriter}; ADR-0015). En PDF el valor ausente
  * se lee «sin dato»; en Excel y CSV la celda queda vacía, nunca en cero (INV-03).
  */
-final class ReportRenderer {
+public final class ReportRenderer {
 
     private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("d 'de' MMMM 'de' yyyy", Locale.forLanguageTag("es-PE"));
     private static final String NO_DATA = "sin dato";
+    public static final String SUMMARY_TITLE = "Resumen";
+    public static final String SUMMARY_LABEL = "Resumen redactado por el asistente; cada cifra se comprobó con los datos de este reporte.";
 
     private ReportRenderer() {
     }
 
-    static String contentType(String format) {
+    public static String contentType(String format) {
         return switch (format) {
             case "pdf" -> "application/pdf";
             case "xlsx" -> "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
@@ -36,7 +38,7 @@ final class ReportRenderer {
         };
     }
 
-    static byte[] render(ReportContent.Document doc, String format) throws IOException {
+    public static byte[] render(ReportContent.Document doc, String format) throws IOException {
         return switch (format) {
             case "pdf" -> pdf(doc);
             case "xlsx" -> ExportWriter.xlsx(flat(doc));
@@ -59,6 +61,9 @@ final class ReportRenderer {
     /** Todas las secciones en una tabla con la sección como primera columna (Excel de una hoja y CSV). */
     private static ExportWriter.Table flat(ReportContent.Document doc) {
         List<Object[]> rows = new ArrayList<>();
+        for (String paragraph : doc.summary()) {
+            rows.add(new Object[] {SUMMARY_TITLE, SUMMARY_LABEL, paragraph, null, null});
+        }
         for (ReportContent.Section s : doc.sections()) {
             for (Object[] r : s.rows()) {
                 rows.add(new Object[] {s.title(), r[0], r[1], r[2], r[3]});
@@ -74,6 +79,18 @@ final class ReportRenderer {
         pdf.open();
         pdf.add(new Paragraph(title(doc), new Font(Font.HELVETICA, 16, Font.BOLD)));
         pdf.add(new Paragraph("Periodo: del " + DAY.format(doc.from()) + " al " + DAY.format(doc.to()), new Font(Font.HELVETICA, 10)));
+        if (!doc.summary().isEmpty()) {
+            Paragraph heading = new Paragraph(SUMMARY_TITLE, new Font(Font.HELVETICA, 12, Font.BOLD));
+            heading.setSpacingBefore(14);
+            heading.setSpacingAfter(4);
+            pdf.add(heading);
+            pdf.add(new Paragraph(SUMMARY_LABEL, new Font(Font.HELVETICA, 8, Font.ITALIC)));
+            for (String paragraph : doc.summary()) {
+                Paragraph p = new Paragraph(paragraph, new Font(Font.HELVETICA, 10));
+                p.setSpacingBefore(4);
+                pdf.add(p);
+            }
+        }
         for (ReportContent.Section s : doc.sections()) {
             Paragraph heading = new Paragraph(s.title(), new Font(Font.HELVETICA, 12, Font.BOLD));
             heading.setSpacingBefore(14);

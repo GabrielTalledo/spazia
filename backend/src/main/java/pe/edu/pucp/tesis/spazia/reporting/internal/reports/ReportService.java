@@ -9,6 +9,7 @@ import java.util.Optional;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 import pe.edu.pucp.tesis.spazia.reporting.ReportReady;
@@ -19,7 +20,7 @@ import pe.edu.pucp.tesis.spazia.reporting.ReportReady;
  * después de marcar no pierde el aviso y una repetición no lo duplica. La descarga firma una URL de vida corta.
  */
 @Service
-class ReportService {
+public class ReportService {
 
     static final List<String> ALL_SECTIONS = List.copyOf(ReportContent.TITLES.keySet());
 
@@ -35,10 +36,12 @@ class ReportService {
     private final Clock clock;
     private final String prefix;
     private final Duration ttl;
+    private final JdbcClient jdbc;
 
     ReportService(ReportStore store, ReportContent content, ReportStorage storage, TransactionTemplate tx,
-                  ApplicationEventPublisher events, Clock clock, @Value("${spazia.reports.prefix:reports/}") String prefix,
+                  ApplicationEventPublisher events, Clock clock, JdbcClient jdbc, @Value("${spazia.reports.prefix:reports/}") String prefix,
                   @Value("${spazia.reports.download-ttl-minutes:15}") long ttlMinutes) {
+        this.jdbc = jdbc;
         this.store = store;
         this.content = content;
         this.storage = storage;
@@ -46,7 +49,7 @@ class ReportService {
         this.events = events;
         this.clock = clock;
         this.prefix = prefix;
-        this.ttl = Duration.ofMinutes(ttlMinutes);
+        this.ttl = Duration.ofMinutes(Math.max(1, Math.min(ttlMinutes, 15)));
     }
 
     /** Plazo de un reclamo: pasado este tiempo en curso, el reporte a pedido se da por perdido (SR-04). */
@@ -122,12 +125,47 @@ class ReportService {
         return true;
     }
 
+    /** URL firmada con descarga forzada y nombre legible (SR-12); la vigencia nunca pasa de 15 minutos. */
     Optional<Download> download(ReportStore.Report r) {
         if (!"ready".equals(r.status()) || r.objectKey() == null) {
             return Optional.empty();
         }
         Instant expires = clock.instant().plus(ttl);
-        return Optional.of(new Download(storage.presignGet(r.objectKey(), ttl), expires));
+        String name = jdbc.sql("SELECT name FROM space WHERE space_id = :s").param("s", r.spaceId()).query(String.class).optional()
+                .orElse("espacio");
+        String disposition = "attachment; filename=\"" + fileName(r, name) + "\"";
+        return Optional.of(new Download(storage.presignGet(r.objectKey(), ttl, disposition, ReportRenderer.contentType(r.format())),
+                expires));
+    }
+
+    /**
+     * Regenera el archivo con el resumen publicado como primera sección y avisa de nuevo (SPEC-020 R7); los consumidores de
+     * {@link ReportReady} son idempotentes por reporte. Sobrescribe el mismo objeto del depósito.
+     */
+    public void republishWithSummary(UUID spaceId, UUID reportId, List<String> paragraphs) throws java.io.IOException {
+        ReportStore.Report r = store.find(spaceId, reportId).orElseThrow();
+        if (r.objectKey() == null) {
+            return;
+        }
+        byte[] file = ReportRenderer.render(content.build(r).withSummary(paragraphs), r.format());
+        storage.put(r.objectKey(), file, ReportRenderer.contentType(r.format()));
+        tx.executeWithoutResult(s -> events.publishEvent(new ReportReady(r.spaceId(), r.id(), r.kind(), r.periodStart(), r.periodEnd(),
+                r.format(), r.originKind(), "task".equals(r.originKind()) ? r.originId() : null, downloadPath(r.spaceId(), r.id()))));
+    }
+
+    /** Nombre de archivo legible y seguro en un encabezado: sin tildes, comillas ni separadores de ruta. */
+    static String fileName(ReportStore.Report r, String spaceName) {
+        String kind = switch (r.kind()) {
+            case "daily" -> "Reporte diario";
+            case "weekly" -> "Reporte semanal";
+            case "monthly" -> "Reporte mensual";
+            case "bulletin" -> "Boletin";
+            default -> "Reporte";
+        };
+        String raw = kind + " - " + spaceName + " - " + r.periodStart() + " a " + r.periodEnd();
+        String ascii = java.text.Normalizer.normalize(raw, java.text.Normalizer.Form.NFD).replaceAll("\\p{M}", "")
+                .replaceAll("[^A-Za-z0-9 ._()-]", "_");
+        return ascii + "." + r.format();
     }
 
     static String downloadPath(UUID space, UUID report) {

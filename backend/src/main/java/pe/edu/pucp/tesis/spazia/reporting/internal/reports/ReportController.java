@@ -67,7 +67,8 @@ class ReportController {
         boolean more = rows.size() > limit;
         List<ReportStore.Report> items = more ? rows.subList(0, limit) : rows;
         Map<String, Object> body = new LinkedHashMap<>();
-        body.put("items", items.stream().map(ReportController::view).toList());
+        Map<UUID, String> summaries = store.summaryStatuses(items.stream().map(ReportStore.Report::id).toList());
+        body.put("items", items.stream().map(r -> view(r, summaries.getOrDefault(r.id(), "none"))).toList());
         ReportStore.Report last = more ? items.get(items.size() - 1) : null;
         body.put("next_cursor", last == null ? null : new Cursor(last.createdAt(), last.id()).encode());
         return ResponseEntity.ok(body);
@@ -101,7 +102,7 @@ class ReportController {
         ReportStore.Report r = service.request(spaceId, kind, from, to, format, sections, actor);
         events.publishEvent(new AuditRequested("report.requested", "report", r.id(), spaceId, actor,
                 Map.of("kind", kind, "format", format)));
-        return ResponseEntity.status(202).body(view(r));
+        return ResponseEntity.status(202).body(view(r, "none"));
     }
 
     @GetMapping("/api/v1/spaces/{space_id}/reports/{report_id}/download")
@@ -115,12 +116,15 @@ class ReportController {
         if (r.isEmpty()) {
             return access.status(request, 404);
         }
-        return service.download(r.get())
-                .<ResponseEntity<?>>map(d -> ResponseEntity.ok(Map.of("url", d.url(), "expires_at", d.expiresAt())))
-                .orElseGet(() -> access.status(request, 409));
+        return service.download(r.get()).<ResponseEntity<?>>map(d -> {
+            // SR-08: cada URL emitida deja huella de quién exportó qué y en qué formato; la URL no se guarda.
+            events.publishEvent(new AuditRequested("report.exported", "report", reportId, spaceId, access.caller().userId(),
+                    Map.of("report_id", reportId.toString(), "format", r.get().format())));
+            return ResponseEntity.ok(Map.of("url", d.url(), "expires_at", d.expiresAt()));
+        }).orElseGet(() -> access.status(request, 409));
     }
 
-    static Map<String, Object> view(ReportStore.Report r) {
+    static Map<String, Object> view(ReportStore.Report r, String summaryStatus) {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("report_id", r.id());
         m.put("kind", r.kind());
@@ -131,6 +135,7 @@ class ReportController {
         m.put("status", r.status());
         m.put("created_at", r.createdAt());
         m.put("finished_at", r.finishedAt());
+        m.put("summary_status", summaryStatus);
         return m;
     }
 
