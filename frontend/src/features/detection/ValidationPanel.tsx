@@ -6,122 +6,22 @@ import { useState } from "react";
 import { Badge, type BadgeTone } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
 import { EmptyState } from "../../components/ui/EmptyState";
-import { Field } from "../../components/ui/Field";
 import { Skeleton } from "../../components/ui/Skeleton";
 import { Module, Toast } from "../notifications/parts";
-import {
-  cancelCampaign,
-  createCampaign,
-  DetectionError,
-  listCampaigns,
-  setManualCount,
-  type Campaign,
-  type Session,
-} from "./api";
-import { campaignForm, conflictKey, parseManual, num } from "./model";
+import { cancelCampaign, listCampaigns, type Campaign } from "./api";
+import { num } from "./model";
 import { tx } from "./text";
 import type { DKey } from "./text";
+import { CampaignForm } from "./CampaignForm";
+import { ManualCountForm } from "./ManualCountForm";
+import { fecha } from "./validationShared";
 
-const INPUT =
-  "h-(--control-h) w-full rounded-control border border-border-strong bg-surface px-2 text-base text-fg num";
-const fecha = (iso: string) =>
-  new Date(iso).toLocaleString("es-PE", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
 const TONO: Record<Campaign["state"], BadgeTone> = {
   planned: "outline",
   running: "accent",
   completed: "ok",
   cancelled: "nodata",
 };
-
-function Manual({
-  spaceId,
-  campaign,
-  session,
-  onDone,
-}: {
-  spaceId: string;
-  campaign: Campaign;
-  session: Session;
-  onDone: (m: string, error?: boolean) => void;
-}) {
-  const cliente = useQueryClient();
-  const zonas = Object.keys(session.auto_mean ?? {});
-  const [valores, setValores] = useState<Record<string, string>>(
-    Object.fromEntries(zonas.map((z) => [z, String(session.manual_counts?.[z] ?? "")])),
-  );
-  const [nota, setNota] = useState("");
-  const [error, setError] = useState(false);
-  const guardar = useMutation({
-    mutationFn: (counts: Record<string, number>) =>
-      setManualCount(spaceId, campaign.campaign_id, session.session_id, {
-        counts,
-        observer_note: nota.trim() || undefined,
-      }),
-    onSuccess: () => {
-      void cliente.invalidateQueries({ queryKey: ["detection", "campaigns", spaceId] });
-      onDone(tx("detection.val.recorded"));
-    },
-    onError: (e) =>
-      onDone(
-        tx(
-          e instanceof DetectionError && e.status === 409
-            ? conflictKey(e, "detection.val.noZones")
-            : "detection.err.generic",
-        ),
-        true,
-      ),
-  });
-  if (zonas.length === 0) return <p className="text-xs text-fg-2">{tx("detection.val.noZones")}</p>;
-  return (
-    <form
-      className="flex flex-col gap-2 rounded-control border border-border bg-sunken p-2"
-      noValidate
-      onSubmit={(e) => {
-        e.preventDefault();
-        const counts = parseManual(valores);
-        setError(!counts);
-        if (counts) guardar.mutate(counts);
-      }}
-    >
-      <h4 className="text-sm font-medium text-fg">
-        {tx("detection.val.recordTitle", { date: fecha(session.starts_at) })}
-      </h4>
-      <p className="text-xs text-fg-2">{tx("detection.val.recordHint")}</p>
-      <div className="grid gap-2 sm:grid-cols-2">
-        {zonas.map((z) => (
-          <Field key={z} id={`mc-${session.session_id}-${z}`} label={tx("detection.val.zone", { zone: z })}>
-            <input
-              id={`mc-${session.session_id}-${z}`}
-              inputMode="numeric"
-              value={valores[z] ?? ""}
-              onChange={(e) => setValores({ ...valores, [z]: e.target.value })}
-              className={INPUT}
-            />
-          </Field>
-        ))}
-      </div>
-      <Field id={`mn-${session.session_id}`} label={tx("detection.val.note")}>
-        <input
-          id={`mn-${session.session_id}`}
-          maxLength={300}
-          value={nota}
-          onChange={(e) => setNota(e.target.value)}
-          className={INPUT}
-        />
-      </Field>
-      {error ? (
-        <p role="alert" className="text-xs text-critical-fg">
-          {tx("detection.val.countErr")}
-        </p>
-      ) : null}
-      <div>
-        <Button type="submit" disabled={guardar.isPending}>
-          {tx("detection.val.saveCount")}
-        </Button>
-      </div>
-    </form>
-  );
-}
 
 function Detail({ spaceId, campaign, canWrite }: { spaceId: string; campaign: Campaign; canWrite: boolean }) {
   const cliente = useQueryClient();
@@ -194,7 +94,7 @@ function Detail({ spaceId, campaign, canWrite }: { spaceId: string; campaign: Ca
                   ) : null}
                   {abierta === s.session_id ? (
                     <div className="mt-2">
-                      <Manual
+                      <ManualCountForm
                         spaceId={spaceId}
                         campaign={campaign}
                         session={s}
@@ -242,123 +142,6 @@ function Detail({ spaceId, campaign, canWrite }: { spaceId: string; campaign: Ca
   );
 }
 
-function NewCampaign({
-  spaceId,
-  nodeId,
-  onCreated,
-}: {
-  spaceId: string;
-  nodeId: string;
-  onCreated: (c: Campaign) => void;
-}) {
-  const cliente = useQueryClient();
-  const [nombre, setNombre] = useState("");
-  const [cada, setCada] = useState("15");
-  const [sesiones, setSesiones] = useState([{ start: "", min: "10" }]);
-  const [aviso, setAviso] = useState<{ text: string; error?: boolean } | null>(null);
-  const crear = useMutation({
-    mutationFn: (body: NonNullable<ReturnType<typeof campaignForm>>) => createCampaign(spaceId, body),
-    onSuccess: (c) => {
-      void cliente.invalidateQueries({ queryKey: ["detection", "campaigns", spaceId] });
-      setAviso({ text: tx("detection.val.created") });
-      onCreated(c);
-    },
-    onError: (e) =>
-      setAviso({
-        text: tx(
-          e instanceof DetectionError && e.status === 409
-            ? conflictKey(e, "detection.val.open")
-            : "detection.err.generic",
-        ),
-        error: true,
-      }),
-  });
-  return (
-    <form
-      className="flex flex-col gap-3"
-      noValidate
-      onSubmit={(e) => {
-        e.preventDefault();
-        const body = campaignForm({ nodeId, name: nombre, every: cada, sessions: sesiones }, Date.now());
-        if (!body) setAviso({ text: tx("detection.val.formErr"), error: true });
-        else crear.mutate(body);
-      }}
-    >
-      <div className="grid gap-(--gap) sm:grid-cols-2">
-        <Field id="vc-name" label={tx("detection.val.name")}>
-          <input
-            id="vc-name"
-            maxLength={80}
-            value={nombre}
-            onChange={(e) => setNombre(e.target.value)}
-            className={INPUT}
-          />
-        </Field>
-        <Field id="vc-every" label={tx("detection.val.every")} hint={tx("detection.params.range", { min: 5, max: 60 })}>
-          <input
-            id="vc-every"
-            inputMode="numeric"
-            value={cada}
-            onChange={(e) => setCada(e.target.value)}
-            className={INPUT}
-          />
-        </Field>
-      </div>
-      <fieldset className="flex flex-col gap-2">
-        <legend className="mb-1 text-sm font-medium text-fg">{tx("detection.val.sessions")}</legend>
-        {sesiones.map((s, i) => (
-          <div key={i} className="flex flex-wrap items-end gap-2">
-            <Field id={`vc-s${i}`} label={tx("detection.val.start")}>
-              <input
-                id={`vc-s${i}`}
-                type="datetime-local"
-                value={s.start}
-                onChange={(e) => setSesiones(sesiones.map((x, k) => (k === i ? { ...x, start: e.target.value } : x)))}
-                className={INPUT}
-              />
-            </Field>
-            <Field id={`vc-d${i}`} label={tx("detection.val.duration")}>
-              <input
-                id={`vc-d${i}`}
-                inputMode="numeric"
-                value={s.min}
-                onChange={(e) => setSesiones(sesiones.map((x, k) => (k === i ? { ...x, min: e.target.value } : x)))}
-                className={`${INPUT} w-24`}
-              />
-            </Field>
-            {sesiones.length > 1 ? (
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label={tx("detection.val.removeSession", { n: i + 1 })}
-                onClick={() => setSesiones(sesiones.filter((_, k) => k !== i))}
-              >
-                <X size={14} aria-hidden="true" />
-              </Button>
-            ) : null}
-          </div>
-        ))}
-        <div>
-          <Button
-            variant="outline"
-            disabled={sesiones.length >= 30}
-            onClick={() => setSesiones([...sesiones, { start: "", min: "10" }])}
-          >
-            <Plus size={14} aria-hidden="true" />
-            {tx("detection.val.addSession")}
-          </Button>
-        </div>
-      </fieldset>
-      <div className="flex items-center gap-3">
-        <Button type="submit" disabled={crear.isPending}>
-          {tx("detection.val.create")}
-        </Button>
-        {aviso ? <Toast text={aviso.text} error={aviso.error} /> : null}
-      </div>
-    </form>
-  );
-}
-
 export function ValidationPanel({ spaceId, nodeId, admin }: { spaceId: string; nodeId: string; admin: boolean }) {
   const lista = useQuery({
     queryKey: ["detection", "campaigns", spaceId],
@@ -385,7 +168,7 @@ export function ValidationPanel({ spaceId, nodeId, admin }: { spaceId: string; n
       }
     >
       {creando ? (
-        <NewCampaign
+        <CampaignForm
           spaceId={spaceId}
           nodeId={nodeId}
           onCreated={(c) => {
