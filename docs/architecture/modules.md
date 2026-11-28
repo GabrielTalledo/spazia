@@ -28,7 +28,7 @@ Monolito modular con Spring Modulith (03 D-02, D-03), paquete raíz `pe.edu.pucp
 | 11 | `scheduling` | Planificador propio con `FOR UPDATE SKIP LOCKED`, una ejecución por ventana, reintentos | SPI `ScheduledTaskHandler` (cada módulo registra sus tipos de tarea); `/api/v1/scheduled-tasks/**` (incluye `runs`; escrituras globales solo `admin`) y `/api/v1/spaces/{space_id}/scheduled-tasks/**` (rutas espejo de `operator`, DLT-036) | `TaskRunFailed` | — | `scheduled_task`, `task_run` | — |
 | 12 | `reporting` | Reportes diarios y semanales, indicadores diarios, exportaciones | `ReportQuery`, `IndicatorQuery`; implementa `ScheduledTaskHandler` (reporte, boletín, recálculo de indicadores); `/api/v1/spaces/{space_id}/reports/**`, `/api/v1/spaces/{space_id}/indicators` | `ReportReady` | — | `report`, `indicator_day` | — |
 | 13 | `operations` | Tablero de tareas de operación ligado a alertas, nodos y espacios | `WorkItemService`; `/api/v1/spaces/{space_id}/work-items/**` | `WorkItemAssigned` | `AlertRaised`, `NodeQuarantined` | `work_item` | — |
-| 14 | `integration` | API pública de solo lectura agregada, claves de cliente, *webhooks* con bandeja de salida | `/api/public/v1/**`, `/api/v1/api-clients/**`, `/api/v1/spaces/{space_id}/webhooks/**` | — | `AlertRaised`, `AlertResolved`, `OccupancyLevelChanged`, `ClosureDeclared`, `NoticePublished` | `webhook`, `webhook_delivery`, `api_client` | `WebhookTransport` (HTTP saliente con firma HMAC-SHA256 y defensa SSRF) |
+| 14 | `integration` | API pública de solo lectura agregada, claves de cliente, *webhooks* con bandeja de salida | `/api/public/v1/**`, `/api/v1/api-clients/**`, `/api/v1/spaces/{space_id}/webhooks/**` | `WebhookDisabled` (tipo en `shared`) | `AlertRaised`, `AlertResolved`, `OccupancyLevelChanged`, `ClosureDeclared`, `NoticePublished` | `webhook`, `webhook_delivery`, `api_client` | `WebhookTransport` (HTTP saliente con firma HMAC-SHA256 y defensa SSRF) |
 | 15 | `assistant` | Conversaciones, herramientas T-01 a T-21, verificador de cifras, cuotas y topes en USD | `/api/v1/assistant/**` (mensaje por POST, respuesta por SSE) | — | — | `ai_call`, `ai_conversation`, `ai_message` | `LanguageModelPort` (adaptador de API directa; rutas alternas configurables; modo sin IA, INV-09) |
 | 16 | `recommendation` | Recomendaciones de horario y condiciones calculadas a partir de estado, ocupación y calendario | `RecommendationQuery`; `/api/v1/spaces/{space_id}/recommendations` | — | — | sin tablas en F0 | — |
 
@@ -51,7 +51,7 @@ flowchart BT
   reporting --> space & telemetry & occupancy & booking & alerting & devices & scheduling
   notification --> space & audit & identity & alerting & booking & reporting & operations & scheduling & assistant & devices & occupancy
   operations --> space & audit & identity & alerting & devices & scheduling & assistant
-  integration --> space & audit & telemetry & occupancy & booking & alerting & notification
+  integration --> space & audit & identity & telemetry & occupancy & booking & alerting & reporting & scheduling & devices
   recommendation --> space & telemetry & occupancy & booking
   assistant --> space & audit & telemetry & occupancy & booking & alerting & reporting & devices & recommendation & identity & scheduling
 ```
@@ -73,9 +73,11 @@ El diagrama se genera de la tabla: cada flecha es una dependencia permitida y to
 | `reporting` | `shared`, `space`, `telemetry`, `occupancy`, `booking`, `alerting`, `devices`, `scheduling` |
 | `notification` | `shared`, `space`, `audit`, `identity`, `alerting`, `booking`, `reporting`, `operations`, `scheduling`, `assistant`, `devices`, `occupancy` |
 | `operations` | `shared`, `space`, `audit`, `identity`, `alerting`, `devices`, `scheduling`, `assistant` |
-| `integration` | `shared`, `space`, `audit`, `telemetry`, `occupancy`, `booking`, `alerting`, `notification` |
+| `integration` | `shared`, `space`, `audit`, `telemetry`, `occupancy`, `booking`, `alerting`, `reporting`, `scheduling`, `devices`, `identity` |
 | `recommendation` | `shared`, `space`, `telemetry`, `occupancy`, `booking` |
 | `assistant` | `shared`, `space`, `audit`, `telemetry`, `occupancy`, `booking`, `alerting`, `reporting`, `devices`, `recommendation`, `identity`, `scheduling` |
+
+`integration` lee los agregados que expone y consume los hechos que reenvía de sus módulos dueños (SPEC-022 §2), y usa `identity` solo por `FeatureSwitches` para apagar sus funciones; no depende de `notification` ni nadie depende de él, así que su aviso de webhook deshabilitado es un evento de `shared`.
 
 `devices`, `telemetry`, `occupancy`, `notification`, `reporting` y `operations` registran además sus tipos de tarea en `scheduling` mediante el SPI `ScheduledTaskHandler`, lo que agrega `scheduling` a sus dependencias permitidas cuando se implementen (F3; `devices` y `operations` la declaran desde LOTE-F3-01). El reparto de tipos está en el javadoc de `TaskType`. Ninguna de esas aristas crea ciclos porque `scheduling` solo depende de `shared`, `space` y `audit`.
 

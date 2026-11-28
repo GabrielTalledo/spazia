@@ -8,8 +8,8 @@ Abre los datos agregados de los espacios a sistemas de terceros por `/api/public
 ## 2. API
 - REST pública (`X-Api-Key`, contrato `public-api` 1.1.1): `GET /api/public/v1/spaces`, `/spaces/{space_id}`, `/current` (ETag y 304), `/series`, `/occupancy/series`, `/availability`, `/events`. Cada respuesta autenticada lleva `RateLimit-Limit`, `RateLimit-Remaining`, `RateLimit-Reset` y `Cache-Control: no-store`.
 - REST de administración (`admin`; alta y revocación de clientes y cambios de webhooks con segundo factor reciente): `GET|POST /api/v1/api-clients`, `POST /api/v1/api-clients/{id}/revoke`, `GET /api/v1/api-clients/{id}/usage`; `GET|POST /api/v1/spaces/{space_id}/webhooks`, `PATCH|DELETE …/{webhook_id}`, `POST …/rotate-secret`, `POST …/test` (5 por hora), `GET …/deliveries`, `POST …/deliveries/{id}/redeliver` (20 por hora; 409 si la original sigue en vuelo o el webhook no está activo). El borrado bloquea la fila del webhook (comprobación y borrado en una transacción). Un webhook en pausa o deshabilitado se borra con su cola, y pausarlo sin cambiar la dirección no consulta DNS.
-- Publica el evento `WebhookDisabled` (webhook deshabilitado tras 10 entregas muertas seguidas); `notification` lo escucha y avisa en la plataforma a los administradores activos.
-- Dependencias permitidas: `shared` (y `shared :: web`), `space`, `audit`, `telemetry`, `occupancy`, `booking` (y `booking :: query`), `alerting`, `reporting`, `scheduling`, `devices`, `identity`.
+- Publica el evento `shared.WebhookDisabled` (webhook deshabilitado tras 10 entregas muertas seguidas); `notification` lo escucha sin depender de este módulo y avisa en la plataforma a los administradores activos.
+- No publica API para otros módulos. Dependencias permitidas: `shared` (y `shared :: web`), `space`, `audit`, `telemetry`, `occupancy`, `booking` (y `booking :: query`), `alerting`, `reporting`, `scheduling`, `devices`, `identity`.
 
 ## 3. Piezas
 | Pieza | Qué hace |
