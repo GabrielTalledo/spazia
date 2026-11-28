@@ -33,7 +33,7 @@ class AgentReleaseController extends ModelsEndpoint {
     @GetMapping
     Map<String, Object> list() {
         require(ADMIN);
-        return Map.of("items", releases.list(KIND));
+        return Map.of("items", releases.list(KIND).stream().map(view -> service.withParams(KIND, view)).toList());
     }
 
     @PostMapping
@@ -51,18 +51,18 @@ class AgentReleaseController extends ModelsEndpoint {
     @PostMapping("/{agent_release_id}/artifact/verify")
     Map<String, Object> verify(@PathVariable("agent_release_id") UUID id) {
         require(ADMIN);
-        return service.verifyArtifact(KIND, id);
+        return service.withParams(KIND, service.verifyArtifact(KIND, id));
     }
 
     @PutMapping("/{agent_release_id}/signature")
     Map<String, Object> sign(@PathVariable("agent_release_id") UUID id, @RequestBody JsonNode body) {
-        return service.sign(KIND, id, body.path("signature").asString(""), require(ADMIN));
+        return service.withParams(KIND, service.sign(KIND, id, body.path("signature").asString(""), require(ADMIN)));
     }
 
     @PostMapping("/{agent_release_id}/approve")
     Map<String, Object> approve(@PathVariable("agent_release_id") UUID id, HttpServletRequest request) {
         var actor = require(ADMIN);
         requireTotp(request);
-        return service.approve(KIND, id, actor);
+        return service.withParams(KIND, service.approve(KIND, id, actor));
     }
 }

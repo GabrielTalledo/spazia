@@ -35,7 +35,7 @@ class IngestPipeline implements MessageProcessor {
 
     private static final Logger LOG = LoggerFactory.getLogger(IngestPipeline.class);
     private static final List<String> RULE_FIELDS = List.of("space_id", "node_id", "kind", "received_at");
-    private static final Set<String> KINDS = Set.of("readings", "occupancy", "heartbeat", "event", "ack", "presence");
+    private static final Set<String> KINDS = Set.of("readings", "occupancy", "heartbeat", "event", "ack", "presence", "validation");
     private static final String CHECK_VIOLATION = "23514";
 
     private final JsonMapper mapper;

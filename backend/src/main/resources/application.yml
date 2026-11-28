@@ -79,6 +79,8 @@ spazia:
       minimum-calls: 1
       failure-rate-percent: 50
       open-wait-seconds: 15
+  # Ambiente de los tópicos y de los identificadores de cliente MQTT; es el mismo del adaptador de IoT.
+  env: ${spazia.iot.environment}
   # Adaptador de AWS IoT (LOTE-F1-06, D-07): Shadow config, órdenes y estado del certificado. Sin punto de datos rige el doble en memoria.
   iot:
     data-endpoint: ${SPAZIA_IOT_DATA_ENDPOINT:}
@@ -88,6 +90,17 @@ spazia:
   # Modelos y agentes firmados (SPEC-023, FE-64, FE-65). Sin depósito rige el almacén en memoria; sin IoT, el doble de Jobs. La clave
   # pública llega de Parameter Store cuando hay depósito; la privada nunca está en la plataforma.
   devices:
+    # Vista instantánea efímera (SPEC-024 §2.1 G y §7, ADR-0024). Canal «memory» o «mqtt»; vacío elige mqtt si hay punto de datos de IoT
+    # y memory si no. Con memory el núcleo no arranca en producción.
+    snapshot:
+      timeout: 30s
+      max-bytes: 102400
+      quota:
+        per-hour: 6
+        per-day: 20
+      client-prefix: tesis-spazia-${spazia.env}-snap-
+      channel: ${SPAZIA_SNAPSHOT_CHANNEL:}
+      endpoint: ${spazia.iot.data-endpoint}
     models:
       bucket: ${SPAZIA_ARTIFACTS_BUCKET:}
       bucket-prefix: models/
@@ -137,6 +150,17 @@ spazia:
     daily:
       retention-days: 90
       purge-cron: "0 20 3 * * *"
+  # Calidad y deriva del conteo (SPEC-024 R13); umbrales [SUPUESTO].
+  occupancy:
+    quality:
+      ok-ratio-threshold: 0.70
+    drift:
+      confidence-drop: 0.10
+  # Respaldo lógico (SPEC-024 R16, ADR-0017). Sin depósito la tarea dump falla y avisa.
+  operations:
+    dump:
+      weekly-day: SUNDAY
+      bucket: ${SPAZIA_BACKUP_BUCKET:}
   # Costo de nube (FE-93, SPEC-020 §2.2): «cloudwatch» lee AWS/Billing (us-east-1); vacío o «none» deja la nube sin cifra.
   costs:
     cloud:
