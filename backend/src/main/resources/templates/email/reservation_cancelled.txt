@@ -1,0 +1,9 @@
+subject: Spazia: reserva cancelada
+intro: Esta es la constancia de la cancelación.
+action: Elegir otro horario
+{{title}}
+
+{{intro}}
+
+{{rows}}
+{{paragraphs}}

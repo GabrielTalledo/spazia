@@ -1,0 +1,9 @@
+subject: Spazia: tu reserva cambió
+intro: Estos son los nuevos detalles de tu reserva.
+action: Ver mi reserva
+{{title}}
+
+{{intro}}
+
+{{rows}}
+{{paragraphs}}

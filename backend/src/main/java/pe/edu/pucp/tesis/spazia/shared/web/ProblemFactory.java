@@ -63,10 +63,21 @@ public class ProblemFactory {
       int status,
       List<FieldIssue> errors)
       throws IOException {
+    write(request, response, status, null, errors);
+  }
+
+  /** Igual que la anterior, con el {@code code} estable del contrato. */
+  public void write(
+      HttpServletRequest request,
+      HttpServletResponse response,
+      int status,
+      String code,
+      List<FieldIssue> errors)
+      throws IOException {
     response.setStatus(status);
     response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
     response.setCharacterEncoding("UTF-8");
-    response.getOutputStream().write(mapper.writeValueAsBytes(build(request, status, errors)));
+    response.getOutputStream().write(mapper.writeValueAsBytes(build(request, status, code, errors)));
   }
 
   static String titleFor(int status) {

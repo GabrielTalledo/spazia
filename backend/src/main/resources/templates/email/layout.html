@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
+<title>{{subject}}</title>
+<style>
+:root{color-scheme:light dark}
+@media (prefers-color-scheme: dark){
+.page{background:#0f1419 !important}
+.card{background:#1a212b !important}
+.text{color:#f3f4f6 !important}
+.muted{color:#b6c0cf !important}
+.line{border-color:#33404f !important}
+.link{color:#9cc2ff !important}
+}
+</style>
+</head>
+<body class="page" style="margin:0;background:#f4f6f8;font-family:Arial,Helvetica,sans-serif;font-size:16px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="page" style="background:#f4f6f8"><tr><td align="center" style="padding:24px 12px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="card" style="max-width:600px;background:#ffffff;border-radius:8px"><tr><td style="padding:24px">
+<p class="muted" style="margin:0 0 8px;color:#4b5565;font-weight:bold">Spazia</p>
+{{{content}}}
+<p style="margin:24px 0"><a href="{{link}}" style="display:inline-block;background:#1f5fbf;color:#ffffff;text-decoration:none;padding:12px 20px;border-radius:6px;font-weight:bold">{{action}}</a></p>
+<p class="muted line" style="margin:0;padding-top:12px;border-top:1px solid #d8dee9;color:#4b5565;font-size:13px">Recibes este correo porque aceptaste los avisos por correo. <a class="link" href="{{preferences_link}}" style="color:#1f5fbf">Gestionar mis preferencias</a></p>
+{{{unsubscribe}}}
+</td></tr></table>
+</td></tr></table>
+</body>
+</html>

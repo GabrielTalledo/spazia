@@ -1,6 +1,6 @@
 # Módulo `notification`
 
-**Estado.** Núcleo de F3 implementado (LOTE-F3-04, SPEC-016): plataforma primero, correo con presupuesto, destinatarios por regla, centro de notificaciones, consentimiento y difusión de cierres.
+**Estado.** Núcleo de F3 (SPEC-016) y comunicaciones de F4 (LOTE-F4-04, SPEC-021): avisos con audiencia, plantillas, correos por tipo, preferencias, baja en un clic, recordatorios y entrega del parte diario.
 
 ## 1. Responsabilidad
 Destinatarios, canales, bandeja, consentimiento y presupuesto diario de correo; el correo entra por el puerto `NotificationChannel` con un adaptador por proveedor (D-17, ADR-0016). Fuente: 06 §3. Qué no hace: no decide cuándo escala una alerta (lo hace `alerting`) ni edita reservas (`booking`).
@@ -11,7 +11,7 @@ Destinatarios, canales, bandeja, consentimiento y presupuesto diario de correo; 
 - Dependencias permitidas: `shared` (y `shared :: web`), `space`, `audit`, `identity`, `alerting`, `booking`, `reporting`, `operations`, `scheduling`.
 
 ## 3. Tablas
-`notification` (cola de salida y bandeja), `notification_email_budget`, `channel_preference`, `notification_consent`, `notice`. Lecturas de solo consulta de `recipient_rule`, `app_user`, `space_assignment` y `reservation` en `RecipientQueries` (deuda en SPEC-016 §5).
+`notification` (cola de salida y bandeja), `notification_email_budget`, `channel_preference`, `notification_consent`, `notice`. Lecturas de solo consulta de `recipient_rule`, `app_user` y `space_assignment` en `RecipientQueries` (deuda en SPEC-016 §5). Las reservas se leen por el puerto `booking.ReservationLookup` (audiencias, titulares de un cierre y la reserva que relee el recordatorio) y los favoritos por `identity.FavoriteSpaces`; `notification` no lee tablas de `booking`.
 
 ## 4. Eventos
 Consume `AlertChanged` (`opened`, `escalated`) y `ClosureScheduled` (`notify_affected`). No publica.
@@ -24,6 +24,15 @@ INV-10: el aviso en la plataforma se inserta antes de cualquier canal externo y 
 
 ## 7. Configuración
 `spazia.notification.email.provider` (`none` = doble en memoria, `resend`), `from`, `api-key-parameter` (nombre en SSM, nunca la clave), `daily-budget` (80), `retry-window-hours` (24), `max-attempts` (3), `dispatch-interval-ms` (30 000).
+
+## 8. Comunicaciones de F4 (SPEC-021)
+- REST: `notices` (con `audience`, `send_email`, `delivery`), `notice-audience-preview`, `message-templates` y su `render`, `GET /api/v1/me/notices`, `email_kinds` en `notification-settings`, `GET|POST /api/v1/email-unsubscribe`; en `reporting`, `daily-ops-reports`.
+- Tablas: `message_template`, `notice_recipient`, `email_kind_preference`, `email_unsubscribe_token_use` (purga a 180 días), `reservation_reminder`.
+- Consume además `ReservationConfirmed|Cancelled|Changed`, `DailyOpsReportsReady` y `AiSpendThresholdReached`.
+- Correo: plantilla única en `templates/email` (claro, oscuro y texto; hora de America/Lima); prioridad alerta, reserva, resto; `List-Unsubscribe` solo en tipos opcionales (DPR-032).
+- Configuración: `spazia.notification.email.unsubscribe.parameter-prefix|active-kid`, `delivery-poll-ms`, `reminder-interval-ms`, `token-purge-cron`, `spazia.reporting.daily.*`.
+- Pruebas: `EmailRulesTest`, `NoticeAudienceTest`, `reporting/internal/daily/DailyOpsReportTest`.
+- La tarea global `daily_ops_report` (06:00 de America/Lima) la siembra la migración `V202611281500__scheduling_daily_ops_task` sin autor.
 
 ## Preguntas de defensa
 1. **¿Por qué el aviso en la plataforma se inserta antes que el correo?** INV-10: la bandeja es la fuente de verdad y el correo es un canal externo que puede fallar o agotar su presupuesto; el aviso nunca depende de él.

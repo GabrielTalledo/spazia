@@ -1,0 +1,9 @@
+subject: Spazia: {{title}}
+intro: Resumen operativo del día anterior y de hoy.
+action: Abrir el panel
+{{title}}
+
+{{intro}}
+
+{{rows}}
+{{paragraphs}}

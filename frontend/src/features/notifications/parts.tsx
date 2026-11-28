@@ -113,11 +113,16 @@ export function Module({
 }
 
 /** Resultado breve de una acción (rol status), con la misma entrada sutil que el resto de la interfaz. */
-export function Toast({ text, error }: { text: string | null; error?: boolean }) {
+export function Toast({ text, error, collapse }: { text: string | null; error?: boolean; collapse?: boolean }) {
   return (
     <p
       role={error ? "alert" : "status"}
-      className={cn("min-h-4 text-xs", error ? "text-critical-fg" : "text-ok-fg", text && "datum-flash")}
+      // Plegado, sin texto no ocupa sitio ni separación, pero sigue en el árbol accesible para anunciar el resultado.
+      className={cn(
+        collapse && !text ? "sr-only" : "min-h-4 text-xs",
+        error ? "text-critical-fg" : "text-ok-fg",
+        text && "datum-flash",
+      )}
     >
       {text ?? ""}
     </p>

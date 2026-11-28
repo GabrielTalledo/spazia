@@ -1,0 +1,1 @@
+Dejar de recibir este tipo de correo: {{unsubscribe_link}}

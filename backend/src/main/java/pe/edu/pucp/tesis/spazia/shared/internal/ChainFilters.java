@@ -10,6 +10,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Set;
@@ -33,6 +34,8 @@ final class ChainFilters {
   private static final Pattern TRACEPARENT =
       Pattern.compile("^[0-9a-f]{2}-([0-9a-f]{32})-[0-9a-f]{16}-[0-9a-f]{2}$");
   private static final SecureRandom RANDOM = new SecureRandom();
+  /** Motivo 401 del contrato cuando falta la credencial propia: no hay firma que validar. */
+  private static final String MISSING_OWN_CREDENTIAL = "invalid_signature";
 
   private ChainFilters() {}
 
@@ -52,11 +55,12 @@ final class ChainFilters {
   }
 
   /** Paso 4: Origin y token anti-CSRF en métodos que cambian estado (R5, SPEC-003 R9). */
-  static OncePerRequestFilter csrf(SecurityProperties props, ProblemFactory problems) {
-    return new CsrfFilter(props, problems);
+  static OncePerRequestFilter csrf(
+      SecurityProperties props, ContractRegistry registry, ProblemFactory problems) {
+    return new CsrfFilter(props, registry, problems);
   }
 
-  /** Pasos 5 y 6: 401 sin sesión (R7, INV-05) y luego 400 por parámetros no declarados (R6). */
+  /** Pasos 5 y 6: 401 sin sesión o sin credencial propia (R7, INV-05); luego 400 por parámetros (R6). */
   static OncePerRequestFilter contract(ContractRegistry registry, ProblemFactory problems) {
     return new ContractFilter(registry, problems);
   }
@@ -152,10 +156,12 @@ final class ChainFilters {
 
   private static final class CsrfFilter extends OncePerRequestFilter {
     private final SecurityProperties props;
+    private final ContractRegistry registry;
     private final ProblemFactory problems;
 
-    CsrfFilter(SecurityProperties props, ProblemFactory problems) {
+    CsrfFilter(SecurityProperties props, ContractRegistry registry, ProblemFactory problems) {
       this.props = props;
+      this.registry = registry;
       this.problems = problems;
     }
 
@@ -163,7 +169,13 @@ final class ChainFilters {
     protected void doFilterInternal(
         HttpServletRequest req, HttpServletResponse res, FilterChain chain)
         throws ServletException, IOException {
-      if (STATE_CHANGING.contains(req.getMethod())) {
+      // Sin cookies no hay credencial ambiental que falsificar: la operación con credencial propia queda fuera.
+      boolean ownCredential =
+          registry
+              .match(req.getMethod(), req.getRequestURI())
+              .map(ContractRegistry.Operation::ownCredential)
+              .orElse(false);
+      if (STATE_CHANGING.contains(req.getMethod()) && !ownCredential) {
         String origin = req.getHeader("Origin");
         String token = req.getHeader("X-CSRF-Token");
         // TODO(SPEC-003): comparar el token con el de la sesión cuando exista (tarea 5).
@@ -197,6 +209,12 @@ final class ChainFilters {
         var op = found.get();
         if (!op.anonymous() && !hasSession()) {
           problems.write(req, res, 401, null);
+          return;
+        }
+        // Sin credencial nunca se responde 400: se rechaza antes de validar la petición (SPEC-021 R14).
+        if (op.credentialParam() != null
+            && !hasQueryValue(req.getQueryString(), op.credentialParam())) {
+          problems.write(req, res, 401, MISSING_OWN_CREDENTIAL, null);
           return;
         }
         // El proveedor OIDC añade parámetros propios (scope, authuser, prompt) al retorno; el controlador solo usa code y state.
@@ -234,6 +252,14 @@ final class ChainFilters {
         }
       }
       return issues;
+    }
+
+    /** Presencia en la consulta, sin leer el cuerpo; un valor vacío no es una credencial. */
+    private static boolean hasQueryValue(String query, String name) {
+      return query != null
+          && Arrays.stream(query.split("&"))
+              .map(pair -> pair.split("=", 2))
+              .anyMatch(p -> p.length == 2 && !p[1].isEmpty() && name.equals(p[0]));
     }
 
     private static boolean hasSession() {

@@ -1,0 +1,9 @@
+subject: Spazia: {{title}}
+intro: Hay un aviso para ti.
+action: Ver el aviso
+{{title}}
+
+{{intro}}
+
+{{rows}}
+{{paragraphs}}

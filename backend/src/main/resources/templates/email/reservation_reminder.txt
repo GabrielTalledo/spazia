@@ -1,0 +1,9 @@
+subject: Spazia: recordatorio de tu reserva
+intro: Tu reserva se acerca.
+action: Ver mi reserva
+{{title}}
+
+{{intro}}
+
+{{rows}}
+{{paragraphs}}
