@@ -15,7 +15,7 @@ import { Header } from "./Header";
 import { Sidebar } from "./Sidebar";
 import { useMediaQuery } from "./useMediaQuery";
 import { loginPath } from "./routes";
-import { MeContext, useSessionLoader } from "./useSession";
+import { MeContext, RenameContext, useSessionLoader } from "./useSession";
 
 /** Esqueleto de la cáscara mientras se lee la sesión: cabecera, barra y un módulo (IUI-F0-05). */
 function ShellSkeleton() {
@@ -38,6 +38,7 @@ function ShellSkeleton() {
 export function Shell() {
   const { estado, reintentar } = useSessionLoader();
   const [queryClient] = useState(createQueryClient);
+  const [nombre, setNombre] = useState<string | null>(null);
   const movil = useMediaQuery("(max-width: 767px)");
   // El menú móvil guarda la ruta en que se abrió: al navegar deja de coincidir y se cierra solo.
   const { pathname } = useLocation();
@@ -80,36 +81,38 @@ export function Shell() {
   }
   const bloqueada = movil && abierta;
   return (
-    <MeContext.Provider value={estado.me}>
-      <QueryClientProvider client={queryClient}>
-        <LiveProvider>
-          <div className="flex h-dvh flex-col bg-bg">
-            <a
-              href="#main"
-              className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-control focus:border focus:border-border-strong focus:bg-surface focus:px-3 focus:py-2 focus:text-base focus:font-medium focus:text-fg focus:shadow-overlay"
-            >
-              {t("shell.skipToContent")}
-            </a>
-            <Header movil={movil} alAbrirMenu={() => setAbierta(true)} menuRef={menuRef} bloqueada={bloqueada} />
-            <div inert={bloqueada} className="contents">
-              <TopNotice />
-            </div>
-            <div className="flex min-h-0 flex-1">
-              <Sidebar movil={movil} abierta={abierta} alCerrar={() => cerrar()} alNavegar={() => cerrar(true)} />
-              <main
-                id="main"
-                tabIndex={-1}
-                inert={bloqueada}
-                className="relative min-w-0 flex-1 overflow-y-auto p-(--gap) outline-none"
+    <MeContext.Provider value={nombre ? { ...estado.me, display_name: nombre } : estado.me}>
+      <RenameContext.Provider value={setNombre}>
+        <QueryClientProvider client={queryClient}>
+          <LiveProvider>
+            <div className="flex h-dvh flex-col bg-bg">
+              <a
+                href="#main"
+                className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-control focus:border focus:border-border-strong focus:bg-surface focus:px-3 focus:py-2 focus:text-base focus:font-medium focus:text-fg focus:shadow-overlay"
               >
-                <div className="mx-auto h-full w-full max-w-(--content-max)">
-                  <Outlet />
-                </div>
-              </main>
+                {t("shell.skipToContent")}
+              </a>
+              <Header movil={movil} alAbrirMenu={() => setAbierta(true)} menuRef={menuRef} bloqueada={bloqueada} />
+              <div inert={bloqueada} className="contents">
+                <TopNotice />
+              </div>
+              <div className="flex min-h-0 flex-1">
+                <Sidebar movil={movil} abierta={abierta} alCerrar={() => cerrar()} alNavegar={() => cerrar(true)} />
+                <main
+                  id="main"
+                  tabIndex={-1}
+                  inert={bloqueada}
+                  className="relative min-w-0 flex-1 overflow-y-auto p-(--gap) outline-none"
+                >
+                  <div className="mx-auto h-full w-full max-w-(--content-max)">
+                    <Outlet />
+                  </div>
+                </main>
+              </div>
             </div>
-          </div>
-        </LiveProvider>
-      </QueryClientProvider>
+          </LiveProvider>
+        </QueryClientProvider>
+      </RenameContext.Provider>
     </MeContext.Provider>
   );
 }

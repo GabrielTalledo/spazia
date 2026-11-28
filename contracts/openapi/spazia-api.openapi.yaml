@@ -2,7 +2,7 @@
 openapi: 3.1.0
 info:
   title: API de Spazia
-  version: 1.9.0
+  version: 1.10.0
   description: 'API del núcleo bajo /api/v1 (SPEC-002), más el ingreso OIDC en /auth/login y /auth/callback. Rutas en plural
     y kebab-case; errores RFC 9457 en español claro con correlation_id. x-roles indica los roles admitidos; toda ruta de datos
     exige sesión (INV-05, 03 D-09): public solo aparece en /auth/login, /auth/callback y /api/v1/health, que no devuelven
@@ -113,6 +113,37 @@ paths:
           $ref: '#/components/responses/NotFound'
         '401':
           $ref: '#/components/responses/Unauthorized'
+    patch:
+      operationId: rectifyMe
+      tags:
+      - identity
+      summary: Rectificar mi perfil (ARCO)
+      description: Corrige el nombre visible de la propia cuenta (1 a 80 caracteres); deja una fila de auditoría sin guardar los valores (FE-94).
+      x-roles:
+      - user
+      - operator
+      - admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MeRectification'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
     delete:
       operationId: deleteMyAccount
       tags:
@@ -165,6 +196,28 @@ paths:
           $ref: '#/components/responses/NotFound'
         '401':
           $ref: '#/components/responses/Unauthorized'
+  /api/v1/privacy/retention:
+    get:
+      operationId: getRetentionPolicy
+      tags:
+      - identity
+      summary: Política de retención por tipo de dato
+      description: Solo lectura y válida para toda persona con sesión (FE-94, RNF-14, 03 §8).
+      x-roles:
+      - user
+      - operator
+      - admin
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RetentionPolicy'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
   /api/v1/users:
     get:
       operationId: listUsers
@@ -7973,6 +8026,48 @@ components:
           items:
             type: string
             format: uuid
+    MeRectification:
+      type: object
+      additionalProperties: false
+      required:
+      - display_name
+      properties:
+        display_name:
+          type: string
+          minLength: 1
+          maxLength: 80
+    RetentionPolicy:
+      type: object
+      required:
+      - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/RetentionEntry'
+    RetentionEntry:
+      type: object
+      required:
+      - data_type
+      - description
+      - retention_days
+      - mechanism
+      properties:
+        data_type:
+          type: string
+        description:
+          type: string
+        retention_days:
+          type:
+          - integer
+          - 'null'
+          description: Nulo mientras la cuenta esté activa.
+        mechanism:
+          type: string
+          enum:
+          - account_deletion
+          - scheduled_purge
+          - partition_drop
     DataExport:
       type: object
       required:

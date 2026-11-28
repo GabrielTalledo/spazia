@@ -3,5 +3,6 @@
 export const accountMenuMessages = {
   "account.menu": "Menú de la cuenta",
   "account.profile": "Perfil y preferencias",
+  "account.privacy": "Privacidad",
   "account.logout": "Cerrar sesión",
 } satisfies Record<string, string>;

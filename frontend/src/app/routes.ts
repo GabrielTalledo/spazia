@@ -30,7 +30,8 @@ export type IconName =
   | "audit"
   | "costs"
   | "backup"
-  | "profile";
+  | "profile"
+  | "privacy";
 
 export interface AppRoute {
   path: string;
@@ -224,6 +225,15 @@ export const ROUTES: AppRoute[] = [
     icon: "profile",
     access: todos,
     phase: "F2",
+    built: true,
+  },
+  {
+    path: "/privacy",
+    label: "route.privacy",
+    group: "account",
+    icon: "privacy",
+    access: todos,
+    phase: "F3",
     built: true,
   },
 ];

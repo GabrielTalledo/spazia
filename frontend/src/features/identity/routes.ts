@@ -3,4 +3,5 @@ import type { FeatureViews } from "../../app/featureViews";
 
 export const identityViews: FeatureViews = {
   "/profile": () => import("./ProfileView"),
+  "/privacy": () => import("./privacy/PrivacyView"),
 };

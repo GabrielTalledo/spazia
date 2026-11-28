@@ -100,6 +100,9 @@ export function useSessionLoader() {
 
 export const MeContext = createContext<Me | null>(null);
 
+/** Permite a la vista de perfil reflejar el nombre rectificado en toda la cáscara sin volver a cargar la sesión (FE-94). */
+export const RenameContext = createContext<(nombre: string) => void>(() => undefined);
+
 export function useMe(): Me {
   const me = useContext(MeContext);
   if (!me) throw new Error("useMe se usa dentro de la cáscara con sesión");
