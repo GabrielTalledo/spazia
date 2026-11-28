@@ -1,6 +1,6 @@
 # Módulo `shared`
 
-**Estado.** Cadena web, errores y salud desde el esqueleto (SPEC-005); utilidades de lectura y flujo en vivo (F1); métricas y registro (F3); evento `WebhookDisabled` (LOTE-F4-05) y filtro de registro de la vista instantánea (LOTE-F4-07).
+**Estado.** Cadena web, errores y salud desde el esqueleto (SPEC-005); utilidades de lectura y flujo en vivo (F1); métricas y registro (F3); evento `WebhookDisabled` (LOTE-F4-05); filtro de registro de la vista instantánea, puerto `UserNames`, auditoría del sistema por `AuditRequested` y permisos de lectura para la copia lógica (LOTE-F4-07).
 
 ## 1. Responsabilidad
 Núcleo transversal: errores RFC 9457, correlación, cabeceras seguras, verificación de `Origin` y anti-CSRF, control de contrato y la salud (`getHealth`). No depende de ningún módulo (`allowedDependencies = {}`) para que cualquiera pueda usarlo sin crear ciclos. No decide la autorización real: la pregunta por rol y espacio la responde `identity` a través de los puertos de §2.
@@ -98,7 +98,7 @@ Pregunta de defensa: **¿por qué la auditoría viaja como evento y no como llam
 ## F3 · Métricas y SLO (LOTE-F3-07)
 - `shared/metrics` (interfaz nombrada `metrics`): `PlatformMetrics` registra en Micrometer la latencia y los 5xx de la API (`ApiTimingFilter`) y el retraso de la ingesta en ventanas móviles (`RollingWindow`); `PlatformHealthService` arma `getPlatformHealth` (`/api/v1/platform-health`, solo admin) con los SLO de D-19, RNF-01 y RNF-08 (c). Metas en `spazia.metrics.slo.*` (`SloProperties`); latencia y errores son [SUPUESTO] hasta PV-03.
 - Otros módulos aportan cifras con `PlatformSignals` y el estado de alarmas y sonda con `ExternalHealthSource`; sin implementación, la métrica es `null` (INV-03), nunca 0.
-- `shared/metrics/backup` (FE-97, DLT-008, CP-30): `getBackupStatus` (`/api/v1/backups`) lee el depósito de respaldos (`S3BackupCatalog`; sin `SPAZIA_BACKUP_BUCKET`, todo «missing») y la réplica externa (DAT-01); `pitr_latest_restorable` queda `null` porque el núcleo no consulta RDS. `/api/v1/backup-drills` registra y cierra ensayos: 400 por forma, 422 si «passed» no trae RTO ≤ 30 min y RPO ≤ 5 min o el fin no cuadra con el resultado, 409 si ya estaba cerrado; cada cambio se audita con `AuditRequested`. La tabla `backup_drill` es de la migración de `operations`; vive aquí porque `operations` no admite `shared :: web`.
+- `shared/metrics/backup` (FE-97, DLT-008, CP-30): `getBackupStatus` (`/api/v1/backups`) lee el depósito de respaldos (`S3BackupCatalog`; sin `SPAZIA_BACKUP_BUCKET`, todo «missing») y la réplica externa (DAT-01); `pitr_latest_restorable` queda `null` porque el núcleo no consulta RDS. `/api/v1/backup-drills` registra y cierra ensayos: 400 por forma, 422 si «passed» no trae RTO ≤ 30 min y RPO ≤ 5 min o el fin no cuadra con el resultado, 409 si ya estaba cerrado; cada cambio se audita con `AuditRequested`. La tabla `backup_drill` es de la migración de `operations`; vive aquí porque en F3 `operations` no admitía `shared :: web` (desde LOTE-F4-07 sí lo admite, para el plan de mantenimiento, pero el código de respaldos no se movió).
 - Pruebas: `PlatformHealthServiceTest`, `BackupStatusServiceTest`, `BackupDrillRulesTest`.
 
 Pregunta de defensa: **¿por qué un SLO sin dato tiene `met = null`?** Declarar «cumplido» o «incumplido» sin muestras suficientes sería una cifra inventada; la vista muestra «sin dato».
@@ -112,12 +112,22 @@ Pregunta de defensa: **¿por qué escribir los registros desde un hilo aparte?**
 - [`WebhookDisabled`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/shared/WebhookDisabled.java) (webhook, espacio, fallos consecutivos y hora): lo publica `integration` y lo oye `notification` (LOTE-F4-05).
 - [`BinaryPayloadFilter`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/shared/logging/BinaryPayloadFilter.java), declarado en `logback-spring.xml`: descarta todo registro del paquete de la vista instantánea con datos binarios o un texto de 4 KB o más (INV-07, LOTE-F4-07). Protege solo ese paquete.
 
+- [`UserNames`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/shared/UserNames.java) (LOTE-F4-07, FE-66): entrega el nombre visible de varias personas a la vez; lo implementa `identity` (`JdbcUserNames`, que lee `app_user`) y lo usa `space` para mostrar quién publicó cada zona sin leer esa tabla ni depender de `identity`. Una cuenta anonimizada ya guarda su nombre sustituto.
+- [`AuditRequested`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/shared/AuditRequested.java) admite ahora `actorId` nulo: el oyente de `audit` (`AuditRequestListener`) lo registra como acción del sistema (`AuditTrail.system`) y no de una persona. Primer uso: `occupancy` audita la sesión de validación que falla por versión de zonas.
+- Migración `V202611281150__shared_f4.sql` (LOTE-F4-01): amplía los alcances admitidos de `rate_bucket` con `snapshot_hour` y `snapshot_day` (límites de la vista instantánea) y `webhook_admin` (pruebas y reenvíos de *webhooks*).
+- Migración `V202611281800__shared_logical_dump_grants.sql`: lecturas que necesita el rol de la aplicación para la copia lógica de `operations` (historial de Flyway, plantillas de `pg_partman` y privilegios por omisión). Ver [`operations.md`](operations.md).
+
 ```mermaid
 flowchart LR
   I[integration] -->|publica| E[shared.WebhookDisabled] -->|oye| N[notification]
+  S[space] -->|UserNames| ID[identity]
+  O[occupancy] -->|AuditRequested sin actor| A[audit: acción del sistema]
 ```
+
+El diagrama muestra que los puertos y eventos de `shared` invierten la dependencia: quien consume no conoce al módulo que implementa.
 
 ## Preguntas de defensa · F4
 1. **¿Por qué el tipo del evento no está en `integration`?** Obligaría a `notification` a depender de él; la regla es que nadie depende de `integration`. Ver [`WebhookDisabled`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/shared/WebhookDisabled.java).
 2. **¿Basta el filtro de registro para cumplir INV-07?** No: es la última defensa. La principal es que la imagen no se persiste ni se pasa al registro. Ver [`BinaryPayloadFilter`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/shared/logging/BinaryPayloadFilter.java) y [`SnapshotLogSweepIT`](../../../backend/src/test/java/pe/edu/pucp/tesis/spazia/devices/internal/instant/SnapshotLogSweepIT.java).
 3. **¿Qué ocurre si el proceso cae antes de que el oyente avise?** La publicación queda incompleta en `event_publication` y hoy no se reenvía; es un límite abierto, detallado en [`notification.md`](notification.md).
+4. **¿Cómo muestra `space` el nombre de quien publicó una zona sin leer `app_user`?** Pide los nombres por el puerto `UserNames`, que implementa `identity`; la tabla sigue siendo de un solo dueño. Ver [`UserNames`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/shared/UserNames.java) y [`ZoneController`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/space/internal/ZoneController.java).
