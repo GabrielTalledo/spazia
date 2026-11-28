@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -36,27 +37,47 @@ final class EmailTemplate {
         return new Rendered(subject, html(headline, summary, link), text(headline, summary, link));
     }
 
+    /** Variante de envío: añade modo oscuro, preferencias y, en los tipos opcionales, la baja (R13, R17). */
+    static Rendered render(List<String> payloads, String link, String preferences, Optional<String> unsubscribe) {
+        Rendered base = render(payloads, link);
+        String footer = "<p style=\"text-align:center;font-size:12px\"><a href=\"" + esc(safeHref(preferences))
+                + "\" style=\"color:" + ACCENT + "\">Gestionar mis preferencias</a>"
+                + unsubscribe.map(u -> " · <a href=\"" + esc(safeHref(u)) + "\" style=\"color:" + ACCENT
+                        + "\">Dejar de recibir este tipo de correo</a>").orElse("") + "</p>";
+        String dark = "<meta name=\"color-scheme\" content=\"light dark\"><style>@media (prefers-color-scheme: dark){"
+                + "body,table{background:#0f1419 !important}h1,p,td{color:#f3f4f6 !important}a{color:#9cc2ff}}</style>";
+        String html = base.html().replace("<meta name=\"color-scheme\" content=\"light\">", dark)
+                .replace("</body>", footer + "</body>");
+        String text = base.text() + "Gestionar mis preferencias: " + preferences + '\n'
+                + unsubscribe.map(u -> "Dejar de recibir este tipo de correo: " + u + '\n').orElse("");
+        return new Rendered(base.subject(), html, text);
+    }
+
     /** Agrupa títulos iguales conservando el orden de aparición; un aviso sin título legible cuenta como «Aviso nuevo». */
     private static Map<String, Integer> summarize(List<String> payloads) {
         Map<String, Integer> out = new LinkedHashMap<>();
         for (String p : payloads) {
             String title = "Aviso nuevo";
+            String detail = "";
             try {
                 JsonNode t = p == null ? null : JSON.readTree(p).path("title");
                 if (t != null && t.isString() && !t.asString().isBlank()) {
                     title = t.asString().strip();
                 }
+                if (p != null) {
+                    detail = JSON.readTree(p).path("detail").asString("");
+                }
             } catch (RuntimeException e) {
                 title = "Aviso nuevo"; // carga ilegible: título genérico
             }
-            out.merge(title, 1, Integer::sum);
+            out.merge(detail.isBlank() ? title : title + '\n' + detail, 1, Integer::sum);
         }
         return out;
     }
 
     private static String text(String headline, Map<String, Integer> summary, String link) {
         StringBuilder s = new StringBuilder("Spazia\n\n").append(headline).append(".\n\n");
-        summary.forEach((title, n) -> s.append("- ").append(n > 1 ? n + " × " : "").append(title).append('\n'));
+        summary.forEach((title, n) -> s.append("- ").append(n > 1 ? n + " × " : "").append(title.replace("\n", "\n  ")).append('\n'));
         return s.append("\nVer avisos: ").append(link)
                 .append("\n\nRecibes este correo porque aceptaste los avisos por correo. Puedes cambiarlo cuando quieras en las "
                         + "preferencias de avisos de la plataforma: ").append(link).append('\n').toString();
@@ -66,7 +87,7 @@ final class EmailTemplate {
         String href = safeHref(link);
         List<String> rows = new ArrayList<>();
         summary.forEach((title, n) -> rows.add("<tr><td style=\"padding:10px 14px;border-bottom:1px solid #e3e6ea;font-size:15px;color:" + FG
-                + ";font-family:" + FONT + "\">" + esc(title) + "</td><td align=\"right\" style=\"padding:10px 14px;border-bottom:1px solid "
+                + ";font-family:" + FONT + "\">" + esc(title).replace("\n", "<br>") + "</td><td align=\"right\" style=\"padding:10px 14px;border-bottom:1px solid "
                 + "#e3e6ea;font-size:15px;font-weight:700;color:" + countColor(title) + ";font-family:" + FONT + "\">" + n + "</td></tr>"));
         return "<!DOCTYPE html>\n<html lang=\"es\"><head><meta charset=\"utf-8\">"
                 + "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"

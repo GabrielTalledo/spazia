@@ -99,7 +99,8 @@ class SkeletonProblemTest {
     // 229 operaciones bajo paths más 1 webhook de salida = las 230 operationId del contrato 1.11.0 (contadas del YAML).
     var webhooks = (Map<String, Object>) CONTRACT.get("webhooks");
     assertThat(total + webhooks.size()).isEqualTo(230);
-    assertThat(anonymous).hasSize(3).allMatch(s -> s.contains("/auth/login") || s.contains("/auth/callback") || s.contains("/api/v1/health"));
+    // La baja en un clic (GET y POST) se autoriza con su propio token firmado, sin sesión (RFC 8058; SPEC-021).
+    assertThat(anonymous).hasSize(5).allMatch(s -> s.contains("/auth/login") || s.contains("/auth/callback") || s.contains("/api/v1/health") || s.contains("/api/v1/email-unsubscribe"));
   }
 
   private JsonNode problem(MockHttpServletResponse res, int status, Map<String, Object> schema) throws Exception {

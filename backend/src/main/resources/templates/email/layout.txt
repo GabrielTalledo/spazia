@@ -1,0 +1,10 @@
+Spazia
+
+{{content}}
+
+{{action}}: {{link}}
+
+--
+Recibes este correo porque aceptaste los avisos por correo.
+Gestionar mis preferencias: {{preferences_link}}
+{{unsubscribe}}

@@ -52,8 +52,9 @@ final class ChainFilters {
   }
 
   /** Paso 4: Origin y token anti-CSRF en métodos que cambian estado (R5, SPEC-003 R9). */
-  static OncePerRequestFilter csrf(SecurityProperties props, ProblemFactory problems) {
-    return new CsrfFilter(props, problems);
+  static OncePerRequestFilter csrf(
+      SecurityProperties props, ContractRegistry registry, ProblemFactory problems) {
+    return new CsrfFilter(props, registry, problems);
   }
 
   /** Pasos 5 y 6: 401 sin sesión (R7, INV-05) y luego 400 por parámetros no declarados (R6). */
@@ -152,10 +153,12 @@ final class ChainFilters {
 
   private static final class CsrfFilter extends OncePerRequestFilter {
     private final SecurityProperties props;
+    private final ContractRegistry registry;
     private final ProblemFactory problems;
 
-    CsrfFilter(SecurityProperties props, ProblemFactory problems) {
+    CsrfFilter(SecurityProperties props, ContractRegistry registry, ProblemFactory problems) {
       this.props = props;
+      this.registry = registry;
       this.problems = problems;
     }
 
@@ -163,7 +166,13 @@ final class ChainFilters {
     protected void doFilterInternal(
         HttpServletRequest req, HttpServletResponse res, FilterChain chain)
         throws ServletException, IOException {
-      if (STATE_CHANGING.contains(req.getMethod())) {
+      // Sin cookies no hay credencial ambiental que falsificar: la operación con credencial propia queda fuera.
+      boolean ownCredential =
+          registry
+              .match(req.getMethod(), req.getRequestURI())
+              .map(ContractRegistry.Operation::ownCredential)
+              .orElse(false);
+      if (STATE_CHANGING.contains(req.getMethod()) && !ownCredential) {
         String origin = req.getHeader("Origin");
         String token = req.getHeader("X-CSRF-Token");
         // TODO(SPEC-003): comparar el token con el de la sesión cuando exista (tarea 5).

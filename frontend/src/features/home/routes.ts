@@ -10,9 +10,9 @@ export const homeRoute: AppRoute = {
   icon: "home",
   access: ACCESS.todos,
   phase: "F4",
-  built: false,
+  built: true,
 };
 
 export const homeAfter = "";
 
-export const homeViews: FeatureViews = {};
+export const homeViews: FeatureViews = { "/": () => import("./HomeView") };

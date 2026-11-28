@@ -28,8 +28,12 @@ public class ContractRegistry {
   private static final Set<String> METHODS =
       Set.of("get", "put", "post", "delete", "patch", "head", "options");
 
-  /** Operación del contrato; anonymous es true si declara security vacío. */
-  public record Operation(boolean anonymous, Set<String> queryParams) {}
+  /**
+   * Operación del contrato. anonymous: no exige sesión (security vacío o credencial propia); ownCredential: se
+   * autentica con una credencial propia distinta de la sesión (p. ej. el token firmado de baja, ADR-0020), que valida
+   * su controlador; al no usar cookies, tampoco aplica la defensa anti-CSRF.
+   */
+  public record Operation(boolean anonymous, boolean ownCredential, Set<String> queryParams) {}
 
   private final Map<PathPattern, Map<String, Operation>> byPath = new LinkedHashMap<>();
 
@@ -74,11 +78,15 @@ public class ContractRegistry {
         query.add((String) param.get("name"));
       }
     }
-    boolean anonymous =
+    boolean open =
         op.containsKey("security")
             && (list(op.get("security")).isEmpty()
                 || list(op.get("security")).stream().anyMatch(s -> map(s).isEmpty()));
-    return new Operation(anonymous, query);
+    boolean ownCredential =
+        op.containsKey("security")
+            && list(op.get("security")).stream()
+                .anyMatch(s -> !map(s).isEmpty() && !map(s).containsKey("session"));
+    return new Operation(open || ownCredential, ownCredential, query);
   }
 
   private Map<String, Object> resolve(Map<String, Object> root, Map<String, Object> node) {

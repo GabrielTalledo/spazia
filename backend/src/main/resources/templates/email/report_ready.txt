@@ -1,0 +1,9 @@
+subject: Spazia: {{title}}
+intro: Tu reporte ya está disponible.
+action: Descargar el reporte
+{{title}}
+
+{{intro}}
+
+{{rows}}
+{{paragraphs}}

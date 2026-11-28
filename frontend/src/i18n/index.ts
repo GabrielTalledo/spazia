@@ -16,6 +16,9 @@ import type { opsMessages } from "../features/ops/messages";
 import type { costsMessages } from "../features/ops/costsMessages";
 import type { fleetMessages } from "../features/devices/fleetMessages";
 import type { privacyMessages } from "../features/identity/privacy/messages";
+import type { commsMessages } from "./es/comms";
+import type { homeMessages } from "./es/home";
+import type { unsubscribeMessages } from "./es/unsubscribe";
 import type { devicesMessages } from "./devices";
 import type { modelsMessages } from "./es/models";
 import { es, type MessageKey } from "./es";
@@ -42,7 +45,10 @@ export type Key =
   | keyof typeof opsMessages
   | keyof typeof costsMessages
   | keyof typeof fleetMessages
-  | keyof typeof modelsMessages;
+  | keyof typeof modelsMessages
+  | keyof typeof commsMessages
+  | keyof typeof homeMessages
+  | keyof typeof unsubscribeMessages;
 export type Params = Record<string, string | number>;
 
 const extra: Record<string, string> = {};

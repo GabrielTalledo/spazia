@@ -1,0 +1,9 @@
+subject: Spazia · Urgente: {{title}}
+intro: Una alerta de severidad alta requiere atención inmediata.
+action: Atender la alerta
+{{title}}
+
+{{intro}}
+
+{{rows}}
+{{paragraphs}}

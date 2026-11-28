@@ -11,6 +11,7 @@ import pe.edu.pucp.tesis.spazia.notification.NotificationChannel;
 class InMemoryEmailChannel implements NotificationChannel {
 
     private final List<Message> sent = new ArrayList<>();
+    private final List<Envelope> envelopes = new ArrayList<>();
     private volatile boolean down;
 
     @Override
@@ -24,6 +25,17 @@ class InMemoryEmailChannel implements NotificationChannel {
             throw new DeliveryFailed("Proveedor de correo no disponible");
         }
         sent.add(message);
+    }
+
+    @Override
+    public synchronized SendResult send(Envelope envelope) {
+        send(new Message(envelope.to(), envelope.subject(), envelope.text(), envelope.html()));
+        envelopes.add(envelope);
+        return new SendResult("local-" + envelopes.size());
+    }
+
+    synchronized List<Envelope> envelopes() {
+        return List.copyOf(envelopes);
     }
 
     synchronized List<Message> sent() {

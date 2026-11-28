@@ -3,6 +3,7 @@
 import { History, MailCheck } from "lucide-react";
 import { useId, useState } from "react";
 import { OptionGroup } from "../identity/OptionGroup";
+import { EmailKinds } from "./EmailKinds";
 import { Skeleton } from "../../components/ui/Skeleton";
 import { registerMessages, t } from "../../i18n";
 import type { Channel } from "./api";
@@ -85,6 +86,7 @@ export function ChannelCard() {
           <p className="text-xs text-fg-2">
             {t("notif.channel.effective", { channel: t(CHANNEL[effectiveChannel(s)]) })}
           </p>
+          {s ? <EmailKinds settings={s} consent={conPermiso} /> : null}
           <Toast text={aviso?.text ?? null} error={aviso?.error} />
           <details onToggle={(e) => setHistorial(e.currentTarget.open)} className="group text-sm">
             <summary className="flex cursor-pointer items-center gap-1 rounded-control text-fg-2 hover:text-fg">

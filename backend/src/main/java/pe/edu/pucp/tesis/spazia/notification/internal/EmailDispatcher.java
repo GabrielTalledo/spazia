@@ -11,6 +11,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.beans.factory.ObjectProvider;
+import pe.edu.pucp.tesis.spazia.identity.FeatureSwitch;
+import pe.edu.pucp.tesis.spazia.identity.FeatureSwitches;
+import pe.edu.pucp.tesis.spazia.notification.internal.email.EmailKind;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -46,13 +50,15 @@ class EmailDispatcher {
     private final int dailyLimit;
     private final Duration window;
     private final int maxAttempts;
-    private final String link;
+    private final EmailPreferences preferences;
+    private final EmailEnvelopes mail;
+    private final ObjectProvider<FeatureSwitches> switches;
 
     EmailDispatcher(NotificationStore store, RecipientQueries recipients, NotificationChannel email, PlatformTransactionManager transactions,
                     Clock clock, @Value("${spazia.notification.email.daily-budget:80}") int dailyLimit,
                     @Value("${spazia.notification.email.retry-window-hours:24}") int windowHours,
                     @Value("${spazia.notification.email.max-attempts:3}") int maxAttempts,
-                    @Value("${spazia.security.allowed-origin:http://localhost:5173}") String origin) {
+                    EmailPreferences preferences, EmailEnvelopes mail, ObjectProvider<FeatureSwitches> switches) {
         this.store = store;
         this.recipients = recipients;
         this.email = email;
@@ -61,7 +67,9 @@ class EmailDispatcher {
         this.dailyLimit = dailyLimit;
         this.window = Duration.ofHours(windowHours);
         this.maxAttempts = Math.min(maxAttempts, 3);
-        this.link = origin.replaceAll("/+$", "") + "/notificaciones";
+        this.preferences = preferences;
+        this.mail = mail;
+        this.switches = switches;
     }
 
     @Scheduled(fixedDelayString = "${spazia.notification.dispatch-interval-ms:30000}",
@@ -101,60 +109,85 @@ class EmailDispatcher {
 
     private enum Kind { SEND, WAIT, EXPIRED }
 
-    private record Batch(Kind kind, List<UUID> ids, String to, int count, int attempts, List<String> payloads) {
+    private record Batch(Kind kind, List<UUID> ids, String to, int attempts, List<NotificationStore.Due> items, UUID recipient) {
+
+        static Batch closed(Kind kind, List<UUID> ids, int attempts) {
+            return new Batch(kind, ids, null, attempts, List.of(), null);
+        }
+    }
+
+    private record Group(UUID recipient, EmailKind kind) {
     }
 
     private List<Batch> claim(Instant now, int limit) {
-        Map<UUID, List<NotificationStore.Due>> byPerson = new LinkedHashMap<>();
+        Map<Group, List<NotificationStore.Due>> groups = new LinkedHashMap<>();
         for (NotificationStore.Due d : store.claimDue(now, BATCH)) {
-            byPerson.computeIfAbsent(d.recipientId(), k -> new ArrayList<>()).add(d);
+            groups.computeIfAbsent(new Group(d.recipientId(), d.kind()), k -> new ArrayList<>()).add(d);
         }
         LocalDate day = now.atZone(LIMA).toLocalDate();
         List<Batch> out = new ArrayList<>();
-        for (Map.Entry<UUID, List<NotificationStore.Due>> e : byPerson.entrySet()) {
-            List<UUID> live = new ArrayList<>();
-            List<UUID> expired = new ArrayList<>();
-            int attempts = 0;
-            for (NotificationStore.Due d : e.getValue()) {
-                Instant deadline = d.retryUntil() != null ? d.retryUntil() : d.createdAt().plus(window);
-                boolean exhausted = !"pending_budget".equals(d.state()) && d.attempts() >= maxAttempts;
-                (!now.isBefore(deadline) || exhausted ? expired : live).add(d.id());
-                attempts = Math.max(attempts, d.attempts());
-            }
-            if (!expired.isEmpty()) {
-                store.markFailed(expired, "Sin entrega por correo dentro de 24 h; el aviso sigue en la plataforma");
-                out.add(new Batch(Kind.EXPIRED, expired, null, 0, attempts, List.of()));
-            }
-            if (live.isEmpty()) {
-                continue;
-            }
-            Optional<String> to = recipients.email(e.getKey());
-            if (!store.consent(e.getKey(), "email").orElse(false)) {
-                store.markFailed(live, "La persona retiró su consentimiento para los avisos por correo");
-                out.add(new Batch(Kind.EXPIRED, live, null, 0, attempts, List.of()));
-            } else if (to.isEmpty()) {
-                store.markFailed(live, "La persona ya no tiene una cuenta activa");
-                out.add(new Batch(Kind.EXPIRED, live, null, 0, attempts, List.of()));
-            } else if (!store.consumeBudget(day, limit)) {
-                Instant tomorrow = day.plusDays(1).atStartOfDay(LIMA).toInstant();
-                Instant until = e.getValue().stream().map(d -> d.retryUntil() != null ? d.retryUntil() : d.createdAt().plus(window))
-                        .min(Instant::compareTo).orElse(now);
-                store.markPendingBudget(live, tomorrow.isBefore(until) ? tomorrow : until, until);
-                out.add(new Batch(Kind.WAIT, live, null, 0, attempts, List.of()));
-            } else {
-                store.markSending(live, UUID.randomUUID(), now.plus(LEASE));
-                out.add(new Batch(Kind.SEND, live, to.get(), live.size(), attempts + 1,
-                        e.getValue().stream().filter(d -> live.contains(d.id())).map(NotificationStore.Due::payload).toList()));
-            }
-        }
+        FeatureSwitches flags = switches.getIfAvailable();
+        boolean emailOn = flags == null || flags.isEnabled(FeatureSwitch.EMAIL);
+        groups.forEach((group, items) -> claimGroup(group, items, emailOn, day, now, limit, out));
         return out;
     }
 
+    private void claimGroup(Group group, List<NotificationStore.Due> items, boolean emailOn, LocalDate day, Instant now, int limit,
+                            List<Batch> out) {
+        List<UUID> live = new ArrayList<>();
+        List<UUID> expired = new ArrayList<>();
+        int attempts = 0;
+        for (NotificationStore.Due d : items) {
+            boolean exhausted = !"pending_budget".equals(d.state()) && d.attempts() >= maxAttempts;
+            (!now.isBefore(deadline(d)) || exhausted ? expired : live).add(d.id());
+            attempts = Math.max(attempts, d.attempts());
+        }
+        if (!expired.isEmpty()) {
+            store.markFailed(expired, "Sin entrega por correo dentro de 24 h; el aviso sigue en la plataforma");
+            out.add(Batch.closed(Kind.EXPIRED, expired, attempts));
+        }
+        if (live.isEmpty()) {
+            return;
+        }
+        if (!emailOn) {
+            store.markCancelled(live, "channel_disabled");
+            return;
+        }
+        if (group.kind().configurable() && !preferences.enabled(group.recipient(), group.kind())) {
+            store.markCancelled(live, "kind_disabled");
+            return;
+        }
+        Optional<String> to = recipients.email(group.recipient());
+        if (!store.consent(group.recipient(), "email").orElse(false)) {
+            store.markFailed(live, "La persona retiró su consentimiento para los avisos por correo");
+            out.add(Batch.closed(Kind.EXPIRED, live, attempts));
+        } else if (to.isEmpty()) {
+            store.markFailed(live, "La persona ya no tiene una cuenta activa");
+            out.add(Batch.closed(Kind.EXPIRED, live, attempts));
+        } else if (!store.consumeBudget(day, limit)) {
+            Instant tomorrow = day.plusDays(1).atStartOfDay(LIMA).toInstant();
+            Instant until = items.stream().map(this::deadline).min(Instant::compareTo).orElse(now);
+            store.markPendingBudget(live, tomorrow.isBefore(until) ? tomorrow : until, until);
+            out.add(Batch.closed(Kind.WAIT, live, attempts));
+        } else {
+            store.markSending(live, UUID.randomUUID(), now.plus(LEASE));
+            out.add(new Batch(Kind.SEND, live, to.get(), attempts + 1,
+                    items.stream().filter(d -> live.contains(d.id())).toList(), group.recipient()));
+        }
+    }
+
+    private Instant deadline(NotificationStore.Due d) {
+        return d.retryUntil() != null ? d.retryUntil() : d.createdAt().plus(window);
+    }
+
     private boolean deliver(Batch b, Instant now) {
-        EmailTemplate.Rendered mail = EmailTemplate.render(b.payloads(), link);
         try {
-            email.send(new NotificationChannel.Message(b.to(), mail.subject(), mail.text(), mail.html()));
+            pace();
+            NotificationChannel.SendResult result = email.send(mail.envelope(b.to(), b.recipient(), b.items(), now));
             store.markSent(b.ids(), now);
+            if (result != null && result.providerMessageId() != null) {
+                store.providerMessage(b.ids(), result.providerMessageId());
+            }
             return true;
         } catch (NotificationChannel.DeliveryFailed ex) {
             if (b.attempts() >= maxAttempts) {
@@ -163,6 +196,16 @@ class EmailDispatcher {
                 store.markRetry(b.ids(), now.plus(Duration.ofMinutes(1L << b.attempts())), ex.getMessage());
             }
             return false;
+        }
+    }
+
+    /** Como máximo 10 envíos por segundo, el límite del proveedor (R18). */
+    private static void pace() {
+        try {
+            Thread.sleep(100);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new NotificationChannel.DeliveryFailed("Envío interrumpido", e);
         }
     }
 }

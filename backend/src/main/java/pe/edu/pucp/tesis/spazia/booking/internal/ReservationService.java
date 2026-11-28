@@ -9,9 +9,12 @@ import java.time.ZoneId;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 import pe.edu.pucp.tesis.spazia.audit.AuditTrail;
+import pe.edu.pucp.tesis.spazia.booking.ReservationCancelled;
+import pe.edu.pucp.tesis.spazia.booking.ReservationConfirmed;
 import pe.edu.pucp.tesis.spazia.booking.internal.BookingStore.ReservationRow;
 import pe.edu.pucp.tesis.spazia.space.SpaceDirectory;
 import pe.edu.pucp.tesis.spazia.space.SpaceProfile;
@@ -31,8 +34,11 @@ class ReservationService {
     private final TransactionTemplate tx;
     private final AuditTrail audit;
     private final Clock clock;
+    private final ApplicationEventPublisher events;
 
-    ReservationService(BookingStore store, SpaceDirectory spaces, TransactionTemplate tx, AuditTrail audit, Clock clock) {
+    ReservationService(BookingStore store, SpaceDirectory spaces, TransactionTemplate tx, AuditTrail audit, Clock clock,
+                       ApplicationEventPublisher events) {
+        this.events = events;
         this.store = store;
         this.spaces = spaces;
         this.tx = tx;
@@ -65,6 +71,7 @@ class ReservationService {
         }
         UUID id = UUID.randomUUID();
         store.insertReservation(id, spaceId, slotId, userId, from, to, party);
+        events.publishEvent(new ReservationConfirmed(UUID.randomUUID(), id, spaceId, userId, from, to, party, now));
         return store.find(spaceId, id, false).orElseThrow();
     }
 
@@ -87,6 +94,8 @@ class ReservationService {
             }
             store.markCancelled(reservationId, now);
             store.setSlotStatus(spaceId, r.slotId(), "cancelled");
+            events.publishEvent(new ReservationCancelled(UUID.randomUUID(), reservationId, spaceId, r.userId(), r.startsAt(), r.endsAt(),
+                    staff ? ReservationCancelled.CancelledBy.OPERATOR : ReservationCancelled.CancelledBy.USER, null, now));
             audit.user("reservation.cancel", "reservation", reservationId, spaceId, actorId, detail(staff, r));
             return store.find(spaceId, reservationId, false).orElseThrow();
         }));

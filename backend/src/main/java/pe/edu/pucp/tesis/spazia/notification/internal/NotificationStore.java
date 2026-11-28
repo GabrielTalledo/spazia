@@ -7,6 +7,7 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import pe.edu.pucp.tesis.spazia.notification.internal.email.EmailKind;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
@@ -20,11 +21,30 @@ class NotificationStore {
 
     /** Aviso por crear. {@code alertId} solo cuando el origen es una alerta. */
     record NewNotification(UUID spaceId, String sourceKind, UUID sourceId, UUID alertId, UUID recipientId, UUID ruleId, String stage,
-                           String channel, String state, Instant nextAttemptAt, String template, String payload) {
+                           String channel, String state, Instant nextAttemptAt, String template, String payload, EmailKind emailKind) {
+
+        /** El tipo de correo se deduce del origen; la alerta de severidad alta lo declara aparte (R11). */
+        NewNotification(UUID spaceId, String sourceKind, UUID sourceId, UUID alertId, UUID recipientId, UUID ruleId, String stage,
+                        String channel, String state, Instant nextAttemptAt, String template, String payload) {
+            this(spaceId, sourceKind, sourceId, alertId, recipientId, ruleId, stage, channel, state, nextAttemptAt, template, payload,
+                    kindOf(sourceKind));
+        }
+
+        private static EmailKind kindOf(String sourceKind) {
+            return switch (sourceKind) {
+                case "closure", "reservation", "reservation_event" -> EmailKind.RESERVATION;
+                case "report" -> EmailKind.REPORT;
+                case "daily_ops" -> EmailKind.DAILY_OPS;
+                case "reminder" -> EmailKind.REMINDER;
+                case "alert", "system" -> EmailKind.ALERT;
+                default -> EmailKind.NOTICE;
+            };
+        }
     }
 
     /** Correo por enviar, ya reclamado. */
-    record Due(UUID id, UUID recipientId, String state, int attempts, Instant createdAt, Instant retryUntil, String payload) {
+    record Due(UUID id, UUID recipientId, String state, int attempts, Instant createdAt, Instant retryUntil, String payload,
+               EmailKind kind, String template, String dedupKey) {
     }
 
     private final JdbcClient jdbc;
@@ -42,27 +62,32 @@ class NotificationStore {
         boolean platform = "platform".equals(n.channel());
         return jdbc.sql("""
                 INSERT INTO notification (notification_id, space_id, source_kind, source_id, alert_id, recipient_id, recipient_rule_id,
-                                          stage, channel, state, next_attempt_at, template_code, payload, sent_at, created_at)
+                                          stage, channel, state, next_attempt_at, template_code, payload, sent_at, created_at,
+                                          email_kind, priority)
                 VALUES (:id, :space, :kind, :source, :alert, :recipient, :rule, :stage, :channel, :state, :next, :tpl,
-                        CAST(:payload AS jsonb), :sent, :now)
+                        CAST(:payload AS jsonb), :sent, :now, :emailKind, :priority)
                 ON CONFLICT DO NOTHING
                 """).param("id", UUID.randomUUID()).param("space", n.spaceId()).param("kind", n.sourceKind()).param("source", n.sourceId())
                 .param("alert", n.alertId()).param("recipient", n.recipientId()).param("rule", n.ruleId()).param("stage", n.stage())
                 .param("channel", n.channel()).param("state", n.state()).param("next", utc(n.nextAttemptAt())).param("tpl", n.template())
-                .param("payload", n.payload()).param("sent", platform ? utc(now) : null).param("now", utc(now)).update() == 1;
+                .param("payload", n.payload()).param("sent", platform ? utc(now) : null).param("now", utc(now)).param("emailKind", n.emailKind().code())
+                .param("priority", n.emailKind().priority()).update() == 1;
     }
 
     /** Reclama correos vencidos (pendientes, en espera por presupuesto o con el envío interrumpido) sin bloquear a otra réplica. */
     List<Due> claimDue(Instant now, int limit) {
         return jdbc.sql("""
-                SELECT notification_id, recipient_id, state, attempts, created_at, retry_until, payload::text FROM notification
+                SELECT notification_id, recipient_id, state, attempts, created_at, retry_until, payload::text, email_kind, template_code,
+                       source_kind || '|' || source_id || '|' || recipient_id || '|' || channel
+                  FROM notification
                  WHERE channel = 'email' AND state IN ('pending', 'pending_budget', 'sending') AND next_attempt_at <= :now
-                 ORDER BY recipient_id, created_at
+                 ORDER BY COALESCE(priority, 4), next_attempt_at, recipient_id, created_at
                  LIMIT :limit
                  FOR UPDATE SKIP LOCKED
                 """).param("now", utc(now)).param("limit", limit)
                 .query((rs, n) -> new Due(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getString(3), rs.getInt(4),
-                        rs.getObject(5, OffsetDateTime.class).toInstant(), instant(rs.getObject(6, OffsetDateTime.class)), rs.getString(7)))
+                        rs.getObject(5, OffsetDateTime.class).toInstant(), instant(rs.getObject(6, OffsetDateTime.class)), rs.getString(7),
+                        EmailKind.fromCode(rs.getString(8)).orElse(EmailKind.NOTICE), rs.getString(9), rs.getString(10)))
                 .list();
     }
 
@@ -132,5 +157,17 @@ class NotificationStore {
                 SELECT granted FROM notification_consent WHERE app_user_id = ? AND channel = ?
                  ORDER BY decided_at DESC, notification_consent_id DESC LIMIT 1
                 """).param(userId).param(channel).query(Boolean.class).optional();
+    }
+
+    /** Guarda el identificador del proveedor para consultar después la entrega (R7). */
+    void providerMessage(List<UUID> ids, String providerMessageId) {
+        jdbc.sql("UPDATE notification SET provider_message_id = :p WHERE notification_id IN (:ids)")
+                .param("p", providerMessageId).param("ids", ids).update();
+    }
+
+    /** Cancela correos que ya no deben salir (interruptor apagado o tipo desactivado). */
+    void markCancelled(List<UUID> ids, String reason) {
+        jdbc.sql("UPDATE notification SET state = 'cancelled', last_error = :r WHERE notification_id IN (:ids)")
+                .param("r", reason).param("ids", ids).update();
     }
 }
