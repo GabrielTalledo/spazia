@@ -13,6 +13,7 @@ import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Persistencia de webhooks y de su bandeja de salida (SPEC-022 R10, R12, R13, R16; data-model §3.11): toda fila lleva
@@ -83,14 +84,22 @@ class WebhookStore {
                         WHERE space_id = ? AND webhook_id = ?""").param(secret).param(space).param(id).update();
     }
 
-    boolean hasInFlight(UUID space, UUID id) {
-        return jdbc.sql("SELECT count(*) FROM webhook_delivery WHERE space_id = ? AND webhook_id = ? AND state IN ('pending', 'retrying')")
-                .param(space).param(id).query(Integer.class).single() > 0;
-    }
-
-    void delete(UUID space, UUID id) {
+    /**
+     * Borra el webhook y su cola, salvo que esté activo con entregas en vuelo (devuelve false). La fila queda bloqueada mientras se
+     * decide: nadie puede encolar ni cambiar su estado entre la comprobación y el borrado (SPEC-022 §2.1 A).
+     */
+    @Transactional
+    boolean deleteUnlessInFlight(UUID space, UUID id) {
+        Optional<String> status = jdbc.sql("SELECT status FROM webhook WHERE space_id = ? AND webhook_id = ? FOR UPDATE")
+                .param(space).param(id).query(String.class).optional();
+        if (status.filter("active"::equals).isPresent() && jdbc.sql("SELECT count(*) FROM webhook_delivery "
+                        + "WHERE space_id = ? AND webhook_id = ? AND state IN ('pending', 'retrying')")
+                .param(space).param(id).query(Integer.class).single() > 0) {
+            return false;
+        }
         jdbc.sql("DELETE FROM webhook_delivery WHERE space_id = ? AND webhook_id = ?").param(space).param(id).update();
         jdbc.sql("DELETE FROM webhook WHERE space_id = ? AND webhook_id = ?").param(space).param(id).update();
+        return true;
     }
 
     /** Encola una entrega; devuelve vacío si el evento ya estaba encolado para ese webhook (idempotencia por {@code event_id}). */
@@ -122,19 +131,22 @@ class WebhookStore {
     }
 
     /**
-     * Toma las entregas vencidas y las aparta {@code leaseSeconds} para que otra réplica no las envíe a la vez (SKIP LOCKED).
+     * Toma la entrega vencida más antigua de un webhook activo y la aparta {@code leaseSeconds} para que otra réplica no la envíe a la
+     * vez (SKIP LOCKED). Las de webhooks en pausa o deshabilitados quedan quietas hasta que se reactiven.
      */
-    List<Delivery> lease(Instant now, int batch, long leaseSeconds) {
+    Optional<Delivery> lease(Instant now, long leaseSeconds) {
         return jdbc.sql("""
                         UPDATE webhook_delivery SET next_attempt_at = ?::timestamptz + make_interval(secs => ?)
-                        WHERE webhook_delivery_id IN (
-                            SELECT webhook_delivery_id FROM webhook_delivery
-                            WHERE state IN ('pending', 'retrying') AND next_attempt_at <= ?
-                            ORDER BY next_attempt_at LIMIT ? FOR UPDATE SKIP LOCKED)
+                        WHERE webhook_delivery_id = (
+                            SELECT d.webhook_delivery_id FROM webhook_delivery d
+                            WHERE d.state IN ('pending', 'retrying') AND d.next_attempt_at <= ?
+                              AND EXISTS (SELECT 1 FROM webhook w WHERE w.space_id = d.space_id AND w.webhook_id = d.webhook_id
+                                  AND w.status = 'active')
+                            ORDER BY d.next_attempt_at LIMIT 1 FOR UPDATE SKIP LOCKED)
                         RETURNING webhook_delivery_id, space_id, webhook_id, event_id, event_type, payload::text, state, attempts,
                             last_status, delivered_at, next_attempt_at, last_error, created_at, redelivery_of""")
-                .param(Timestamp.from(now)).param((double) leaseSeconds).param(Timestamp.from(now)).param(batch)
-                .query(this::delivery).list();
+                .param(Timestamp.from(now)).param((double) leaseSeconds).param(Timestamp.from(now))
+                .query(this::delivery).optional();
     }
 
     /** Registra el intento y fija el nuevo estado de la entrega en una sola transacción del llamador. */

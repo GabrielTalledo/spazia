@@ -34,7 +34,7 @@ import pe.edu.pucp.tesis.spazia.telemetry.ReadingsView;
 /**
  * API pública de solo lectura {@code /api/public/v1} (SPEC-022 R4, R6; CP-23): entrega solo agregados por hora o día y el estado
  * actual, nunca filas crudas, personas ni identificadores de dispositivos. El filtro de la clave ya validó cliente, cuota, alcance y
- * espacio antes de llegar aquí; si falta el atributo, la petición no pasó por él y se rechaza.
+ * espacio antes de llegar aquí; cada método vuelve a exigir el cliente y su espacio (INV-05): sin ellos no responde datos.
  */
 @RestController
 @RequestMapping("/api/public/v1/spaces")
@@ -66,6 +66,9 @@ class PublicApiController {
     ResponseEntity<?> list(@RequestParam(name = "cursor", required = false) String cursor,
                            @RequestParam(name = "limit", defaultValue = "50") String rawLimit, HttpServletRequest req) {
         PublicClient client = (PublicClient) req.getAttribute(PublicClient.ATTRIBUTE);
+        if (client == null) {
+            return problems.response(req, 401, null);
+        }
         Integer limit = intIn(rawLimit, 1, 100);
         UUID after = null;
         try {
@@ -73,8 +76,8 @@ class PublicApiController {
         } catch (RuntimeException e) {
             return bad(req, "cursor", "El cursor no es válido.");
         }
-        if (client == null || limit == null) {
-            return client == null ? problems.response(req, 401, null) : bad(req, "limit", "Usa un valor entre 1 y 100.");
+        if (limit == null) {
+            return bad(req, "limit", "Usa un valor entre 1 y 100.");
         }
         List<PublicReadModel.SpaceCard> page = reads.spaces(client.spaceIds(), after, limit + 1);
         String next = page.size() > limit ? new Cursor(Instant.EPOCH, page.get(limit - 1).id()).encode() : null;
@@ -87,13 +90,22 @@ class PublicApiController {
 
     @GetMapping("/{space_id}")
     ResponseEntity<?> one(@PathVariable("space_id") UUID space, HttpServletRequest req) {
+        ResponseEntity<?> denied = deny(req, space);
+        if (denied != null) {
+            return denied;
+        }
         return reads.space(space).<ResponseEntity<?>>map(c -> ResponseEntity.ok(card(c)))
                 .orElseGet(() -> problems.response(req, 404, null));
     }
 
     @GetMapping("/{space_id}/current")
     ResponseEntity<?> current(@PathVariable("space_id") UUID space,
-                              @RequestHeader(name = "If-None-Match", required = false) String ifNoneMatch) {
+                              @RequestHeader(name = "If-None-Match", required = false) String ifNoneMatch,
+                              HttpServletRequest req) {
+        ResponseEntity<?> denied = deny(req, space);
+        if (denied != null) {
+            return denied;
+        }
         Instant now = clock.instant();
         List<Map<String, Object>> vars = new ArrayList<>();
         StringBuilder version = new StringBuilder(space.toString());
@@ -138,6 +150,10 @@ class PublicApiController {
                              @RequestParam(name = "from", required = false) String from,
                              @RequestParam(name = "to", required = false) String to,
                              @RequestParam(name = "step", defaultValue = "hour") String step, HttpServletRequest req) {
+        ResponseEntity<?> denied = deny(req, space);
+        if (denied != null) {
+            return denied;
+        }
         EnabledVariable v = code == null ? null : spaces.enabledVariables(space).get(code);
         if (v == null) {
             return bad(req, "variable", "Elige una variable habilitada en el espacio.");
@@ -160,6 +176,10 @@ class PublicApiController {
                                       @RequestParam(name = "from", required = false) String from,
                                       @RequestParam(name = "to", required = false) String to,
                                       @RequestParam(name = "step", defaultValue = "hour") String step, HttpServletRequest req) {
+        ResponseEntity<?> denied = deny(req, space);
+        if (denied != null) {
+            return denied;
+        }
         return window(req, space, from, to, step, (range, zone) -> {
             List<PublicSeries.Bucket> rows = "hour".equals(step)
                     ? PublicSeries.hourly(reads.occupancyByHour(space, range.from(), range.to()))
@@ -175,6 +195,10 @@ class PublicApiController {
     @GetMapping("/{space_id}/availability")
     ResponseEntity<?> availability(@PathVariable("space_id") UUID space,
                                    @RequestParam(name = "date", required = false) String rawDate, HttpServletRequest req) {
+        ResponseEntity<?> denied = deny(req, space);
+        if (denied != null) {
+            return denied;
+        }
         LocalDate date;
         try {
             date = LocalDate.parse(rawDate == null ? "" : rawDate);
@@ -198,6 +222,10 @@ class PublicApiController {
     @GetMapping("/{space_id}/events")
     ResponseEntity<?> events(@PathVariable("space_id") UUID space, @RequestParam(name = "from", required = false) String from,
                              @RequestParam(name = "to", required = false) String to, HttpServletRequest req) {
+        ResponseEntity<?> denied = deny(req, space);
+        if (denied != null) {
+            return denied;
+        }
         PublicSeries.Range range = PublicSeries.Range.parse(from, to);
         if (range == null || range.span().compareTo(Duration.ofDays(92)) > 0) {
             return bad(req, "from", "Indica un rango válido de hasta 92 días.");
@@ -227,7 +255,17 @@ class PublicApiController {
         if (PublicSeries.count(range, step, zone) > MAX_POINTS) {
             return bad(req, "to", "El rango pedido supera los 2000 puntos; acórtalo o usa una agregación diaria.");
         }
-        return ResponseEntity.ok(body.apply(range, zone));
+        // La consulta por hora parte de la hora que contiene a from; si no, ese primer punto saldría vacío habiendo datos.
+        return ResponseEntity.ok(body.apply("hour".equals(step)
+                ? new PublicSeries.Range(range.from().truncatedTo(ChronoUnit.HOURS), range.to()) : range, zone));
+    }
+
+    /** Segunda barrera tras el filtro: sin cliente autenticado, 401; un espacio fuera de su lista no existe (404). */
+    private ResponseEntity<?> deny(HttpServletRequest req, UUID space) {
+        if (!(req.getAttribute(PublicClient.ATTRIBUTE) instanceof PublicClient client)) {
+            return problems.response(req, 401, null);
+        }
+        return client.covers(space) ? null : problems.response(req, 404, null);
     }
 
     private static Map<String, Object> item(String kind, String title, Object start, Object end) {

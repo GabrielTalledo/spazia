@@ -46,11 +46,13 @@ class ApiClientStore {
         if (prefix == null) {
             return Optional.empty();
         }
-        return jdbc.sql("SELECT api_client_id, key_hash, status, scopes, quota_per_minute FROM api_client WHERE key_prefix = ?")
+        // Los espacios van en la misma consulta: pedirlos dentro del mapeo retendría una segunda conexión del pool.
+        return jdbc.sql("SELECT api_client_id, key_hash, status, scopes, quota_per_minute, " + SPACES
+                        + " FROM api_client c WHERE key_prefix = ?")
                 .param(prefix)
                 .query((rs, i) -> ApiKeys.matches(key, rs.getBytes(2)) && "active".equals(rs.getString(3))
                         ? new PublicClient(rs.getObject(1, UUID.class), strings(rs.getArray(4)), rs.getInt(5),
-                                spaces(rs.getObject(1, UUID.class)))
+                                uuids(rs.getArray(6)))
                         : null)
                 .optional().filter(c -> !c.spaceIds().isEmpty());
     }
@@ -118,19 +120,19 @@ class ApiClientStore {
                 .query((rs, i) -> new UsageBucket(rs.getTimestamp(1).toInstant(), rs.getInt(2), rs.getInt(3))).list();
     }
 
-    private static final String SELECT = """
-            SELECT api_client_id, name, key_prefix, scopes, quota_per_minute, status, created_at, last_used_at, revoked_at
-            FROM api_client""";
+    private static final String SPACES =
+            "ARRAY(SELECT s.space_id FROM api_client_space s WHERE s.api_client_id = c.api_client_id ORDER BY s.space_id)";
+    private static final String SELECT = "SELECT api_client_id, name, key_prefix, scopes, quota_per_minute, status, created_at, "
+            + "last_used_at, revoked_at, " + SPACES + " FROM api_client c";
 
     private Row row(ResultSet rs, int i) throws SQLException {
         UUID id = rs.getObject(1, UUID.class);
         return new Row(id, rs.getString(2), rs.getString(3), strings(rs.getArray(4)), rs.getInt(5), rs.getString(6),
-                instant(rs, 7), instant(rs, 8), instant(rs, 9), spaces(id));
+                instant(rs, 7), instant(rs, 8), instant(rs, 9), uuids(rs.getArray(10)));
     }
 
-    private List<UUID> spaces(UUID client) {
-        return jdbc.sql("SELECT space_id FROM api_client_space WHERE api_client_id = ? ORDER BY space_id").param(client)
-                .query(UUID.class).list();
+    private static List<UUID> uuids(Array array) throws SQLException {
+        return Arrays.stream((Object[]) array.getArray()).map(UUID.class::cast).toList();
     }
 
     static Map<String, Object> view(Row r) {

@@ -8,7 +8,8 @@ import org.springframework.core.Ordered;
 
 /**
  * Piezas del módulo que se eligen por configuración (SPEC-022 §2.1 F): resolución DNS del sistema, transporte con IP fijada y el
- * filtro de la clave solo sobre {@code /api/public/*}, después de la cadena de seguridad (cabeceras, correlación y CSRF).
+ * filtro de la clave sobre toda ruta (él elige {@code /api/public/**} ya decodificada), después de la cadena de seguridad
+ * (cabeceras, correlación y CSRF).
  */
 @Configuration
 class IntegrationConfig {
@@ -26,7 +27,7 @@ class IntegrationConfig {
     @Bean
     FilterRegistrationBean<ApiKeyAuthenticationFilter> apiKeyFilterRegistration(ApiKeyAuthenticationFilter filter) {
         FilterRegistrationBean<ApiKeyAuthenticationFilter> reg = new FilterRegistrationBean<>(filter);
-        reg.addUrlPatterns("/api/public/*");
+        reg.addUrlPatterns("/*");
         reg.setOrder(Ordered.LOWEST_PRECEDENCE - 10);
         return reg;
     }
