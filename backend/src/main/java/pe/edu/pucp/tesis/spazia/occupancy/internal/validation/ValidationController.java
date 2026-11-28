@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 import pe.edu.pucp.tesis.spazia.devices.CountingStatus;
+import pe.edu.pucp.tesis.spazia.devices.ValidationNodes;
 import pe.edu.pucp.tesis.spazia.shared.Actor;
 import pe.edu.pucp.tesis.spazia.shared.web.FieldIssue;
 import pe.edu.pucp.tesis.spazia.shared.web.ProblemFactory;
@@ -42,9 +43,12 @@ class ValidationController {
     private final CountingStatus status;
     private final TransactionTemplate tx;
     private final Clock clock;
+    private final ValidationNodes nodes;
 
     ValidationController(ValidationStore store, ValidationAccess access, ValidationViews views, ProblemFactory problems,
-                         ObjectProvider<ZoneCatalog> zones, CountingStatus status, TransactionTemplate tx, Clock clock) {
+                         ObjectProvider<ZoneCatalog> zones, CountingStatus status, TransactionTemplate tx, Clock clock,
+                         ValidationNodes nodes) {
+        this.nodes = nodes;
         this.store = store;
         this.access = access;
         this.views = views;
@@ -87,7 +91,7 @@ class ValidationController {
             return problems.response(request, 400, issues);
         }
         UUID nodeId = UUID.fromString(body.path("node_id").asString());
-        if (!store.nodeInSpace(spaceId, nodeId)) {
+        if (!nodes.isAssigned(spaceId, nodeId)) {
             return problems.response(request, 404, null);
         }
         Optional<Integer> zonesVersion = zones.stream().findFirst().flatMap(z -> z.currentZonesVersion(spaceId));
@@ -108,7 +112,7 @@ class ValidationController {
         int every = body.path("every_s").isMissingNode() ? 15 : body.path("every_s").asInt();
         Actor actor = ValidationAccess.actor();
         var campaign = new ValidationStore.Campaign(campaignId, spaceId, nodeId, body.path("name").asString(), "planned",
-                store.modelOf(nodeId).orElse(null), zonesVersion.get(), every, actor.userId(), clock.instant());
+                nodes.modelVersionId(nodeId).orElse(null), zonesVersion.get(), every, actor.userId(), clock.instant());
         tx.executeWithoutResult(t -> {
             store.insertCampaign(campaign, sessions);
             access.audit("occupancy.validation.created", "validation_campaign", campaignId, spaceId, actor.userId(),

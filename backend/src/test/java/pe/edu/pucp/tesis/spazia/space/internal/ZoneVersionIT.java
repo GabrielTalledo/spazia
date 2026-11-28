@@ -93,6 +93,7 @@ class ZoneVersionIT {
         JsonNode history = json.readTree(mvc.perform(get("/api/v1/spaces/" + space + "/zones/versions")
                 .cookie(new Cookie("__Host-session", operator.token()))).andReturn().getResponse().getContentAsString());
         assertThat(history.get("items").size()).isEqualTo(2);
+        assertThat(history.get("items").get(0).get("zones").get(0).get("created_by_name").asString()).isEqualTo("Persona de prueba");
         assertThat(history.get("items").get(0).get("version").asInt()).isEqualTo(v1 + 1);
     }
 

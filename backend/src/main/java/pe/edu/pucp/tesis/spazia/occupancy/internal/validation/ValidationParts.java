@@ -6,10 +6,12 @@ import java.util.Map;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 import pe.edu.pucp.tesis.spazia.devices.ValidationResultReceived;
+import pe.edu.pucp.tesis.spazia.shared.AuditRequested;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -18,7 +20,7 @@ import tools.jackson.databind.json.JsonMapper;
  * Acumula las partes de {@code validation.v1} de una sesión (ADR-0024 P3, SPEC-024 R11): guarda por parte solo sumas por zona en
  * {@code validation_session_part}, cuya clave {@code (session_id, part)} impide sumar dos veces una parte repetida (INV-02), y al
  * completar {@code parts} calcula {@code auto_counts} y deja la sesión en {@code captured}. Otro {@code zones_version} la deja
- * {@code failed}. Bloquea la fila de la sesión para que dos partes simultáneas no dejen de ver la última.
+ * {@code failed}, con el motivo auditado. Bloquea la fila de la sesión para que dos partes simultáneas no dejen de ver la última.
  */
 @Component
 class ValidationParts {
@@ -33,7 +35,11 @@ class ValidationParts {
     private final TransactionTemplate tx;
     private final JsonMapper json;
 
-    ValidationParts(JdbcClient jdbc, ValidationStore store, TransactionTemplate tx, JsonMapper json) {
+    private final ApplicationEventPublisher audit;
+
+    ValidationParts(JdbcClient jdbc, ValidationStore store, TransactionTemplate tx, JsonMapper json,
+                    ApplicationEventPublisher audit) {
+        this.audit = audit;
         this.jdbc = jdbc;
         this.store = store;
         this.tx = tx;
@@ -70,7 +76,11 @@ class ValidationParts {
             return Outcome.REJECTED;
         }
         if (body.path("zones_version").asInt(-1) != campaign.zonesVersion()) {
-            jdbc.sql("UPDATE validation_session SET state = 'failed' WHERE session_id = ?").param(event.sessionId()).update();
+            jdbc.sql("UPDATE validation_session SET state = 'failed' WHERE space_id = ? AND session_id = ?")
+                    .param(locked.spaceId()).param(event.sessionId()).update();
+            audit.publishEvent(new AuditRequested("occupancy.validation.session_failed", "validation_session", event.sessionId(),
+                    locked.spaceId(), null, Map.of("reason", "zones_version_mismatch", "expected", campaign.zonesVersion(),
+                            "received", body.path("zones_version").asInt(-1))));
             return Outcome.FAILED;
         }
         int inserted = jdbc.sql("""

@@ -7,10 +7,12 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.ResponseEntity;
@@ -21,6 +23,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import pe.edu.pucp.tesis.spazia.shared.UserNames;
 import pe.edu.pucp.tesis.spazia.shared.web.FieldIssue;
 import pe.edu.pucp.tesis.spazia.shared.web.ProblemFactory;
 import pe.edu.pucp.tesis.spazia.space.ZoneSetPublished;
@@ -45,9 +48,12 @@ class ZoneController {
     private final ObjectProvider<ZoneTargets> targets;
     private final ApplicationEventPublisher events;
     private final Clock clock;
+    private final UserNames names;
 
     ZoneController(JdbcZoneCatalog catalog, SpaceCaller caller, ProblemFactory problems, SpaceAudit audit,
-                   ObjectProvider<ZoneTargets> targets, ApplicationEventPublisher events, Clock clock) {
+                   ObjectProvider<ZoneTargets> targets, ApplicationEventPublisher events, Clock clock,
+                   UserNames names) {
+        this.names = names;
         this.catalog = catalog;
         this.caller = caller;
         this.problems = problems;
@@ -64,7 +70,7 @@ class ZoneController {
         if (denied.isPresent()) {
             return denied.get();
         }
-        return ResponseEntity.ok(catalog.active(spaceId).stream().map(ZoneController::view).toList());
+        return ResponseEntity.ok(views(catalog.active(spaceId)));
     }
 
     @GetMapping("/api/v1/spaces/{space_id}/zones/versions")
@@ -138,15 +144,21 @@ class ZoneController {
         };
     }
 
-    private static Map<String, Object> set(int version, List<JdbcZoneCatalog.Row> rows) {
+    private Map<String, Object> set(int version, List<JdbcZoneCatalog.Row> rows) {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("version", version);
-        m.put("zones", rows.stream().map(ZoneController::view).toList());
+        m.put("zones", views(rows));
         m.put("created_at", rows.isEmpty() ? null : rows.getFirst().createdAt().toString());
         return m;
     }
 
-    private static Map<String, Object> view(JdbcZoneCatalog.Row r) {
+    private List<Map<String, Object>> views(List<JdbcZoneCatalog.Row> rows) {
+        Map<UUID, String> authors = names.displayNames(rows.stream().map(JdbcZoneCatalog.Row::createdBy).filter(Objects::nonNull)
+                .collect(Collectors.toSet()));
+        return rows.stream().map(r -> view(r, r.createdBy() == null ? null : authors.get(r.createdBy()))).toList();
+    }
+
+    private static Map<String, Object> view(JdbcZoneCatalog.Row r, String author) {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("zone_id", r.zoneId());
         m.put("name", r.name());
@@ -154,6 +166,9 @@ class ZoneController {
         m.put("polygon_px", r.polygonPx());
         m.put("active", r.active());
         m.put("created_at", r.createdAt().toString());
+        if (author != null) {
+            m.put("created_by_name", author);
+        }
         return m;
     }
 

@@ -17,6 +17,10 @@ class AuditRequestListener {
 
     @EventListener
     void on(AuditRequested e) {
-        trail.user(e.action(), e.entityType(), e.entityId(), e.spaceId(), e.actorId(), e.detail());
+        if (e.actorId() == null) {
+            trail.system(e.action(), e.entityType(), e.entityId(), e.spaceId(), e.detail());
+        } else {
+            trail.user(e.action(), e.entityType(), e.entityId(), e.spaceId(), e.actorId(), e.detail());
+        }
     }
 }

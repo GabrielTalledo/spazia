@@ -3,7 +3,6 @@ package pe.edu.pucp.tesis.spazia.occupancy.internal.quality;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
@@ -21,6 +20,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 import pe.edu.pucp.tesis.spazia.devices.ModelDeployments;
+import pe.edu.pucp.tesis.spazia.devices.NodeEventLog;
 import pe.edu.pucp.tesis.spazia.occupancy.DriftSuspected;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -41,18 +41,21 @@ class CountQualityJob {
     private final JdbcClient jdbc;
     private final TransactionTemplate tx;
     private final ModelDeployments deployments;
+    private final NodeEventLog nodeEvents;
     private final ApplicationEventPublisher events;
     private final JsonMapper json;
     private final Clock clock;
     private final DriftDetector detector;
 
-    CountQualityJob(JdbcClient jdbc, TransactionTemplate tx, ModelDeployments deployments, ApplicationEventPublisher events,
+    CountQualityJob(JdbcClient jdbc, TransactionTemplate tx, ModelDeployments deployments, NodeEventLog nodeEvents,
+                    ApplicationEventPublisher events,
                     JsonMapper json, Clock clock,
                     @Value("${spazia.occupancy.drift.confidence-drop:0.10}") double confidenceDrop,
                     @Value("${spazia.occupancy.quality.ok-ratio-threshold:0.70}") double okRatioThreshold) {
         this.jdbc = jdbc;
         this.tx = tx;
         this.deployments = deployments;
+        this.nodeEvents = nodeEvents;
         this.events = events;
         this.json = json;
         this.clock = clock;
@@ -119,11 +122,7 @@ class CountQualityJob {
     private void publish(UUID nodeId, UUID spaceId, DriftDetector.Finding f) {
         Instant now = clock.instant();
         String payload = json.writeValueAsString(Map.of("metric", f.metric(), "baseline", f.baseline(), "current", f.current()));
-        OffsetDateTime at = now.atOffset(ZoneOffset.UTC);
-        jdbc.sql("""
-                INSERT INTO node_event (node_event_id, node_id, msg_id, message_type, kind, payload, sent_at, received_at)
-                VALUES (?, ?, ?, 'event', 'drift_suspected', ?::jsonb, ?, ?)
-                """).param(UUID.randomUUID()).param(nodeId).param(UUID.randomUUID()).param(payload).param(at).param(at).update();
+        nodeEvents.driftSuspected(nodeId, payload, now);
         events.publishEvent(new DriftSuspected(nodeId, spaceId, f.metric(), f.baseline(), f.current(), now));
     }
 

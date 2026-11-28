@@ -97,6 +97,14 @@ class ValidationCampaignIT {
         List<UUID> sessions = c.get("sessions").valueStream().map(s -> UUID.fromString(s.get("session_id").asString())).toList();
         jdbc.sql("UPDATE validation_session SET state = 'sent' WHERE campaign_id = ?::uuid").param(campaignId).update();
 
+        // Otra versión de zonas deja la sesión fallida y auditada como acción del sistema; luego se restablece.
+        assertThat(parts.accept(new ValidationResultReceived(UUID.randomUUID(), node, sessions.get(0),
+                "{\"session_id\":\"" + sessions.get(0) + "\",\"zones_version\":2,\"part\":1,\"parts\":1,\"samples\":[{}]}",
+                Instant.now()))).isEqualTo(ValidationParts.Outcome.FAILED);
+        assertThat(jdbc.sql("SELECT count(*) FROM audit_log WHERE action = 'occupancy.validation.session_failed' "
+                + "AND entity_id = ? AND actor_kind = 'system'").param(sessions.get(0)).query(Integer.class).single()).isEqualTo(1);
+        jdbc.sql("UPDATE validation_session SET state = 'sent' WHERE session_id = ?").param(sessions.get(0)).update();
+
         assertThat(parts.accept(part(sessions.get(0), 1, 2, 4))).isEqualTo(ValidationParts.Outcome.PARTIAL);
         assertThat(parts.accept(part(sessions.get(0), 1, 2, 4))).isEqualTo(ValidationParts.Outcome.DUPLICATE);
         assertThat(parts.accept(part(sessions.get(0), 2, 2, 6))).isEqualTo(ValidationParts.Outcome.CAPTURED);
