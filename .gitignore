@@ -67,6 +67,8 @@ desktop.ini
 !.env.example
 secrets/
 *.pem
+# Única excepción: la clave pública de firma de modelos (no es secreta; INV-12).
+!infra/keys/model-signing-public.pem
 *.key
 *.p12
 *.pfx

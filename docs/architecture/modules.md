@@ -49,11 +49,11 @@ flowchart BT
   alerting --> space & audit & telemetry & occupancy & devices
   scheduling --> space & audit
   reporting --> space & telemetry & occupancy & booking & alerting & devices & scheduling
-  notification --> space & audit & identity & alerting & booking & reporting & operations & scheduling
-  operations --> space & audit & identity & alerting & devices & scheduling
+  notification --> space & audit & identity & alerting & booking & reporting & operations & scheduling & assistant & devices & occupancy
+  operations --> space & audit & identity & alerting & devices & scheduling & assistant
   integration --> space & audit & telemetry & occupancy & booking & alerting & notification
   recommendation --> space & telemetry & occupancy & booking
-  assistant --> space & audit & telemetry & occupancy & booking & alerting & reporting & devices & recommendation
+  assistant --> space & audit & telemetry & occupancy & booking & alerting & reporting & devices & recommendation & identity & scheduling
 ```
 
 El diagrama se genera de la tabla: cada flecha es una dependencia permitida y todas implican también `shared`, que se omite por claridad (salvo en `space` y `audit`, que solo dependen de él). La dependencia es transitiva solo para leer tipos: cada módulo declara explícitamente todo módulo cuya API usa.
@@ -71,11 +71,11 @@ El diagrama se genera de la tabla: cada flecha es una dependencia permitida y to
 | `alerting` | `shared`, `space`, `audit`, `telemetry`, `occupancy`, `devices` |
 | `scheduling` | `shared`, `space`, `audit` |
 | `reporting` | `shared`, `space`, `telemetry`, `occupancy`, `booking`, `alerting`, `devices`, `scheduling` |
-| `notification` | `shared`, `space`, `audit`, `identity`, `alerting`, `booking`, `reporting`, `operations`, `scheduling` |
-| `operations` | `shared`, `space`, `audit`, `identity`, `alerting`, `devices`, `scheduling` |
+| `notification` | `shared`, `space`, `audit`, `identity`, `alerting`, `booking`, `reporting`, `operations`, `scheduling`, `assistant`, `devices`, `occupancy` |
+| `operations` | `shared`, `space`, `audit`, `identity`, `alerting`, `devices`, `scheduling`, `assistant` |
 | `integration` | `shared`, `space`, `audit`, `telemetry`, `occupancy`, `booking`, `alerting`, `notification` |
 | `recommendation` | `shared`, `space`, `telemetry`, `occupancy`, `booking` |
-| `assistant` | `shared`, `space`, `audit`, `telemetry`, `occupancy`, `booking`, `alerting`, `reporting`, `devices`, `recommendation` |
+| `assistant` | `shared`, `space`, `audit`, `telemetry`, `occupancy`, `booking`, `alerting`, `reporting`, `devices`, `recommendation`, `identity`, `scheduling` |
 
 `devices`, `telemetry`, `occupancy`, `notification`, `reporting` y `operations` registran además sus tipos de tarea en `scheduling` mediante el SPI `ScheduledTaskHandler`, lo que agrega `scheduling` a sus dependencias permitidas cuando se implementen (F3; `devices` y `operations` la declaran desde LOTE-F3-01). El reparto de tipos está en el javadoc de `TaskType`. Ninguna de esas aristas crea ciclos porque `scheduling` solo depende de `shared`, `space` y `audit`.
 
