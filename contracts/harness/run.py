@@ -6,6 +6,7 @@ Uso: python -X utf8 contracts/harness/run.py [--base REF]   (SPEC-002 R1–R14; 
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import pathlib
@@ -29,6 +30,10 @@ NODE_MESSAGES = {"readings", "occupancy", "heartbeat", "event", "ack"}
 # Límites de tamaño en bytes del documento compacto en UTF-8 (03 D-07, D-27; límites de IoT Core).
 SIZE_LIMITS = {"node-config": 8192, "shadow-config": 8192, "job-document": 32768, "command": 131072}
 SIZE_LIMITS.update({kind: 131072 for kind in NODE_MESSAGES})
+# ADR-0024: el Shadow zones guarda margen bajo 8 KB para los metadatos; validation viaja por Basic Ingest (128 KB).
+SIZE_LIMITS.update({"zone-set": 7680, "validation": 131072})
+# Caso de prueba común del hash del esquema de parámetros del agente (ADR-0024 P2): núcleo y nodo dan el mismo SHA-256.
+PARAMS_FIXTURE = CONTRACTS / "harness" / "fixtures" / "agent-params-schema"
 
 
 def load_schemas() -> tuple[dict[str, dict], Registry]:
@@ -60,6 +65,12 @@ def semantic_errors(kind: str, doc: dict, catalog: dict) -> list[str]:
     limit = SIZE_LIMITS.get(kind)
     if limit and size > limit:
         errors.append(f"tamaño {size} B > {limit} B")
+    if kind == "zone-set":
+        errors += [f"zona {z.get('name')}: polygon_px con un número impar de coordenadas"
+                   for z in doc.get("zones", []) if isinstance(z, dict) and len(z.get("polygon_px", [])) % 2]
+    if kind == "validation" and isinstance(doc.get("part"), int) and isinstance(doc.get("parts"), int):
+        if doc["part"] > doc["parts"]:
+            errors.append(f"part {doc['part']} > parts {doc['parts']}")
     if kind == "command" and doc.get("type") in catalog["commands"]:
         cls = catalog["commands"][doc["type"]]["class"]
         validity = catalog["classes"][cls]["validity_s"]
@@ -104,6 +115,19 @@ def check_catalog(by_id: dict, catalog: dict) -> list[str]:
     for name, spec in catalog["commands"].items():
         if spec["class"] not in catalog["classes"]:
             errors.append(f"orden {name}: clase desconocida {spec['class']}")
+    return errors
+
+
+def check_params_fixture() -> list[str]:
+    """El SHA-256 del JSON compacto con claves ordenadas (UTF-8) del esquema de ejemplo coincide con el fijado."""
+    schema_path, hash_path = PARAMS_FIXTURE / "schema.json", PARAMS_FIXTURE / "sha256.txt"
+    if not schema_path.is_file() or not hash_path.is_file():
+        return ["harness/fixtures/agent-params-schema: falta schema.json o sha256.txt"]
+    doc = json.loads(schema_path.read_text(encoding="utf-8"))
+    body = json.dumps(doc, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    errors = [] if len(body) <= 8192 else [f"agent-params-schema: {len(body)} B > 8192 B"]
+    if hashlib.sha256(body).hexdigest() != hash_path.read_text(encoding="utf-8").strip():
+        errors.append("agent-params-schema: el SHA-256 canónico no coincide con sha256.txt")
     return errors
 
 
@@ -161,7 +185,7 @@ def main(argv: list[str]) -> int:
     by_id, registry = load_schemas()
     catalog = json.loads((SCHEMAS / "command-catalog.v1.json").read_text(encoding="utf-8"))
     total, errors = check_examples(by_id, registry, catalog)
-    errors += check_catalog(by_id, catalog)
+    errors += check_catalog(by_id, catalog) + check_params_fixture()
     api_summary, api_errors = api_checks.check_apis(CONTRACTS, registry)
     compat_summary, compat_errors = check_compat(args.base or default_base(), by_id, registry)
     errors += api_errors + compat_errors

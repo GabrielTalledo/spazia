@@ -1,0 +1,31 @@
+{
+  "state": {
+    "desired": {
+      "schema": "zone-set/1",
+      "zones_version": 3,
+      "image_width_px": 320,
+      "zones": [
+        {
+          "zone_id": "2b7e1516-28ae-4d2a-abf7-000000000001",
+          "name": "cancha",
+          "polygon_px": [
+            10,
+            40,
+            310,
+            40,
+            310,
+            230,
+            10,
+            230
+          ]
+        }
+      ]
+    },
+    "reported": {
+      "zones_version": 3
+    }
+  },
+  "metadata": {},
+  "version": 12,
+  "timestamp": 1795881600
+}

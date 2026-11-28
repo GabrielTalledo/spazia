@@ -685,7 +685,9 @@ paths:
           $ref: '#/components/responses/Conflict'
         '422':
           $ref: '#/components/responses/Unprocessable'
-      description: Crea una versión nueva del conjunto de zonas; 409 si el nodo no tiene conteo operativo. Solo admin (DLT-017).
+      description: Crea una versión nueva del conjunto de zonas; 409 si el nodo no tiene conteo operativo; 422 si una coordenada
+        sale de 0..image_width_px. Solo admin (DLT-017). Las zonas activas viajan al nodo por el Shadow zones (zone-set/1,
+        ADR-0024 P1).
   /api/v1/spaces/{space_id}/photos:
     get:
       operationId: listPhotos
@@ -2646,7 +2648,9 @@ paths:
       description: version debe ser la vigente + 1; si no, 409. Viaja por el Shadow config (CFL-003) con la versión vigente
         del Shadow como versión esperada (concurrencia optimista); de dos escrituras simultáneas con la misma version, una
         responde 202 y la otra 409 (AUD-F1-15). El bloque vision se valida contra vision-config v1 y contra el esquema de
-        parámetros del agente (422).
+        parámetros registrado para la versión del agente que el nodo reporta (422 con el puntero del campo; ADR-0024 P2).
+        Si el nodo reporta una referencia de esquema que no se resuelve o cuyo SHA-256 no coincide, 409 con code
+        agent_params_schema_unavailable y no se publica nada.
       parameters:
       - $ref: '#/components/parameters/node_id'
       requestBody:
@@ -3071,7 +3075,10 @@ paths:
       - admin
       description: version debe ser la vigente + 1; si no, 409. Viaja por el Shadow config (CFL-003) con la versión vigente
         del Shadow como versión esperada (concurrencia optimista); de dos escrituras simultáneas con la misma version, una
-        responde 202 y la otra 409 (AUD-F1-15).
+        responde 202 y la otra 409 (AUD-F1-15). El bloque vision se valida contra vision-config v1 y contra el esquema de
+        parámetros registrado para la versión del agente que el nodo reporta (422 con el puntero del campo; ADR-0024 P2).
+        Si el nodo reporta una referencia de esquema que no se resuelve o cuyo SHA-256 no coincide, 409 con code
+        agent_params_schema_unavailable y no se publica nada.
       parameters:
       - $ref: '#/components/parameters/space_id'
       - $ref: '#/components/parameters/node_id'
@@ -6424,7 +6431,8 @@ paths:
       summary: Crear campaña de validación
       x-roles:
       - admin
-      description: 409 si el nodo no tiene conteo o ya hay una campaña abierta.
+      description: 409 si el nodo no tiene conteo, si ya hay una campaña abierta o si el espacio no tiene un conjunto de zonas
+        publicado (code zones_not_published; ADR-0024 P1).
       parameters:
       - $ref: '#/components/parameters/space_id'
       requestBody:
@@ -8391,8 +8399,8 @@ components:
           type: string
           pattern: ^[a-z][a-z0-9_]{2,63}$
           description: Motivo estable para que la interfaz muestre un mensaje claro (p. ej., slot_taken, outside_hours, policy_max_active,
-            policy_max_daily, policy_advance, policy_duration, cancel_deadline_passed, totp_required, version_conflict). Nunca
-            expone detalles internos.
+            policy_max_daily, policy_advance, policy_duration, cancel_deadline_passed, totp_required, version_conflict,
+            zones_not_published, agent_params_schema_unavailable). Nunca expone detalles internos.
         errors:
           type: array
           items:
@@ -13866,6 +13874,18 @@ components:
         min_agent_version:
           type: string
           pattern: ^[0-9]+\.[0-9]+\.[0-9]+$
+        params_schema:
+          type: object
+          additionalProperties: true
+          description: Esquema de parámetros del conteo que publica esta versión del agente (FE-67, ADR-0024 P2). Opcional; su
+            forma canónica (JSON compacto con claves ordenadas, UTF-8) no debe superar 8192 B, lo que comprueba el núcleo (422).
+            Se obtiene con python -m spazia_node.vision.params_schema --print.
+        params_schema_sha256:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+          readOnly: true
+          description: SHA-256 de la forma canónica de params_schema; casa con agent_params_schema_ref.sha256 que reporta el
+            nodo. Ausente si la versión no registró esquema.
         counter:
           type: integer
           readOnly: true

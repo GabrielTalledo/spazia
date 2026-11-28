@@ -11,7 +11,7 @@ from jsonschema import Draft202012Validator
 from referencing import Registry
 
 METHODS = ("get", "post", "put", "patch", "delete")
-KINDS = ("readings", "occupancy", "heartbeat", "event", "ack")
+KINDS = ("readings", "occupancy", "heartbeat", "event", "ack", "validation")
 
 
 def check_tools(spec: dict, name: str) -> list[str]:

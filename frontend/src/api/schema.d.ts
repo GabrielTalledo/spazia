@@ -292,7 +292,7 @@ export interface paths {
         put?: never;
         /**
          * Nueva versión de una zona
-         * @description Crea una versión nueva del conjunto de zonas; 409 si el nodo no tiene conteo operativo. Solo admin (DLT-017).
+         * @description Crea una versión nueva del conjunto de zonas; 409 si el nodo no tiene conteo operativo; 422 si una coordenada sale de 0..image_width_px. Solo admin (DLT-017). Las zonas activas viajan al nodo por el Shadow zones (zone-set/1, ADR-0024 P1).
          */
         post: operations["createZoneVersion"];
         delete?: never;
@@ -1098,7 +1098,7 @@ export interface paths {
         get: operations["getNodeConfig"];
         /**
          * Publicar configuración (node-config/2)
-         * @description version debe ser la vigente + 1; si no, 409. Viaja por el Shadow config (CFL-003) con la versión vigente del Shadow como versión esperada (concurrencia optimista); de dos escrituras simultáneas con la misma version, una responde 202 y la otra 409 (AUD-F1-15). El bloque vision se valida contra vision-config v1 y contra el esquema de parámetros del agente (422).
+         * @description version debe ser la vigente + 1; si no, 409. Viaja por el Shadow config (CFL-003) con la versión vigente del Shadow como versión esperada (concurrencia optimista); de dos escrituras simultáneas con la misma version, una responde 202 y la otra 409 (AUD-F1-15). El bloque vision se valida contra vision-config v1 y contra el esquema de parámetros registrado para la versión del agente que el nodo reporta (422 con el puntero del campo; ADR-0024 P2). Si el nodo reporta una referencia de esquema que no se resuelve o cuyo SHA-256 no coincide, 409 con code agent_params_schema_unavailable y no se publica nada.
          */
         put: operations["setNodeConfig"];
         post?: never;
@@ -1247,7 +1247,7 @@ export interface paths {
         get?: never;
         /**
          * Publicar configuración (node-config/2)
-         * @description version debe ser la vigente + 1; si no, 409. Viaja por el Shadow config (CFL-003) con la versión vigente del Shadow como versión esperada (concurrencia optimista); de dos escrituras simultáneas con la misma version, una responde 202 y la otra 409 (AUD-F1-15).
+         * @description version debe ser la vigente + 1; si no, 409. Viaja por el Shadow config (CFL-003) con la versión vigente del Shadow como versión esperada (concurrencia optimista); de dos escrituras simultáneas con la misma version, una responde 202 y la otra 409 (AUD-F1-15). El bloque vision se valida contra vision-config v1 y contra el esquema de parámetros registrado para la versión del agente que el nodo reporta (422 con el puntero del campo; ADR-0024 P2). Si el nodo reporta una referencia de esquema que no se resuelve o cuyo SHA-256 no coincide, 409 con code agent_params_schema_unavailable y no se publica nada.
          */
         put: operations["setSpaceNodeConfig"];
         post?: never;
@@ -2840,7 +2840,7 @@ export interface paths {
         put?: never;
         /**
          * Crear campaña de validación
-         * @description 409 si el nodo no tiene conteo o ya hay una campaña abierta.
+         * @description 409 si el nodo no tiene conteo, si ya hay una campaña abierta o si el espacio no tiene un conjunto de zonas publicado (code zones_not_published; ADR-0024 P1).
          */
         post: operations["createValidationCampaign"];
         delete?: never;
@@ -3426,7 +3426,7 @@ export interface components {
             instance?: string;
             /** @description Id de correlación de la petición (RNF-20). */
             correlation_id: string;
-            /** @description Motivo estable para que la interfaz muestre un mensaje claro (p. ej., slot_taken, outside_hours, policy_max_active, policy_max_daily, policy_advance, policy_duration, cancel_deadline_passed, totp_required, version_conflict). Nunca expone detalles internos. */
+            /** @description Motivo estable para que la interfaz muestre un mensaje claro (p. ej., slot_taken, outside_hours, policy_max_active, policy_max_daily, policy_advance, policy_duration, cancel_deadline_passed, totp_required, version_conflict, zones_not_published, agent_params_schema_unavailable). Nunca expone detalles internos. */
             code?: string;
             errors?: {
                 field: string;
@@ -5412,6 +5412,12 @@ export interface components {
             size_bytes: number;
             sha256: string;
             min_agent_version?: string;
+            /** @description Esquema de parámetros del conteo que publica esta versión del agente (FE-67, ADR-0024 P2). Opcional; su forma canónica (JSON compacto con claves ordenadas, UTF-8) no debe superar 8192 B, lo que comprueba el núcleo (422). Se obtiene con python -m spazia_node.vision.params_schema --print. */
+            params_schema?: {
+                [key: string]: unknown;
+            };
+            /** @description SHA-256 de la forma canónica de params_schema; casa con agent_params_schema_ref.sha256 que reporta el nodo. Ausente si la versión no registró esquema. */
+            readonly params_schema_sha256?: string;
             readonly counter?: number;
             /** @enum {string} */
             readonly artifact_status?: "awaiting_upload" | "verified" | "mismatch";

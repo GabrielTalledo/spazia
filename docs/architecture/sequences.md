@@ -175,3 +175,29 @@ sequenceDiagram
   EC2->>Q: reanuda el consumo; los mensajes retenidos se procesan
   Note over OP,EC2: RTO ≤ 30 min medido desde la decisión hasta /api/v1/health sano
 ```
+
+## S8 · Zonas por *Shadow* y validación por la ingesta (ADR-0024; FE-66, FE-69, INV-01, INV-02, INV-06)
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant AD as Administrador
+  participant SP as space
+  participant DV as devices
+  participant IOT as IoT Core
+  participant N as Nodo
+  participant Q as Cola de ingreso
+  participant OC as occupancy
+  AD->>SP: createZoneVersion (ZoneTargets: ¿el nodo cuenta?)
+  SP-->>DV: ZoneSetPublished(space, version)
+  DV->>IOT: Shadow zones · desired = zone-set/1 (≤ 7 680 B)
+  DV->>IOT: Shadow config · vision.zones_version = version
+  IOT-->>N: delta de zones y de config
+  N->>N: valida y guarda el conjunto; cuenta con la versión pedida
+  N->>IOT: reported {zones_version}
+  Note over N: run_validation_capture → partes de ≤ 60 muestras por la cola local
+  N->>Q: v1/{node_id}/validation (part k de n, msg_id)
+  Q->>DV: ValidationMessageHandler: orden propia del nodo, idempotente por msg_id
+  DV-->>OC: ValidationResultReceived (misma transacción)
+  OC->>OC: validation_session_part (session_id, part); con n partes → captured
+```
