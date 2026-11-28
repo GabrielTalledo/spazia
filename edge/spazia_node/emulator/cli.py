@@ -1,6 +1,8 @@
 """Línea de mando del emulador (D-06, SD-05).
 
 Uso: python -m spazia_node.emulator --nodes 3 --minutes 5 --seed 1 --out out/ [--scenario S] [--fault K] [--speed F]
+Con `--mqtt ws://localhost:9001` cada nodo recibe órdenes y Shadow por el broker local y publica allí la imagen
+censurada (`snapshots`, binaria, QoS 0); sin `--mqtt` la imagen se descarta y no queda en ningún sitio (INV-07).
 Puntos de extensión: `--ui` carga `spazia_node.emulator.ui.run_ui` (interfaz web, tarea 5 de LOTE-F1-08).
 """
 
@@ -8,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import json
 import sys
 import uuid
 from pathlib import Path
@@ -34,6 +37,9 @@ def _parser() -> argparse.ArgumentParser:
         "--zone-ids", help="UUID de la zona de cada nodo, separados por comas (ocupación aceptada por el núcleo)"
     )
     parser.add_argument("--node-ids", help="identificadores de nodo separados por comas")
+    parser.add_argument("--mqtt", metavar="URL", help="broker local por WebSocket, p. ej. ws://localhost:9001")
+    parser.add_argument("--env", default="dev", help="entorno de los tópicos (tesis-spazia/<env>/...)")
+    parser.add_argument("--desired", type=Path, metavar="ARCHIVO", help="node-config/2 inicial de cada nodo (JSON)")
     parser.add_argument("--ui", action="store_true", help="interfaz web del emulador")
     parser.add_argument("--port", type=int, default=0)
     parser.add_argument("--bind", default="127.0.0.1")
@@ -67,6 +73,11 @@ def _settings(args: argparse.Namespace) -> FleetSettings:
             zones = [str(uuid.UUID(z)) for z in zones]
         except ValueError:
             raise ValueError("--zone-ids debe traer un UUID de zona por cada nodo") from None
+    if args.mqtt is not None and (not args.mqtt.startswith(("ws://", "wss://")) or args.ui):
+        raise ValueError("--mqtt necesita una URL ws:// o wss:// y no se combina con --ui")
+    if not args.env.isidentifier() or not args.env.islower():
+        raise ValueError("--env debe ser un nombre corto en minúsculas, p. ej. dev o local")
+    desired = _desired(args.desired) if args.desired else None
     faults = [parse_fault(text) for text in args.fault]
     if any(f.node is not None and f.node > args.nodes for f in faults):
         raise ValueError("una falla apunta a un nodo fuera de la flota")
@@ -84,7 +95,20 @@ def _settings(args: argparse.Namespace) -> FleetSettings:
         node_ids=ids,
         zone_ids=zones,
         backfill_days=args.backfill,
+        mqtt_url=args.mqtt,
+        env=args.env,
+        desired=desired,
     )
+
+
+def _desired(path: Path) -> dict:
+    try:
+        doc = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        raise ValueError(f"--desired: no se pudo leer un JSON en {path}") from None
+    if not isinstance(doc, dict):
+        raise ValueError("--desired debe contener un objeto node-config/2")
+    return doc
 
 
 def main(argv: list[str] | None = None) -> int:

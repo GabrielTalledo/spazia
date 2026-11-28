@@ -94,6 +94,7 @@ class SimulatedCountSource(CountSource):
     ) -> None:
         self._scale = scale  # multiplicador de afluencia del escenario activo
         self._rng = random.Random(seed)
+        self._scores = random.Random(seed + 7919)  # aparte: la serie de conteos no cambia al agregar la confianza
         self._calls = 0
         self._valid = 0
         self.skipped_at = skipped_at or set()
@@ -108,7 +109,8 @@ class SimulatedCountSource(CountSource):
         if self._scale:
             count = round(count * self._scale())
         self._valid += 1
-        return CountSample(count, max(count - 2, 0), count + 2, "ok")
+        score = round(self._scores.uniform(0.55, 0.95), 3)  # [SUPUESTO] rango típico de un detector de personas
+        return CountSample(count, max(count - 2, 0), count + 2, "ok", None, score if count else None)
 
     def stats(self) -> dict[str, float | None]:
         ratio = round(self._valid / self._calls, 3) if self._calls else None

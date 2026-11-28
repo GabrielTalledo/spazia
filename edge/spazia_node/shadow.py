@@ -10,6 +10,7 @@ import asyncio
 import copy
 import json
 import os
+from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
 
@@ -152,6 +153,10 @@ class ShadowSync:
         self.starved = False
         self.due = ["get", "update"]  # al arrancar: pedir el documento y reportar lo aplicado
         self.boot_events: list[tuple[str, dict]] = []  # avisos del arranque que el agente emite con hora válida
+        self.extras: Callable[[], dict] = dict  # campos de `reported` que aportan otros módulos (captura, SPEC-024)
+        self._extras_sent: dict | None = None  # los del último `reported` publicado
+        self._extras_built: dict = {}
+        self.followers: list = []  # otros *Shadows* con nombre (p. ej. `zones`): `relink()` y `pump()` (ADR-0024)
 
     def restore(self, config: NodeConfig) -> NodeConfig:
         """Último deseado aplicado y persistido; si no sirve, la base y un evento `deploy_failed` al arrancar."""
@@ -209,6 +214,8 @@ class ShadowSync:
                 if not await self.agent.publisher.publish(shadow_topic(self.agent.node_id, step), self._payload(step)):
                     self.starved = False  # enlace caído: no hay prisa hasta reconectar
                     return False
+                if step == "update":
+                    self._extras_sent = self._extras_built
                 if step in self.due:
                     self.due.remove(step)
             self.starved = bool(self.due)  # quedó algo por falta de ficha
@@ -217,11 +224,22 @@ class ShadowSync:
     def _payload(self, step: str) -> dict:
         if step == "get":
             return {}
-        return {"state": {"reported": reported_body(self.agent.config, self.capabilities(), self.state.error)}}
+        self._extras_built = self.extras()
+        body = reported_body(self.agent.config, self.capabilities(), self.state.error)
+        return {"state": {"reported": body | self._extras_built}}
 
     async def sync(self, outbox) -> bool:
-        """Paso del bucle del agente (R34): al arrancar y tras cada corte vuelve a pedir `get` y a reportar."""
-        if outbox.link_lost or not getattr(self.agent.publisher, "connected", True):
+        """Paso del bucle del agente (R34): al arrancar y tras cada corte vuelve a pedir `get` y a reportar; también
+        reporta cuando cambia un campo aportado por otro módulo (p. ej. `vision_operational`)."""
+        relinked = outbox.link_lost or not getattr(self.agent.publisher, "connected", True)
+        if relinked:
             outbox.link_lost = False
             self.due = ["get", "update"]
-        return await self.pump()
+        elif self._extras_sent not in (None, self.extras()) and "update" not in self.due:
+            self.due.append("update")
+        ok = await self.pump()
+        for follower in self.followers:
+            if relinked:
+                follower.relink()
+            ok = ok and await follower.pump()
+        return ok
