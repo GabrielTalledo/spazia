@@ -74,6 +74,12 @@ class RecipientQueries {
                 """).param("space", spaceId).query(UUID.class).list();
     }
 
+    /** Administradores activos, únicos que gestionan los webhooks de un espacio (SPEC-022 R6, R8). */
+    List<UUID> activeAdmins() {
+        return jdbc.sql("SELECT app_user_id FROM app_user WHERE status = 'active' AND role = 'admin' ORDER BY app_user_id")
+                .query(UUID.class).list();
+    }
+
     /** Dirección de correo de una persona activa. */
     Optional<String> email(UUID userId) {
         return jdbc.sql("SELECT email FROM app_user WHERE app_user_id = ? AND status = 'active'").param(userId).query(String.class)

@@ -90,7 +90,7 @@ Operaciones existentes que cambian sin alterar su forma: `createApiClient`, `cre
 
 - `components/headers` nuevos: `RateLimit-Limit` (integer ≥ 1, cuota por minuto), `RateLimit-Remaining` (integer ≥ 0), `RateLimit-Reset` (integer ≥ 0, segundos hasta renovar), `Cache-Control` (`const: no-store`).
 - Cada respuesta 200 de las 7 operaciones referencia las cuatro cabeceras; `TooManyRequests` añade las tres `RateLimit-*` a la `Retry-After` existente.
-- Cada operación declara 400, 401, 404 y 429; las que exigen `aggregates:read` (`/series`, `/occupancy/series`) declaran además 403. Alcance por operación en `x-scopes`: `space:read` para `/spaces`, `/spaces/{id}`, `/current`, `/availability`, `/events`; `aggregates:read` para `/series` y `/occupancy/series`.
+- Cada operación declara 400, 401, 404 y 429; las que exigen `aggregates:read` (`/current`, `/series`, `/occupancy/series`) declaran además 403. Alcance por operación en `x-scopes`: `space:read` para `/spaces`, `/spaces/{id}`, `/availability`, `/events`; `aggregates:read` para `/current`, `/series` y `/occupancy/series` (DPR-054).
 - `/spaces` lista solo los espacios de la clave (`space_ids`).
 - `info.description` añade: la clave solo en `X-Api-Key`; en la consulta → 400 (R4); fuera de alcance → 404 (R6).
 - Nuevo documento descriptivo de *webhooks* (`webhooks:` de OpenAPI 3.1) con una entrada `spaziaEvent` (`post`, cuerpo `application/cloudevents+json` con `$ref` a `webhook-event.v1`, cabeceras `Webhook-Id`, `Webhook-Timestamp`, `Webhook-Signature`; respuestas esperadas 2xx).
