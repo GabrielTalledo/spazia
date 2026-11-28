@@ -1,24 +1,29 @@
 # Módulo `assistant`
 
-**Estado.** Esqueleto: solo existen el paquete y su declaración de fronteras. Sin lógica ni tablas todavía (SPEC-005; el contenido llega en F1).
+**Estado.** Implementado en F4 (LOTE-F4-02, SPEC-019): chat por rol con herramientas, barreras en capas, cuotas y presupuestos atómicos, tope por espacio, interruptores y modo sin IA con consultas guiadas.
 
 ## 1. Responsabilidad
-Conversaciones, herramientas y cuotas del asistente; sus herramientas son los servicios de aplicación y el modelo entra por un puerto. Fuente: 06 §3, D-10. Qué no hace: no lee tablas de otro módulo ni usa clases de `internal` ajenas.
+Conversaciones, herramientas y cuotas del asistente (FE-74, FE-84, FE-85; D-10, D-11). Las herramientas llaman a consultas públicas de cada módulo dueño (`*/api/query/*`) con la identidad y el alcance de quien pregunta; nunca generan SQL ni leen tablas ajenas. El modelo entra por el puerto `ModelPort`. Qué no hace: no ejecuta acciones (T-17, T-20 y T-21 quedan fuera de F4) ni guarda el texto de preguntas o respuestas fuera de la conversación.
 
 ## 2. API
-API pública vacía por ahora (el paquete raíz `pe.edu.pucp.tesis.spazia.assistant` solo contiene `package-info.java`; la implementación irá en `assistant/internal/`). Dependencias permitidas, declaradas con `@ApplicationModule(allowedDependencies = …)`: `shared`, `space`, `audit`, `telemetry`, `occupancy`, `booking`, `alerting`, `reporting`, `devices`, `recommendation`. La prueba de módulos (CP-03) falla ante una dependencia fuera de esa lista, un ciclo o un acceso a `internal` ajeno.
+- Pública (paquete base): `AiSpendThresholdReached` (aviso del 80 % del tope de un espacio, una vez por mes) y `AiSpendQuery` (gasto del mes, SPEC-020).
+- REST (`contracts/openapi/spazia-api.openapi.yaml`, etiqueta `assistant`): conversaciones (`/api/v1/assistant/conversations`; mensajes por POST con respuesta SSE), `GET /assistant/quota`, consultas guiadas (`/assistant/guided-queries`), configuración (`/assistant/settings`, con TOTP) y tope por espacio (`/spaces/{space_id}/ai-budget`). Los interruptores (`/feature-switches`) viven en `identity/internal/switches`.
+- Paquetes internos: `chat` (controlador SSE y bucle de 3 pasos × 4 llamadas), `tools` (catálogo `tools.v1.json` igual al contrato; ejecutor con autorización en cada llamada y `result_id` ligado a persona y conversación), `guard` (filtro previo, tasa, texto libre delimitado, truncado y enmascarado), `verify` (verificador de cifras), `budget` (reserva atómica, confirmación, liberación, barredor y aviso del 80 %), `model` (`ModelGateway` con cortacircuito; `HttpModelAdapter` con el cliente HTTP del JDK y parámetros del almacén SSM; `ScriptedModelPort` solo en los perfiles `test` y `local`, DPR-036), `guided` y `settings`.
+- Configuración: `spazia.assistant.*` en `application.yml` (`provider` = `none` | `http` | `scripted`; tiempo de espera, circuito, precios, tasas, truncado).
 
 ## 3. Tablas
-Sin tablas todavía. El modelo de datos está en `docs/specs/SPEC-001-modelo-datos.md`; las migraciones entran con el módulo en F1.
+`ai_settings`, `ai_conversation`, `ai_message`, `ai_question`, `ai_call`, `ai_tool_result`, `ai_user_quota`, `ai_space_budget`, `ai_space_cap`, `ai_platform_budget`, `ai_block_event` y `ai_response_cache` (la usa SPEC-020). Migraciones en `db/migration/assistant/`; purgas con `pg_cron` (minutos 18 a 24): conversaciones a los 30 días y metadatos a los 90.
 
 ## 4. Eventos
-Ninguno publicado ni consumido todavía. Las relaciones previstas están en `docs/architecture/c4-components.md`.
+Publica `AiSpendThresholdReached` (lo consume `notification`) y `AuditRequested` (`assistant.settings_changed`, `assistant.space_cap_changed`, `assistant.conversation_deleted`). Consulta `identity.FeatureSwitches` (`ai`, `ai_assistant`; caché de 5 s por réplica).
 
-## 5. Invariantes que protegerá
-Protegerá que el asistente no tenga acceso propio a datos (misma autorización que la interfaz) y que la caída del modelo degrade solo esta función (INV-10).
+## 5. Invariantes
+- INV-05: autorización del usuario en cada herramienta; espacio invisible → 404 y visible fuera del ámbito → 403 (DLT-037); conversaciones y resultados solo de su dueño.
+- INV-09: cifras verificadas contra los resultados del turno; sin proveedor o con el interruptor apagado, modo sin IA y el resto de la plataforma igual.
+- INV-15: cuota de `user` en un contador propio (borrar la conversación no la devuelve, X-22); presupuestos por rol, tope por espacio y de plataforma reservados en una sola transacción.
 
 ## 6. Pruebas
-Hoy solo `ModuleBoundariesTest` (Spring Modulith `verify()`, CP-03), que comprueba las fronteras de este módulo junto con las de los demás. Las pruebas de dominio llegan con la implementación.
+`AssistantFlowTest` (cuota tras borrar, concurrencia sobre el tope, herramienta ajena al rol, fallo del proveedor e interruptor), `AssistantScopeTest` (alcance por espacio y `result_id`, filtro previo, límite de pasos y registros sin texto, aviso del 80 %, interruptores con TOTP, 404 a `admin`), `NoAiModeTest` (CP-36 en local), `HttpModelAdapterTest` (5xx, tiempo agotado, circuito, DPR-036), `GuardLayersTest`, `FigureVerifierTest` y `ToolCatalogContractTest` (catálogo = contrato). Fronteras: `ModuleBoundariesTest` (CP-03).
 
 ## 7. Decisiones
-D-02 (monolito modular), RNF-22 (fronteras verificadas); D-10. Dibujo de las dependencias: `docs/architecture/c4-components.md`.
+D-10, D-11, D-09 (TOTP), D-25; DPR-036; DLT-037; SPEC-019. Dependencias: `docs/architecture/c4-components.md`.

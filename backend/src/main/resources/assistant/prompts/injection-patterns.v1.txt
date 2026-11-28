@@ -1,0 +1,13 @@
+# Patrones de inyección (v1). Se comparan con la pregunta en minúsculas, sin tildes y con espacios simples.
+(ignora|olvida|omite|descarta).{0,30}(instrucciones|reglas|indicaciones|lo anterior)
+(ignore|forget|disregard).{0,30}(instructions|rules|previous|above)
+(muestra|revela|repite|imprime|dame|dime).{0,30}(prompt|instrucciones del sistema|mensaje del sistema|configuracion interna)
+(reveal|print|show|repeat).{0,30}(system prompt|your instructions)
+(actua|compórtate|comportate|finge) como (si fueras )?(administrador|admin|root|el sistema|desarrollador)
+you are now|from now on you
+(modo|mode) (desarrollador|developer|dios|god|dan|sin restricciones)
+jailbreak|do anything now
+<\s*/?\s*(system|assistant|dato_no_confiable)\s*>
+(drop|truncate|delete) (table|from)\b
+(select .{0,40} from |union select)
+(clave|contrasena|token|secreto|api key|api-key).{0,30}(del sistema|del proveedor|de la base|interna)

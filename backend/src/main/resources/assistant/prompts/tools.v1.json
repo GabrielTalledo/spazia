@@ -1,0 +1,682 @@
+[
+ {
+  "id": "T-01",
+  "name": "get_current_conditions",
+  "roles": [
+   "user",
+   "operator",
+   "admin"
+  ],
+  "description": "Condiciones actuales de uno o varios espacios.",
+  "input_schema": {
+   "type": "object",
+   "required": [
+    "space_ids"
+   ],
+   "properties": {
+    "space_ids": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 5,
+     "items": {
+      "type": "string",
+      "format": "uuid"
+     }
+    }
+   },
+   "additionalProperties": false
+  }
+ },
+ {
+  "id": "T-02",
+  "name": "get_recommendations",
+  "roles": [
+   "user",
+   "operator",
+   "admin"
+  ],
+  "description": "Recomendaciones vigentes de un espacio.",
+  "input_schema": {
+   "type": "object",
+   "required": [
+    "space_id"
+   ],
+   "properties": {
+    "space_id": {
+     "type": "string",
+     "format": "uuid"
+    }
+   },
+   "additionalProperties": false
+  }
+ },
+ {
+  "id": "T-03",
+  "name": "get_availability",
+  "roles": [
+   "user",
+   "operator",
+   "admin"
+  ],
+  "description": "Disponibilidad de reservas de un día.",
+  "input_schema": {
+   "type": "object",
+   "required": [
+    "space_id",
+    "date"
+   ],
+   "properties": {
+    "space_id": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "date": {
+     "type": "string",
+     "format": "date"
+    }
+   },
+   "additionalProperties": false
+  }
+ },
+ {
+  "id": "T-04",
+  "name": "list_my_reservations",
+  "roles": [
+   "user",
+   "operator",
+   "admin"
+  ],
+  "description": "Reservas propias en un rango.",
+  "input_schema": {
+   "type": "object",
+   "required": [
+    "from",
+    "to"
+   ],
+   "properties": {
+    "from": {
+     "type": "string",
+     "format": "date"
+    },
+    "to": {
+     "type": "string",
+     "format": "date"
+    }
+   },
+   "additionalProperties": false
+  }
+ },
+ {
+  "id": "T-05",
+  "name": "best_time_window",
+  "roles": [
+   "user",
+   "operator",
+   "admin"
+  ],
+  "description": "Mejor franja según condiciones previstas y disponibilidad.",
+  "input_schema": {
+   "type": "object",
+   "required": [
+    "space_id",
+    "date",
+    "duration_minutes"
+   ],
+   "properties": {
+    "space_id": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "date": {
+     "type": "string",
+     "format": "date"
+    },
+    "duration_minutes": {
+     "type": "integer",
+     "minimum": 15,
+     "maximum": 480
+    }
+   },
+   "additionalProperties": false
+  }
+ },
+ {
+  "id": "T-06",
+  "name": "peak_hours",
+  "roles": [
+   "user",
+   "operator",
+   "admin"
+  ],
+  "description": "Horas de mayor ocupación.",
+  "input_schema": {
+   "type": "object",
+   "required": [
+    "space_id",
+    "from",
+    "to"
+   ],
+   "properties": {
+    "space_id": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "from": {
+     "type": "string",
+     "format": "date"
+    },
+    "to": {
+     "type": "string",
+     "format": "date"
+    }
+   },
+   "additionalProperties": false
+  }
+ },
+ {
+  "id": "T-07",
+  "name": "list_events_and_closures",
+  "roles": [
+   "user",
+   "operator",
+   "admin"
+  ],
+  "description": "Eventos y cierres; user solo ve los públicos.",
+  "input_schema": {
+   "type": "object",
+   "required": [
+    "space_id",
+    "from",
+    "to"
+   ],
+   "properties": {
+    "space_id": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "from": {
+     "type": "string",
+     "format": "date"
+    },
+    "to": {
+     "type": "string",
+     "format": "date"
+    }
+   },
+   "additionalProperties": false
+  }
+ },
+ {
+  "id": "T-08",
+  "name": "summarize_variable",
+  "roles": [
+   "operator",
+   "admin"
+  ],
+  "description": "Estadístico de una variable en un rango.",
+  "input_schema": {
+   "type": "object",
+   "required": [
+    "space_id",
+    "variable",
+    "from",
+    "to",
+    "statistic"
+   ],
+   "properties": {
+    "space_id": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "variable": {
+     "type": "string",
+     "pattern": "^[a-z][a-z0-9_]{1,39}$"
+    },
+    "from": {
+     "type": "string",
+     "format": "date"
+    },
+    "to": {
+     "type": "string",
+     "format": "date"
+    },
+    "statistic": {
+     "type": "string",
+     "enum": [
+      "mean",
+      "min",
+      "max",
+      "p95",
+      "hours_above_threshold"
+     ]
+    }
+   },
+   "additionalProperties": false
+  }
+ },
+ {
+  "id": "T-09",
+  "name": "find_intervals",
+  "roles": [
+   "operator",
+   "admin"
+  ],
+  "description": "Intervalos en que una variable cumple una condición.",
+  "input_schema": {
+   "type": "object",
+   "required": [
+    "space_id",
+    "variable",
+    "operator",
+    "threshold",
+    "from",
+    "to"
+   ],
+   "properties": {
+    "space_id": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "variable": {
+     "type": "string",
+     "pattern": "^[a-z][a-z0-9_]{1,39}$"
+    },
+    "from": {
+     "type": "string",
+     "format": "date"
+    },
+    "to": {
+     "type": "string",
+     "format": "date"
+    },
+    "operator": {
+     "type": "string",
+     "enum": [
+      "above",
+      "below"
+     ]
+    },
+    "threshold": {
+     "type": "number"
+    },
+    "min_duration_minutes": {
+     "type": "integer",
+     "minimum": 1,
+     "default": 10
+    }
+   },
+   "additionalProperties": false
+  }
+ },
+ {
+  "id": "T-10",
+  "name": "compare_periods",
+  "roles": [
+   "operator",
+   "admin"
+  ],
+  "description": "Compara un estadístico entre dos periodos.",
+  "input_schema": {
+   "type": "object",
+   "required": [
+    "space_id",
+    "variable",
+    "period_a",
+    "period_b"
+   ],
+   "properties": {
+    "space_id": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "variable": {
+     "type": "string",
+     "pattern": "^[a-z][a-z0-9_]{1,39}$"
+    },
+    "period_a": {
+     "type": "object",
+     "required": [
+      "from",
+      "to"
+     ],
+     "properties": {
+      "from": {
+       "type": "string",
+       "format": "date"
+      },
+      "to": {
+       "type": "string",
+       "format": "date"
+      }
+     }
+    },
+    "period_b": {
+     "type": "object",
+     "required": [
+      "from",
+      "to"
+     ],
+     "properties": {
+      "from": {
+       "type": "string",
+       "format": "date"
+      },
+      "to": {
+       "type": "string",
+       "format": "date"
+      }
+     }
+    },
+    "statistic": {
+     "type": "string",
+     "enum": [
+      "mean",
+      "min",
+      "max",
+      "p95"
+     ]
+    }
+   },
+   "additionalProperties": false
+  }
+ },
+ {
+  "id": "T-11",
+  "name": "hourly_profile",
+  "roles": [
+   "operator",
+   "admin"
+  ],
+  "description": "Perfil horario promedio de una variable u ocupación.",
+  "input_schema": {
+   "type": "object",
+   "required": [
+    "space_id",
+    "variable",
+    "from",
+    "to"
+   ],
+   "properties": {
+    "space_id": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "variable": {
+     "type": "string",
+     "pattern": "^[a-z][a-z0-9_]{1,39}$"
+    },
+    "from": {
+     "type": "string",
+     "format": "date"
+    },
+    "to": {
+     "type": "string",
+     "format": "date"
+    },
+    "day_type": {
+     "type": "string",
+     "enum": [
+      "all",
+      "weekday",
+      "weekend"
+     ]
+    }
+   },
+   "additionalProperties": false
+  }
+ },
+ {
+  "id": "T-12",
+  "name": "get_indicator",
+  "roles": [
+   "operator",
+   "admin"
+  ],
+  "description": "Valor diario de un indicador IND-##.",
+  "input_schema": {
+   "type": "object",
+   "required": [
+    "space_id",
+    "indicator_code",
+    "from",
+    "to"
+   ],
+   "properties": {
+    "space_id": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "from": {
+     "type": "string",
+     "format": "date"
+    },
+    "to": {
+     "type": "string",
+     "format": "date"
+    },
+    "indicator_code": {
+     "type": "string",
+     "pattern": "^IND-[0-9]{2}$"
+    }
+   },
+   "additionalProperties": false
+  }
+ },
+ {
+  "id": "T-13",
+  "name": "list_alerts",
+  "roles": [
+   "operator",
+   "admin"
+  ],
+  "description": "Alertas de un espacio por estado y rango.",
+  "input_schema": {
+   "type": "object",
+   "required": [
+    "space_id"
+   ],
+   "properties": {
+    "space_id": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "from": {
+     "type": "string",
+     "format": "date"
+    },
+    "to": {
+     "type": "string",
+     "format": "date"
+    },
+    "state": {
+     "type": "string",
+     "enum": [
+      "open",
+      "acknowledged",
+      "closing",
+      "closed"
+     ]
+    }
+   },
+   "additionalProperties": false
+  }
+ },
+ {
+  "id": "T-14",
+  "name": "reservation_stats",
+  "roles": [
+   "operator",
+   "admin"
+  ],
+  "description": "Indicadores de reservas IND-13 a IND-18.",
+  "input_schema": {
+   "type": "object",
+   "required": [
+    "space_id",
+    "indicator_code",
+    "from",
+    "to"
+   ],
+   "properties": {
+    "space_id": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "from": {
+     "type": "string",
+     "format": "date"
+    },
+    "to": {
+     "type": "string",
+     "format": "date"
+    },
+    "indicator_code": {
+     "type": "string",
+     "enum": [
+      "IND-13",
+      "IND-14",
+      "IND-15",
+      "IND-16",
+      "IND-17",
+      "IND-18"
+     ]
+    }
+   },
+   "additionalProperties": false
+  }
+ },
+ {
+  "id": "T-15",
+  "name": "data_quality",
+  "roles": [
+   "operator",
+   "admin"
+  ],
+  "description": "Completitud y edad de los datos (IND-22, IND-23).",
+  "input_schema": {
+   "type": "object",
+   "required": [
+    "space_id",
+    "from",
+    "to"
+   ],
+   "properties": {
+    "space_id": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "from": {
+     "type": "string",
+     "format": "date"
+    },
+    "to": {
+     "type": "string",
+     "format": "date"
+    }
+   },
+   "additionalProperties": false
+  }
+ },
+ {
+  "id": "T-16",
+  "name": "node_status",
+  "roles": [
+   "operator",
+   "admin"
+  ],
+  "description": "Estado del nodo del espacio.",
+  "input_schema": {
+   "type": "object",
+   "required": [
+    "space_id"
+   ],
+   "properties": {
+    "space_id": {
+     "type": "string",
+     "format": "uuid"
+    }
+   },
+   "additionalProperties": false
+  }
+ },
+ {
+  "id": "T-18",
+  "name": "relate_variables",
+  "roles": [
+   "operator",
+   "admin"
+  ],
+  "description": "Correlación de Spearman entre dos variables.",
+  "input_schema": {
+   "type": "object",
+   "required": [
+    "space_id",
+    "variable_x",
+    "variable_y",
+    "from",
+    "to"
+   ],
+   "properties": {
+    "space_id": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "from": {
+     "type": "string",
+     "format": "date"
+    },
+    "to": {
+     "type": "string",
+     "format": "date"
+    },
+    "variable_x": {
+     "type": "string",
+     "pattern": "^[a-z][a-z0-9_]{1,39}$"
+    },
+    "variable_y": {
+     "type": "string",
+     "pattern": "^[a-z][a-z0-9_]{1,39}$"
+    }
+   },
+   "additionalProperties": false
+  }
+ },
+ {
+  "id": "T-19",
+  "name": "render_chart",
+  "roles": [
+   "user",
+   "operator",
+   "admin"
+  ],
+  "description": "Especificación de gráfico a partir de resultados previos.",
+  "input_schema": {
+   "type": "object",
+   "required": [
+    "result_ids",
+    "chart_type"
+   ],
+   "properties": {
+    "result_ids": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 4,
+     "items": {
+      "type": "string"
+     }
+    },
+    "chart_type": {
+     "type": "string",
+     "enum": [
+      "line",
+      "bar",
+      "area",
+      "scatter",
+      "heatmap"
+     ]
+    }
+   },
+   "additionalProperties": false
+  }
+ }
+]

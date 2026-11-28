@@ -10,9 +10,9 @@ export const assistantRoute: AppRoute = {
   icon: "assistant",
   access: ACCESS.usuarioReducido,
   phase: "F4",
-  built: false,
+  built: true,
 };
 
 export const assistantAfter = "/bookings";
 
-export const assistantViews: FeatureViews = {};
+export const assistantViews: FeatureViews = { "/assistant": () => import("./AssistantView") };
