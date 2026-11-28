@@ -20,7 +20,7 @@ Abre los datos agregados de los espacios a sistemas de terceros por `/api/public
 | `PublicReadModel` | Adaptador sobre las consultas publicadas `PublicSpaceQuery` (space), `PublicReadingSeries` (telemetry), `PublicOccupancySeries` (occupancy) y `PublicNodeQuery` (devices); no lee tablas ajenas. |
 | `WebhookController`, `WebhookStore` | Alta, edición, borrado, rotación, prueba, historial y reenvío; secreto AES-256-GCM (`SecretCipher`, KEK en SSM). |
 | `WebhookOutbox`, `WebhookOutboxListener` | Sobre CloudEvents con `id` determinista por hecho de dominio; `ON CONFLICT` evita duplicados. |
-| `WebhookDispatcher`, `WebhookPoller` | Aparta de una en una (`FOR UPDATE SKIP LOCKED`, solo de webhooks activos), firma, envía a la IP validada (`PinnedHttpsTransport`, plazo total por intento), espera 60 s, 300 s y 1800 s (± 10 %) y marca `dead` al cuarto fallo. Una falla interna (clave maestra o secreto ilegible) cuenta como intento y se registra como `connection`. |
+| `WebhookDispatcher` | Aparta de una en una (`FOR UPDATE SKIP LOCKED`, solo de webhooks activos), firma, envía a la IP validada (`PinnedHttpsTransport`, plazo total por intento), espera 60 s, 300 s y 1800 s (± 10 %) y marca `dead` al cuarto fallo. Una falla interna (clave maestra o secreto ilegible) cuenta como intento y se registra como `connection`. |
 | `WebhookPoller` | Dispara la pasada en un hilo propio (sin solaparse) para no ocupar el planificador común; al apagar termina el envío en curso y no toma otro. |
 | `DestinationGuard` | Solo `https` en el puerto 443, sin credenciales en la URL; bloquea rangos privados, de enlace local, metadatos, CGNAT, documentación y multidifusión (IPv4 e IPv6, incluido `::/96`), al guardar y al enviar. |
 | `IntegrationMaintenance` | Cada noche borra el uso por hora de más de 90 días. |
@@ -31,8 +31,26 @@ Abre los datos agregados de los espacios a sistemas de terceros por `/api/public
 ## 5. Eventos e invariantes
 Consume `AlertChanged` (`opened` → `alert.opened`, `closed` → `alert.closed`), `ReportReady` (sin ruta de descarga), `TaskRunFinished` (solo con espacio) y `NodeStatusChanged` (con la etiqueta visible del nodo, nunca su UUID). Publica `WebhookDisabled` y pide auditoría de cada cambio administrativo sin la clave ni el secreto. Una clave solo lee lo que su alcance permite y ninguna ruta pública expone datos personales.
 
+`TaskRunFinished` lo publica `scheduling` desde LOTE-F4-07, de modo que el *webhook* `task_run.finished` tiene productor desde ese lote.
+
+```mermaid
+flowchart LR
+  E[Hecho de dominio] --> L[WebhookOutboxListener] --> O[(webhook_delivery)]
+  O --> P[Pasada de envío] --> D[Firma HMAC y envío a IP validada]
+  D -->|4 fallos| X[dead] -->|10 muertas seguidas| W[WebhookDisabled]
+```
+
+**Límite abierto.** Los oyentes persistidos (`@ApplicationModuleListener`) dejan su publicación en `event_publication` hasta completarla, pero el núcleo todavía no reenvía las publicaciones incompletas: no hay reenvío al arrancar ni tarea que las recorra. Si el proceso cae, o el oyente falla, entre la confirmación del hecho y su manejo, la entrega correspondiente no se encola. Lo que ya está en `webhook_delivery` sí se retoma: el límite está antes de la cola de salida. El comentario del oyente habla de reintento, pero ese reenvío aún no existe.
+
 ## 6. Pruebas
 `IntegrationPrimitivesTest` (formato y hash de la clave, firma verificable y tabla anti-SSRF), `PublicApiFlowTest` (clave una sola vez, matriz de autenticación de CP-23, cuota y revocación, agregados sin datos personales), `WebhookFlowTest` (anti-SSRF al guardar, idempotencia, reintentos hasta `delivered`, redirección, DNS cambiado y reenvío con el mismo `event_id`), `PublicApiHardeningTest` (rutas codificadas y `HEAD`, serie horaria, una sola conexión, purga), `WebhookHardeningTest` (pausa y borrado, apartado de una en una, falla interna, doble reenvío, destinos IPv6), `PinnedHttpsTransportTest` (plazo total, IPv6 literal y certificado), `WebhookPollerIsolationTest` (receptor lento sin detener otras tareas, apagado ordenado), `ModuleBoundariesTest` (CP-03). Cliente de ejemplo y prueba de su verificador: `docs/examples/public-api-client/`.
 
 ## 7. Configuración
 Claves en `application.yml` (`IntegrationSettings`): `spazia.integration.webhook.request-wait` (espera máxima de respuesta del receptor, 10 s), `backoff`, `jitter`, `max-attempts`, `disable-after-dead`, `poll-interval`, `signature-tolerance`, `secret-kek-parameter`, `dispatcher.enabled`, y `spazia.integration.public-api.default-quota-per-minute`, `usage-retention-days` (90) y `usage-purge-cron` (03:50 de Lima). En `prod`, sin `secret-kek-parameter` se lee `/tesis-spazia/prod/integration/webhook-kek`, que crea `infra/tofu/persistent/webhook_kek.tf` (aplicar `persistent` antes de crear el primer webhook); fuera de `prod` la clave es efímera. El contrato `public-api` se empaqueta en `contract/` y es la única fuente de los alcances.
+
+## Preguntas de defensa
+1. **¿Por qué la clave de la API se guarda como huella?** Es aleatoria, de 32 B, de modo que basta SHA-256; una fuga de la base no entrega claves utilizables. Ver [`ApiKeys`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/integration/internal/ApiKeys.java).
+2. **¿Cómo verifica el receptor un *webhook*?** Con la firma HMAC-SHA256 del secreto compartido, una tolerancia de tiempo y el `id` determinista del sobre para descartar repetidos. Ver [`WebhookDispatcher`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/integration/internal/WebhookDispatcher.java) y el [cliente de ejemplo](../../examples/public-api-client/).
+3. **¿Cómo se evita que un *webhook* alcance la red interna (SSRF)?** Se bloquean los rangos privados y de metadatos al guardar y al enviar, se envía a la IP ya validada y no se siguen redirecciones. Ver [`DestinationGuard`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/integration/internal/DestinationGuard.java) y [`PinnedHttpsTransport`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/integration/internal/PinnedHttpsTransport.java).
+4. **¿Por qué `integration` no consulta las tablas ajenas?** Usa las consultas publicadas de cada módulo, que exponen solo lo publicable. Ver [`PublicReadModel`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/integration/internal/PublicReadModel.java) y [`PublicApiFlowTest`](../../../backend/src/test/java/pe/edu/pucp/tesis/spazia/integration/internal/PublicApiFlowTest.java).
+5. **¿Qué garantía de entrega tienen los *webhooks*?** Hay reintentos desde que la entrega está en la cola de salida; antes de eso, una caída puede perderla porque las publicaciones incompletas no se reenvían (límite abierto). Ver [`WebhookOutboxListener`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/integration/internal/WebhookOutboxListener.java).

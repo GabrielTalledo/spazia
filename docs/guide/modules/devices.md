@@ -1,6 +1,6 @@
 # Módulo `devices`
 
-**Estado.** Implementado (LOTE-F1-04 y LOTE-F1-06; SPEC-006 R11 a R18, R25 a R28 y R45 a R47): ingesta, nodos y asignación, configuración por *Shadow*, órdenes con reintentos y vigencia, estado de enlace, latidos y eventos consultables, y corte y reactivación manual con TOTP. En F3 se añaden reenvío de órdenes, mensajes de pantalla, alta guiada y alarma local (LOTE-F3-05, SPEC-017; ver «F3 · Cambios»); las capturas de cámara (`/snapshots`) siguen pendientes. En F4 se añaden los modelos firmados y sus despliegues (ver «F4 · Modelos firmados»).
+**Estado.** Implementado (LOTE-F1-04 y LOTE-F1-06; SPEC-006 R11 a R18, R25 a R28 y R45 a R47): ingesta, nodos y asignación, configuración por *Shadow*, órdenes, enlace y corte manual. En F3, reenvío de órdenes, mensajes de pantalla, alta guiada y alarma local (SPEC-017). En F4, modelos firmados (SPEC-023), consulta publicada para la API pública (SPEC-022) y conteo: vista instantánea, publicación de zonas y entrada de resultados de validación (SPEC-024).
 
 ## 1. Responsabilidad
 Nodos, configuración, órdenes, eventos, vistas de la cámara, modelos y despliegues; concentra las tres vías hacia el nodo y la cuarentena de un nodo desbocado. Fuente: 06 §3, D-05, D-07, D-27. Qué no hace: no guarda lecturas ni conteos (los entrega a `telemetry` y `occupancy` por el puerto `NodeMessageHandler`), no lee tablas de otro módulo ni usa clases de `internal` ajenas.
@@ -78,3 +78,46 @@ Pregunta de defensa: **¿por qué el núcleo no firma el certificado en la nube?
 - **Métricas**: `spazia_model_rollouts_total{state}` y `spazia_model_deployments_total{status,result_code}`. **Pruebas**: `ModelLifecycleApiTest` (INV-12, CP-38), `CertExpiryHandlerTest`, `scripts/test_sign_model.py`.
 
 Pregunta de defensa: **¿qué pasa si el núcleo queda comprometido?** No puede fabricar un artefacto aceptable: la clave privada nunca está en la plataforma y el nodo verifica la firma, el contador y la huella antes de instalar.
+
+## F4 · API pública (LOTE-F4-05, SPEC-022)
+`PublicNodeQuery.label(nodeId)` entrega solo la etiqueta visible de un nodo, nunca su identificador; `integration` la usa en el *webhook* de estado del nodo.
+
+## F4 · Conteo: vista instantánea, zonas y validación (LOTE-F4-07, SPEC-024)
+**Vista instantánea** (FE-103, INV-07, ADR-0023 y ADR-0024). El administrador, o el operador en sus espacios, pide una imagen puntual ya censurada en el nodo; el propósito `config` (calibrar zonas) es solo de `admin`.
+
+```mermaid
+sequenceDiagram
+  participant U as Persona
+  participant N as Núcleo
+  participant B as IoT Core
+  participant E as Nodo
+  U->>N: POST snapshots (propósito y motivo)
+  N->>N: conteo operativo (409) y cuota (429)
+  N->>B: suscripción efímera MQTT 5, QoS 0
+  N->>E: orden capture_snapshot (máx. 320 px)
+  E-->>B: JPEG censurado o error
+  B-->>N: respuesta (espera de 30 s)
+  N-->>U: image/jpeg con no-store (o 409 / 504)
+  N->>N: cierra el canal y audita, sin imagen
+```
+
+- Cuota por persona y espacio: 6 por hora móvil y 20 por día de America/Lima, contada bajo un bloqueo consultivo; un rechazo por nodo no operativo no la consume. Al llegar a la mitad se publica `SnapshotQuotaHalfReached`.
+- `snapshot_request` registra la solicitud y su resultado; no tiene columna para la imagen. [`BinaryPayloadFilter`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/shared/logging/BinaryPayloadFilter.java) impide que la imagen llegue al registro.
+- Canal: `spazia.devices.snapshot.channel` (`mqtt` o `memory`; `memory` está prohibido en `prod`). La conexión real usa una URL firmada con SigV4 sobre WebSocket.
+- Conteo operativo (`CountingStatus`): nodo en línea, con cámara, no retirado, `vision.enabled` en el *Shadow* deseado y sin `vision_operational = false` informado por el agente.
+- Compuerta de parámetros: la configuración de visión se valida contra el esquema que declara el `agent_release` indicado por versión y huella (409 si no se puede resolver, 422 si no cumple).
+
+**Zonas** (DLT-017). [`ZoneShadowPublisher`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/devices/internal/zones/ZoneShadowPublisher.java) escucha `ZoneSetPublished` de `space`, escribe primero el *Shadow* con nombre `zones` y solo después anuncia `vision.zones_version` en la configuración; una versión antigua nunca pisa a una nueva.
+
+**Validación.** El resultado llega por la ingesta con `kind = validation`. `ValidationMessageHandler` exige que la orden sea `run_validation_capture` de ese nodo y de esa sesión (si no, `schema_invalid`) y publica `ValidationResultReceived` dentro de la misma transacción; `occupancy` lo procesa antes de que el mensaje se borre de la cola.
+
+**Eventos nuevos:** `ValidationResultReceived` y `SnapshotQuotaHalfReached`. **API pública nueva:** `CountingStatus`, `InstantView`, `ValidationCommands` y `PublicNodeQuery`. **Tablas:** `snapshot_request`, `node.agent_params_schema`, `node.vision_operational` y el evento de nodo `drift_suspected` (migraciones `V202611281200__devices_f4` y `V202611281700__devices_agent_params`).
+
+**Límites abiertos.** El recorrido con IoT Core y un nodo físico está [NO VERIFICADO]. Además, si el oyente de zonas falla o el proceso cae antes de completarlo, la publicación queda incompleta en `event_publication` y hoy nadie la reenvía: hay que volver a publicar las zonas.
+
+## Preguntas de defensa · F4
+1. **¿Cómo se sostiene que la plataforma no guarda imágenes?** La imagen pasa en memoria del cliente MQTT de esa solicitud a la respuesta HTTP; la tabla no tiene columna para ella y el registro la filtra. Ver [`SnapshotService`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/devices/internal/instant/SnapshotService.java) y [`SnapshotLogSweepIT`](../../../backend/src/test/java/pe/edu/pucp/tesis/spazia/devices/internal/instant/SnapshotLogSweepIT.java).
+2. **¿Por qué un canal efímero y no subir la foto a un depósito?** Subirla la persistiría y exigiría un borrado verificable. El costo es que, sin respuesta en 30 s, no hay imagen que recuperar (ADR-0023). Ver [`MqttSnapshotChannel`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/devices/internal/instant/MqttSnapshotChannel.java).
+3. **¿Cómo se evita que dos peticiones simultáneas superen la cuota?** Se cuenta y se registra bajo un bloqueo consultivo por persona y espacio. Ver [`SnapshotQuota`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/devices/internal/instant/SnapshotQuota.java) y [`SnapshotQuotaTest`](../../../backend/src/test/java/pe/edu/pucp/tesis/spazia/devices/internal/instant/SnapshotQuotaTest.java).
+4. **¿Por qué las zonas van en un *Shadow* con nombre?** No caben con holgura en la configuración de 8 KB y deben estar disponibles para un nodo que se reconecta (ADR-0024). Ver [`ZoneShadowPublisher`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/devices/internal/zones/ZoneShadowPublisher.java) y [`ZoneShadowIT`](../../../backend/src/test/java/pe/edu/pucp/tesis/spazia/devices/internal/zones/ZoneShadowIT.java).
+5. **¿Qué impide que un nodo envíe un resultado de validación ajeno?** El resultado debe corresponder a una orden propia de ese nodo y esa sesión; `occupancy` lo vuelve a comprobar con la sesión bloqueada. Ver [`ValidationMessageHandler`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/devices/internal/ValidationMessageHandler.java) y [`ValidationMessageHandlerIT`](../../../backend/src/test/java/pe/edu/pucp/tesis/spazia/devices/internal/ValidationMessageHandlerIT.java).

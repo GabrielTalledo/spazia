@@ -1,6 +1,6 @@
 # Módulo `space`
 
-**Estado.** Catálogo, polígono, capas del mapa, zonas y fotos en dos pasos implementados en LOTE-F2-04; esquema y variables (F1).
+**Estado.** Catálogo, polígono, capas del mapa y fotos en dos pasos (LOTE-F2-04); esquema y variables (F1); consulta publicada para la API pública (LOTE-F4-05) y zonas de conteo versionadas (LOTE-F4-07).
 
 ## 1. Responsabilidad
 Espacios, zonas, variables habilitadas, geografía y fotos. Fuente: 06 §3, D-22. Qué no hace: no lee tablas de otro módulo ni usa clases de `internal` ajenas.
@@ -12,7 +12,7 @@ Pública: `SlugGenerator` (paquete raíz `pe.edu.pucp.tesis.spazia.space`), que 
 Migración `backend/src/main/resources/db/migration/space/V1_02__space_init.sql`: `space`, `zone`, `variable_catalog`, `space_variable` y `space_photo` (columnas en `docs/architecture/data-model.md`; modelo en `docs/specs/SPEC-001-modelo-datos.md`). La semilla repetible `R__space_variable_catalog.sql` carga con *upsert* por `code` las 4 variables del catálogo (entre ellas `temperature`); las plantillas por tipo de espacio esperan `space_template` (F5).
 
 ## 4. Eventos
-Ninguno publicado ni consumido todavía. Las relaciones previstas están en `docs/architecture/c4-components.md`.
+Publica `SpaceArchived` (F2) y `ZoneSetPublished` (F4, ver abajo). Las relaciones previstas están en `docs/architecture/c4-components.md`.
 
 `SpaceDirectory` (LOTE-F1-05) suma `profile(spaceId)` (`SpaceProfile`: capacidad, umbrales de ocupación, zona horaria y `OpeningHours`) y `variableUnit`, para que otros módulos no lean la tabla `space`.
 
@@ -44,3 +44,24 @@ Código: `backend/src/main/java/pe/edu/pucp/tesis/spazia/space/`.
 1. **¿Por qué subir directo al almacén?** Evita cargar la memoria de la instancia con imágenes y deja el procesamiento reconstruible desde la base (ADR-0013).
 2. **¿Para qué firmar las URL de la CDN?** El depósito es privado; la firma limita quién y hasta cuándo ve una foto.
 3. **¿Por qué el respaldo SPA solo en el origen web?** Para que los errores de `/api/*` y `/auth/*` lleguen como errores y no como una página HTML con 200.
+
+## F4 · API pública (LOTE-F4-05, SPEC-022)
+`PublicSpaceQuery` entrega a `integration` la ficha publicable de los espacios activos (nombre, tipo, zona horaria, ubicación y aforo), acotada al alcance de la clave; `integration` no lee la tabla `space`.
+
+## F4 · Zonas de conteo versionadas (LOTE-F4-07, SPEC-024, DLT-017)
+```mermaid
+flowchart LR
+  A[admin: POST zones] --> R[Validación de polígonos y ancho]
+  R --> V[Nueva versión del conjunto; la anterior queda inactiva]
+  V --> E[ZoneSetPublished] --> D[devices: Shadow zones]
+```
+
+- `GET /spaces/{space_id}/zones` y `/zones/versions` para operador y administrador; publicar es solo de `admin`. Cada publicación crea un conjunto nuevo: las filas anteriores no se reescriben, solo dejan de estar activas, de modo que un conteo antiguo conserva su referencia.
+- Límites: hasta 20 zonas y 32 vértices, imagen de calibración de 160 a 320 px. Con `node_id`, ese nodo debe pertenecer al espacio (404) y tener el conteo activo (409), lo que responde `devices` por el puerto `ZoneTargets`.
+- `ZoneCatalog` es la lectura publicada de zonas por versión. La migración `V202611281300__space_f4` agrega `created_by`, `image_width_px` y `zone_set_version`. La forma de los polígonos se valida en la aplicación; la restricción en la base no se creó.
+
+## Preguntas de defensa · F4
+1. **¿Por qué las zonas son versionadas?** Un conteo se interpreta con el polígono vigente cuando se tomó; reescribirlo cambiaría el sentido de datos ya guardados. Ver [`JdbcZoneCatalog`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/space/internal/JdbcZoneCatalog.java) y [`ZoneVersionIT`](../../../backend/src/test/java/pe/edu/pucp/tesis/spazia/space/internal/ZoneVersionIT.java).
+2. **¿Cómo se evitan dos publicaciones con el mismo número?** `publish` toma un bloqueo consultivo por espacio antes de calcular la versión siguiente. Ver [`JdbcZoneCatalog`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/space/internal/JdbcZoneCatalog.java).
+3. **¿Cómo comprueba `space` el nodo sin depender de `devices`?** Declara el puerto `ZoneTargets` y `devices` lo implementa; la dependencia sigue yendo de `devices` a `space`. Ver [`ZoneTargets`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/space/ZoneTargets.java).
+4. **¿Qué datos del espacio salen por la API pública?** Solo la ficha de [`PublicSpaceQuery`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/space/PublicSpaceQuery.java), sin personas ni dispositivos.

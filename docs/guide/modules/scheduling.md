@@ -1,9 +1,9 @@
 # Módulo `scheduling`
 
-**Estado.** F3: planificador implementado (SPEC-014, LOTE-F3-02).
+**Estado.** F3: planificador implementado (SPEC-014, LOTE-F3-02). Desde LOTE-F4-07 publica `TaskRunFinished`.
 
 ## 1. Responsabilidad
-Programa tareas periódicas o de fecha fija por espacio o globales y las ejecuta una sola vez por ventana aunque haya varias réplicas. Fuente: 06 §3, D-16, SD-09, FE-118. Qué no hace: no implementa las tareas. Cada módulo dueño aporta su `ScheduledTaskHandler`. Registrados hoy: REPORT, BULLETIN y RECALC (`reporting`), COMMAND (`devices`), PURGE y PARTITION_MAINTENANCE (`operations`). NOTICE, MAINTENANCE_PLAN, DUMP, CERT_EXPIRY y DAILY_OPS_REPORT existen en el catálogo y el contrato, pero aún no tienen manejador: su ejecución queda en estado omitido con el mensaje «No hay un manejador registrado para este tipo de tarea» (`TaskEngine`), sin error ni reintento.
+Programa tareas periódicas o de fecha fija por espacio o globales y las ejecuta una sola vez por ventana aunque haya varias réplicas. Fuente: 06 §3, D-16, SD-09, FE-118. Qué no hace: no implementa las tareas. Cada módulo dueño aporta su `ScheduledTaskHandler`: REPORT, BULLETIN, RECALC y DAILY_OPS_REPORT (`reporting`), NOTICE (`notification`), COMMAND y CERT_EXPIRY (`devices`), y PURGE, PARTITION_MAINTENANCE, MAINTENANCE_PLAN y DUMP (`operations`). Un tipo sin manejador queda omitido, sin error ni reintento (`TaskEngine`).
 
 ## 2. API
 - SPI pública: `ScheduledTaskHandler` (`type()` y `run(TaskContext)`) y el catálogo `TaskType`. Una excepción del manejador programa el reintento.
@@ -18,7 +18,16 @@ Programa tareas periódicas o de fecha fija por espacio o globales y las ejecuta
 - `task_run`: una fila por ventana con `uq_task_run_window`, estado, intento, error y `retry_at`.
 
 ## 4. Eventos
-No publica eventos. Audita altas y cambios con `AuditTrail` (`scheduled_task.created` y `scheduled_task.updated`).
+Publica `TaskRunFinished` (ejecución, tarea, espacio opcional, tipo, estado y horas) cuando el estado queda definitivo: éxito, o fallo sin más reintentos. Se publica en la misma transacción que fija el estado; no se publica por un intento con reintento pendiente ni por una ventana omitida. Lo consumen `integration` (*webhook* `task_run.finished`, solo con espacio) y `notification` (aviso si falla la copia lógica). Además, el módulo audita altas y cambios con `AuditTrail` (`scheduled_task.created` y `scheduled_task.updated`).
+
+```mermaid
+flowchart LR
+  P[Ventana reclamada] --> H[Manejador]
+  H -->|éxito o sin más reintentos| F[Estado final y TaskRunFinished]
+  H -->|fallo con reintentos| R[retry_at]
+```
+
+**Límite abierto.** Los oyentes persistidos (`@ApplicationModuleListener`) dejan su publicación en `event_publication` hasta completarla, pero el núcleo todavía no reenvía las publicaciones incompletas: no hay reenvío al arrancar ni tarea que las recorra. Si el proceso cae, o el oyente falla, entre la confirmación del hecho y su manejo, el *webhook* o el aviso de esa ejecución no se genera, aunque el estado de la tarea sí queda registrado.
 
 ## 5. Invariantes que protege
 - Una ventana, una ejecución: la transacción corta reclama con `FOR UPDATE SKIP LOCKED`, abre la ejecución con `ON CONFLICT DO NOTHING` y avanza `next_run_at`. El manejador corre fuera del bloqueo.
@@ -29,6 +38,7 @@ No publica eventos. Audita altas y cambios con `AuditTrail` (`scheduled_task.cre
   - CP-13: dos motores concurrentes dejan una ejecución.
   - Una falla deja el intento y `retry_at`, y el reintento sube el intento.
   - `operator` recibe 403 con una purga o en un espacio ajeno, y 404 si el espacio no existe.
+- `TaskRunFinishedTest` (publicación solo con estado definitivo).
 - `ModuleBoundariesTest` (CP-03).
 
 ## 7. Decisiones
@@ -41,5 +51,6 @@ No publica eventos. Audita altas y cambios con `AuditTrail` (`scheduled_task.cre
 2. **¿Qué ocurre si el manejador falla?** Se registra el intento y `retry_at` con espera exponencial desde 60 s, hasta 3 reintentos. El manejador corre fuera del bloqueo para no sostener filas durante trabajo lento.
 3. **¿Por qué el planificador no conoce las tareas?** Para no depender de los módulos que las implementan: cada uno registra su manejador por la SPI y el sentido de la dependencia se conserva (`scheduling` no importa a `reporting`).
 4. **¿Qué pasa con un tipo sin manejador?** La ventana se marca omitida y el historial lo explica; no se pierde ni se reintenta en vano.
+5. **¿Cuándo se anuncia el fin de una tarea?** Solo con estado definitivo y en la transacción que lo fija, para no avisar de fallos que un reintento aún puede resolver. Ver [`RunStore`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/scheduling/internal/RunStore.java) y [`TaskRunFinishedTest`](../../../backend/src/test/java/pe/edu/pucp/tesis/spazia/scheduling/internal/TaskRunFinishedTest.java).
 
 Código: `backend/src/main/java/pe/edu/pucp/tesis/spazia/scheduling/`.

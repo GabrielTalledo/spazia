@@ -1,6 +1,6 @@
 # Módulo `alerting`
 
-**Estado.** Implementado en LOTE-F2-05 (reglas, evaluación, ciclo de vida, vista consultable y eventos). En F3 la entrega por bandeja y correo la hace `notification` (LOTE-F3-04) y se suma la alarma local por regla (LOTE-F3-05). El *webhook* de salida sigue pendiente (`integration` no tiene código).
+**Estado.** Implementado en LOTE-F2-05 (reglas, evaluación, ciclo de vida, vista consultable y eventos). En F3 la entrega por bandeja y correo la hace `notification` (LOTE-F3-04) y se suma la alarma local por regla (LOTE-F3-05). El *webhook* de salida de alertas abiertas y cerradas lo entrega `integration` desde LOTE-F4-05 (ver [`integration.md`](integration.md), con su límite abierto de reenvío).
 
 ## 1. Responsabilidad
 Reglas, evaluación y ciclo de vida de las alertas. Fuente: 03 §6. Qué no hace: no lee tablas de otro módulo ni usa clases de `internal` ajenas.

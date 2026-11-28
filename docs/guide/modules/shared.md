@@ -1,9 +1,9 @@
 # Módulo `shared`
 
-**Estado.** Implementado en el esqueleto (SPEC-005, LOTE-F0-06) y ampliado en LOTE-F1-02 con el soporte de pruebas del esquema y la migración compartida. Aloja la cadena web, los errores y la salud.
+**Estado.** Cadena web, errores y salud desde el esqueleto (SPEC-005); utilidades de lectura y flujo en vivo (F1); métricas y registro (F3); evento `WebhookDisabled` (LOTE-F4-05) y filtro de registro de la vista instantánea (LOTE-F4-07).
 
 ## 1. Responsabilidad
-Núcleo transversal: errores RFC 9457, correlación, cabeceras seguras, verificación de `Origin` y anti-CSRF, control de contrato y la operación `getHealth`. No depende de ningún módulo (`allowedDependencies = {}`) para que cualquiera pueda usarlo sin crear ciclos. No decide la autorización real: la sesión llega con SPEC-003 (tarea 5).
+Núcleo transversal: errores RFC 9457, correlación, cabeceras seguras, verificación de `Origin` y anti-CSRF, control de contrato y la salud (`getHealth`). No depende de ningún módulo (`allowedDependencies = {}`) para que cualquiera pueda usarlo sin crear ciclos. No decide la autorización real: la pregunta por rol y espacio la responde `identity` a través de los puertos de §2.
 
 ## 2. API
 - Pública (`shared/web/`): `ProblemFactory` (arma y escribe un `Problem` con título en español del componente del contrato, `correlation_id` y sin trazas), `Problem` y `FieldIssue`.
@@ -11,13 +11,13 @@ Núcleo transversal: errores RFC 9457, correlación, cabeceras seguras, verifica
 - Pública (paquete raíz, LOTE-F1-06): `SessionAssurance.totpRecent(sessionToken)`, la garantía de TOTP reciente de la sesión (en F1 equivale a `mfa_verified`); la implementa `identity` y la usa `devices` para cortar y reactivar nodos. `LiveStateNotifier.commandChanged(space, data)` avisa cada transición de una orden y llega al panel como evento SSE `command` (sin ventana de unión).
 - Persistencia de eventos (LOTE-F1-06): `event_publication` (migración `V202611251301`) guarda los eventos de Modulith hasta que se completan.
 - Interna (`shared/internal/`): `ChainFilters` (los filtros), `SecurityConfig` (los registra), `ContractRegistry` (qué operaciones declara el OpenAPI), `GlobalExceptionHandler`, `HealthController` y `SecurityProperties`.
-- Única operación servida: `GET /api/v1/health` (`getHealth`) → 200, `Cache-Control: no-store`, `{"status":"ok"}`, sin sesión y sin datos de la plataforma.
+- `GET /api/v1/health` (`getHealth`) → 200, `Cache-Control: no-store`, `{"status":"ok"}`, sin sesión y sin datos de la plataforma.
 
 ## 3. Tablas
 Sin tablas de dominio propias. Su migración `V1_01__shared_init.sql` (`backend/src/main/resources/db/migration/shared/`) deja lo común a todos los módulos, entre ello el auxiliar temporal `spazia_schedule()` (§5.2).
 
 ## 4. Eventos
-Ninguno. El `correlation_id` se propaga por el atributo de la petición, la cabecera `X-Correlation-Id` y el registro (MDC).
+`shared` aloja tipos de eventos que cruzan módulos sin crear dependencias hacia el publicador, como `AuditRequested` (F2) y `WebhookDisabled` (F4). El `correlation_id` se propaga por el atributo de la petición, la cabecera `X-Correlation-Id` y el registro (MDC).
 
 ## 5. Cómo fluye: la cadena de filtros (SPEC-005 §2.2)
 Orden fijo: lo barato y sin estado primero, y nada se despacha sin pasar la defensa.
@@ -79,7 +79,7 @@ LOTE-F1-02: *bootstrap* fuera de Flyway, una migración por módulo, una base po
 2. **¿Por qué una ruta desconocida da 404 y no 401 si no hay sesión?** R4 es más específica que R7; el contrato es público, de modo que el 404 no revela nada. R7 rige solo para rutas del contrato.
 3. **¿Cómo se prueba que nada es anónimo por descuido?** CP-02 recorre todas las operaciones del contrato sin sesión y exige que únicamente las tres permitidas respondan sin 401.
 4. **¿Cómo se evitan ciclos entre módulos?** Cada módulo declara `allowedDependencies` (igual a `modules.md` §3) y `ApplicationModules.verify()` corre en cada `verify`; `shared` no depende de ninguno.
-5. **¿Por qué un 400 por parámetro no declarado?** Es la única entrada inválida posible en la única operación del esqueleto y aplica una regla ya fijada (SPEC-003 §2.6), sin añadir controladores solo para probar.
+5. **¿Por qué un 400 por parámetro no declarado?** Un parámetro que el contrato no declara suele ser un error del cliente; rechazarlo evita que se ignore en silencio (SPEC-003 §2.6). Ver `ChainFilters`.
 6. **¿Cómo se impide que alguien llame a la API saltándose la CDN?** El filtro de origen exige la cabecera secreta que solo pone la CDN y responde 403 sin ella; si falta el secreto en la configuración, falla cerrado. Ver `OriginSecretFilter` en `shared/internal/ChainFilters.java` y `OriginSecretFailClosedTest`.
 
 7. **¿Por qué las pruebas de esquema usan una base clonada por clase?** Compartir base daba *deadlocks* de `TRUNCATE` (X-21); clonar una plantilla ya migrada es rápido y aísla. Ver `TestDatabase` y `IsolationSchemaTest`.
@@ -107,3 +107,17 @@ Pregunta de defensa: **¿por qué un SLO sin dato tiene `met = null`?** Declarar
 `shared/logging` (interfaz nombrada `logging`): `AppLogAppender` recoge cada mensaje desde el nivel INFO y lo entrega a `AppLogWriter`, que escribe `app_log` por lotes con una cola acotada de 10 000 (si se llena, descarta y cuenta; si la base falla, vuelca a la salida estándar). `TraceIds` deriva el `correlation_id` del trace-id del `traceparent`. La consulta vive en `audit` (`/app-logs`). Prueba: `AuditAndAppLogApiTest`. Migración `V202611271410` (columna `space_id`, índices y `maintain_log_partitions()`).
 
 Pregunta de defensa: **¿por qué escribir los registros desde un hilo aparte?** Porque registrar no debe retrasar la petición ni caerla si la base falla; la pérdida posible se acota (cola finita) y se mide.
+
+## F4 · Evento de integración y registro sin imágenes
+- [`WebhookDisabled`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/shared/WebhookDisabled.java) (webhook, espacio, fallos consecutivos y hora): lo publica `integration` y lo oye `notification` (LOTE-F4-05).
+- [`BinaryPayloadFilter`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/shared/logging/BinaryPayloadFilter.java), declarado en `logback-spring.xml`: descarta todo registro del paquete de la vista instantánea con datos binarios o un texto de 4 KB o más (INV-07, LOTE-F4-07). Protege solo ese paquete.
+
+```mermaid
+flowchart LR
+  I[integration] -->|publica| E[shared.WebhookDisabled] -->|oye| N[notification]
+```
+
+## Preguntas de defensa · F4
+1. **¿Por qué el tipo del evento no está en `integration`?** Obligaría a `notification` a depender de él; la regla es que nadie depende de `integration`. Ver [`WebhookDisabled`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/shared/WebhookDisabled.java).
+2. **¿Basta el filtro de registro para cumplir INV-07?** No: es la última defensa. La principal es que la imagen no se persiste ni se pasa al registro. Ver [`BinaryPayloadFilter`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/shared/logging/BinaryPayloadFilter.java) y [`SnapshotLogSweepIT`](../../../backend/src/test/java/pe/edu/pucp/tesis/spazia/devices/internal/instant/SnapshotLogSweepIT.java).
+3. **¿Qué ocurre si el proceso cae antes de que el oyente avise?** La publicación queda incompleta en `event_publication` y hoy no se reenvía; es un límite abierto, detallado en [`notification.md`](notification.md).
