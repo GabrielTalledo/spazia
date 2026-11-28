@@ -1,12 +1,12 @@
 # Módulo `telemetry`
 
-**Estado.** Manejador de `readings` implementado (LOTE-F1-04, SPEC-006 R12 a R16); condiciones actuales y series (LOTE-F1-05, tarea 4); el flujo en vivo lo documenta `shared`.
+**Estado.** Manejador de `readings` (LOTE-F1-04, SPEC-006 R12 a R16), condiciones actuales y series (LOTE-F1-05); índice de condición (F2); serie publicada para la API pública (LOTE-F4-05). El flujo en vivo lo documenta `shared`.
 
 ## 1. Responsabilidad
 Ingesta desde la cola, lecturas por minuto, agregados y estado vigente por espacio; depende solo de la cola. Fuente: 06 §3, D-05. Qué no hace: no lee tablas de otro módulo ni usa clases de `internal` ajenas.
 
 ## 2. API
-Sin API pública propia: `telemetry/internal/ReadingsHandler` implementa el puerto `NodeMessageHandler` de `devices` para `kind = readings`. Por cada minuto y variable comprueba que la variable esté habilitada en el espacio (`variable_not_enabled`, R17) y dentro de su rango (`value_out_of_range`), inserta con AP-06 (clave natural; la fila marcada `ts_skewed` solo la reemplaza una sin marcar, X-01) y, si la fila se creó o reemplazó, recalcula su hora (UTC) y su día civil del espacio (OC-02). Devuelve creadas, reemplazadas, duplicadas y el indicador `live` (R15: no si `backfill` o si el `ts` tiene más de 2 periodos). Dependencias permitidas, declaradas con `@ApplicationModule(allowedDependencies = …)`: `shared`, `space`, `devices`. La prueba de módulos (CP-03) falla ante una dependencia fuera de esa lista, un ciclo o un acceso a `internal` ajeno.
+API publicada: los puertos `ReadingsView` y `PublicReadingSeries`. El manejador `telemetry/internal/ReadingsHandler` implementa el puerto `NodeMessageHandler` de `devices` para `kind = readings`. Por cada minuto y variable comprueba que la variable esté habilitada en el espacio (`variable_not_enabled`, R17) y dentro de su rango (`value_out_of_range`), inserta con AP-06 (clave natural; la fila marcada `ts_skewed` solo la reemplaza una sin marcar, X-01) y, si la fila se creó o reemplazó, recalcula su hora (UTC) y su día civil del espacio (OC-02). Devuelve creadas, reemplazadas, duplicadas y el indicador `live` (R15: no si `backfill` o si el `ts` tiene más de 2 periodos). Dependencias permitidas, declaradas con `@ApplicationModule(allowedDependencies = …)`: `shared`, `space`, `devices`. La prueba de módulos (CP-03) falla ante una dependencia fuera de esa lista, un ciclo o un acceso a `internal` ajeno.
 
 ### Lectura (RF-07, RF-08, R19 a R22)
 - `GET /api/v1/spaces/{id}/current` (`TelemetryController`, `TelemetryQuery`): la edad se calcula en el servidor, `age_s = now − ts` (con `ts_skewed`, `now − ingested_at` de la fila del minuto, X-19). Periodo de publicación: 60 s dentro de `space.opening_hours` y 300 s (`idle_every_s`) fuera. Con `age_s` mayor que 2 periodos la variable sale con `value` y `category` nulos, `stale = true` y `age_s` (INV-03); 2 periodos exactos aún muestran valor. `opening_hours` es un objeto `mon`..`sun` con intervalos `["HH:MM","HH:MM"]` en hora local del espacio; `{}` es siempre cerrado. La ocupación sale de `shared.OccupancyView` (suma de las últimas capturas por zona y nivel más alto), con el mismo criterio de «sin dato».
@@ -35,3 +35,19 @@ D-02 (monolito modular), RNF-22 (fronteras verificadas); D-05. Dibujo de las dep
 `ComfortIndex` (FE-40, RF-11) calcula el índice explicable: máximo entre la severidad del IUV (escala OMS) y la del calor (índice de calor NWS, regresión de Rothfusz, CP-08), subido un escalón con ocupación alta, e informa qué componente decide; es una función pura y sin dato no cuenta (INV-03). `ReadingsView` y `JdbcReadingsView` son el puerto de lectura que usan otros módulos en lugar de consultar las tablas; `TelemetryController` expone el índice con la condición actual.
 
 Pregunta de defensa: **¿por qué un puerto de lectura y no consultar `reading_minute`?** Las fronteras de Modulith impiden leer tablas de otro módulo.
+
+## F4 · API pública (LOTE-F4-05, SPEC-022)
+`PublicReadingSeries` entrega a `integration` medias, mínimos, máximos y `n` por hora o por día, solo de horas y días ya consolidados; nunca filas por minuto. Sin dato, los valores son nulos (INV-03).
+
+```mermaid
+flowchart LR
+  Q[Cola] --> H[ReadingsHandler] --> M[(reading_minute)] --> A[(reading_hour / reading_day)]
+  H --> S[(space_state)] --> V[Panel en vivo]
+  A --> P[PublicReadingSeries] --> I[integration]
+```
+
+## Preguntas de defensa
+1. **¿Por qué un reenvío no duplica lecturas?** La clave natural y la inserción idempotente hacen que la segunda llegada cuente como duplicada (INV-02). Ver [`ReadingStore`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/telemetry/internal/ReadingStore.java) y [`ReadingsIngestTest`](../../../backend/src/test/java/pe/edu/pucp/tesis/spazia/telemetry/ReadingsIngestTest.java).
+2. **¿Por qué un dato viejo se muestra sin valor?** Con una edad mayor que dos periodos, presentarlo como vigente sería engañoso; sale nulo y marcado como obsoleto (INV-03). Ver [`TelemetryQuery`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/telemetry/internal/TelemetryQuery.java).
+3. **¿Por qué un puerto de lectura y no consultar `reading_minute`?** Las fronteras de Modulith impiden depender de las tablas de otro módulo. Ver [`PublicReadingSeries`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/telemetry/PublicReadingSeries.java).
+4. **¿Por qué las series largas se reducen con LTTB?** Se limitan a 500 puntos conservando la forma y los extremos, sin inventar valores en los huecos. Ver [`Lttb`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/shared/Lttb.java).

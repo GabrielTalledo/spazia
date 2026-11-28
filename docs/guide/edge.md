@@ -2,7 +2,7 @@
 
 **Estado.** Agente del nodo con enlace MQTT 5, cola local, reloj vigilado, *Shadow* `config`, órdenes con ciclo de
 vida, HAL de cinco interfaces, latido y servicio systemd (LOTE-F1-07). Emulador con flotas, escenarios, fallas e
-interfaz web y alta idempotente (LOTE-F1-08): ver [`emulator.md`](emulator.md). Código: `edge/spazia_node/`; pruebas: `edge/tests/`; despliegue: `edge/deploy/`.
+interfaz web y alta idempotente (LOTE-F1-08); vista instantánea censurada, validación y zonas (LOTE-F4-07): ver [`emulator.md`](emulator.md). Código: `edge/spazia_node/`; pruebas: `edge/tests/`; despliegue: `edge/deploy/`.
 
 ## 1. Qué hace
 El agente `spazia_node` (Python 3.13, `asyncio`) lee los sensores por la capa de abstracción `hal/`, agrega por minuto,
@@ -56,7 +56,7 @@ controladores reales (nodo físico) o simulados (emulador, `node.kind = emulated
 - Una orden repetida (también tras reiniciar el agente) no se ejecuta otra vez: se reenvía el acuse guardado
   (INV-08). Una orden vencida recibe `expired`; una exclusiva (reinicio, vaciado de cola, capturas) con otra en curso
   recibe `failed` con `busy`. Se ejecutan en serie; una interrumpida por reinicio queda `failed` y no se repite (R32).
-- Las capturas de imagen responden `unsupported`: el nodo no produce imágenes (INV-07, R33).
+- Sin cámara, las capturas responden `unsupported`. Con el conteo conectado (§10), producen una imagen censurada en memoria que no se guarda (INV-07).
 
 ## 6. HAL, latido y recursos
 - Interfaces: `Clock`, `EnvironmentSensor`, `Display`, `Buzzer`, `CountSource`. Cada una tiene controlador real y
@@ -92,6 +92,19 @@ nombre el requisito (R32, R33, R34, D-06, RNF-15). Los esperados salen de `contr
 Emulador: `python -m spazia_node.emulator --nodes N --minutes M --seed S --out DIR`; en la consola del administrador se
 rotula «Nodo emulado».
 
+## 10. Vista instantánea, validación y zonas (LOTE-F4-07, SPEC-024)
+`capture/wiring.py` une estas funciones con el agente, igual en el servicio y en el emulador (D-06).
+
+- **Instantánea** (`capture/snapshot.py`, `capture/censor.py`): captura, reduce a 320 px como máximo, desenfoca todo el cuadro, tapa con negro cada detección, codifica en JPEG de hasta 100 KB y publica con QoS 0, sin pasar por la cola ni por el disco. Si no puede censurar, no envía la imagen y responde con un error.
+- **Validación** (`capture/validation.py`): cuenta por zona en segundo plano y encola el resultado en partes de hasta 60 muestras (`kind = validation`); solo viajan conteos, indicadores y confianza.
+- **Zonas** (`vision/zones_shadow.py`, `vision/zone_set.py`): recibe el *Shadow* con nombre `zones`, valida y guarda el conjunto y reporta su versión.
+- La cámara física y la calidad de la censura sobre escenas reales están [NO VERIFICADO].
+
+```mermaid
+flowchart LR
+  O[Orden de captura] --> C[Cuadro en memoria] --> R[Reducir, desenfocar y tapar] --> J[JPEG hasta 100 KB] --> P[Publicar y descartar]
+```
+
 ## Preguntas de defensa
 1. **¿Qué pasa si se corta la red?** Los mensajes ya están en la cola; salen en orden al volver, marcados como
    reposición, y solo se borran con el acuse.
@@ -99,8 +112,9 @@ rotula «Nodo emulado».
    acuse sin ejecutar, aun tras reiniciar el agente.
 3. **¿Qué impide aplicar una configuración rota?** Se valida contra `node-config/2` antes de aplicarse; si falla, se
    conserva la anterior y se reporta `config_error`.
-4. **¿Cómo se garantiza que el nodo no guarda imágenes?** El conteo trabaja en memoria, las capturas responden
-   `unsupported` y una prueba revisa disco y tópicos tras una jornada.
+4. **¿Cómo se garantiza que el nodo no guarda imágenes?** El cuadro vive en variables locales de la solicitud, sale ya
+   censurado por un canal sin cola y se descarta; ver [`snapshot.py`](../../edge/spazia_node/capture/snapshot.py) y
+   [`test_capture_snapshot.py`](../../edge/tests/test_capture_snapshot.py).
 5. **¿Por qué no publica sin hora válida?** Un sello falso corrompe series y caducidades; el nodo pasa a
    «Degradado: reloj» hasta sincronizar.
 6. **¿Por qué el mismo agente para real y emulado?** La lógica probada con el emulador es la que corre en campo; solo

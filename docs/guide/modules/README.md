@@ -14,23 +14,23 @@ Una página por módulo del núcleo (Spring Modulith, paquete `pe.edu.pucp.tesis
 
 ## Índice
 
-| Módulo | Página | Estado |
-|---|---|---|
-| `space` | `space.md` | esqueleto (sin lógica ni tablas) |
-| `devices` | `devices.md` | esqueleto (sin lógica ni tablas) |
-| `telemetry` | `telemetry.md` | esqueleto (sin lógica ni tablas) |
-| `occupancy` | `occupancy.md` | esqueleto (sin lógica ni tablas) |
-| `alerting` | `alerting.md` | esqueleto (sin lógica ni tablas) |
-| `recommendation` | `recommendation.md` | esqueleto (sin lógica ni tablas) |
-| `booking` | `booking.md` | esqueleto (sin lógica ni tablas) |
-| `notification` | `notification.md` | esqueleto (sin lógica ni tablas) |
-| `reporting` | `reporting.md` | esqueleto (sin lógica ni tablas) |
-| `scheduling` | `scheduling.md` | esqueleto (sin lógica ni tablas) |
-| `assistant` | `assistant.md` | esqueleto (sin lógica ni tablas) |
-| `operations` | `operations.md` | esqueleto (sin lógica ni tablas) |
-| `integration` | `integration.md` | esqueleto (sin lógica ni tablas) |
-| `identity` | `identity.md` | esqueleto (sin lógica ni tablas) |
-| `audit` | `audit.md` | esqueleto (sin lógica ni tablas) |
-| `shared` | `shared.md` | implementado en el esqueleto |
+| Módulo | Página |
+|---|---|
+| `space` | [`space.md`](space.md) |
+| `devices` | [`devices.md`](devices.md) |
+| `telemetry` | [`telemetry.md`](telemetry.md) |
+| `occupancy` | [`occupancy.md`](occupancy.md) |
+| `alerting` | [`alerting.md`](alerting.md) |
+| `recommendation` | [`recommendation.md`](recommendation.md) |
+| `booking` | [`booking.md`](booking.md) |
+| `notification` | [`notification.md`](notification.md) |
+| `reporting` | [`reporting.md`](reporting.md) |
+| `scheduling` | [`scheduling.md`](scheduling.md) |
+| `assistant` | [`assistant.md`](assistant.md) |
+| `operations` | [`operations.md`](operations.md) |
+| `integration` | [`integration.md`](integration.md) |
+| `identity` | [`identity.md`](identity.md) |
+| `audit` | [`audit.md`](audit.md) |
+| `shared` | [`shared.md`](shared.md) |
 
-**Estado.** Páginas escritas para los 16 módulos. `shared` está implementado (cadena de filtros, `Problem`, `getHealth`); los otros 15 son esqueletos con su paquete y sus fronteras verificadas (CP-03), sin API pública, tablas ni eventos hasta F1. Las dependencias de `integration` ya figuran en su declaración; el contenido de `shared` quedó fijado en SPEC-005. Páginas hermanas: `../web.md` (esqueleto web) y `../edge.md` (nodo y emulador).
+El estado de cada módulo se declara al inicio de su página. Páginas hermanas: [`../web.md`](../web.md) (web) y [`../edge.md`](../edge.md) (nodo y emulador).
