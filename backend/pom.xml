@@ -184,6 +184,7 @@
         <directory>../contracts/openapi</directory>
         <includes>
           <include>spazia-api.openapi.yaml</include>
+          <include>public-api.openapi.yaml</include>
         </includes>
         <targetPath>contract</targetPath>
       </resource>

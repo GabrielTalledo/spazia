@@ -1,0 +1,177 @@
+package pe.edu.pucp.tesis.spazia.integration.internal;
+
+import io.micrometer.core.instrument.MeterRegistry;
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
+import java.time.Clock;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.http.MediaType;
+import org.springframework.stereotype.Component;
+import org.springframework.web.filter.OncePerRequestFilter;
+import pe.edu.pucp.tesis.spazia.identity.FeatureSwitch;
+import pe.edu.pucp.tesis.spazia.identity.FeatureSwitches;
+import pe.edu.pucp.tesis.spazia.shared.web.FieldIssue;
+import pe.edu.pucp.tesis.spazia.shared.web.Problem;
+import pe.edu.pucp.tesis.spazia.shared.web.ProblemFactory;
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * Autenticación de {@code /api/public/**} por {@code X-Api-Key} (SPEC-022 R3 a R7, R9; CP-23). Orden: clave en la consulta (400, sin
+ * autenticar), clave ausente, desconocida o revocada (401 idéntico), cuota por minuto compartida entre réplicas (429 con
+ * {@code Retry-After}), alcance de la operación (403) y espacio fuera del alcance o inexistente (404 con el mismo cuerpo). Toda respuesta
+ * autenticada lleva las cabeceras {@code RateLimit-*}. La clave nunca se registra.
+ */
+@Component
+class ApiKeyAuthenticationFilter extends OncePerRequestFilter {
+
+    private static final Set<String> KEY_PARAMS = Set.of("api_key", "key", "apikey", "token");
+    private static final String PREFIX = "/api/public/v1/spaces/";
+
+    private final ApiClientStore clients;
+    private final PublicScopes scopes;
+    private final WindowLimiter limiter;
+    private final FeatureSwitches switches;
+    private final ProblemFactory problems;
+    private final JsonMapper json;
+    private final ObjectProvider<MeterRegistry> meters;
+    private final Clock clock;
+
+    ApiKeyAuthenticationFilter(ApiClientStore clients, PublicScopes scopes, WindowLimiter limiter, FeatureSwitches switches,
+                               ProblemFactory problems, JsonMapper json, ObjectProvider<MeterRegistry> meters, Clock clock) {
+        this.clients = clients;
+        this.scopes = scopes;
+        this.limiter = limiter;
+        this.switches = switches;
+        this.problems = problems;
+        this.json = json;
+        this.meters = meters;
+        this.clock = clock;
+    }
+
+    @Override
+    protected boolean shouldNotFilter(HttpServletRequest request) {
+        return !request.getRequestURI().startsWith("/api/public/");
+    }
+
+    @Override
+    protected void doFilterInternal(HttpServletRequest req, HttpServletResponse res, FilterChain chain)
+            throws ServletException, IOException {
+        try {
+            authenticate(req, res, chain);
+        } finally {
+            MeterRegistry registry = meters.getIfAvailable();
+            if (registry != null) {
+                registry.counter("spazia_public_api_requests_total", "status", Integer.toString(res.getStatus())).increment();
+            }
+        }
+    }
+
+    private void authenticate(HttpServletRequest req, HttpServletResponse res, FilterChain chain)
+            throws ServletException, IOException {
+        res.setHeader("Cache-Control", "no-store");
+        if (!switches.isEnabled(FeatureSwitch.PUBLIC_API)) {
+            write(req, res, 503, "La API pública no está disponible por ahora", null, null);
+            return;
+        }
+        List<String> names = queryNames(req.getQueryString());
+        Optional<String> leaked = names.stream().filter(n -> KEY_PARAMS.contains(n.toLowerCase(Locale.ROOT))).findFirst();
+        if (leaked.isPresent()) {
+            write(req, res, 400, "La clave de acceso solo se acepta en la cabecera X-Api-Key", "api_key_in_query",
+                    List.of(new FieldIssue(leaked.get(), "Envía la clave en la cabecera X-Api-Key, nunca en la dirección.")));
+            return;
+        }
+        Optional<PublicClient> found = clients.authenticate(req.getHeader("X-Api-Key"));
+        if (found.isEmpty()) {
+            write(req, res, 401, "La clave de acceso falta o no es válida", null, null);
+            return;
+        }
+        PublicClient client = found.get();
+        String path = req.getRequestURI();
+        UUID space = spaceOf(path);
+        UUID usageSpace = space != null && client.covers(space) ? space : client.spaceIds().getFirst();
+        WindowLimiter.Window w = limiter.hit("api_client", client.apiClientId().toString(), client.quotaPerMinute(),
+                Duration.ofMinutes(1), clock.instant());
+        clients.recordUse(client.apiClientId(), usageSpace, !w.allowed(), clock.instant());
+        res.setHeader("RateLimit-Limit", Integer.toString(w.limit()));
+        res.setHeader("RateLimit-Remaining", Integer.toString(w.remaining()));
+        res.setHeader("RateLimit-Reset", Long.toString(w.resetSeconds()));
+        if (!w.allowed()) {
+            res.setHeader("Retry-After", Long.toString(w.resetSeconds()));
+            write(req, res, 429, "Superaste la cuota de consultas; intenta en un minuto", null, null);
+            return;
+        }
+        Optional<PublicScopes.Operation> op = scopes.match(req.getMethod(), path);
+        if (op.isPresent()) {
+            if (!client.scopes().containsAll(op.get().scopes())) {
+                write(req, res, 403, "Tu clave no tiene acceso a este recurso", null, null);
+                return;
+            }
+            List<FieldIssue> unknown = names.stream().filter(n -> !op.get().queryParams().contains(n))
+                    .map(n -> new FieldIssue(n, "Este parámetro no es válido para esta consulta.")).toList();
+            if (!unknown.isEmpty()) {
+                write(req, res, 400, "Los parámetros de la consulta no son válidos", null, unknown);
+                return;
+            }
+        }
+        if (path.startsWith(PREFIX) && (space == null || !client.covers(space) || !clients.spaceActive(space))) {
+            write(req, res, 404, "No encontramos lo que buscas", null, null);
+            return;
+        }
+        req.setAttribute(PublicClient.ATTRIBUTE, client);
+        chain.doFilter(req, res);
+    }
+
+    /** {@code space_id} de la ruta, o nulo si no la tiene o no es un UUID (que luego responde 404). */
+    private static UUID spaceOf(String path) {
+        if (!path.startsWith(PREFIX)) {
+            return null;
+        }
+        String rest = path.substring(PREFIX.length());
+        int slash = rest.indexOf('/');
+        try {
+            return UUID.fromString(slash < 0 ? rest : rest.substring(0, slash));
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+
+    private static List<String> queryNames(String query) {
+        List<String> out = new ArrayList<>();
+        if (query == null) {
+            return out;
+        }
+        for (String pair : query.split("&")) {
+            if (!pair.isEmpty()) {
+                String raw = pair.split("=", 2)[0];
+                try {
+                    out.add(URLDecoder.decode(raw, StandardCharsets.UTF_8));
+                } catch (IllegalArgumentException e) {
+                    out.add(raw);
+                }
+            }
+        }
+        return out;
+    }
+
+    private void write(HttpServletRequest req, HttpServletResponse res, int status, String title, String code,
+                       List<FieldIssue> errors) throws IOException {
+        Problem base = problems.build(req, status, code, errors);
+        Problem p = new Problem(base.type(), title, status, null, code, base.correlationId(), base.errors());
+        res.setStatus(status);
+        res.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
+        res.setCharacterEncoding("UTF-8");
+        res.getOutputStream().write(json.writeValueAsBytes(p));
+    }
+}

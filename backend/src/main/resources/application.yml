@@ -179,3 +179,19 @@ spazia:
     base-url: ${SPAZIA_PHOTOS_BASE_URL:${SPAZIA_ALLOWED_ORIGIN:http://localhost:5173}}
     key-pair-id: ${SPAZIA_PHOTOS_KEY_PAIR_ID:}
     private-key-parameter: ${SPAZIA_PHOTOS_PRIVATE_KEY_PARAMETER:${SPAZIA_PARAMETER_PATH:}/photos/signing-private-key}
+  # API pública y webhooks (SPEC-022, D-44). La KEK del secreto de los webhooks se lee de Parameter Store por su nombre; vacío en
+  # desarrollo usa una clave efímera. El sondeo de la bandeja de salida se apaga en las pruebas que llaman al despachador.
+  integration:
+    public-api:
+      default-quota-per-minute: ${SPAZIA_PUBLIC_API_DEFAULT_QUOTA:60}
+    webhook:
+      request-wait: 10s
+      backoff: 60s,300s,1800s
+      jitter: 0.1
+      max-attempts: 4
+      disable-after-dead: 10
+      poll-interval: 10s
+      signature-tolerance: 300s
+      secret-kek-parameter: ${SPAZIA_WEBHOOK_KEK_PARAMETER:}
+      dispatcher:
+        enabled: ${SPAZIA_WEBHOOK_DISPATCHER_ENABLED:true}
