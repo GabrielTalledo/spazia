@@ -2,7 +2,7 @@
 openapi: 3.1.0
 info:
   title: API pública de Spazia
-  version: 1.1.0
+  version: 1.1.1
   description: 'API de solo lectura para sistemas externos (campus virtual, aplicación institucional) bajo /api/public/v1
     (03 D-23, RF-22). Entrega datos agregados de los espacios del alcance de la clave; nunca datos personales ni datos crudos
     del nodo. Cada cliente usa una clave propia (se guarda solo su hash), con alcances y cuota por minuto; al superarla responde
@@ -812,8 +812,8 @@ webhooks:
       - integration
       summary: Evento firmado hacia el receptor del cliente
       description: 'Documento descriptivo: lo emite Spazia hacia la URL registrada por el administrador. CloudEvents 1.0 en
-        modo estructurado, firmado con HMAC-SHA256 sobre «webhook-id.webhook-timestamp.cuerpo»; el receptor rechaza marcas
-        con más de 5 min de desfase.'
+        modo estructurado, firmado con HMAC-SHA256 sobre webhook-timestamp + "." + cuerpo (el webhook-id no entra en la
+        firma); el receptor rechaza marcas con más de 5 min de desfase.'
       parameters:
       - name: webhook-id
         in: header
