@@ -110,3 +110,27 @@ run "adr0020_claves_de_baja_securestring_de_solo_escritura" {
     error_message = "La clave de la baja solo lleva value_wo y prevent_destroy: nunca entra al estado."
   }
 }
+
+run "spec022_clave_maestra_de_webhooks" {
+  command = plan
+
+  assert {
+    condition = (
+      aws_ssm_parameter.webhook_kek.name == "/tesis-spazia/prod/integration/webhook-kek" &&
+      aws_ssm_parameter.webhook_kek.type == "SecureString" &&
+      aws_ssm_parameter.webhook_kek.value_wo_version == 1 &&
+      aws_ssm_parameter.webhook_kek.tags["spazia:protected"] == "true"
+    )
+    error_message = "La clave maestra de webhooks es SecureString protegida en /tesis-spazia/prod/integration/webhook-kek (SPEC-022)."
+  }
+
+  # SecretCipher exige 32 bytes tras decodificar: base64sha256 los garantiza.
+  assert {
+    condition = (
+      length(regexall("(?m)^\\s*value\\s*=", file("${path.module}/webhook_kek.tf"))) == 0 &&
+      length(regexall("value_wo\\s*=\\s*base64sha256\\(ephemeral\\.random_password\\.webhook_kek\\.result\\)", file("${path.module}/webhook_kek.tf"))) == 1 &&
+      length(regexall("prevent_destroy\\s*=\\s*true", file("${path.module}/webhook_kek.tf"))) == 1
+    )
+    error_message = "La clave maestra solo lleva value_wo (base64 de 32 bytes, efímera) y prevent_destroy."
+  }
+}
