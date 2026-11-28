@@ -1,5 +1,6 @@
 package pe.edu.pucp.tesis.spazia.devices.internal;
 
+import pe.edu.pucp.tesis.spazia.devices.internal.instant.AgentParamsGate;
 import com.networknt.schema.Error;
 import jakarta.servlet.http.HttpServletRequest;
 import java.nio.charset.StandardCharsets;
@@ -50,15 +51,17 @@ class NodeConfigController {
     private final NodeAccess access;
     private final ProblemFactory problems;
     private final JsonMapper json;
+    private final AgentParamsGate agentParams;
 
     NodeConfigController(DeviceGateway gateway, NodeSchemaValidator validator, NodeStore store, NodeAccess access,
-                         ProblemFactory problems, JsonMapper json) {
+                         ProblemFactory problems, JsonMapper json, AgentParamsGate agentParams) {
         this.gateway = gateway;
         this.validator = validator;
         this.store = store;
         this.access = access;
         this.problems = problems;
         this.json = json;
+        this.agentParams = agentParams;
     }
 
     @GetMapping("/api/v1/nodes/{node_id}/config")
@@ -142,6 +145,11 @@ class NodeConfigController {
         if (body.get("version").asInt() != vigente + 1) {
             return problems.response(request, 409, null);
         }
+        JsonNode reported = current.map(s -> s.path("reported")).filter(JsonNode::isObject).orElse(null);
+        Optional<ResponseEntity<?>> rejected = checkAgentParams(nodeId, reported, body, request);
+        if (rejected.isPresent()) {
+            return rejected.get();
+        }
         long shadowVersion = doc.map(d -> d.path("version").asLong(0)).orElse(0L);
         try {
             gateway.writeConfigShadow(nodeId, document, shadowVersion);
@@ -151,12 +159,24 @@ class NodeConfigController {
         }
         store.setConfigVersion(nodeId, vigente);
         store.setDesiredConfigVersion(nodeId, body.get("version").asInt());
-        JsonNode reported = current.map(s -> s.path("reported")).filter(JsonNode::isObject).orElse(null);
         Map<String, Object> view = new LinkedHashMap<>();
         view.put("desired", body);
         view.put("reported", reported);
         view.put("in_sync", false);
         return ResponseEntity.accepted().body(view);
+    }
+
+    /** Los límites del agente que corre en el nodo se exigen además del contrato; sin ellos no se publica nada. */
+    private Optional<ResponseEntity<?>> checkAgentParams(UUID nodeId, JsonNode reported, JsonNode body, HttpServletRequest request) {
+        AgentParamsGate.Result result = agentParams.check(nodeId, reported, body.get("vision"));
+        if (result.unresolved()) {
+            return Optional.of(problems.response(request, 409, "agent_params_schema_unavailable", null));
+        }
+        if (result.violations().isEmpty()) {
+            return Optional.empty();
+        }
+        return Optional.of(problems.response(request, 422,
+                result.violations().stream().map(v -> new FieldIssue(v.pointer(), v.message())).toList()));
     }
 
     private Optional<JsonNode> shadowState(UUID nodeId) {

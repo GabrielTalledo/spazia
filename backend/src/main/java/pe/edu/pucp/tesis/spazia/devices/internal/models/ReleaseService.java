@@ -18,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 import pe.edu.pucp.tesis.spazia.audit.AuditTrail;
 import pe.edu.pucp.tesis.spazia.shared.Actor;
 import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Registro firmado de modelos y agentes (FE-64, D-26, ADR-0022, SPEC-023 R1 a R4, R15, R17, R18): manifiesto canónico con contador
@@ -51,6 +52,8 @@ class ReleaseService {
     @Transactional
     Map<String, Object> register(ReleaseKind kind, JsonNode raw, Actor actor) {
         ReleaseBody body = ReleaseBody.parse(kind, raw);
+        AgentParamsSchema params = kind == ReleaseKind.AGENT && raw.hasNonNull("params_schema")
+                ? paramsOf(raw.get("params_schema")) : null;
         // Serializa el cálculo del contador: nunca se repite ni retrocede (las filas no se borran).
         jdbc.sql("SELECT pg_advisory_xact_lock(hashtext(?))").param(kind.table).query((rs, n) -> 0).single();
         int counter = jdbc.sql("SELECT coalesce(max(counter), 0) + 1 FROM " + kind.table).query(Integer.class).single();
@@ -59,14 +62,43 @@ class ReleaseService {
         byte[] manifest = ManifestCanonicalizer.canonical(manifest(kind, body, counter));
         try {
             insert(kind, id, key, body, manifest, counter);
+            if (params != null) {
+                jdbc.sql("UPDATE agent_release SET params_schema = CAST(? AS jsonb), params_schema_sha256 = ? WHERE agent_release_id = ?")
+                        .param(params.canonical()).param(params.sha256()).param(id).update();
+            }
         } catch (DuplicateKeyException e) {
             throw ModelError.conflict("version", "Esa versión ya está registrada.");
         }
         audit(kind, "register", id, actor, body.version());
         ArtifactStore.Upload upload = artifacts.presignPut(key, body.sizeBytes(), body.sha256(), props.uploadUrlTtl());
-        Map<String, Object> view = releases.view(kind, id);
+        Map<String, Object> view = withParams(kind, releases.view(kind, id));
         view.put("upload", Map.of("url", upload.url(), "method", "PUT", "headers", upload.headers(),
                 "expires_at", upload.expiresAt().toString()));
+        return view;
+    }
+
+    /** La base guarda el JSON con espacios, así que su propio tope de 8 KB se comprueba antes de insertar. */
+    private AgentParamsSchema paramsOf(JsonNode raw) {
+        AgentParamsSchema schema = AgentParamsSchema.of(raw);
+        boolean fits = jdbc.sql("SELECT octet_length(CAST(? AS jsonb)::text) <= 8192").param(schema.canonical())
+                .query(Boolean.class).single();
+        if (!fits) {
+            throw AgentParamsSchema.invalid("El esquema de parámetros supera los 8 KB.");
+        }
+        return schema;
+    }
+
+    /** Añade a la vista de una versión del agente su esquema de parámetros y la huella; sin esquema no aparecen. */
+    Map<String, Object> withParams(ReleaseKind kind, Map<String, Object> view) {
+        if (kind == ReleaseKind.AGENT) {
+            jdbc.sql("SELECT params_schema::text, params_schema_sha256 FROM agent_release "
+                    + "WHERE agent_release_id = ? AND params_schema IS NOT NULL")
+                    .param(view.get(kind.idColumn)).query((rs, n) -> {
+                        view.put("params_schema", JsonMapper.shared().readTree(rs.getString(1)));
+                        view.put("params_schema_sha256", rs.getString(2));
+                        return 0;
+                    }).list();
+        }
         return view;
     }
 

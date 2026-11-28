@@ -27,6 +27,8 @@
     <!-- Reportes PDF y Excel (LOTE-F3-01, ADR-0015). -->
     <openpdf.version>3.0.6</openpdf.version>
     <fastexcel.version>0.20.3</fastexcel.version>
+    <!-- Canal efímero de la vista instantánea (ADR-0024). -->
+    <paho-mqttv5.version>1.2.5</paho-mqttv5.version>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
   </properties>
 
@@ -98,6 +100,16 @@
     <dependency>
       <groupId>software.amazon.awssdk</groupId>
       <artifactId>iotdataplane</artifactId>
+    </dependency>
+    <!-- Firma SigV4 de la URL WebSocket y cliente MQTT 5 de la vista instantánea. -->
+    <dependency>
+      <groupId>software.amazon.awssdk</groupId>
+      <artifactId>http-auth-aws</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.eclipse.paho</groupId>
+      <artifactId>org.eclipse.paho.mqttv5.client</artifactId>
+      <version>${paho-mqttv5.version}</version>
     </dependency>
     <!-- Invocación del aprovisionador de nodos con IAM propia (FE-52, ADR-0014). -->
     <dependency>

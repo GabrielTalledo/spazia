@@ -5,7 +5,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Canal efímero de la vista instantánea (ADR-0023, INV-06, INV-07): abre un cliente MQTT propio, se suscribe solo al tópico exacto
+ * Canal efímero de la vista instantánea (ADR-0024, INV-06, INV-07): abre un cliente MQTT propio, se suscribe solo al tópico exacto
  * {@code tesis-spazia/{env}/v1/{node_id}/snapshots/{command_id}}, ejecuta la publicación de la orden, espera la respuesta hasta el
  * plazo y cierra siempre. La respuesta vive solo en memoria.
  */

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Misma salida estructurada de consola que arma Spring Boot (logging.structured.format.console), más el filtro que impide
+  registrar el contenido de la vista instantánea.
+-->
+<configuration>
+  <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
+  <turboFilter class="pe.edu.pucp.tesis.spazia.shared.logging.BinaryPayloadFilter"/>
+  <include resource="org/springframework/boot/logging/logback/structured-console-appender.xml"/>
+  <root level="INFO">
+    <appender-ref ref="CONSOLE"/>
+  </root>
+</configuration>
