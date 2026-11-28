@@ -6,11 +6,15 @@
 from __future__ import annotations
 
 import asyncio
+import random
 import tempfile
 from datetime import datetime, timedelta
 from pathlib import Path
 
 from ..agent import Agent, Controllers
+from ..capture.snapshot import ReplySink
+from ..capture.wiring import attach as attach_capture
+from ..capture.wiring import link_reply_sink
 from ..config import NodeConfig
 from ..hal.simulated import (
     SimulatedBuzzer,
@@ -20,7 +24,11 @@ from ..hal.simulated import (
     SimulatedEnvironmentSensor,
 )
 from ..queue import OutboxQueue
-from ..transport.emulation import FaultyPublisher
+from ..shadow import shadow_topic
+from ..transport import Link
+from ..transport.emulation import FaultyPublisher, ShadowRouter
+from ..vision.frames import SimulatedFrameSource
+from ..vision.zones_shadow import subscriptions as zone_topics
 from .faults import FaultPlan, FaultyClock, FaultySensor
 from .scenarios import ScenarioState
 
@@ -37,6 +45,12 @@ class SpeedClock(SimulatedClock):
         await asyncio.sleep(seconds / self.speed if self.speed else 0)
 
 
+def synthetic_scene(seed: int, scenario: ScenarioState) -> SimulatedFrameSource:
+    """Escena sintética con figuras según la afluencia del escenario; no guarda imágenes (INV-07)."""
+    crowd = random.Random(seed)
+    return SimulatedFrameSource(seed=seed, people=lambda: round(crowd.randint(1, 8) * scenario.crowd()))
+
+
 class EmulatedNode:
     def __init__(
         self,
@@ -50,6 +64,9 @@ class EmulatedNode:
         speed: float | None = None,
         baseline_dropouts: bool = True,
         zone_id: str | None = None,
+        reply: ReplySink | None = None,  # destino de la imagen censurada; sin él se descarta (canal efímero)
+        link: Link | None = None,  # `--mqtt`: recibe órdenes y Shadow y publica la imagen binaria en `snapshots`
+        env: str = "dev",
     ) -> None:
         self.number = index + 1
         self.node_id = node_id
@@ -70,9 +87,22 @@ class EmulatedNode:
         ctl = Controllers(clock, sensor, self.display, self.buzzer, counter)
         self._tmp = tempfile.TemporaryDirectory()
         self.queue = OutboxQueue(str(Path(self._tmp.name) / "queue.sqlite"))
-        self.agent = Agent(node_id, NodeConfig(), ctl, self.queue, publisher, zone_id=zone_id)
+        self.link = link
+        routed = ShadowRouter(publisher, link) if link is not None else publisher
+        self.agent = Agent(node_id, NodeConfig(env=env), ctl, self.queue, routed, zone_id=zone_id)
+        self.frames = synthetic_scene(seed + index, scenario)
+        if link is not None:
+            link.handler = self.agent.handle_message
+            link.extra_topics = (shadow_topic(node_id, "get/accepted"), shadow_topic(node_id, "update/delta"))
+            link.extra_topics += zone_topics(node_id)
+            reply = reply or link_reply_sink(link)
+        self.capture = attach_capture(self.agent, link or publisher, self.frames, reply=reply or self._drop_image)
         self.display.show([f"Nodo {self.number}", "Iniciando"])
         self.agent.emit_event("node_started", {"agent": "spazia_node"})
+
+    async def _drop_image(self, _topic: str, _payload: bytes, _qos: int) -> bool:
+        """Como QoS 0 sin suscriptor: con enlace se da por enviada y no queda en ningún sitio (INV-07)."""
+        return not self.publisher.disconnected
 
     def elapsed_minutes(self) -> float:
         """Minutos transcurridos del reloj del emulador (sin el desfase inyectado)."""
@@ -102,6 +132,8 @@ class EmulatedNode:
             await self.raw_clock.sleep(60)
             return
         await self.agent.run_minute()
+        if self.agent.shadow.state.desired is not None or self.link is not None:  # pendientes del Shadow
+            await self.agent.pump()
         burst = self.plan.find("burst", self.number, minute)
         if burst:
             await self.publisher.burst(int(burst.rate * 60))

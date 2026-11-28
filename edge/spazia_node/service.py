@@ -15,6 +15,7 @@ import socket
 from pathlib import Path
 
 from .agent import Agent
+from .capture.wiring import attach as attach_capture
 from .config import NodeConfig
 from .deploy import attach
 from .hal import Controllers, real, simulated
@@ -23,6 +24,8 @@ from .queue import OutboxQueue
 from .shadow import shadow_topic
 from .telemetry import StaticHealth, SystemHealth
 from .transport import Link, Transport
+from .vision.frames import FrameSource, RealFrameSource, SimulatedFrameSource
+from .vision.zones_shadow import subscriptions as zone_topics
 
 EXIT_RESTART = 75  # salida no nula: systemd reinicia la unidad (Restart=on-failure) tras `restart_service`
 SYNC_WAIT_S = 5.0
@@ -58,6 +61,11 @@ def build_controllers(config: NodeConfig, data_dir: Path, clock: Clock | None = 
     )
 
 
+def build_frame_source(config: NodeConfig) -> FrameSource:
+    """Cámara real o escena sintética según la fuente de conteo elegida (D-06); ninguna guarda imágenes (INV-07)."""
+    return RealFrameSource() if config.controllers["count_source"] == "real" else SimulatedFrameSource()
+
+
 async def _supervise(agent: Agent, clock: Clock) -> None:
     """Latido a systemd solo si el bucle avanza (`agent.last_tick` cambia); si se atasca, systemd lo reinicia."""
     interval = min(int(os.environ.get("WATCHDOG_USEC", "60000000")) / 2e6, SYNC_WAIT_S)
@@ -86,9 +94,10 @@ async def serve(settings: dict, transport: Transport, ctl: Controllers | None = 
     thing = settings["thing_name"]
     queue = OutboxQueue(str(data_dir / "queue.sqlite"))
     link = Link(transport, ctl.clock, random.Random(), settings["endpoint"], thing, env=config.env)
-    link.extra_topics = (shadow_topic(thing, "get/accepted"), shadow_topic(thing, "update/delta"))
+    link.extra_topics = (shadow_topic(thing, "get/accepted"), shadow_topic(thing, "update/delta"), *zone_topics(thing))
     agent = Agent(thing, config, ctl, queue, link, state_dir=data_dir / "state")
     link.handler = agent.handle_message
+    attach_capture(agent, link, build_frame_source(config))  # vista instantánea, validación y zonas (SPEC-024)
     deployment = attach(agent, link, data_dir)  # antes de conectar: agrega las suscripciones de Jobs (SPEC-023)
     notify("READY=1")
     background = (_supervise(agent, ctl.clock), _connect_when_synced(link, ctl.clock), deployment.run())

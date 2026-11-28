@@ -22,6 +22,7 @@ class CountSample:
     high: int | None
     quality: str
     skip_reason: str | None = None
+    confidence: float | None = None  # media de las detecciones aceptadas; nula sin dato, nunca 0 (ADR-0024 P3)
 
 
 NO_COUNT_STATS = {"inference_p95_ms": None, "valid_capture_ratio": None}  # sin cámara: métricas nulas

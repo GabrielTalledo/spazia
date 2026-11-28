@@ -6,12 +6,15 @@ El reloj acelerado solo gobierna el modo local; con la cola local `sent_at` es s
 from __future__ import annotations
 
 import asyncio
+import random
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
+from ..hal.real import SystemClock
 from ..publisher import FilePublisher, Publisher
+from ..transport import Link
 from ..transport.emulation import BackfillPublisher, FaultyPublisher, RatePublisher
 from ..transport.local_queue import LocalQueuePublisher, Sender, boto_sender
 from .faults import FaultPlan, FaultSpec
@@ -41,6 +44,9 @@ class FleetSettings:
     continuous: bool = False
     sender: Sender | None = None  # inyectable en pruebas; por defecto SQS por `queue_url`
     now: Callable[[], datetime] = lambda: datetime.now(UTC)  # noqa: E731
+    mqtt_url: str | None = None  # `ws://localhost:9001`: órdenes, Shadow e imagen por el broker local (CP-22)
+    env: str = "dev"
+    desired: dict | None = None  # node-config/2 inicial, como si llegara por `get/accepted` (p. ej. visión activa)
 
     @property
     def total_minutes(self) -> int:
@@ -78,6 +84,16 @@ def build_publisher(settings: FleetSettings, index: int, sender: Sender | None) 
     return FaultyPublisher(inner)
 
 
+def build_link(settings: FleetSettings, node_id: str) -> Link | None:
+    """Enlace al broker local por WebSocket; su reloj es el real (las esperas de reconexión no mueven el simulado)."""
+    if not settings.mqtt_url:
+        return None
+    from ..transport.websocket import WebSocketTransport
+
+    url = settings.mqtt_url
+    return Link(WebSocketTransport(url), SystemClock(), random.Random(), url, node_id, env=settings.env)
+
+
 def build_fleet(settings: FleetSettings, plan: FaultPlan | None = None) -> list[EmulatedNode]:
     if not 1 <= settings.nodes <= MAX_NODES:
         raise ValueError(f"la flota admite de 1 a {MAX_NODES} nodos; para más use el generador de carga")
@@ -100,25 +116,38 @@ def build_fleet(settings: FleetSettings, plan: FaultPlan | None = None) -> list[
             settings.speed,
             baseline_dropouts=not plan.specs,
             zone_id=settings.zone_ids[i] if settings.zone_ids else None,
+            link=build_link(settings, node_id_for(settings, i)),
+            env=settings.env,
         )
         for i in range(settings.nodes)
     ]
 
 
-async def _run(node: EmulatedNode, minutes: int, continuous: bool = False) -> None:
+async def _run(node: EmulatedNode, minutes: int, continuous: bool = False, desired: dict | None = None) -> None:
+    node_link, capture = getattr(node, "link", None), getattr(node, "capture", None)
+    link = asyncio.ensure_future(node_link.run()) if node_link is not None else None
     try:
+        if desired is not None:
+            await node.agent.handle_shadow_get({"state": {"desired": desired}})
         done = 0
         while continuous or done < minutes:
             await node.step()
             done += 1
+        if capture is not None:
+            await capture.validation.wait()  # una validación en curso termina antes de cerrar la cola
     finally:
+        if link is not None:
+            await node_link.stop()
+            link.cancel()
+            await asyncio.gather(link, return_exceptions=True)
         node.close()
 
 
 async def run_fleet(settings: FleetSettings) -> list[Path]:
     """Corre la flota completa y devuelve los archivos de salida (vacío con la cola local)."""
     nodes = build_fleet(settings)
-    await asyncio.gather(*(_run(node, settings.total_minutes, settings.continuous) for node in nodes))
+    runs = (_run(node, settings.total_minutes, settings.continuous, settings.desired) for node in nodes)
+    await asyncio.gather(*runs)
     if settings.sink != "file":
         return []
     return [settings.out / f"emu-node-{i + 1:02d}.jsonl" for i in range(settings.nodes)]

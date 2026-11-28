@@ -60,6 +60,7 @@ class Agent(DispatchMixin, LocalAlertsMixin):
         self.state = "operational"  # o "degraded_clock" (Degradado: reloj)
         self.restart_requested = False
         self.deployed_model: Callable[[], str | None] = lambda: None  # lo fija el despliegue (SPEC-023)
+        self.zoned_counts: Callable[[], list[dict] | None] = lambda: None  # lo fija la captura (SPEC-024 §7.3 P1)
         self._outbox = OutboxSender(queue, publisher, ctl.clock, BACKFILL_AGE)
         self.shadow = ShadowSync(self, state_dir, self._outbox.bucket)
         self.config = self.shadow.restore(config)  # la configuración aplicada sobrevive al reinicio (R34)
@@ -104,27 +105,40 @@ class Agent(DispatchMixin, LocalAlertsMixin):
     def emit_event(self, code: str, detail: dict) -> None:
         self._emit("event", {"code": code, "ts": utc_iso(self.ctl.clock.now()), "detail": detail}, "on_change")
 
-    def _occupancy_entry(self) -> tuple[dict, str]:
+    def _hal_count(self) -> list[dict]:
+        """Conteo de la fuente del equipo en la zona configurada (sin conjunto de zonas del Shadow `zones`)."""
         sample = self.ctl.counter.capture()
-        entry = {
-            "seq": self._seq,
-            "zone_id": self._zone_id,
-            "zone_version": 1,
-            "ts": utc_iso(self.ctl.clock.now()),
-            "count": sample.count,
-            "count_low": sample.low,
-            "count_high": sample.high,
-            "quality": sample.quality,
-            "skip_reason": sample.skip_reason,
-            "age_s": 0,
-            "model_version": self.deployed_model() or MODEL,
-        }
-        self._seq += 1
-        level = occupancy_level(sample.count, self.config.occupancy_levels)
+        confidence = sample.confidence if sample.quality not in ("skipped", "error") else None  # INV-03
+        return [
+            {
+                "zone_id": self._zone_id,
+                "zone_version": 1,
+                "count": sample.count,
+                "count_low": sample.low,
+                "count_high": sample.high,
+                "quality": sample.quality,
+                "skip_reason": sample.skip_reason,
+                "confidence": confidence,
+            }
+        ]
+
+    def _occupancy_entries(self) -> tuple[list[dict], str]:
+        """Un conteo por zona del conjunto vigente (FE-66, ADR-0024 P1) o, sin conjunto, el de la zona configurada."""
+        ts, model = utc_iso(self.ctl.clock.now()), self.deployed_model() or MODEL
+        entries = []
+        for part in self.zoned_counts() or self._hal_count():
+            entries.append({"seq": self._seq, "ts": ts, "age_s": 0, "model_version": model, **part})
+            self._seq += 1
+        known = [e["count"] for e in entries if e["count"] is not None]
+        level = occupancy_level(sum(known) if known else None, self.config.occupancy_levels)
         changed = level is not None and self._last_level is not None and level != self._last_level
         if level is not None:
             self._last_level = level
-        return entry, "on_change" if changed and self.config.on_change else "periodic"
+        return entries, "on_change" if changed and self.config.on_change else "periodic"
+
+    def _occupancy_entry(self) -> tuple[dict, str]:  # la salud del despliegue necesita uno (SPEC-023 R10)
+        entries, reason = self._occupancy_entries()
+        return entries[0], reason
 
     def _heartbeat_body(self, depth: int) -> dict:
         """Latido (D-06 L818, 02 §8.3): salud del equipo, cola, enlace, versiones y métricas del conteo si existe."""
@@ -231,8 +245,8 @@ class Agent(DispatchMixin, LocalAlertsMixin):
             self._emit("readings", {"readings": minutes})
             self._batch.commit(minutes)
         if active and on_grid(boundary, cfg.vision_every_s) and is_available(self.ctl.counter):
-            entry, reason = self._occupancy_entry()
-            self._emit("occupancy", {"counts": [entry]}, reason)
+            entries, reason = self._occupancy_entries()
+            self._emit("occupancy", {"counts": entries}, reason)
         self._check_queue_high(self.queue.depth())
         self._normal_lines = [self.node_id, utc_iso(boundary)]
         self._refresh_display()
@@ -275,8 +289,8 @@ class Agent(DispatchMixin, LocalAlertsMixin):
             self._on_sample(self.ctl.sensor.read(), clock.now())
             await clock.sleep(60 / SAMPLES_PER_MINUTE)
         self._emit("readings", {"readings": [{"ts": minute_iso(minute_start), "values": self._agg.close_minute()}]})
-        entry, reason = self._occupancy_entry()
-        self._emit("occupancy", {"counts": [entry]}, reason)
+        entries, reason = self._occupancy_entries()
+        self._emit("occupancy", {"counts": entries}, reason)
         depth = self.queue.depth()
         self._emit("heartbeat", self._heartbeat_body(depth))
         self._check_queue_high(depth)

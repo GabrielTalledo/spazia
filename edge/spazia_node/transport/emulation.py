@@ -48,7 +48,7 @@ class FaultyPublisher(Publisher):
         ok = await self.inner.publish(topic, payload)
         if ok and self.duplicating:
             await self.inner.publish(topic, payload)
-        if ok:
+        if ok and "msg_id" in payload:  # `burst` solo copia mensajes con sobre, no el Shadow ni la validación
             self._last = (topic, payload)
         return ok
 
@@ -104,3 +104,15 @@ class RatePublisher(Publisher):
             now = self._next_at
         self._next_at = now + self._gap
         return await self.inner.publish(topic, payload)
+
+
+class ShadowRouter(Publisher):
+    """Con `--mqtt`: el *Shadow* (`$aws/things/...`) va al *broker* local; los datos, al sumidero de siempre."""
+
+    def __init__(self, data: Publisher, link: Publisher) -> None:
+        self.data = data
+        self.link = link
+
+    async def publish(self, topic: str, payload: dict) -> bool:
+        target = self.link if topic.startswith("$aws/things/") else self.data
+        return await target.publish(topic, payload)
