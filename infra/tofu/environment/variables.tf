@@ -289,6 +289,17 @@ variable "mail_daily_budget" {
   }
 }
 
+variable "mail_unsubscribe_active_kid" {
+  description = "Kid activo de las claves HMAC de la baja en un clic (ADR-0020); debe ser el último de unsubscribe_hmac_kids de persistent."
+  type        = string
+  default     = "k1"
+
+  validation {
+    condition     = can(regex("^[a-z0-9-]{1,32}$", var.mail_unsubscribe_active_kid))
+    error_message = "mail_unsubscribe_active_kid admite de 1 a 32 caracteres [a-z0-9-]."
+  }
+}
+
 variable "backup_enabled" {
   description = "Volcado lógico programado de la base mientras el núcleo está encendido (DLT-008)."
   type        = bool
