@@ -68,7 +68,8 @@ class CompositeForeignKeySchemaTest {
                 "count_quality_day -> zone (space_id,zone_id)",
                 "webhook_delivery_attempt -> webhook_delivery (space_id,webhook_delivery_id)",
                 "api_client_usage_hour -> api_client_space (api_client_id,space_id)",
-                "validation_session -> validation_campaign (space_id,campaign_id)");
+                "validation_session -> validation_campaign (space_id,campaign_id)",
+                "validation_session_part -> validation_session (space_id,session_id)");
     }
 
     @Test

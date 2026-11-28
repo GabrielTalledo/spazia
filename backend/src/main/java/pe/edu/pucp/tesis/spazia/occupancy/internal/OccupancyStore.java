@@ -29,14 +29,14 @@ class OccupancyStore {
 
     private static final String AP06 = """
             INSERT INTO occupancy_count (space_id, zone_id, ts, count, count_low, count_high, quality, skip_reason, model_version_id,
-                config_version, zone_version, node_id, msg_id, ts_skewed, ingested_at, level)
+                config_version, zone_version, node_id, msg_id, ts_skewed, ingested_at, level, confidence)
             VALUES (:space, :zone, :ts, :count, :low, :high, :quality, :skip, :model, :config, :zoneVersion, :node, :msg, :skewed, :now,
-                :level)
+                :level, :confidence)
             ON CONFLICT (space_id, zone_id, ts) DO UPDATE SET level = excluded.level, count = excluded.count, count_low = excluded.count_low,
                 count_high = excluded.count_high, quality = excluded.quality, skip_reason = excluded.skip_reason,
                 model_version_id = excluded.model_version_id, config_version = excluded.config_version,
                 zone_version = excluded.zone_version, node_id = excluded.node_id, msg_id = excluded.msg_id,
-                ts_skewed = excluded.ts_skewed, ingested_at = excluded.ingested_at
+                ts_skewed = excluded.ts_skewed, ingested_at = excluded.ingested_at, confidence = excluded.confidence
             WHERE occupancy_count.ts_skewed AND NOT excluded.ts_skewed
             """;
 
@@ -88,7 +88,7 @@ class OccupancyStore {
                 .param("skip", text(c.get("skip_reason")), Types.VARCHAR).param("model", model, Types.OTHER)
                 .param("config", m.configVersion()).param("zoneVersion", c.path("zone_version").asInt())
                 .param("node", m.nodeId()).param("msg", m.msgId()).param("skewed", skewed).param("now", utc(now))
-                .param("level", level, Types.VARCHAR).update();
+                .param("level", level, Types.VARCHAR).param("confidence", confidence(c), Types.REAL).update();
         if (rows == 0) {
             return Outcome.DUPLICATE;
         }
@@ -130,6 +130,17 @@ class OccupancyStore {
 
     private static Short small(JsonNode n) {
         return n == null || n.isNull() ? null : (short) n.asInt();
+    }
+
+    /** Confianza media del conteo (ADR-0024 P3); nula sin detecciones o con {@code skipped}/{@code error}, nunca 0 (INV-03). */
+    static Float confidence(JsonNode c) {
+        JsonNode n = c.get("confidence");
+        String quality = c.path("quality").asString("");
+        if (n == null || !n.isNumber() || "skipped".equals(quality) || "error".equals(quality)) {
+            return null;
+        }
+        double v = n.asDouble();
+        return v < 0 || v > 1 ? null : (float) v;
     }
 
     private static String text(JsonNode n) {
