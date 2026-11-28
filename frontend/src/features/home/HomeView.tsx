@@ -12,15 +12,13 @@ registerMessages(homeMessages);
 export default function HomeView() {
   const me = useMe();
   return (
-    <section className="flex min-w-0 flex-col gap-(--gap) pb-(--gap)">
+    <section className="flex min-w-0 flex-col gap-(--gap) pb-(--gap) lg:min-h-full">
       <h1 className="text-title font-semibold text-fg">{t("home.greeting", { name: me.display_name })}</h1>
-      <div className="grid items-start gap-(--gap) lg:grid-cols-[minmax(0,2fr)_minmax(300px,1fr)]">
-        <div className="grid min-w-0 gap-(--gap)">
-          <NoticesModule />
-          <FavoritesModule />
-        </div>
+      <div className="grid gap-(--gap) lg:grid-cols-[minmax(0,2fr)_minmax(300px,1fr)]">
+        <NoticesModule />
         <BookingsModule />
       </div>
+      <FavoritesModule />
     </section>
   );
 }

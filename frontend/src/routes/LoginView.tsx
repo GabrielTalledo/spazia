@@ -3,6 +3,8 @@
 import { Hourglass, LogIn, ShieldCheck, ShieldX, TriangleAlert } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Navigate, useNavigate, useSearchParams } from "react-router";
+import { rememberReturn, storedReturn } from "../app/returnTo";
+import { safeReturn } from "../app/routes";
 import { usePageTitle } from "../app/usePageTitle";
 import { markSessionHint, probeSession, type SessionProbe } from "../app/useSession";
 import { Button } from "../components/ui/Button";
@@ -17,7 +19,13 @@ type Estado = SessionProbe | { step: "loading" };
 function GoogleButton({ returnTo, label }: { returnTo: string; label: string }) {
   return (
     <Button asChild className="h-10 w-full">
-      <a href={loginUrl(returnTo)} onClick={() => markSessionHint(true)}>
+      <a
+        href={loginUrl(returnTo)}
+        onClick={() => {
+          markSessionHint(true);
+          rememberReturn(returnTo);
+        }}
+      >
         <LogIn size={16} aria-hidden="true" />
         {label}
       </a>
@@ -42,8 +50,9 @@ export function LoginView() {
   const navigate = useNavigate();
   const [estado, setEstado] = useState<Estado>({ step: "loading" });
   const [intento, setIntento] = useState(0);
-  const pedido = params.get("return_to") ?? "/";
-  const returnTo = /^\/[A-Za-z0-9/_-]*$/.test(pedido) && !pedido.startsWith("/login") ? pedido : "/";
+  // Tras un ingreso fallido el servidor no devuelve `return_to`: se recupera el destino guardado antes de salir a Google.
+  const pedido = params.get("return_to") ?? (params.has("error") ? storedReturn() : null);
+  const returnTo = (pedido && safeReturn(pedido)) || "/";
   usePageTitle(t("route.login"));
 
   useEffect(() => {

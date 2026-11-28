@@ -16,6 +16,7 @@ import java.util.stream.Collectors;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
+import pe.edu.pucp.tesis.spazia.booking.ExpectedCondition;
 import pe.edu.pucp.tesis.spazia.booking.ExpectedConditionSource;
 import pe.edu.pucp.tesis.spazia.reporting.internal.indicators.IndicatorService;
 import pe.edu.pucp.tesis.spazia.space.SpaceDirectory;
@@ -87,7 +88,7 @@ class DailyOpsFacts {
         ExpectedConditionSource source = expected.getIfAvailable();
         var noon = date.atTime(12, 0).atZone(zone).toInstant();
         String level = source == null ? null : source.expected(space, noon, noon.plus(Duration.ofHours(1))).level();
-        out.add(new Item("Condición esperada al mediodía", null, null, level == null ? null : condition(level)));
+        out.add(new Item("Condición esperada al mediodía", null, null, ExpectedCondition.label(level)));
         out.add(count("Cierres y mantenimientos", "SELECT count(*) FROM calendar_slot WHERE space_id = ? AND status = 'active' "
                 + "AND kind <> 'reservation' AND slot && tstzrange(?, ?, '[)')", space, from, to));
         int[] nodes = jdbc.sql("""
@@ -100,15 +101,6 @@ class DailyOpsFacts {
         out.add(number("Nodos instalados", (double) nodes[0], null));
         out.add(number("Nodos sin conexión", (double) nodes[1], null));
         return out;
-    }
-
-    private static String condition(String level) {
-        return switch (level) {
-            case "low" -> "ocupación baja";
-            case "medium" -> "ocupación media";
-            case "high" -> "ocupación alta";
-            default -> level;
-        };
     }
 
     private Item count(String label, String sql, UUID space, Instant from, Instant to) {

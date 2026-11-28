@@ -1,13 +1,10 @@
 package pe.edu.pucp.tesis.spazia.notification.internal;
 
 import jakarta.servlet.http.HttpServletRequest;
-import java.sql.ResultSet;
-import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -48,8 +45,6 @@ class NoticeController {
     private static final Set<String> STATUSES = Set.of("draft", "published", "archived");
     private static final Set<String> FIELDS = Set.of("kind", "title", "body", "status", "published_at", "expires_at", "notice_id",
             "audience", "send_email", "template_id", "variables");
-    private static final String COLUMNS = "notice_id, kind, title, body, status, published_at, expires_at, audience_kind, "
-            + "audience_from, audience_to, send_email, message_template_id, variables::text, origin";
 
     private final SpaceAccessPolicy policy;
     private final JdbcClient jdbc;
@@ -57,14 +52,16 @@ class NoticeController {
     private final ApplicationEventPublisher events;
     private final Clock clock;
     private final NoticeAudiences audiences;
-    private final NoticeDeliveryStats stats;
+    private final NoticeViews views;
+    private final NoticeTemplates templates;
     private final TransactionTemplate tx;
     private final JsonMapper json;
 
     NoticeController(SpaceAccessPolicy policy, JdbcClient jdbc, ProblemFactory problems, ApplicationEventPublisher events, Clock clock,
-                     NoticeAudiences audiences, NoticeDeliveryStats stats, TransactionTemplate tx, JsonMapper json) {
+                     NoticeAudiences audiences, NoticeViews views, NoticeTemplates templates, TransactionTemplate tx, JsonMapper json) {
         this.audiences = audiences;
-        this.stats = stats;
+        this.views = views;
+        this.templates = templates;
         this.tx = tx;
         this.json = json;
         this.policy = policy;
@@ -88,7 +85,7 @@ class NoticeController {
         }
         boolean staff = policy.check(space, STAFF) == SpaceAccessPolicy.Decision.ALLOWED;
         UUID me = InboxController.actor().map(x -> x.userId()).orElse(null);
-        String sql = "SELECT " + COLUMNS + " FROM notice n WHERE space_id = :space"
+        String sql = "SELECT " + NoticeViews.COLUMNS + " FROM notice n WHERE space_id = :space"
                 + " AND (CAST(:status AS text) IS NULL OR status = CAST(:status AS text))";
         if (!staff) {
             sql += " AND status = 'published' AND (audience_kind IS NULL OR EXISTS (SELECT 1 FROM notice_recipient r"
@@ -105,7 +102,7 @@ class NoticeController {
         if (!staff || !includeExpired) {
             query = query.param("now", NotificationStore.utc(clock.instant()));
         }
-        return ResponseEntity.ok(query.query((rs, i) -> view(rs, staff)).list());
+        return ResponseEntity.ok(views.withDelivery(query.query((rs, i) -> views.row(rs, staff)).list(), staff));
     }
 
     @PostMapping("/api/v1/spaces/{space_id}/notices")
@@ -132,31 +129,24 @@ class NoticeController {
         NoticeAudiences.Audience audience = body.hasNonNull("audience") ? NoticeInput.audience(body.path("audience")) : null;
         boolean sendEmail = body.path("send_email").asBoolean(false);
         requireAudience(sendEmail, audience != null);
-        UUID template = body.hasNonNull("template_id") ? uuid(body.path("template_id").asString("")) : null;
-        Map<String, String> variables = TemplateVariables.values(body.path("variables"));
-        String title = body.path("title").asString("").trim();
-        String text = body.path("body").asString("").trim();
-        if (body.hasNonNull("template_id")) {
-            String[] parts = template(space, template);
-            title = limit(TemplateVariables.render(parts[0], variables), 120, "title");
-            text = limit(TemplateVariables.render(parts[1], variables), 2000, "body");
-        }
+        UUID template = body.hasNonNull("template_id") ? NoticeTemplates.id(body.path("template_id")) : null;
+        NoticeTemplates.Draft draft = templates.draft(space, template, TemplateVariables.values(body.path("variables")));
+        String title = draft.title() == null ? body.path("title").asString("").trim() : draft.title();
+        String text = draft.body() == null ? body.path("body").asString("").trim() : draft.body();
         UUID id = UUID.randomUUID();
         String status = body.path("status").asString("draft");
         Instant now = clock.instant();
-        String finalTitle = title;
-        String finalText = text;
         Integer recipients = tx.execute(s -> {
             jdbc.sql("""
                     INSERT INTO notice (notice_id, space_id, kind, title, body, status, published_at, expires_at, audience_kind,
                                         audience_from, audience_to, send_email, message_template_id, variables, origin)
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CAST(? AS jsonb), 'manual')
                     """)
-                    .params(id, space, body.path("kind").asString(), finalTitle, finalText, status,
+                    .params(id, space, body.path("kind").asString(), title, text, status,
                             ts("published".equals(status) ? now : null), ts(instant(body.path("expires_at"))),
                             audience == null ? null : audience.kind(), ts(audience == null ? null : audience.from()),
                             ts(audience == null ? null : audience.to()), sendEmail, template,
-                            variables.isEmpty() ? null : json.writeValueAsString(variables))
+                            stored(draft.variables()))
                     .update();
             return "published".equals(status) ? audiences.publish(space, id, now) : null;
         });
@@ -197,6 +187,8 @@ class NoticeController {
         if (sent && (body.has("audience") || body.has("send_email") || body.has("variables"))) {
             throw new NoticeInput.Invalid(409, "notice_already_sent", "audience", "El aviso ya se publicó; crea uno nuevo.");
         }
+        NoticeTemplates.Draft draft = !sent && (body.has("template_id") || body.has("variables"))
+                ? templates.change(space, body, current) : null;
         String status = text(body, "status", current);
         boolean publishing = "published".equals(status) && !sent;
         Instant expires = body.has("expires_at") ? instant(body.path("expires_at")) : parse((String) current.get("expires_at"));
@@ -214,10 +206,16 @@ class NoticeController {
                 requireAudience(send, find(space, id).orElseThrow().get("audience") != null);
                 jdbc.sql("UPDATE notice SET send_email = ? WHERE space_id = ? AND notice_id = ?").params(send, space, id).update();
             }
+            if (draft != null) {
+                jdbc.sql("UPDATE notice SET message_template_id = ?, variables = CAST(? AS jsonb) WHERE space_id = ? AND notice_id = ?")
+                        .params(draft.template(), stored(draft.variables()), space, id).update();
+            }
+            String title = draft == null || draft.title() == null ? text(body, "title", current) : draft.title();
+            String content = draft == null || draft.body() == null ? text(body, "body", current) : draft.body();
             jdbc.sql("""
                     UPDATE notice SET kind = ?, title = ?, body = ?, status = ?, published_at = COALESCE(published_at, ?), expires_at = ?
                     WHERE space_id = ? AND notice_id = ?
-                    """).params(text(body, "kind", current), text(body, "title", current), text(body, "body", current), status,
+                    """).params(text(body, "kind", current), title, content, status,
                     ts(publishing ? clock.instant() : null), ts(expires), space, id).update();
             return publishing ? audiences.publish(space, id, clock.instant()) : null;
         });
@@ -229,31 +227,14 @@ class NoticeController {
         return find(space, id).orElseThrow();
     }
 
+    private String stored(Map<String, String> variables) {
+        return variables.isEmpty() ? null : json.writeValueAsString(variables);
+    }
+
     private static void requireAudience(boolean sendEmail, boolean hasAudience) {
         if (sendEmail && !hasAudience) {
             throw new NoticeInput.Invalid(400, "email_requires_audience", "audience", "Para enviar correo elige a quién va dirigido.");
         }
-    }
-
-    private String[] template(UUID space, UUID id) {
-        return jdbc.sql("SELECT title_template, body_template FROM message_template WHERE space_id = ? AND message_template_id = ?")
-                .params(space, id).query((rs, i) -> new String[] {rs.getString(1), rs.getString(2)}).optional()
-                .orElseThrow(() -> new NoticeInput.Invalid(400, "unknown_template", "template_id", "La plantilla no existe."));
-    }
-
-    private static UUID uuid(String s) {
-        try {
-            return UUID.fromString(s);
-        } catch (IllegalArgumentException e) {
-            throw new NoticeInput.Invalid(400, "unknown_template", "template_id", "La plantilla no existe.");
-        }
-    }
-
-    private static String limit(String value, int max, String field) {
-        if (value.isBlank() || value.length() > max) {
-            throw new NoticeInput.Invalid(400, "invalid_variable_value", field, "El texto resultante supera " + max + " caracteres.");
-        }
-        return value;
     }
 
     private Optional<ResponseEntity<?>> check(UUID space, Set<String> roles, HttpServletRequest request) {
@@ -315,41 +296,8 @@ class NoticeController {
     }
 
     private Optional<Map<String, Object>> find(UUID space, UUID id) {
-        return jdbc.sql("SELECT " + COLUMNS + " FROM notice WHERE space_id = ? AND notice_id = ?").param(space).param(id)
-                .query((rs, i) -> view(rs, true)).optional();
-    }
-
-    /** Las métricas de entrega solo se exponen al personal y desde que el aviso deja de ser borrador (R7). */
-    private Map<String, Object> view(ResultSet rs, boolean staff) throws SQLException {
-        UUID id = rs.getObject(1, UUID.class);
-        Map<String, Object> m = new LinkedHashMap<>();
-        m.put("notice_id", id);
-        m.put("kind", rs.getString(2));
-        m.put("title", rs.getString(3));
-        m.put("body", rs.getString(4));
-        m.put("status", rs.getString(5));
-        m.put("published_at", iso(rs.getObject(6, OffsetDateTime.class)));
-        m.put("expires_at", iso(rs.getObject(7, OffsetDateTime.class)));
-        Map<String, Object> audience = null;
-        if (rs.getString(8) != null) {
-            audience = new LinkedHashMap<>();
-            audience.put("kind", rs.getString(8));
-            if (rs.getObject(9) != null) {
-                audience.put("from", iso(rs.getObject(9, OffsetDateTime.class)));
-                audience.put("to", iso(rs.getObject(10, OffsetDateTime.class)));
-            }
-        }
-        m.put("audience", audience);
-        m.put("send_email", rs.getBoolean(11));
-        m.put("template_id", rs.getObject(12, UUID.class));
-        m.put("variables", rs.getString(13) == null ? null : json.readTree(rs.getString(13)));
-        m.put("origin", rs.getString(14));
-        m.put("delivery", staff && rs.getObject(6) != null ? stats.of(id) : null);
-        return m;
-    }
-
-    private static String iso(OffsetDateTime t) {
-        return t == null ? null : t.withOffsetSameInstant(ZoneOffset.UTC).toString();
+        return jdbc.sql("SELECT " + NoticeViews.COLUMNS + " FROM notice WHERE space_id = ? AND notice_id = ?").param(space).param(id)
+                .query((rs, i) -> views.row(rs, true)).optional().map(n -> views.withDelivery(List.of(n), true).getFirst());
     }
 
     private void audit(String action, UUID space, UUID id, Map<String, Object> detail) {

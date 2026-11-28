@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { move } from "../home/model";
 import { emailKindRows } from "../notifications/model";
 import { failureOf } from "../unsubscribe/api";
-import { fromLocalInput, noticeState, validRange } from "./model";
+import { draftFrom, fromLocalInput, noticeState, toNotice, validRange } from "./model";
 
 describe("avisos", () => {
   const ahora = Date.parse("2026-11-28T12:00:00Z");
@@ -17,6 +17,31 @@ describe("avisos", () => {
     expect(validRange("2026-11-01T00:00", "2026-12-02T00:00")).toBe(true);
     expect(validRange("2026-11-01T00:00", "2026-12-02T00:01")).toBe(false);
     expect(validRange("2026-11-02T00:00", "2026-11-01T00:00")).toBe(false);
+  });
+});
+
+describe("escritura de avisos", () => {
+  const original = {
+    kind: "info",
+    title: "Aviso",
+    body: "Texto",
+    status: "published",
+    audience: { kind: "space_users" },
+    send_email: true,
+  } as const;
+  it("publicado o archivado, solo viaja lo editable", () => {
+    for (const status of ["published", "archived"] as const)
+      expect(Object.keys(toNotice(draftFrom(original), status, original)).sort()).toEqual([
+        "body",
+        "expires_at",
+        "kind",
+        "status",
+        "title",
+      ]);
+  });
+  it("en borrador viajan la audiencia y el correo", () => {
+    const borrador = { ...original, status: "draft" } as const;
+    expect(toNotice(draftFrom(borrador), "published", borrador)).toMatchObject({ send_email: true, audience: {} });
   });
 });
 

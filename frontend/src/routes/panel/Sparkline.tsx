@@ -2,34 +2,64 @@
 import type { SeriesPoint } from "../../api/endpoints";
 
 interface Props {
-  points: SeriesPoint[];
+  points: Pick<SeriesPoint, "mean">[];
   width?: number;
   height?: number;
+  /** Ocupa el alto y el ancho de su contenedor (con posición relativa) sin engrosar el trazo. */
+  fluid?: boolean;
 }
 
-export function Sparkline({ points, width = 64, height = 24 }: Props) {
+export function Sparkline({ points, fluid = false, width = fluid ? 300 : 64, height = fluid ? 100 : 24 }: Props) {
   const valores = points.map((p) => p.mean);
   const reales = valores.filter((v): v is number => v !== null);
   if (reales.length < 2) {
-    return <div aria-hidden="true" className="w-(--spark-w) border-t border-dashed border-nodata" />;
+    const ancho = fluid ? "absolute inset-x-0 bottom-1" : "w-(--spark-w)";
+    return <div aria-hidden="true" className={`${ancho} border-t border-dashed border-nodata`} />;
   }
   const min = Math.min(...reales);
   const rango = Math.max(...reales) - min || 1;
   const dx = width / (valores.length - 1);
   let d = "";
-  let enTrazo = false;
+  let area = "";
+  let tramo = "";
+  let desde = 0;
+  let hasta = 0;
+  // El área bajo el trazo (solo en la versión fluida) se cierra contra la base en cada tramo con datos.
+  const cerrar = () => {
+    if (tramo) area += `M${desde.toFixed(1)} ${height}${tramo}L${hasta.toFixed(1)} ${height}Z`;
+    tramo = "";
+  };
   valores.forEach((v, i) => {
     if (v === null) {
-      enTrazo = false;
+      cerrar();
       return;
     }
+    const x = i * dx;
     const y = height - 2 - ((v - min) / rango) * (height - 4);
-    d += `${enTrazo ? "L" : "M"}${(i * dx).toFixed(1)} ${y.toFixed(1)}`;
-    enTrazo = true;
+    d += `${tramo ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`;
+    if (!tramo) desde = x;
+    tramo += `L${x.toFixed(1)} ${y.toFixed(1)}`;
+    hasta = x;
   });
+  cerrar();
   return (
-    <svg aria-hidden="true" width={width} height={height} viewBox={`0 0 ${width} ${height}`} className="shrink-0">
-      <path d={d} fill="none" stroke="var(--series-1)" strokeWidth="1.5" strokeLinejoin="round" />
+    <svg
+      aria-hidden="true"
+      width={fluid ? "100%" : width}
+      height={fluid ? "100%" : height}
+      viewBox={`0 0 ${width} ${height}`}
+      preserveAspectRatio={fluid ? "none" : undefined}
+      className={fluid ? "absolute inset-0" : "shrink-0"}
+    >
+      {fluid ? <path d={area} fill="var(--series-1)" fillOpacity={0.08} stroke="none" /> : null}
+      <path
+        d={d}
+        fill="none"
+        stroke="var(--series-1)"
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+        vectorEffect="non-scaling-stroke"
+      />
     </svg>
   );
 }
