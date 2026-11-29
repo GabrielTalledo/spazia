@@ -1,0 +1,45 @@
+{
+ "status": 200,
+ "minutes_generated": 10,
+ "minutes_stored": 10,
+ "missing": [],
+ "extra": [],
+ "published_msgs": 15,
+ "distinct_msg_ids": 10,
+ "reconnect_s": 8.128,
+ "drain_s": 25.055,
+ "n_per_bucket": [
+  6,
+  6,
+  6,
+  6,
+  6,
+  6,
+  6,
+  6,
+  6,
+  6
+ ],
+ "retried_msgs": 5,
+ "when": "2026-11-28 22:22-22:34 Lima, n=1",
+ "cut_at_s": 60,
+ "cut_for_s": 300,
+ "cut_method": "GateTransport.down: connect/publish fallan y reachable=False (corte de red simulado en el transporte; sondeo TCP del agente parcheado por el arn\u00e9s)",
+ "node": "79e0f5b5 (alta por la v\u00eda del producto)",
+ "agent_commit": "e6c931c",
+ "run": {
+  "sink": "iot",
+  "nodes": [
+   "79e0f5b5-11a0-435a-adc2-6ebd8fcb98bf"
+  ],
+  "minutes": 10,
+  "seed": 1,
+  "scenario": "heat_wave",
+  "env": "prod",
+  "on_change": 1,
+  "faults": [],
+  "start_ms": 1795922400000,
+  "end_ms": 1795923004275,
+  "duration_s": 604.1
+ }
+}

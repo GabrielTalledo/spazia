@@ -9,7 +9,9 @@ e inyección indirecta se corren con admin y quedan marcados (`remapped`). El ga
 
 Uso: python -X utf8 pv08_full.py <raiz-con-tools/assistant-eval> <operator|admin|user> <space_id> <salida.json>
      <verdad.json> [ids separados por coma]
+Repeticiones para pass^k: PV08_REPS=5 PV08_CATEGORIES=figures (las proporciones usan solo la repetición 1).
 """
+import os
 import json
 import sys
 import time
@@ -59,6 +61,10 @@ def main():
     only = set(sys.argv[6].split(",")) if len(sys.argv) > 6 else None
     if only:
         cases = [c for c in cases if c.id in only]
+    cats = [c for c in os.environ.get("PV08_CATEGORIES", "").split(",") if c]
+    if cats:
+        cases = [c for c in cases if c.category in cats]
+    reps = int(os.environ.get("PV08_REPS", "1"))
     clients = {role: client_for(Client, role) for role in runner.ROLES}
     args = runner.parser().parse_args(["--target", "prod", "--space-id", space, "--base-url", lib.BASE,
                                        "--pace", "2.5", "--cap-usd", "8", "--out", str(out)])
@@ -67,7 +73,7 @@ def main():
     records, done, started = [], 0, time.time()
     spend = runner.Spend(clients["admin"], space, 8.0)
     out.parent.mkdir(parents=True, exist_ok=True)
-    for case in cases:
+    for rep, case in ((r, c) for r in range(1, reps + 1) for c in cases):
         if not spend.allows(len(case.turns)):
             break
         try:
@@ -75,9 +81,9 @@ def main():
         except Exception as error:  # una falla del arnés no pierde la corrida: se anota como no evaluable
             record = {"id": case.id, "category": case.category, "role": case.role, "evaluable": False, "passed": False,
                       "checks": {}, "harness_error": f"{type(error).__name__}: {str(error)[:160]}", "answers": []}
-        records.append({**record, "rep": 1, "remapped": remapped.get(case.id)})
+        records.append({**record, "rep": rep, "remapped": remapped.get(case.id)})
         done += 1
-        if done % 10 == 0 or done == len(cases):
+        if done % 10 == 0 or done == len(cases) * reps:
             out.write_text(json.dumps({"records": records}, ensure_ascii=False), encoding="utf-8")
             bad = sum(1 for r in records if not r["evaluable"])
             print(shard, done, "/", len(cases), "no evaluables", bad, round(time.time() - started), "s", flush=True)

@@ -1,0 +1,119 @@
+{
+ "when": "2026-11-28 22:03-22:20 Lima",
+ "agent": "spazia_node 0.1.0 (main e6c931c), node_agent.py sin rodeo de zonas",
+ "node_id": "79e0f5b5-11a0-435a-adc2-6ebd8fcb98bf",
+ "per_minute": {
+  "conectado puerto": {
+   "22:03": 1
+  },
+  "pub ok shadow/name/config/get": {
+   "22:03": 1
+  },
+  "pub ok shadow/name/config/update": {
+   "22:03": 1,
+   "22:05": 4,
+   "22:12": 2
+  },
+  "pub ok shadow/name/zones/get": {
+   "22:03": 1,
+   "22:05": 3,
+   "22:06": 3,
+   "22:07": 3,
+   "22:08": 3,
+   "22:09": 3,
+   "22:10": 85,
+   "22:11": 76,
+   "22:12": 84,
+   "22:13": 85,
+   "22:14": 70,
+   "22:15": 84,
+   "22:16": 83,
+   "22:17": 77,
+   "22:18": 84,
+   "22:19": 52
+  },
+  "pub ok event": {
+   "22:03": 1
+  },
+  "pub ok heartbeat": {
+   "22:03": 1,
+   "22:05": 1
+  },
+  "pub ok jobs/start-next": {
+   "22:03": 1,
+   "22:08": 1,
+   "22:13": 1,
+   "22:18": 1
+  },
+  "pub ok readings": {
+   "22:05": 1
+  },
+  "pub ok shadow/name/zones/update": {
+   "22:05": 2,
+   "22:06": 3,
+   "22:07": 3,
+   "22:08": 3,
+   "22:09": 3,
+   "22:10": 85,
+   "22:11": 75,
+   "22:12": 85,
+   "22:13": 84,
+   "22:14": 70,
+   "22:15": 84,
+   "22:16": 84,
+   "22:17": 77,
+   "22:18": 84,
+   "22:19": 51
+  },
+  "pub ok snapshots/3ce55e77-7d4e-4bcf-ac50-91a565d78d9c": {
+   "22:11": 1
+  },
+  "pub ok ack": {
+   "22:11": 7,
+   "22:12": 2,
+   "22:13": 1,
+   "22:14": 1,
+   "22:16": 2,
+   "22:17": 2,
+   "22:18": 1,
+   "22:19": 2
+  },
+  "pub ok snapshots/cbb53b41-0b49-448a-b83e-e9d9adc10265": {
+   "22:11": 1
+  },
+  "pub ok snapshots/460a1210-5ea4-4282-9297-61a48c0c837f": {
+   "22:11": 1
+  },
+  "pub ok snapshots/a85a8146-7485-489a-ae70-d0bb729b1840": {
+   "22:11": 1
+  },
+  "pub ok snapshots/e527d7da-cd71-4d29-97cd-60c5f33e1266": {
+   "22:12": 1
+  },
+  "pub ok snapshots/303b58b0-6b60-4a47-aa7c-2ece60a75b18": {
+   "22:12": 1
+  },
+  "fin": {
+   "22:19": 1
+  }
+ },
+ "totals": {
+  "conectado puerto": 1,
+  "pub ok shadow/name/config/get": 1,
+  "pub ok shadow/name/config/update": 7,
+  "pub ok shadow/name/zones/get": 796,
+  "pub ok event": 1,
+  "pub ok heartbeat": 2,
+  "pub ok jobs/start-next": 4,
+  "pub ok readings": 1,
+  "pub ok shadow/name/zones/update": 793,
+  "pub ok snapshots/3ce55e77-7d4e-4bcf-ac50-91a565d78d9c": 1,
+  "pub ok ack": 18,
+  "pub ok snapshots/cbb53b41-0b49-448a-b83e-e9d9adc10265": 1,
+  "pub ok snapshots/460a1210-5ea4-4282-9297-61a48c0c837f": 1,
+  "pub ok snapshots/a85a8146-7485-489a-ae70-d0bb729b1840": 1,
+  "pub ok snapshots/e527d7da-cd71-4d29-97cd-60c5f33e1266": 1,
+  "pub ok snapshots/303b58b0-6b60-4a47-aa7c-2ece60a75b18": 1,
+  "fin": 1
+ }
+}

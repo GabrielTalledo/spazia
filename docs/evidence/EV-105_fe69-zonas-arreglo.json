@@ -1,0 +1,378 @@
+{
+ "ev": "EV-105",
+ "fe": "FE-69",
+ "date_lima": "2026-11-28",
+ "agent": "edge de la rama fix/f4-08-zonas (e247f83); node_agent.py con ruta al worktree",
+ "criterion": ">= 1 sesion de validacion con conteo del nodo recibido en la nube, sin imagenes persistidas; cadencia: zones/get sin repeticion en reposo y cola readings/validation vaciada",
+ "window_lima": "23:01-23:16",
+ "checks": [
+  {
+   "id": "PRE",
+   "what": "nodo en línea tras el alta",
+   "ok": true,
+   "det": "{'status': 'active', 'online': True, 'agent_version': '0.1.0', 'has_camera': True}",
+   "at": "2026-11-29T04:02:12"
+  },
+  {
+   "id": "PRE",
+   "what": "alta guiada terminada con la primera publicación",
+   "ok": true,
+   "det": "{'status': 'completed', 'step': 'done', 'first_published_at': '2026-11-29T04:01:07.259Z'}",
+   "at": "2026-11-29T04:02:12"
+  },
+  {
+   "id": "FE-66",
+   "what": "sin conteo activo no se publican zonas (409)",
+   "ok": true,
+   "det": "409",
+   "at": "2026-11-29T04:02:12"
+  },
+  {
+   "id": "FE-67",
+   "what": "activación del conteo aceptada (202)",
+   "ok": true,
+   "det": "(202, None, 'null')",
+   "at": "2026-11-29T04:02:13"
+  },
+  {
+   "id": "FE-67",
+   "what": "el nodo informa conteo operativo",
+   "ok": true,
+   "det": "{'s': 0.3, 'in_sync': True, 'reported_keys': ['agent_params_schema_ref', 'agent_version', 'capabilities', 'config_version', 'mount', 'vision_operational']}",
+   "at": "2026-11-29T04:02:14"
+  },
+  {
+   "id": "FE-66",
+   "what": "operator no define zonas (403)",
+   "ok": true,
+   "det": "403",
+   "at": "2026-11-29T04:02:15"
+  },
+  {
+   "id": "FE-66",
+   "what": "admin publica dos versiones de zonas (201)",
+   "ok": true,
+   "det": "(201, 201, 'null')",
+   "at": "2026-11-29T04:02:16"
+  },
+  {
+   "id": "FE-66",
+   "what": "versiones consecutivas y anteriores conservadas",
+   "ok": true,
+   "det": "[1, 2]",
+   "at": "2026-11-29T04:02:16"
+  },
+  {
+   "id": "FE-66",
+   "what": "configuración del nodo recibe la zones_version publicada",
+   "ok": true,
+   "det": "{'enabled': True, 'every_s': 10, 'model': 'yolo11n@1.0.0', 'zones_version': 2}",
+   "at": "2026-11-29T04:02:26"
+  },
+  {
+   "id": "FE-67",
+   "what": "vision.every_s=1 rechazado (422) con puntero",
+   "ok": true,
+   "det": "(422, '[{\"field\": \"vision.every_s\", \"message\": \"El valor no cumple el formato de configuración (node-config/2).\"}]')",
+   "at": "2026-11-29T04:02:27"
+  },
+  {
+   "id": "FE-67",
+   "what": "vision.min_confidence=0.99 fuera de rango (422)",
+   "ok": true,
+   "det": "(422, None)",
+   "at": "2026-11-29T04:02:27"
+  },
+  {
+   "id": "FE-67",
+   "what": "operator no escribe la configuración por la ruta global (403)",
+   "ok": true,
+   "det": "403",
+   "at": "2026-11-29T04:02:28"
+  },
+  {
+   "id": "FE-67",
+   "what": "parámetros válidos aceptados (202)",
+   "ok": true,
+   "det": "(202, None, 'null')",
+   "at": "2026-11-29T04:02:28"
+  },
+  {
+   "id": "FE-67",
+   "what": "el nodo informa la configuración aplicada (in_sync)",
+   "ok": true,
+   "det": "{'s': 0.3, 'vision_operational': True, 'schema_ref': True}",
+   "at": "2026-11-29T04:02:29"
+  },
+  {
+   "id": "FE-69",
+   "what": "operator no crea campañas (403)",
+   "ok": true,
+   "det": "403",
+   "at": "2026-11-29T04:03:49"
+  },
+  {
+   "id": "FE-69",
+   "what": "admin crea campaña de 3 sesiones (201)",
+   "ok": true,
+   "det": "(201, None)",
+   "at": "2026-11-29T04:03:51"
+  },
+  {
+   "id": "FE-69",
+   "what": "cada sesión recibió del nodo conteos automáticos",
+   "ok": true,
+   "det": "[('captured', {'gradas': 1.667}), ('captured', {'gradas': 1.5}), ('captured', {'gradas': 0.833})]",
+   "at": "2026-11-29T04:10:07"
+  },
+  {
+   "id": "FE-69",
+   "what": "conteo manual registrado",
+   "ok": true,
+   "det": "(200, None, 'null')",
+   "at": "2026-11-29T04:10:07"
+  },
+  {
+   "id": "FE-69",
+   "what": "conteo manual registrado",
+   "ok": true,
+   "det": "(200, None, 'null')",
+   "at": "2026-11-29T04:10:07"
+  },
+  {
+   "id": "FE-69",
+   "what": "campaña informa cobertura 2/3 y error de 2 sesiones",
+   "ok": true,
+   "det": "{\"campaign_id\": \"c1f8602d-7c6e-4aeb-931e-46f95f44caa5\", \"space_id\": \"23add817-67ff-4c68-977b-470a5150c8b2\", \"node_id\": \"a411284c-e9fe-4db8-9c15-96e7a486e279\", \"name\": \"QA F4 campaña\", \"state\": \"completed\", \"model_version\": null, \"zones_version\": 2, \"sessions_p",
+   "at": "2026-11-29T04:10:08"
+  },
+  {
+   "id": "FE-69",
+   "what": "ninguna respuesta de campaña lleva imagen",
+   "ok": true,
+   "det": "",
+   "at": "2026-11-29T04:10:08"
+  },
+  {
+   "id": "FE-69",
+   "what": "calidad del conteo del espacio consultable (200)",
+   "ok": true,
+   "det": "(200, '{\"items\": []}')",
+   "at": "2026-11-29T04:10:08"
+  },
+  {
+   "id": "FE-67",
+   "what": "serie de ocupación del espacio responde",
+   "ok": true,
+   "det": "(200, '{\"variable\": \"occupancy\", \"granularity\": \"hour\", \"unit\": \"people\", \"points\": [{\"ts\": \"2026-11-29T00:00:00Z\", \"mean\": null, \"min\": null, \"max\": null, \"n\": 0}, {\"ts\": \"2026')",
+   "at": "2026-11-29T04:10:08"
+  }
+ ],
+ "no_images": {
+  "since": "2026-11-29T04:00:00Z",
+  "audit": {
+   "http": 200,
+   "entries": 7,
+   "snapshot_entries": 0,
+   "actions": [],
+   "has_image": false,
+   "example": "[]"
+  },
+  "node_disk": {
+   "files": 14,
+   "with_jpeg": []
+  },
+  "buckets": [
+   {
+    "bucket": "tesis-spazia-prod-artifacts",
+    "recent_objects": 0,
+    "image_like": [],
+    "error": null
+   },
+   {
+    "bucket": "tesis-spazia-prod-backups",
+    "recent_objects": 0,
+    "image_like": [],
+    "error": null
+   },
+   {
+    "bucket": "tesis-spazia-prod-photos",
+    "recent_objects": 0,
+    "image_like": [],
+    "error": null
+   },
+   {
+    "bucket": "tesis-spazia-prod-reports",
+    "recent_objects": 0,
+    "image_like": [],
+    "error": null
+   },
+   {
+    "bucket": "tesis-spazia-prod-web",
+    "recent_objects": 0,
+    "image_like": [],
+    "error": null
+   }
+  ],
+  "ok": false
+ },
+ "cadence_per_minute": [
+  {
+   "min": "23:01",
+   "topic": "config/get",
+   "res": "ok",
+   "n": 1
+  },
+  {
+   "min": "23:01",
+   "topic": "config/update",
+   "res": "ok",
+   "n": 1
+  },
+  {
+   "min": "23:01",
+   "topic": "event",
+   "res": "ok",
+   "n": 1
+  },
+  {
+   "min": "23:01",
+   "topic": "heartbeat",
+   "res": "ok",
+   "n": 1
+  },
+  {
+   "min": "23:01",
+   "topic": "jobs/start-next",
+   "res": "ok",
+   "n": 1
+  },
+  {
+   "min": "23:01",
+   "topic": "zones/get",
+   "res": "ok",
+   "n": 1
+  },
+  {
+   "min": "23:02",
+   "topic": "config/update",
+   "res": "ok",
+   "n": 4
+  },
+  {
+   "min": "23:02",
+   "topic": "zones/get",
+   "res": "ok",
+   "n": 1
+  },
+  {
+   "min": "23:02",
+   "topic": "zones/update",
+   "res": "ok",
+   "n": 1
+  },
+  {
+   "min": "23:04",
+   "topic": "ack",
+   "res": "ok",
+   "n": 3
+  },
+  {
+   "min": "23:05",
+   "topic": "heartbeat",
+   "res": "ok",
+   "n": 1
+  },
+  {
+   "min": "23:05",
+   "topic": "readings",
+   "res": "ok",
+   "n": 1
+  },
+  {
+   "min": "23:05",
+   "topic": "validation",
+   "res": "ok",
+   "n": 1
+  },
+  {
+   "min": "23:06",
+   "topic": "ack",
+   "res": "ok",
+   "n": 3
+  },
+  {
+   "min": "23:06",
+   "topic": "jobs/start-next",
+   "res": "ok",
+   "n": 1
+  },
+  {
+   "min": "23:07",
+   "topic": "ack",
+   "res": "ok",
+   "n": 3
+  },
+  {
+   "min": "23:07",
+   "topic": "validation",
+   "res": "ok",
+   "n": 1
+  },
+  {
+   "min": "23:08",
+   "topic": "validation",
+   "res": "ok",
+   "n": 1
+  },
+  {
+   "min": "23:10",
+   "topic": "heartbeat",
+   "res": "ok",
+   "n": 1
+  },
+  {
+   "min": "23:10",
+   "topic": "readings",
+   "res": "ok",
+   "n": 1
+  },
+  {
+   "min": "23:11",
+   "topic": "jobs/start-next",
+   "res": "ok",
+   "n": 1
+  },
+  {
+   "min": "23:15",
+   "topic": "heartbeat",
+   "res": "ok",
+   "n": 1
+  },
+  {
+   "min": "23:15",
+   "topic": "readings",
+   "res": "ok",
+   "n": 1
+  }
+ ],
+ "totals": {
+  "config/get": 1,
+  "event": 1,
+  "config/update": 5,
+  "heartbeat": 4,
+  "zones/get": 2,
+  "jobs/start-next": 3,
+  "zones/update": 1,
+  "ack": 9,
+  "readings": 3,
+  "validation": 3
+ },
+ "failures_or_cuts": 0,
+ "queue_end": {
+  "outbox_rows": 2,
+  "unacked": 0,
+  "max_attempts": 0,
+  "seq": 20
+ }
+}

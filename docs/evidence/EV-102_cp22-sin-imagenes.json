@@ -1,0 +1,50 @@
+{
+ "since": "2026-11-29T03:00:00",
+ "audit": {
+  "http": 200,
+  "entries": 11,
+  "snapshot_entries": 7,
+  "actions": [
+   "devices.snapshot.requested"
+  ],
+  "has_image": false,
+  "example": "[{\"audit_log_id\": \"48539036-ae6c-49b0-9b35-c1997830ade2\", \"actor_id\": \"c5d8cd56-160a-4a56-b8a4-6bd22aa8d58c\", \"action\": \"devices.snapshot.requested\", \"target_kind\": \"node\", \"target_id\": \"79e0f5b5-11a0-435a-adc2-6ebd8fcb98bf\", \"space_id\": \"43552e5d-d4fb-4f42-9d61-48224fb0fced\", \"reason\": \"zone_setup\""
+ },
+ "node_disk": {
+  "files": 13,
+  "with_jpeg": []
+ },
+ "buckets": [
+  {
+   "bucket": "tesis-spazia-prod-artifacts",
+   "recent_objects": 1,
+   "image_like": [],
+   "error": null
+  },
+  {
+   "bucket": "tesis-spazia-prod-backups",
+   "recent_objects": 0,
+   "image_like": [],
+   "error": null
+  },
+  {
+   "bucket": "tesis-spazia-prod-photos",
+   "recent_objects": 0,
+   "image_like": [],
+   "error": null
+  },
+  {
+   "bucket": "tesis-spazia-prod-reports",
+   "recent_objects": 0,
+   "image_like": [],
+   "error": null
+  },
+  {
+   "bucket": "tesis-spazia-prod-web",
+   "recent_objects": 0,
+   "image_like": [],
+   "error": null
+  }
+ ],
+ "ok": true
+}
