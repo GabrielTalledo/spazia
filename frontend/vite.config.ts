@@ -37,6 +37,8 @@ const alreadyLoaded = new Set<string>();
 function entryGraph(): Plugin {
   return {
     name: "spazia-entry-graph",
+    // Cada compilación (--watch, varias salidas) parte de cero: lo anotado en la anterior no vale para esta.
+    buildStart: () => alreadyLoaded.clear(),
     generateBundle: {
       order: "pre",
       handler(_opciones, bundle) {

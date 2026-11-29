@@ -113,6 +113,8 @@ export const analysisMessages = {
     "Las campañas no comparten espacio y zonas de conteo: toma la comparación solo como orientación.",
   "analysis.compare.table": "Resultados por versión del modelo",
   "analysis.compare.version": "Versión del modelo",
+  "analysis.compare.versionName": "{name} {version}",
+  "analysis.compare.versionDate": "Registrada el {date}",
   "analysis.compare.campaignCount": "Campañas",
   "analysis.compare.sessionCount": "Sesiones",
   "analysis.compare.samples": "Muestras",

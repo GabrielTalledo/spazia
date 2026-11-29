@@ -20,6 +20,11 @@ export const assistantDraftMessages = {
   "assistant.draft.template": "El asistente no está disponible: se usó un texto de plantilla.",
   "assistant.draft.finish": "Entendido",
   "assistant.draft.error": "No se pudo redactar. Inténtalo de nuevo.",
+  "assistant.draft.invalid": "Revisa los datos marcados e inténtalo de nuevo.",
+  "assistant.draft.invalidOther": "No se pudo redactar con estos datos. Revisa el formulario e inténtalo de nuevo.",
+  "assistant.draft.summaryInvalid": "Describe el hecho en 1 a 300 caracteres.",
+  "assistant.draft.audienceInvalid": "Elige a quién va dirigido el aviso.",
+  "assistant.draft.rangeInvalid": "Indica un inicio anterior al fin, en un periodo de hasta 31 días.",
   "assistant.draft.denied": "No tienes permiso para redactar avisos en este espacio.",
   "assistant.draft.rate": "Hiciste demasiadas solicitudes seguidas. Espera un momento e inténtalo de nuevo.",
 } as const;

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { registerMessages, t } from "../../i18n";
 import { analysisMessages } from "../../i18n/es/analysis";
 import type { Anomaly } from "./api";
-import { findings, nameOf, peak, today } from "./model";
+import { dayStart, findings, nameOf, peak, today } from "./model";
 
 registerMessages(analysisMessages);
 
@@ -57,5 +57,12 @@ describe("hallazgos del análisis", () => {
     expect(peak([null], (v) => v)).toBeNull();
     expect(today(Date.parse("2026-11-29T03:00:00Z"))).toBe("2026-11-28");
     expect(nameOf("campo_raro")).not.toContain("_");
+  });
+});
+
+describe("inicio del día en la zona del espacio", () => {
+  it("usa la zona indicada y no un desfase fijo", () => {
+    expect(dayStart("2026-11-29")).toBe(Date.parse("2026-11-29T05:00:00Z") / 1000);
+    expect(dayStart("2026-07-01", "Europe/Madrid")).toBe(Date.parse("2026-06-30T22:00:00Z") / 1000);
   });
 });

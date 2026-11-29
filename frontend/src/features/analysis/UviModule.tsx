@@ -9,7 +9,7 @@ import { Module } from "../notifications/parts";
 import { RowsSkeleton, Segmented } from "../stats/parts";
 import type { UviComparison } from "./api";
 import type { useUvi } from "./hooks";
-import { dateFrom, hourLabel, moment, value } from "./model";
+import { dateFrom, dayStart, hourLabel, moment, value } from "./model";
 import { Failed } from "./parts";
 
 const forecastName = (data: UviComparison) =>
@@ -55,7 +55,7 @@ function Body({ data }: { data: UviComparison }) {
   const official = data.official_available;
   const any = data.hours.some((h) => h.measured !== null || (official && h.forecast !== null));
   if (!any) return <ModuleNote title={t("analysis.uvi.empty")} hint={t("analysis.uvi.emptyHint")} />;
-  const start = Date.parse(`${data.date}T00:00:00-05:00`) / 1000;
+  const start = dayStart(data.date);
   const series = seriesOf(data);
   const source =
     official && data.source
