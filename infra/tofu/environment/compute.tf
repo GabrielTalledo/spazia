@@ -39,6 +39,11 @@ locals {
     backup_offsite   = var.backup_offsite_enabled
     pitr_window_days = local.rds_enabled ? tostring(var.db_backup_retention_days) : ""
 
+    # Pronóstico oficial del IUV (FE-49): fuente y dirección opcional. El token de Telegram (FE-37) no pasa por
+    # aquí: core.env lleva solo el nombre del parámetro, y solo si existe al arrancar el núcleo.
+    uvi_source = var.uvi_source
+    uvi_url    = var.uvi_url
+
     # Correo de las notificaciones (D-17, AA-06): solo nombres y topes; la clave vive en Parameter Store.
     mail_provider     = var.mail_provider
     mail_from         = var.mail_from

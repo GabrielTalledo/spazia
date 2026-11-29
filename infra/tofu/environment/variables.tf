@@ -323,3 +323,25 @@ variable "backup_offsite_enabled" {
   type        = bool
   default     = false
 }
+
+variable "uvi_source" {
+  description = "Fuente del pronóstico del IUV (FE-49): fallback = respaldo rotulado de Open-Meteo; senamhi = oficial, que sin uvi_url no aporta serie; none = sin fuente."
+  type        = string
+  default     = "fallback"
+
+  validation {
+    condition     = contains(["fallback", "senamhi", "none"], var.uvi_source)
+    error_message = "uvi_source admite fallback, senamhi o none."
+  }
+}
+
+variable "uvi_url" {
+  description = "Dirección HTTPS de la fuente del IUV; vacía, el núcleo usa la propia de la fuente (solo fallback tiene una)."
+  type        = string
+  default     = ""
+
+  validation {
+    condition     = var.uvi_url == "" || can(regex("^https://[A-Za-z0-9./_-]+$", var.uvi_url))
+    error_message = "uvi_url debe estar vacía o ser una URL https sin consulta ni caracteres especiales."
+  }
+}
