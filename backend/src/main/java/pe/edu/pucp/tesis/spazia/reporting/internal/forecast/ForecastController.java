@@ -98,9 +98,10 @@ class ForecastController {
         if (variable == null) {
             return List.of();
         }
-        return jdbc.sql("SELECT hour, mean FROM reading_hour WHERE space_id = ? AND variable_id = ? AND hour >= ? AND hour < ? AND n > 0")
+        // Máximo horario, el mismo agregado que el IUV medido de la comparación (SPEC-028 R6); ver la decisión en Forecasting.
+        return jdbc.sql("SELECT hour, max FROM reading_hour WHERE space_id = ? AND variable_id = ? AND hour >= ? AND hour < ? AND n > 0")
                 .param(spaceId).param(variable.variableId()).param(from.atOffset(ZoneOffset.UTC)).param(to.atOffset(ZoneOffset.UTC))
-                .query((rs, i) -> new Forecasting.Sample(rs.getObject("hour", OffsetDateTime.class).toInstant(), rs.getDouble("mean")))
+                .query((rs, i) -> new Forecasting.Sample(rs.getObject("hour", OffsetDateTime.class).toInstant(), rs.getDouble("max")))
                 .list();
     }
 

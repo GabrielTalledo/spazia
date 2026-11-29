@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -81,7 +82,7 @@ class ProposedStaffActionsTest {
     }
 
     @Test
-    @DisplayName("INV-05: sin el espacio, confirmar responde 403 sin efecto; create_closure no propone; el borrador admite 30 por minuto")
+    @DisplayName("INV-05: sin el espacio, confirmar responde 403 sin efecto; create_closure no propone; el 31.º borrador del minuto da 429")
     void withoutAuthorityNothingHappensAndClosureIsNotAcceptedByThisTool() throws Exception {
         UUID space = spaceWithScreen();
         UUID operator = operator(space);
@@ -106,13 +107,22 @@ class ProposedStaffActionsTest {
                 + "AND failure_code = 'out_of_scope'", operator)).isEqualTo(3);
 
         jdbc.sql("INSERT INTO space_assignment (app_user_id, space_id) VALUES (?, ?)").params(operator, space).update();
-        jdbc.sql("INSERT INTO rate_bucket (scope, subject_key, tokens, refilled_at) VALUES ('ai', ?, 30, now() + interval '1 hour')")
-                .param("draft:" + operator).update();
-        MockHttpServletResponse limited = mvc.perform(auth(post("/api/v1/spaces/{s}/assistant/drafts", space), operator)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"kind\":\"info\",\"fact\":{\"summary\":\"Riego\"},\"audience\":\"space_users\"}")).andReturn().getResponse();
+        // La ventana es el minuto de reloj: si quedan menos de 20 s, se espera al siguiente para que las 31 escrituras caigan en uno.
+        long second = Instant.now().getEpochSecond() % 60;
+        if (second > 40) {
+            Thread.sleep((61 - second) * 1000);
+        }
+        for (int i = 0; i < 30; i++) {
+            assertThat(draft(space, operator).getStatus()).as("escritura %d", i + 1).isEqualTo(201);
+        }
+        MockHttpServletResponse limited = draft(space, operator);
         assertThat(limited.getStatus()).isEqualTo(429);
         assertThat(limited.getHeader("Retry-After")).isNotBlank();
+    }
+
+    private MockHttpServletResponse draft(UUID space, UUID operator) throws Exception {
+        return mvc.perform(auth(post("/api/v1/spaces/{s}/assistant/drafts", space), operator).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"kind\":\"info\",\"fact\":{\"summary\":\"Riego\"},\"audience\":\"space_users\"}")).andReturn().getResponse();
     }
 
     private void propose(UUID user, String conversation, String action, Map<String, Object> params) throws Exception {

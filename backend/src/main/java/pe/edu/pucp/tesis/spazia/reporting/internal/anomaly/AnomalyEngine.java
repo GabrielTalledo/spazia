@@ -18,7 +18,9 @@ import pe.edu.pucp.tesis.spazia.telemetry.ReadingsView.Minute;
 /**
  * Anomalías por reglas fijas y estadística robusta, sin modelos entrenados (SPEC-028 R1 y R2, FE-78, D-31, RF-24): valor imposible,
  * salto brusco y desvío de la mediana por hora de la semana con MAD. Los minutos seguidos que incumplen la misma regla forman un solo
- * episodio, descrito por su peor minuto. Trasladado del motor de F4 sin cambiar sus umbrales [SUPUESTO].
+ * episodio, descrito por su peor minuto; los episodios de reglas distintas que se solapan o se tocan se funden en uno, para no contar
+ * dos veces un mismo pico. Prevalece el valor imposible y luego el desvío, que explica el pico con su referencia histórica; el salto
+ * queda para los cambios sin historial que los explique (SPEC-028 R1 y R2). Umbrales del motor de F4 [SUPUESTO].
  */
 final class AnomalyEngine {
 
@@ -81,6 +83,24 @@ final class AnomalyEngine {
         out.addAll(episodes(Rule.ABRUPT_JUMP, jumps));
         out.addAll(episodes(Rule.HOUR_OF_WEEK_DEVIATION, deviations));
         out.sort(Comparator.comparing(Episode::start));
+        return merge(out);
+    }
+
+    /** Funde episodios ordenados por inicio que se solapan o están a un minuto; prevalece la regla de mayor prioridad. */
+    private static List<Episode> merge(List<Episode> sorted) {
+        List<Episode> out = new ArrayList<>();
+        for (Episode e : sorted) {
+            Episode last = out.isEmpty() ? null : out.get(out.size() - 1);
+            if (last == null || Duration.between(last.end(), e.start()).toMinutes() > 1) {
+                out.add(e);
+                continue;
+            }
+            Episode kept = priority(e.rule()) < priority(last.rule()) ? e : last;
+            Instant start = last.start();
+            Instant end = e.end().isAfter(last.end()) ? e.end() : last.end();
+            out.set(out.size() - 1, new Episode(kept.rule(), start, end, (int) Duration.between(start, end).toMinutes() + 1,
+                    kept.observed(), kept.reference(), kept.threshold(), kept.baselineDays()));
+        }
         return out;
     }
 
@@ -98,6 +118,14 @@ final class AnomalyEngine {
             }
         }
         return out;
+    }
+
+    private static int priority(Rule rule) {
+        return switch (rule) {
+            case IMPOSSIBLE_VALUE -> 0;
+            case HOUR_OF_WEEK_DEVIATION -> 1;
+            case ABRUPT_JUMP -> 2;
+        };
     }
 
     /** Mediana y MAD por hora de la semana; solo con historial de varios días distintos y sin valores imposibles. */

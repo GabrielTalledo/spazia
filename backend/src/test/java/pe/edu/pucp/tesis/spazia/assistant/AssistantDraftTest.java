@@ -66,6 +66,34 @@ class AssistantDraftTest {
         }
     }
 
+    @Test
+    @DisplayName("SPEC-021 R4, R5: un rango de 32 días → 400 en la fecha de fin; un cierre que no es del espacio → 404, sin borrador")
+    void theSingleReaderRejectsLongRangesAndForeignClosures() throws Exception {
+        UUID space = UUID.randomUUID();
+        jdbc.sql("""
+                INSERT INTO space (space_id, name, slug, kind, capacity, opening_hours, color, public_data_enabled, status)
+                VALUES (?, 'Cancha', ?, 'court', 10, '{}'::jsonb, '#112233', false, 'active')""")
+                .params(space, space.toString().replace("-", "").substring(0, 10)).update();
+        UUID admin = UUID.randomUUID();
+        jdbc.sql("""
+                INSERT INTO app_user (app_user_id, issuer, subject, email, display_name, avatar_color, role, status)
+                VALUES (:id, 'test', :id::text, :mail, 'Persona', '#445566', 'admin', 'active')""")
+                .param("id", admin).param("mail", admin + "@example.test").update();
+        String longRange = "{\"kind\":\"info\",\"fact\":{\"summary\":\"Mantenimiento\",\"starts_at\":\"2030-01-01T00:00:00Z\","
+                + "\"ends_at\":\"2030-02-02T00:00:00Z\"},\"audience\":\"reservation_range\"}";
+        String foreignClosure = "{\"kind\":\"closure\",\"fact\":{\"summary\":\"Cierre\",\"closure_id\":\"" + UUID.randomUUID()
+                + "\"},\"audience\":\"space_users\"}";
+
+        MockHttpServletResponse tooLong = draft(space, admin, "admin", longRange);
+        MockHttpServletResponse missing = draft(space, admin, "admin", foreignClosure);
+
+        assertThat(tooLong.getStatus()).isEqualTo(400);
+        assertThat(tooLong.getContentAsString()).contains("\"field\":\"fact.ends_at\"", "31 días");
+        assertThat(missing.getStatus()).isEqualTo(404);
+        assertThat(missing.getContentAsString()).contains("\"field\":\"fact.closure_id\"");
+        assertThat(count("SELECT count(*) FROM notice WHERE space_id = ?", space)).isZero();
+    }
+
     private MockHttpServletResponse draft(UUID space, UUID user, String role, String body) throws Exception {
         return mvc.perform(post("/api/v1/spaces/{s}/assistant/drafts", space).with(authentication(new UsernamePasswordAuthenticationToken(
                 new Actor(user, role), null, List.of(new SimpleGrantedAuthority("ROLE_" + role)))))

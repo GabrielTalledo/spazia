@@ -39,7 +39,6 @@ class ActionTools {
         }
     }
 
-    private static final Set<String> SEVERITIES = Set.of("info", "warning", "critical");
     private final List<ToolCatalog.Tool> tools;
 
     ActionTools(JsonMapper mapper) {
@@ -73,6 +72,7 @@ class ActionTools {
     /** Traduce la entrada ya validada contra el esquema; lanza {@link IllegalArgumentException} si los valores no tienen sentido. */
     @SuppressWarnings("unchecked")
     Plan plan(ToolCatalog.Tool tool, Map<String, Object> in, ZoneId zone) {
+        require(!hasNul(in));
         Map<String, Object> p = new TreeMap<>();
         switch (tool.id()) {
             case "T-22" -> {
@@ -96,35 +96,26 @@ class ActionTools {
                 p.put("notify_affected", !Boolean.FALSE.equals(in.get("notify_affected")));
                 return new Plan(ActionKind.SPACE_CLOSURE, "T-24", p);
             }
-            default -> {
+            case "T-21" -> {
                 Map<String, Object> params = in.get("params") instanceof Map<?, ?> m ? (Map<String, Object>) m : Map.of();
-                return new Plan(t21Kind((String) in.get("action"), params), "T-21", canonical(params));
+                return new Plan(t21Kind((String) in.get("action")), "T-21", canonical(params));
             }
+            default -> throw new IllegalArgumentException("invalid_input");
         }
     }
 
-    private static ActionKind t21Kind(String action, Map<String, Object> params) {
-        switch (action) {
+    /**
+     * Solo traduce {@code action} → tipo: la forma de {@code params} la valida únicamente el manejador de cada tipo en su validación
+     * previa (aviso en notification, tarea en operations, mensaje de pantalla con el puerto de devices), con mensaje para la persona.
+     */
+    private static ActionKind t21Kind(String action) {
+        return switch (action) {
             case "create_closure" -> throw new Deprecated();
-            case "create_work_item" -> {
-                require(params.get("title") instanceof String t && !t.isBlank() && t.length() <= 120);
-                require(!(params.get("description") instanceof String d) || d.length() <= 2000);
-                return ActionKind.WORK_ITEM;
-            }
-            case "create_notice" -> {
-                require(params.get("kind") instanceof String k && Set.of("info", "closure", "maintenance", "event").contains(k));
-                require(params.get("fact") instanceof Map<?, ?> f && f.get("summary") instanceof String s && !s.isBlank()
-                        && s.length() <= 300);
-                require(params.get("audience") instanceof String a && Set.of("space_users", "reservation_range").contains(a));
-                return ActionKind.NOTICE;
-            }
-            default -> {
-                require(params.get("text") instanceof String t && !t.isBlank() && t.length() <= 140);
-                require(!params.containsKey("severity") || SEVERITIES.contains(params.get("severity")));
-                require(!(params.get("ttl_s") instanceof Number n) || (n.intValue() >= 5 && n.intValue() <= 3600));
-                return ActionKind.DISPLAY_MESSAGE;
-            }
-        }
+            case "create_work_item" -> ActionKind.WORK_ITEM;
+            case "create_notice" -> ActionKind.NOTICE;
+            case "send_display_message" -> ActionKind.DISPLAY_MESSAGE;
+            default -> throw new IllegalArgumentException("invalid_input");
+        };
     }
 
     private static void interval(Map<String, Object> p, Instant from, Instant to) {
@@ -146,11 +137,33 @@ class ActionTools {
         }
     }
 
-    /** Copia con las claves ordenadas en todos los niveles. */
+    /** Copia con las claves ordenadas en todos los niveles, también dentro de las listas (jsonb no conserva el orden de claves). */
     @SuppressWarnings("unchecked")
     static Map<String, Object> canonical(Map<String, Object> in) {
         Map<String, Object> out = new TreeMap<>();
-        in.forEach((k, v) -> out.put(k, v instanceof Map<?, ?> m ? canonical((Map<String, Object>) m) : v));
+        in.forEach((k, v) -> out.put(k, canonicalValue(v)));
         return out;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Object canonicalValue(Object v) {
+        if (v instanceof Map<?, ?> m) {
+            return canonical((Map<String, Object>) m);
+        }
+        if (v instanceof List<?> list) {
+            return list.stream().map(ActionTools::canonicalValue).toList();
+        }
+        return v;
+    }
+
+    /** jsonb no admite el carácter NUL ({@code \u0000}) en claves ni textos: se rechaza como entrada inválida antes de guardar. */
+    static boolean hasNul(Object v) {
+        if (v instanceof String s) {
+            return s.indexOf('\u0000') >= 0;
+        }
+        if (v instanceof Map<?, ?> m) {
+            return m.entrySet().stream().anyMatch(e -> hasNul(String.valueOf(e.getKey())) || hasNul(e.getValue()));
+        }
+        return v instanceof List<?> list && list.stream().anyMatch(ActionTools::hasNul);
     }
 }

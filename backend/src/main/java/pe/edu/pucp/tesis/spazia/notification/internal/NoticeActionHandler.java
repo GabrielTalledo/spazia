@@ -14,6 +14,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 import pe.edu.pucp.tesis.spazia.assistant.api.ProposedActionHandler;
 import pe.edu.pucp.tesis.spazia.audit.AuditTrail;
+import pe.edu.pucp.tesis.spazia.booking.ClosureCommands;
 import pe.edu.pucp.tesis.spazia.notification.internal.approval.ApprovalService;
 import pe.edu.pucp.tesis.spazia.shared.SpaceAccessPolicy;
 import pe.edu.pucp.tesis.spazia.space.SpaceDirectory;
@@ -40,9 +41,10 @@ class NoticeActionHandler implements ProposedActionHandler {
     private final JdbcClient jdbc;
     private final AuditTrail audit;
     private final JsonMapper json;
+    private final ClosureCommands closures;
 
     NoticeActionHandler(SpaceAccessPolicy policy, SpaceDirectory spaces, NoticeAudiences audiences, NoticePublisher publisher,
-                        JdbcClient jdbc, AuditTrail audit, JsonMapper json) {
+                        JdbcClient jdbc, AuditTrail audit, JsonMapper json, ClosureCommands closures) {
         this.policy = policy;
         this.spaces = spaces;
         this.audiences = audiences;
@@ -50,6 +52,7 @@ class NoticeActionHandler implements ProposedActionHandler {
         this.jdbc = jdbc;
         this.audit = audit;
         this.json = json;
+        this.closures = closures;
     }
 
     @Override
@@ -61,6 +64,9 @@ class NoticeActionHandler implements ProposedActionHandler {
     public Preview preview(ActionRequest r) {
         authorize(r);
         NoticeActionInput in = NoticeActionInput.read(r.params(), json);
+        if (in.closureId() != null && !closures.closureExists(r.spaceId(), in.closureId())) {
+            throw new ActionRejected("target_not_found", NoticeActionInput.CLOSURE_MISSING);
+        }
         if (in.publishAt() != null && !in.publishAt().isAfter(r.now())) {
             throw new ActionRejected("policy_violation", "La hora de publicación debe ser futura.");
         }

@@ -52,6 +52,16 @@ class ProposalStore {
                 """).params(id, userId, conversationId, spaceId, toolId, kind, params, hash, summary, utc(now), utc(expiresAt)).update();
     }
 
+    /** Serializa, hasta el fin de la transacción, las cuotas de la persona: pendientes al proponer y diarias al confirmar (INV-15). */
+    void lockPerson(UUID userId) {
+        jdbc.sql("SELECT pg_advisory_xact_lock(hashtextextended(?, 0))").param("ai_proposal|" + userId).query().singleRow();
+    }
+
+    /** Bytes del texto de {@code params} tal como lo mide su CHECK ({@code octet_length(params::text)}); el llamador descartó NUL. */
+    int jsonbBytes(String json) {
+        return jdbc.sql("SELECT octet_length(CAST(? AS jsonb)::text)").param(json).query(Integer.class).single();
+    }
+
     int pending(UUID userId) {
         return jdbc.sql("SELECT count(*) FROM ai_proposed_action WHERE app_user_id = ? AND status = 'pending'").param(userId)
                 .query(Integer.class).single();
