@@ -12,6 +12,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.Arrays;
 import java.util.Map;
 import java.util.concurrent.Executors;
 import org.junit.jupiter.api.DisplayName;
@@ -55,6 +56,33 @@ class HttpUviSourceTest {
             assertThat(fetch("senamhi", base + "/ok")).containsOnlyKeys(12);
             // El respaldo fecha cada valor al final de la hora que promedia.
             assertThat(fetch("fallback", base + "/ok")).containsOnlyKeys(11);
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    @Test
+    @DisplayName("un cuerpo mayor que el tope se corta con error y no produce serie")
+    void oversizedBodyIsRejected() throws Exception {
+        HttpServer server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+        server.createContext("/huge", exchange -> {
+            exchange.sendResponseHeaders(200, 0);
+            byte[] chunk = new byte[16 * 1024];
+            Arrays.fill(chunk, (byte) ' ');
+            try (var out = exchange.getResponseBody()) {
+                for (int written = 0; written <= HttpUviSource.MAX_BODY_BYTES; written += chunk.length) {
+                    out.write(chunk);
+                }
+            } catch (IOException e) {
+                // El cliente cortó la respuesta al pasar el tope.
+            }
+        });
+        server.start();
+        try {
+            String base = "http://" + server.getAddress().getHostString() + ":" + server.getAddress().getPort();
+            assertThatThrownBy(() -> HttpUviSource.of("senamhi", base + "/huge", Duration.ofSeconds(3), JsonMapper.builder().build())
+                    .orElseThrow().hourly(-12.0, -77.0, LocalDate.of(2026, 3, 2), ZoneId.of("America/Lima")))
+                    .isInstanceOf(IOException.class).hasMessageContaining("demasiado grande");
         } finally {
             server.stop(0);
         }

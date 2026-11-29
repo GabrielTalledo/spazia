@@ -44,8 +44,12 @@ public class ToolExecutor {
         }
     }
 
-    /** {@code error} es nulo si hubo resultado; {@code blocked} marca un rechazo de autorización. */
-    public record Outcome(String resultId, String tool, Map<String, Object> data, String error, boolean blocked, Instant at) {
+    /**
+     * {@code error} es nulo si hubo resultado; {@code message} es la causa en lenguaje humano cuando el servidor la conoce (o nulo) y
+     * {@code blocked} marca un rechazo de autorización.
+     */
+    public record Outcome(String resultId, String tool, Map<String, Object> data, String error, String message, boolean blocked,
+                          Instant at) {
         public boolean ok() {
             return error == null;
         }
@@ -95,7 +99,7 @@ public class ToolExecutor {
     public Outcome execute(Context ctx, String name, Map<String, Object> modelInput) {
         if (proposals != null && proposals.handles(name)) {
             ProposalPort.Result r = proposals.propose(ctx, name, modelInput == null ? Map.of() : modelInput);
-            return r.error() != null ? failure(name, r.error(), r.blocked()) : store(ctx, name, List.of(r.spaceId()), r.data());
+            return r.error() != null ? failure(name, r.error(), r.message(), r.blocked()) : store(ctx, name, List.of(r.spaceId()), r.data());
         }
         ToolCatalog.Tool tool = catalog.byName(name).orElse(null);
         if (tool == null || !tool.roles().contains(ctx.role())) {
@@ -220,10 +224,14 @@ public class ToolExecutor {
                 .param(Timestamp.from(now)).param(Timestamp.from(now.plus(RESULT_TTL))).update();
         Map<String, Object> stored = withoutChartData(mapper.readValue(json, new TypeReference<Map<String, Object>>() {
         }));
-        return new Outcome(id, tool, stored, null, false, now);
+        return new Outcome(id, tool, stored, null, null, false, now);
     }
 
     private Outcome failure(String tool, String error, boolean blocked) {
-        return new Outcome(null, tool, Map.of(), error, blocked, clock.instant());
+        return failure(tool, error, null, blocked);
+    }
+
+    private Outcome failure(String tool, String error, String message, boolean blocked) {
+        return new Outcome(null, tool, Map.of(), error, message, blocked, clock.instant());
     }
 }

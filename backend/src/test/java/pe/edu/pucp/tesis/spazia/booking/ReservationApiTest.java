@@ -154,4 +154,27 @@ class ReservationApiTest {
         assertThat(json(late).path("code").asString()).isEqualTo("cancel_deadline_passed");
         assertThat(cancel(space, id, staff, "admin").getStatus()).isEqualTo(200);
     }
+
+    @Test
+    @DisplayName("SPEC-028 T-23: un motivo de cancelación que no es texto se rechaza con 400 y su campo; uno de texto se acepta")
+    void cancellationReasonMustBeText() throws Exception {
+        BookingFixture fx = new BookingFixture(jdbc);
+        UUID space = fx.space(10);
+        UUID ana = fx.person("user");
+        UUID staff = fx.person("admin");
+        Instant from = BookingFixture.at(4, 10);
+        String id = json(reserve(space, ana, "user", from, from.plusSeconds(3600), 2)).path("reservation_id").asString();
+        for (String bad : List.of("{\"reason\":42}", "{\"reason\":{\"text\":\"x\"}}", "{\"reason\":null}")) {
+            MockHttpServletResponse r = mvc.perform(post("/api/v1/spaces/{s}/reservations/{r}/cancel", space, id)
+                    .with(BookingFixture.as(staff, "admin")).header("Origin", BookingFixture.ORIGIN).header("X-CSRF-Token", "t")
+                    .contentType(MediaType.APPLICATION_JSON).content(bad)).andReturn().getResponse();
+            assertThat(r.getStatus()).as(bad).isEqualTo(400);
+            assertThat(r.getContentType()).startsWith("application/problem+json");
+            assertThat(r.getContentAsString()).contains("reason");
+        }
+        MockHttpServletResponse ok = mvc.perform(post("/api/v1/spaces/{s}/reservations/{r}/cancel", space, id)
+                .with(BookingFixture.as(staff, "admin")).header("Origin", BookingFixture.ORIGIN).header("X-CSRF-Token", "t")
+                .contentType(MediaType.APPLICATION_JSON).content("{\"reason\":\"Mantenimiento del drenaje\"}")).andReturn().getResponse();
+        assertThat(ok.getStatus()).isEqualTo(200);
+    }
 }

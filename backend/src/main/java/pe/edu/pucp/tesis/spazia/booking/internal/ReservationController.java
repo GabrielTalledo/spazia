@@ -67,10 +67,12 @@ class ReservationController {
         if (denied.isPresent()) {
             return denied.get();
         }
-        String reason = body == null || body.isNull() || !body.has("reason") ? null : body.path("reason").asString("").strip();
+        // Un motivo que no sea texto (número, objeto o nulo explícito) se rechaza en lugar de convertirse en cadena.
+        JsonNode raw = body == null || body.isNull() ? null : body.get("reason");
+        String reason = raw == null ? null : raw.isString() ? raw.asString().strip() : "";
         if (reason != null && (reason.isEmpty() || reason.length() > 200)) {
             return access.problem(request, new BookingException(400, null, null,
-                    List.of(new FieldIssue("reason", "El motivo debe tener de 1 a 200 caracteres."))));
+                    List.of(new FieldIssue("reason", "El motivo debe ser un texto de 1 a 200 caracteres."))));
         }
         Caller caller = access.caller();
         try {

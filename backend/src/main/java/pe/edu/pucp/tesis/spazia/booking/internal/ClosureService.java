@@ -81,6 +81,12 @@ class ClosureService {
         });
     }
 
+    /** El cierre existe en ese espacio (clave compuesta, como la referencia de {@code notice}). */
+    boolean exists(UUID spaceId, UUID closureId) {
+        return jdbc.sql("SELECT EXISTS (SELECT 1 FROM closure WHERE space_id = ? AND closure_id = ?)").param(spaceId).param(closureId)
+                .query(Boolean.class).single();
+    }
+
     /** Anula el cierre y libera su franja; {@code false} si no existe en el espacio. */
     boolean cancel(UUID spaceId, UUID closureId, UUID actorId) {
         return Boolean.TRUE.equals(tx.execute(s -> {

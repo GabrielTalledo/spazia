@@ -54,7 +54,7 @@ class ReservationNotifications {
     @ApplicationModuleListener
     void onConfirmed(ReservationConfirmed e) {
         send(e.eventId(), e.spaceId(), e.userId(), "reservation_confirmed", "Reserva confirmada",
-                details(e.spaceId(), e.startsAt(), e.endsAt(), e.partySize()));
+                details(e.spaceId(), e.startsAt(), e.endsAt(), e.partySize()), "");
         schedule(e.reservationId(), e.spaceId(), e.userId(), e.bookedAt(), e.startsAt());
     }
 
@@ -66,20 +66,28 @@ class ReservationNotifications {
         if (e.cancelledBy() == ReservationCancelled.CancelledBy.CLOSURE) {
             return;
         }
-        String reason = switch (e.cancelledBy()) {
+        List<List<String>> rows = cancelledRows(e);
+        String motive = rows.get(2).get(1);
+        send(e.eventId(), e.spaceId(), e.userId(), "reservation_cancelled", "Reserva cancelada", rows, " · Motivo: " + motive);
+    }
+
+    /** Filas del aviso de cancelación: quién canceló y, si lo hay, el motivo escrito por quien canceló (SPEC-028 T-23). */
+    List<List<String>> cancelledRows(ReservationCancelled e) {
+        String who = switch (e.cancelledBy()) {
             case USER -> "La cancelaste tú";
             case OPERATOR -> "La canceló el personal del espacio";
             default -> "Se liberó automáticamente";
         };
-        List<List<String>> rows = List.of(List.of("Espacio", recipients.spaceName(e.spaceId())),
-                List.of("Fecha y franja", EmailDates.slot(e.startsAt(), e.endsAt())), List.of("Motivo", reason));
-        send(e.eventId(), e.spaceId(), e.userId(), "reservation_cancelled", "Reserva cancelada", rows);
+        String written = e.reason() == null ? "" : e.reason().strip();
+        String motive = written.isEmpty() ? who : who + ": " + written;
+        return List.of(List.of("Espacio", recipients.spaceName(e.spaceId())),
+                List.of("Fecha y franja", EmailDates.slot(e.startsAt(), e.endsAt())), List.of("Motivo", motive));
     }
 
     @ApplicationModuleListener
     void onChanged(ReservationChanged e) {
         send(e.eventId(), e.spaceId(), e.userId(), "reservation_changed", "Reserva actualizada",
-                details(e.spaceId(), e.startsAt(), e.endsAt(), e.partySize()));
+                details(e.spaceId(), e.startsAt(), e.endsAt(), e.partySize()), "");
         // Un recordatorio omitido se vuelve a planificar con la nueva hora; uno enviado se conserva (uno por reserva, R10).
         jdbc.sql("DELETE FROM reservation_reminder WHERE reservation_id = ? AND state <> 'sent'").param(e.reservationId()).update();
         schedule(e.reservationId(), e.spaceId(), e.userId(), clock.instant(), e.startsAt());
@@ -98,11 +106,12 @@ class ReservationNotifications {
                 List.of("Cancelación", "Puedes cancelar desde Mis reservas dentro del plazo del espacio"));
     }
 
-    private void send(UUID eventId, UUID space, UUID user, String template, String title, List<List<String>> rows) {
+    private void send(UUID eventId, UUID space, UUID user, String template, String title, List<List<String>> rows,
+                      String bodySuffix) {
         Map<String, Object> m = new LinkedHashMap<>();
         String detail = rows.get(1).get(1) + " · " + rows.get(0).get(1);
         m.put("title", title);
-        m.put("body", detail);
+        m.put("body", detail + bodySuffix);
         m.put("detail", detail);
         m.put("rows", rows);
         m.put("path", "/bookings");

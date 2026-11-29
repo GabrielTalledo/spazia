@@ -1,5 +1,6 @@
 package pe.edu.pucp.tesis.spazia.reporting.internal.uvi;
 
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.net.URI;
 import java.net.URLEncoder;
@@ -7,6 +8,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.net.http.HttpTimeoutException;
+import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.LocalDate;
@@ -14,11 +16,14 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeParseException;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionStage;
 import java.util.concurrent.ExecutionException;
+import java.util.concurrent.Flow;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import tools.jackson.core.JacksonException;
@@ -35,6 +40,8 @@ import tools.jackson.databind.ObjectMapper;
 class HttpUviSource implements OfficialUviSource {
 
     private static final String FALLBACK_URL = "https://api.open-meteo.com/v1/forecast";
+    /** Tope del cuerpo: un día de IUV horario ocupa unos 2 KiB; más de 256 KiB no es una respuesta legítima. */
+    static final int MAX_BODY_BYTES = 256 * 1024;
 
     private final String name;
     private final String kind;
@@ -89,12 +96,12 @@ class HttpUviSource implements OfficialUviSource {
         return parse(response.body(), date);
     }
 
-    /** El plazo cubre la respuesta completa, no solo sus cabeceras (R7). */
+    /** El plazo cubre la respuesta completa, no solo sus cabeceras (R7); el cuerpo se corta al pasar el tope. */
     private HttpResponse<String> send(String query) throws IOException, InterruptedException {
         CompletableFuture<HttpResponse<String>> pending;
         try {
             HttpRequest request = HttpRequest.newBuilder(URI.create(url + query)).GET().build();
-            pending = http.sendAsync(request, HttpResponse.BodyHandlers.ofString());
+            pending = http.sendAsync(request, info -> new CappedBody(MAX_BODY_BYTES));
         } catch (IllegalArgumentException e) {
             throw new IOException("dirección inválida", e);
         }
@@ -104,6 +111,9 @@ class HttpUviSource implements OfficialUviSource {
             pending.cancel(true);
             throw new HttpTimeoutException("plazo agotado");
         } catch (ExecutionException e) {
+            if (e.getCause() instanceof IOException io && "respuesta demasiado grande".equals(io.getMessage())) {
+                throw io;
+            }
             throw new IOException("sin respuesta", e.getCause());
         }
     }
@@ -131,6 +141,57 @@ class HttpUviSource implements OfficialUviSource {
             return out;
         } catch (JacksonException | DateTimeParseException e) {
             throw new IOException("respuesta inválida", e);
+        }
+    }
+
+    /** Acumula el cuerpo y lo rechaza con {@link IOException} en cuanto supera el tope, sin esperar a que termine. */
+    private static final class CappedBody implements HttpResponse.BodySubscriber<String> {
+
+        private final int max;
+        private final ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+        private final CompletableFuture<String> result = new CompletableFuture<>();
+        private Flow.Subscription subscription;
+
+        CappedBody(int max) {
+            this.max = max;
+        }
+
+        @Override
+        public CompletionStage<String> getBody() {
+            return result;
+        }
+
+        @Override
+        public void onSubscribe(Flow.Subscription s) {
+            subscription = s;
+            s.request(Long.MAX_VALUE);
+        }
+
+        @Override
+        public void onNext(List<ByteBuffer> items) {
+            if (result.isDone()) {
+                return;
+            }
+            for (ByteBuffer item : items) {
+                if (buffer.size() + item.remaining() > max) {
+                    subscription.cancel();
+                    result.completeExceptionally(new IOException("respuesta demasiado grande"));
+                    return;
+                }
+                byte[] chunk = new byte[item.remaining()];
+                item.get(chunk);
+                buffer.write(chunk, 0, chunk.length);
+            }
+        }
+
+        @Override
+        public void onError(Throwable error) {
+            result.completeExceptionally(error);
+        }
+
+        @Override
+        public void onComplete() {
+            result.complete(buffer.toString(StandardCharsets.UTF_8));
         }
     }
 }
