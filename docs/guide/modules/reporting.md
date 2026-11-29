@@ -87,4 +87,37 @@ Preguntas de defensa:
 11. **¿Por qué en ambiente se cuentan minutos y no `reading_hour.n`?** Porque `n` cuenta muestras (varias por minuto) y sobrestimaría la cobertura: una hora con pocos minutos de dato pasaría el umbral. Ver [`OpenDatasetRowsTest`](../../../backend/src/test/java/pe/edu/pucp/tesis/spazia/reporting/internal/opendata/OpenDatasetRowsTest.java).
 12. **¿Por qué una sola granularidad por espacio y tipo?** Con dos granularidades publicadas, restar la serie fina de la gruesa podría reconstruir una celda suprimida (ataque de diferenciación). ADR-0029 reconoce el límite: la privacidad diferencial daría una garantía formal, pero se prefirió la explicabilidad de la supresión simple.
 
+## F5 · Análisis: anomalías, pronóstico referencial e IUV frente al pronóstico externo (LOTE-F5-05, SPEC-028 R1 a R7)
+Ninguna de estas funciones usa el modelo de lenguaje ni aprendizaje automático (02 §7.3, D-31): son reglas fijas o estadística descriptiva, explicables con una línea de cálculo. Rutas en OpenAPI 1.17.0; `operator` en sus espacios y `admin` en todos (DLT-037: invisible → 404, fuera de ámbito → 403).
+
+- **Anomalías** (`internal/anomaly`, FE-78, RF-24). [`AnomalyEngine`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/reporting/internal/anomaly/AnomalyEngine.java) aplica tres reglas sobre las medias por minuto de cada variable: valor imposible (fuera del rango válido de `variable_catalog`), salto brusco (cambio entre dos minutos seguidos mayor que un umbral por variable: 3 °C, 10 puntos de humedad, 3 de IUV [SUPUESTO]) y desvío de la mediana de la misma hora de la semana, medido con la desviación absoluta mediana (MAD): puntaje robusto `0,6745·|x − mediana| / max(MAD, piso)` ≥ 3,5 [SUPUESTO, `spazia.anomalies.robust-score-threshold`]. La línea base son los 28 días previos, y una hora de la semana solo cuenta si tiene datos de 3 días distintos o más. Los minutos seguidos que incumplen la misma regla forman un solo episodio, descrito por su peor minuto con valor observado, referencia y umbral.
+- **Tarea diaria.** `AnomalyScanHandler` atiende `anomaly_scan` (02:00 de America/Lima, sembrada por `scheduling/V202611292140`): revisa el día anterior de cada espacio activo y guarda los episodios en `anomaly`; la unicidad de la tabla evita duplicados en un reintento, y la falla de un espacio no detiene a los demás. Purga a los 400 días [SUPUESTO]. `GET /api/v1/spaces/{space_id}/anomalies` lee lo guardado y calcula el día en curso sin persistirlo (rango máximo de 400 días; sin fechas, los últimos 7).
+- **Un solo cálculo para la API y el asistente.** `AnomalyService` implementa `reporting.api.Anomalies`, por donde lee la herramienta T-17 `find_anomalies`: la persona y el asistente ven los mismos episodios con el mismo texto (`AnomalyTexts`).
+- **Pronóstico referencial** (`internal/forecast`, FE-77). [`Forecasting`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/reporting/internal/forecast/Forecasting.java) toma, para cada hora de la fecha pedida (mañana por omisión, hasta 7 días adelante), la mediana de ocupación e IUV de la misma hora y día de semana en las 8 semanas previas. Exige 28 días con datos y 4 muestras del mismo día de semana; si no, responde `available = false` con `reason = insufficient_history` y la cuenta de días, sin valores (INV-03). Toda respuesta lleva el rótulo «Referencial, no confiable» (`GET /api/v1/spaces/{space_id}/forecast`).
+- **IUV medido frente al pronóstico externo** (`internal/uvi`, FE-49). `GET /api/v1/spaces/{space_id}/uvi-comparison` compara el máximo medido de cada hora con la serie externa. `UviForecasts` consulta la fuente fuera de toda transacción, con 3 s de espera como máximo, y guarda la copia 6 h en `official_uvi_forecast` (purga a los 30 días). Si la fuente falla, la respuesta es 200 con la serie medida sola y sin aviso de error; nunca se muestra una copia vencida.
+- **Decisión:** la fuente por omisión es `senamhi`, pero hoy no ofrece un servicio legible por máquina (`docs/research/F5-fuentes.md`), así que sin `spazia.uvi.url` no aporta serie. El respaldo `fallback` usa Open-Meteo (CC BY 4.0), rotulado como no oficial (`official_available = false`), y se corre una hora porque esa fuente publica la media de la hora anterior (la hora 23 queda sin dato). Motivo: DPR-077 admite un respaldo rotulado. Los términos de uso de Open-Meteo quedan [NO VERIFICADO]; la prueba con la fuente real queda para LOTE-F5-08.
+- **Decisión:** las coordenadas viajan a la fuente externa con dos decimales (cerca de 1 km) y sin ningún dato personal. Motivo: basta para el pronóstico y reduce lo que se revela de la ubicación.
+- **Comparación de versiones del modelo** (FE-71): vive en `occupancy` (ver [`occupancy.md`](occupancy.md) § F5 · Comparación); la vista de análisis la muestra junto a lo anterior.
+- **Tablas** (migración `reporting/V202611291020`, LOTE-F5-01): `anomaly` y `official_uvi_forecast` (clave espacio, fecha y hora).
+- **Pruebas**: `AnomalyEngineTest` (una anomalía sembrada por regla: 3 detectadas y 0 falsas), `ForecastingTest` (27 días → no disponible; 28 → disponible), `HttpUviSourceTest` (fuente caída o lenta) y `AnalysisApiTest` (rutas, alcance y 200 sin serie externa).
+- **Vista**: `frontend/src/features/analysis/` (anomalías con su regla y referencia, perfil horario, pronóstico rotulado u oculto e IUV frente al externo).
+
+```mermaid
+flowchart LR
+  RM[(medias por minuto)] --> E[AnomalyEngine<br/>3 reglas]
+  T[anomaly_scan 02:00] --> E --> A[(anomaly)]
+  A --> S[AnomalyService]
+  S --> R1[GET /anomalies]
+  S --> P[reporting.api.Anomalies] --> T17[T-17 find_anomalies]
+  H[(agregados por hora)] --> F[Forecasting<br/>mediana de 8 semanas] --> R2[GET /forecast]
+  X[fuente externa, ≤ 3 s] --> U[UviForecasts] --> C[(official_uvi_forecast, 6 h)] --> R3[GET /uvi-comparison]
+```
+El diagrama muestra que las anomalías tienen un solo cálculo, compartido por la ruta y el asistente, y que la fuente externa de IUV queda aislada detrás de una copia con vencimiento.
+
+Preguntas de defensa:
+13. **¿Por qué mediana y MAD y no media y desviación estándar?** Porque la media y la desviación se contaminan con las mismas anomalías que se buscan; la mediana y la MAD resisten hasta la mitad de valores atípicos. El factor 0,6745 hace el puntaje comparable con un puntaje z en datos normales. Ver [`AnomalyEngine`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/reporting/internal/anomaly/AnomalyEngine.java) y `AnomalyEngineTest`.
+14. **¿Por qué no se usa aprendizaje automático?** D-31: con pocas semanas de datos por espacio, un modelo entrenado no sería validable; las reglas se explican a un operador y cada anomalía muestra la regla y la referencia que la dispararon.
+15. **¿Qué pasa con menos de cuatro semanas de datos?** El pronóstico no se calcula: responde `available = false` con la cuenta de días, y la interfaz lo oculta en lugar de mostrar una cifra débil (INV-03). Ver [`Forecasting`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/reporting/internal/forecast/Forecasting.java) y `ForecastingTest`.
+16. **¿Qué ocurre si la fuente externa de IUV está caída?** La comparación se omite sin error: 200 con la serie medida sola, sin traza en la interfaz y sin copia vencida. La consulta va fuera de la transacción y con 3 s de tope para no retener conexiones de la base. Ver [`UviForecasts`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/reporting/internal/uvi/UviForecasts.java) y `HttpUviSourceTest`.
+
 Código: `backend/src/main/java/pe/edu/pucp/tesis/spazia/reporting/`.
