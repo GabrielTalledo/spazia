@@ -17,6 +17,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.http.server.PathContainer;
 import org.springframework.http.server.RequestPath;
@@ -36,7 +37,9 @@ import tools.jackson.databind.json.JsonMapper;
  * autenticar), clave ausente, desconocida o revocada (401 idéntico), cuota por minuto compartida entre réplicas (429 con
  * {@code Retry-After}), alcance de la operación (403) y espacio fuera del alcance o inexistente (404 con el mismo cuerpo). Toda respuesta
  * autenticada lleva las cabeceras {@code RateLimit-*}. La clave nunca se registra. Decide sobre la ruta decodificada por segmentos,
- * la misma que usa Spring para enrutar, y deniega toda operación que el contrato no declara (INV-05).
+ * la misma que usa Spring para enrutar, y deniega toda operación que el contrato no declara (INV-05). Los datos abiertos
+ * ({@code /api/public/v1/open-data/**}, FE-90, ADR-0029, DPR-089) no piden clave: solo el límite por minuto por IP (429), configurable en
+ * {@code spazia.open-data.quota-per-minute-per-ip} (60 por omisión).
  */
 @Component
 class ApiKeyAuthenticationFilter extends OncePerRequestFilter {
@@ -44,6 +47,8 @@ class ApiKeyAuthenticationFilter extends OncePerRequestFilter {
     private static final Set<String> KEY_PARAMS = Set.of("api_key", "key", "apikey", "token");
     private static final PathPattern PUBLIC = PathPatternParser.defaultInstance.parse("/api/public/**");
     private static final PathPattern SPACE = PathPatternParser.defaultInstance.parse("/api/public/v1/spaces/{space_id}/**");
+    private static final PathPattern OPEN_DATA = PathPatternParser.defaultInstance.parse("/api/public/v1/open-data/**");
+    static final String VIEWER_HEADER = "CloudFront-Viewer-Address";
 
     private final ApiClientStore clients;
     private final PublicScopes scopes;
@@ -53,9 +58,18 @@ class ApiKeyAuthenticationFilter extends OncePerRequestFilter {
     private final JsonMapper json;
     private final ObjectProvider<MeterRegistry> meters;
     private final Clock clock;
+    private final boolean trustViewerAddress;
+    private final int openDataPerMinute;
 
     ApiKeyAuthenticationFilter(ApiClientStore clients, PublicScopes scopes, WindowLimiter limiter, FeatureSwitches switches,
-                               ProblemFactory problems, JsonMapper json, ObjectProvider<MeterRegistry> meters, Clock clock) {
+                               ProblemFactory problems, JsonMapper json, ObjectProvider<MeterRegistry> meters, Clock clock,
+                               @Value("${spazia.security.origin-secret-enabled:false}") boolean trustViewerAddress,
+                               @Value("${spazia.open-data.quota-per-minute-per-ip:60}") int openDataPerMinute) {
+        if (openDataPerMinute <= 0) {
+            throw new IllegalArgumentException("spazia.open-data.quota-per-minute-per-ip debe ser mayor que cero");
+        }
+        this.openDataPerMinute = openDataPerMinute;
+        this.trustViewerAddress = trustViewerAddress;
         this.clients = clients;
         this.scopes = scopes;
         this.limiter = limiter;
@@ -89,6 +103,10 @@ class ApiKeyAuthenticationFilter extends OncePerRequestFilter {
         res.setHeader("Cache-Control", "no-store");
         if (!switches.isEnabled(FeatureSwitch.PUBLIC_API)) {
             write(req, res, 503, "La API pública no está disponible por ahora", null, null);
+            return;
+        }
+        if (OPEN_DATA.matches(routed(req))) {
+            openData(req, res, chain);
             return;
         }
         List<String> names = queryNames(req.getQueryString());
@@ -136,6 +154,31 @@ class ApiKeyAuthenticationFilter extends OncePerRequestFilter {
         }
         req.setAttribute(PublicClient.ATTRIBUTE, client);
         chain.doFilter(req, res);
+    }
+
+    /** Datos abiertos: sin clave ni cliente; ventana fija compartida por IP del visitante (ADR-0029). */
+    private void openData(HttpServletRequest req, HttpServletResponse res, FilterChain chain) throws ServletException, IOException {
+        WindowLimiter.Window w = limiter.hit("ip", "open-data|" + viewer(req), openDataPerMinute, Duration.ofMinutes(1),
+                clock.instant());
+        if (!w.allowed()) {
+            res.setHeader("Retry-After", Long.toString(w.resetSeconds()));
+            write(req, res, 429, "Hiciste muchas consultas seguidas; intenta en un minuto", null, null);
+            return;
+        }
+        chain.doFilter(req, res);
+    }
+
+    /**
+     * IP del visitante. Detrás de CloudFront {@code getRemoteAddr} es el borde y todos compartirían la cuota; la cabecera del borde
+     * ({@code ip:puerto}) solo se usa si se confía en el origen, porque sin esa confianza cualquiera la escribiría para eludir el límite.
+     */
+    private String viewer(HttpServletRequest req) {
+        String header = trustViewerAddress ? req.getHeader(VIEWER_HEADER) : null;
+        if (header == null || header.isBlank() || header.length() > 64) {
+            return String.valueOf(req.getRemoteAddr());
+        }
+        int colon = header.lastIndexOf(':');
+        return (colon > 0 ? header.substring(0, colon) : header).replace("[", "").replace("]", "").strip();
     }
 
     /** Ruta tal como la ve el enrutador de Spring: segmentos decodificados y sin parámetros de matriz al comparar. */

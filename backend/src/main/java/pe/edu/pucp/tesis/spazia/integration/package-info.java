@@ -4,7 +4,7 @@
  * módulo depende de integration, y su aviso de webhook deshabilitado viaja como shared.WebhookDisabled.
  */
 @ApplicationModule(allowedDependencies = {"shared", "shared :: web", "space", "audit", "telemetry", "occupancy", "booking",
-    "booking :: query", "alerting", "reporting", "scheduling", "devices", "identity"})
+    "booking :: query", "alerting", "reporting", "reporting :: api", "scheduling", "devices", "identity"})
 package pe.edu.pucp.tesis.spazia.integration;
 
 import org.springframework.modulith.ApplicationModule;
