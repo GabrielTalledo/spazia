@@ -1,21 +1,21 @@
 # Módulo `operations`
 
-**Estado.** Manejadores del planificador: `PARTITION_MAINTENANCE` y `PURGE` (LOTE-F3-06), `MAINTENANCE_PLAN` y `DUMP` (LOTE-F4-07); rutas del plan de mantenimiento y del costo de nube. El tablero (`work_item`) tiene tabla, pero todavía no rutas en el núcleo. El estado de respaldos y los ensayos de restauración viven en `shared/metrics/backup`.
+**Estado.** Manejadores del planificador: `PARTITION_MAINTENANCE` y `PURGE` (LOTE-F3-06), `MAINTENANCE_PLAN` y `DUMP` (LOTE-F4-07); rutas del plan de mantenimiento y del costo de nube. Tablero, incidencias, listas de verificación, enlace con alertas y escalamiento (LOTE-F5-06, SPEC-029). El estado de respaldos y los ensayos de restauración viven en `shared/metrics/backup`.
 
 ## 1. Responsabilidad
 Tablero de tareas de operadores e incidencias. Fuente: 06 §3, D-24. Qué no hace: no lee tablas de otro módulo ni usa clases de `internal` ajenas.
 
 ## 2. API
-No publica API para otros módulos (el paquete raíz solo contiene `package-info.java`); `operations/internal/` contiene los manejadores del planificador, el plan de mantenimiento (`maintenance/`), la copia lógica (`dump/`) y el costo de nube (`costs/`). Rutas REST: `GET /api/v1/costs` y las del plan de mantenimiento (sección F4). Dependencias permitidas, declaradas con `@ApplicationModule(allowedDependencies = …)`: `shared`, `shared :: web`, `space`, `audit`, `identity`, `alerting`, `devices`, `scheduling`, `assistant`. La prueba de módulos (CP-03) falla ante una dependencia fuera de esa lista, un ciclo o un acceso a `internal` ajeno.
+Publica el puerto `operations.api.WorkItems` (lo implementa `internal/board`) y los eventos de §4; `operations.api.Assets` está declarado para SPEC-030. `operations/internal/` contiene el tablero y las incidencias (F5), los manejadores del planificador, el plan de mantenimiento (`maintenance/`), la copia lógica (`dump/`) y el costo de nube (`costs/`). Rutas REST: `GET /api/v1/costs`, las del plan de mantenimiento (sección F4) y las del tablero y las incidencias (sección F5). Dependencias permitidas, declaradas con `@ApplicationModule(allowedDependencies = …)`: `shared`, `shared :: web`, `space`, `audit`, `identity`, `alerting`, `devices`, `scheduling`, `assistant`. La prueba de módulos (CP-03) falla ante una dependencia fuera de esa lista, un ciclo o un acceso a `internal` ajeno.
 
 ## 3. Tablas
-`work_item` (tablero de tres columnas con prioridad, `V1_12`) y `backup_drill` (ensayos de restauración, `V202611261350`; su código reside en `shared/metrics/backup` porque `operations` no admite `shared :: web`). Los manejadores de purga y particiones no poseen tablas: borran en las de otros módulos y llaman a `maintain_log_partitions()`.
+`work_item` (tablero de tres columnas con prioridad, `V1_12`), las tablas de F5 (`work_item_comment`, `work_item_event`, `work_item_check`, `incident`) y `backup_drill` (ensayos de restauración, `V202611261350`; su código reside en `shared/metrics/backup` porque `operations` no admite `shared :: web`). Los manejadores de purga y particiones no poseen tablas: borran en las de otros módulos y llaman a `maintain_log_partitions()`.
 
 ## 4. Eventos
-No publica ni consume eventos de dominio. Cada cambio del plan de mantenimiento se audita con `AuditTrail` en la misma transacción (`operations.maintenance_plan.item_created`, `item_updated` e `item_deleted`).
+Publica `IncidentReported`, `WorkItemAssigned` y `WorkItemOverdue`, que consume `notification`; no consume eventos de dominio. Cada cambio del plan de mantenimiento se audita con `AuditTrail` en la misma transacción (`operations.maintenance_plan.item_created`, `item_updated` e `item_deleted`).
 
 ## 5. Invariantes que protege
-Hoy: la purga y el mantenimiento son idempotentes por ventana y acotados (lotes de 1000, máximo 500 por ejecución). El tablero protegerá que cada tarea tenga responsable y alcance de espacio verificados cuando se implemente.
+Hoy: la purga y el mantenimiento son idempotentes por ventana y acotados (lotes de 1000, máximo 500 por ejecución). El tablero verifica en el servidor el alcance por espacio (INV-05) y que la persona responsable, que es opcional, opere ese espacio.
 
 ## 6. Pruebas
 `RetentionAndPartitionsTest` (2 500 filas vencidas y 3 vigentes: quedan 3), `ModuleBoundariesTest` (CP-03), `MaintenancePlanApiIT` y `MaintenancePlanHandlerIT` (plan), `LogicalDumpHandlerIT` y `PgDumpToolIT` (copia lógica), `CloudWatchCostSourceTest` y `CostProjectionTest` (costos).
@@ -64,3 +64,51 @@ flowchart LR
 5. **¿Por qué un reintento no duplica órdenes de mantenimiento?** Hay un índice único por ejecución y elemento del plan. Ver [`MaintenancePlanHandlerIT`](../../../backend/src/test/java/pe/edu/pucp/tesis/spazia/operations/internal/maintenance/MaintenancePlanHandlerIT.java).
 6. **¿Por qué la copia lógica usa el rol de la aplicación y no el del dueño?** Así el núcleo no guarda credenciales capaces de alterar el esquema; a cambio, ese rol recibe solo permisos de lectura sobre lo que no escribe, y la prueba exige que el archivo contenga los datos de todas las tablas salvo los de `cron`. Ver [`PgDumpTool`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/operations/internal/dump/PgDumpTool.java) y [`PgDumpToolIT`](../../../backend/src/test/java/pe/edu/pucp/tesis/spazia/operations/internal/dump/PgDumpToolIT.java).
 7. **¿Cómo se impide que un operador edite el plan general o el de otro espacio?** El plan general exige `admin`; el de un espacio pasa por `SpaceAccessPolicy`, y el elemento se busca dentro del ámbito de la ruta, de modo que uno ajeno responde 404. Ver [`MaintenancePlanController`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/operations/internal/maintenance/MaintenancePlanController.java) y [`MaintenancePlanApiIT`](../../../backend/src/test/java/pe/edu/pucp/tesis/spazia/operations/internal/maintenance/MaintenancePlanApiIT.java).
+
+## F5 · Tablero, incidencias y escalamiento (LOTE-F5-06, SPEC-029)
+**Qué hace y por qué.** Convierte alertas, reportes de personas y el plan preventivo en trabajo con responsable, fecha y rastro (FE-15, FE-18 a FE-21, FE-24). Vive en `operations` y no en `scheduling`: el planificador no puede leer alertas ni personas sin crear ciclos (SPEC-029 §2.2, DPR-081).
+
+| Paquete | Responsabilidad |
+|---|---|
+| [`board`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/operations/internal/board/WorkItemService.java) | Tareas, comentarios, historial y lista; único punto que crea y cambia una tarea |
+| [`worklink`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/operations/internal/worklink/WorkLinkController.java) | Tarea desde una alerta o una incidencia |
+| [`incident`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/operations/internal/incident/IncidentService.java) | Reporte, cuota diaria y transiciones |
+| [`escalation`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/operations/internal/escalation/EscalationHandler.java) | Recordatorio y escalamiento de vencidas |
+
+La tabla muestra que las reglas del estado de una tarea se concentran en un servicio: así la web, el plan preventivo y quien use el puerto dejan el mismo historial y la misma auditoría.
+
+**Cómo fluye.**
+
+```mermaid
+flowchart LR
+  A[Alerta] --> W[(work_item)]
+  U[Reporte de incidencia] --> I[(incident)] --> W
+  P[Plan preventivo] --> W
+  W --> H[(work_item_event)]
+  I -.IncidentReported.-> N[notification]
+  W -.WorkItemAssigned y WorkItemOverdue.-> N
+```
+
+El diagrama muestra los tres orígenes de una tarea y que los avisos salen por eventos.
+
+**Rutas** (bajo `/api/v1`): `work-items` (tablero de los espacios del actor); `spaces/{space_id}/work-items` con `comments`, `events` y `checks`; `spaces/{space_id}/alerts/{alert_id}/work-items`; `spaces/{space_id}/incidents` y su `work-items`; `me/incidents`. En la web: `/ops/board`, `/ops/incidents` y la tarea dentro del detalle de la alerta.
+
+**Reglas que protege.**
+- INV-05 y DLT-037: espacio visible fuera de alcance, 403; recurso de otro espacio o espacio no visible, 404.
+- Una tarea abierta por alerta y por incidencia (índices únicos parciales). Desde las rutas de origen responde 409 con `Location` y `work_item_id`; desde `createWorkItem` con un vínculo ocupado, 422.
+- No pasa a «Hecho» con puntos pendientes (422); cerrada, su lista no cambia (409). La lista admite hasta 30 puntos.
+- Crear desde una incidencia la pasa a `in_progress`; cerrar la tarea la pasa a `resolved` si seguía en curso.
+- La incidencia es solo texto: no hay campo de adjunto y otro tipo de contenido responde 415. El rol `user` reporta hasta 5 por día de Lima [SUPUESTO]; la siguiente responde 429.
+- Cambiar la fecha límite deja otra vez pendientes el recordatorio y el escalamiento.
+
+**Evidencia local** (2026-11-29, sin fila EV todavía). Suite del núcleo con 446 pruebas sin fallas y 4 de 5 escenarios de aceptación en verde (MEDIDO, retorno qa-02); el que falló motivó la corrección del 409, tras la cual `ModuleBoundariesTest` y `BoardFlowIT` suman 7 pruebas sin fallas (MEDIDO, retorno dev-backend-02). La repetición de ese escenario, la web contra el núcleo real y la nube están [NO VERIFICADO].
+
+**Pendiente.** El límite de 30 escrituras por minuto (DLT-028) y la purga de incidencias cerradas a los 2 años [SUPUESTO] no están implementados; se harán después de fusionar LOTE-F5-04.
+
+**Preguntas de defensa de F5.**
+
+8. **¿Por qué una alerta no puede tener dos tareas abiertas?** Para que el equipo no duplique la atención. Se comprueba antes de insertar y, si dos altas llegan a la vez, decide el índice único; la que pierde recibe la referencia de la existente. Ver [`WorkLinkController`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/operations/internal/worklink/WorkLinkController.java).
+9. **¿Por qué la alerta no guarda su tarea?** `operations` ya depende de `alerting`; la dependencia inversa crearía un ciclo. El enlace se guarda en la tarea y `operations` sirve la ruta de la alerta. Ver [`WorkLinkController`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/operations/internal/worklink/WorkLinkController.java).
+10. **¿Por qué hay un historial propio si existe `audit_log`?** El operador necesita ver quién cambió qué sin acceder a la traza de seguridad: `work_item_event` es la vista de trabajo y `audit_log`, la de auditoría. Ver [`WorkItemStore`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/operations/internal/board/WorkItemStore.java).
+11. **¿Cómo se impide cerrar una tarea mientras otra persona cambia su lista?** Ambas operaciones bloquean la fila de la tarea antes de comprobar. Ver [`ChecklistService`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/operations/internal/board/ChecklistService.java) y [`BoardFlowIT`](../../../backend/src/test/java/pe/edu/pucp/tesis/spazia/operations/internal/board/BoardFlowIT.java).
+12. **¿Cómo se evita repetir el aviso de vencimiento?** Cada etapa deja su marca de tiempo en la tarea y las filas se toman con `SKIP LOCKED`; el escalamiento exige 24 h [SUPUESTO] desde el primer aviso. Ver [`EscalationHandler`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/operations/internal/escalation/EscalationHandler.java).

@@ -1,6 +1,6 @@
 # Módulo `notification`
 
-**Estado.** Núcleo de F3 (SPEC-016), comunicaciones de F4 (LOTE-F4-04, SPEC-021), aviso de *webhook* deshabilitado (LOTE-F4-05) y avisos del conteo y de la copia lógica (LOTE-F4-07). Comunicación de F5 (LOTE-F5-03, SPEC-026): aprobación de envíos masivos, boletín programado, encuestas anónimas y canal Telegram (§10).
+**Estado.** Núcleo de F3 (SPEC-016), comunicaciones de F4 (LOTE-F4-04, SPEC-021), aviso de *webhook* deshabilitado (LOTE-F4-05) y avisos del conteo y de la copia lógica (LOTE-F4-07). Comunicación de F5 (LOTE-F5-03, SPEC-026): aprobación de envíos masivos, boletín programado, encuestas anónimas y canal Telegram (§10). Avisos de incidencias y tareas (LOTE-F5-06, §11).
 
 ## 1. Responsabilidad
 Destinatarios, canales, bandeja, consentimiento y presupuesto diario de correo; el correo entra por el puerto `NotificationChannel` con un adaptador por proveedor (D-17, ADR-0016). Fuente: 06 §3. Qué no hace: no decide cuándo escala una alerta (lo hace `alerting`) ni edita reservas (`booking`).
@@ -14,7 +14,7 @@ Destinatarios, canales, bandeja, consentimiento y presupuesto diario de correo; 
 `notification` (cola de salida y bandeja), `notification_email_budget`, `channel_preference`, `notification_consent`, `notice`. Desde F5 suma las tablas de aprobación, boletín, encuestas y Telegram (§10). Lecturas de solo consulta de `recipient_rule`, `app_user` y `space_assignment` en `RecipientQueries` (deuda en SPEC-016 §5). Las reservas se leen por el puerto `booking.ReservationLookup` (audiencias, titulares de un cierre y la reserva que relee el recordatorio) y los favoritos por `identity.FavoriteSpaces`; `notification` no lee tablas de `booking`.
 
 ## 4. Eventos
-Consume `AlertChanged` (`opened`, `escalated`), `ClosureScheduled` (`notify_affected`) y los eventos de F4 (§8 y §9); desde F5, `AlertChanged` también alimenta el canal Telegram. No publica eventos para otros módulos; dentro del módulo usa `SendApprovalRequested`, `SendApprovalDecided` y `SurveyPublished` (§10).
+Consume `AlertChanged` (`opened`, `escalated`), `ClosureScheduled` (`notify_affected`) y los eventos de F4 (§8 y §9); desde F5, `AlertChanged` también alimenta el canal Telegram. Consume además `IncidentReported`, `WorkItemAssigned` y `WorkItemOverdue` de `operations` (§11). No publica eventos para otros módulos; dentro del módulo usa `SendApprovalRequested`, `SendApprovalDecided` y `SurveyPublished` (§10).
 
 ## 5. Invariantes
 INV-10: el aviso en la plataforma se inserta antes de cualquier canal externo y el correo sale después por `EmailDispatcher`. Un aviso por persona, canal y episodio (`uq_notification_dedup`, `uq_notification_alert_recipient_channel`). Tope diario atómico.
@@ -105,3 +105,16 @@ Preguntas de defensa de F5:
 12. **¿Qué ve el chat de Telegram?** Solo el título de la alerta, el nombre del espacio y un enlace, como el correo mínimo; nunca nombre, correo ni teléfono. Ver [`TelegramAlertTest`](../../../backend/src/test/java/pe/edu/pucp/tesis/spazia/notification/internal/telegram/TelegramAlertTest.java).
 
 Código: `backend/src/main/java/pe/edu/pucp/tesis/spazia/notification/`.
+
+## 11. Avisos de incidencias y tareas (LOTE-F5-06, SPEC-029)
+[`WorkNotifier`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/notification/internal/work/WorkNotifier.java) escucha tres hechos de `operations` y entrega bandeja y, según consentimiento, preferencia y horas de silencio, correo.
+
+| Hecho | Destinatarios | Enlace |
+|---|---|---|
+| `IncidentReported` | Operadores activos asignados al espacio | `/ops/incidents` |
+| `WorkItemAssigned` | La persona responsable, si sigue siendo personal del espacio | `/ops/board` |
+| `WorkItemOverdue` | Etapa `reminder`: responsable u operadores; etapa `escalation`: administradores | `/ops/board` |
+
+La tabla muestra que el destinatario se decide por rol y espacio. El aviso de incidencia lleva la categoría, no la descripción ni quién la reportó. La deduplicación usa origen, persona y canal; en las vencidas, el origen combina tarea, etapa y fecha límite, por lo que repetir el evento no duplica el aviso. No hay tablas nuevas.
+
+Pregunta de defensa: **13. ¿Qué pasa si el aviso falla?** La tarea o la incidencia ya quedó guardada, porque el oyente actúa después de la transacción que publica el hecho; rige el límite abierto de §9 sobre publicaciones incompletas. Prueba: [`BoardFlowIT`](../../../backend/src/test/java/pe/edu/pucp/tesis/spazia/operations/internal/board/BoardFlowIT.java).

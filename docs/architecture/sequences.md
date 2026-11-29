@@ -230,3 +230,27 @@ sequenceDiagram
 ```
 
 La secuencia muestra que la liberación nunca crea una segunda vía de escritura: la oferta aceptada vuelve a pasar por la política y la exclusión, y los avisos salen de hechos ya confirmados.
+
+## S10 · De la incidencia a la tarea cerrada y su escalamiento (SPEC-029; FE-20, FE-21, FE-24, INV-05)
+
+```mermaid
+sequenceDiagram
+  actor U as Persona
+  actor O as Operador
+  participant OP as operations
+  participant N as notification
+  participant S as scheduling
+  U->>OP: reporta incidencia (solo texto)
+  OP-->>N: IncidentReported
+  N-->>O: aviso en la bandeja
+  O->>OP: crea tarea desde la incidencia
+  OP->>OP: incidencia en curso, historial y auditoría
+  S->>OP: work_item_escalation (cada 15 min)
+  opt tarea vencida
+    OP-->>N: WorkItemOverdue (responsable y, 24 h después, administradores)
+  end
+  O->>OP: cierra la tarea con la lista completa
+  OP->>OP: incidencia resuelta
+```
+
+La secuencia muestra que los avisos salen por eventos, de modo que `operations` no depende de `notification`.
