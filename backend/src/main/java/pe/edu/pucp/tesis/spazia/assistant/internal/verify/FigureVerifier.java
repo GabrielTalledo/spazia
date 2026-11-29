@@ -1,28 +1,27 @@
 package pe.edu.pucp.tesis.spazia.assistant.internal.verify;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.Instant;
 import java.time.ZoneId;
-import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Cuarta barrera (INV-09, SPEC-019 R5): cada cifra de la respuesta debe estar en los resultados del turno; se admiten las horas y
- * fechas de la pregunta y la fecha y hora actuales de Lima. La frase con una cifra sin respaldo se omite y se cuenta.
+ * Cuarta barrera (INV-09, SPEC-019 R5; PV-08): cada cifra de la respuesta debe ser trazable a los resultados de herramientas del turno
+ * ({@link FigureSources}), a una respuesta anterior ya verificada, a la pregunta (parámetros que fijó la persona: horas, fechas,
+ * umbrales) o a la fecha y hora actuales de Lima. La frase con una cifra sin respaldo se omite y se cuenta.
  */
 public final class FigureVerifier {
 
     public static final ZoneId LIMA = ZoneId.of("America/Lima");
     public static final String OMITTED = "(Omití un dato que no pude verificar.)";
-    private static final Pattern NUMBER = Pattern.compile("(?<![\\p{L}_])\\d+(?:[.,]\\d+)?");
-    private static final Pattern TIMESTAMP = Pattern.compile("\\d{4}-\\d{2}-\\d{2}(?:T\\d{2}:\\d{2}(?::\\d{2}(?:\\.\\d+)?)?Z)?");
+    /** Miles con punto o espacio («1.234», «1 234»): se prueba el número agrupado y, si no tiene respaldo, cada parte. */
+    private static final Pattern GROUPED = Pattern.compile("(?<![\\p{L}_\\d.,])\\d{1,3}(?:[.\\u00a0\\u202f ]\\d{3})+(?:,\\d+)?(?![\\d.,])");
+    private static final Pattern THOUSANDS = Pattern.compile("\\d{1,3}[.,]\\d{3}");
     private static final Pattern LINK = Pattern.compile("!?\\[([^\\]]*)\\]\\([^)]*\\)|(?:https?://|www\\.)\\S+|<[^>]+>");
     private static final Pattern LIST_MARK = Pattern.compile("(?m)^\\s*\\d{1,2}[.)]\\s");
 
@@ -30,98 +29,43 @@ public final class FigureVerifier {
     public record Result(String text, int omitted) {
     }
 
-    private final Set<BigDecimal> allowed = new HashSet<>();
+    private final FigureSources sources = new FigureSources();
 
     public FigureVerifier(String question, Instant now) {
-        admit(question);
-        admitInstant(now);
+        sources.admitText(question);
+        sources.admitInstant(now.atZone(LIMA));
     }
 
-    /** Admite los valores de un resultado de herramienta (números, textos y marcas de tiempo en hora de Lima). */
+    /** Admite un resultado de herramienta completo, incluidos los campos anidados y sus formas derivadas. */
     public void admitResult(Object value) {
-        if (value instanceof Map<?, ?> map) {
-            map.values().forEach(this::admitResult);
-        } else if (value instanceof List<?> list) {
-            admitNumber(BigDecimal.valueOf(list.size()));
-            list.forEach(this::admitResult);
-        } else if (value instanceof Number n) {
-            BigDecimal d = new BigDecimal(n.toString()).abs();
-            admitNumber(d);
-            // Una proporción entre 0 y 1 puede expresarse como porcentaje.
-            if (d.compareTo(BigDecimal.ONE) <= 0) {
-                admitNumber(d.multiply(BigDecimal.valueOf(100)));
-            }
-        } else if (value instanceof String s) {
-            Matcher m = TIMESTAMP.matcher(s);
-            while (m.find()) {
-                if (m.group().length() > 10) {
-                    admitInstant(Instant.parse(m.group()));
-                }
-            }
-            admit(TIMESTAMP.matcher(s).replaceAll(r -> r.group().length() > 10 ? " " : r.group()));
-        }
+        sources.admitValue(null, value);
     }
 
     /**
-     * Admite las cifras de una respuesta anterior ya verificada (CAMBIO-008), con su valor exacto; se excluyen las que solo repetían
-     * la pregunta de aquel turno, que nunca tuvieron respaldo en datos.
+     * Admite las cifras de una respuesta anterior ya verificada (CAMBIO-008) y sus redondeos; se excluyen las que solo repetían la
+     * pregunta de aquel turno, que nunca tuvieron respaldo en datos.
      */
     public void admitPrior(String answer, String question) {
         Set<BigDecimal> asked = new HashSet<>();
-        Matcher q = NUMBER.matcher(question);
+        Matcher q = FigureSources.NUMBER.matcher(question);
         while (q.find()) {
-            asked.add(key(new BigDecimal(q.group().replace(',', '.'))));
+            asked.add(FigureSources.key(FigureSources.parse(q.group())));
         }
-        Matcher m = NUMBER.matcher(answer);
+        Matcher m = FigureSources.NUMBER.matcher(answer);
         while (m.find()) {
-            BigDecimal d = key(new BigDecimal(m.group().replace(',', '.')));
-            if (!asked.contains(d)) {
-                allowed.add(d);
+            BigDecimal d = FigureSources.parse(m.group());
+            if (!asked.contains(FigureSources.key(d))) {
+                sources.admitNumber(d);
             }
         }
-    }
-
-    private void admitInstant(Instant instant) {
-        ZonedDateTime t = instant.atZone(LIMA);
-        for (int v : new int[] {t.getYear(), t.getMonthValue(), t.getDayOfMonth(), t.getHour(), t.getMinute()}) {
-            allowed.add(key(BigDecimal.valueOf(v)));
-        }
-        if (t.getHour() > 12) {
-            allowed.add(key(BigDecimal.valueOf(t.getHour() - 12)));
-        }
-    }
-
-    private void admit(String text) {
-        Matcher m = NUMBER.matcher(text);
-        while (m.find()) {
-            admitNumber(new BigDecimal(m.group().replace(',', '.')));
-        }
-    }
-
-    /** El valor exacto y sus redondeos a 0, 1 y 2 decimales. */
-    private void admitNumber(BigDecimal d) {
-        allowed.add(key(d));
-        for (int scale = 0; scale <= 2; scale++) {
-            allowed.add(key(d.setScale(scale, RoundingMode.HALF_UP)));
-        }
-    }
-
-    private static BigDecimal key(BigDecimal d) {
-        return d.signum() == 0 ? BigDecimal.ZERO : d.stripTrailingZeros();
     }
 
     public Result verify(String answer) {
         String clean = LINK.matcher(answer).replaceAll(r -> Matcher.quoteReplacement(r.group(1) == null ? "" : r.group(1)));
         int omitted = 0;
         List<String> kept = new ArrayList<>();
-        for (String sentence : clean.split("(?<=[.!?])(?=\\s)|(?=\\n)")) {
-            Matcher m = NUMBER.matcher(LIST_MARK.matcher(sentence).replaceAll(" "));
-            int bad = 0;
-            while (m.find()) {
-                if (!allowed.contains(key(new BigDecimal(m.group().replace(',', '.'))))) {
-                    bad++;
-                }
-            }
+        for (String sentence : clean.split("(?<=[.!?;])(?=\\s)|(?=\\n)")) {
+            int bad = unbacked(sentence);
             omitted += bad;
             if (bad == 0) {
                 kept.add(sentence);
@@ -132,5 +76,26 @@ public final class FigureVerifier {
             text = text.isEmpty() ? OMITTED : text + " " + OMITTED;
         }
         return new Result(text, omitted);
+    }
+
+    private int unbacked(String sentence) {
+        String text = LIST_MARK.matcher(sentence).replaceAll(" ");
+        text = GROUPED.matcher(text).replaceAll(g -> Matcher.quoteReplacement(grouped(g.group()) ? " " : g.group()));
+        Matcher m = FigureSources.NUMBER.matcher(text);
+        int bad = 0;
+        while (m.find()) {
+            String token = m.group();
+            // «1,234» o «1.234» puede ser decimal o de miles: basta que una lectura tenga respaldo.
+            boolean ok = sources.contains(FigureSources.parse(token))
+                    || THOUSANDS.matcher(token).matches() && sources.contains(new BigDecimal(token.replaceAll("[.,]", "")));
+            if (!ok) {
+                bad++;
+            }
+        }
+        return bad;
+    }
+
+    private boolean grouped(String token) {
+        return sources.contains(FigureSources.parse(token.replaceAll("[.\\u00a0\\u202f ]", "")));
     }
 }

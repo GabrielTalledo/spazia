@@ -3,6 +3,7 @@ package pe.edu.pucp.tesis.spazia.assistant.internal.verify;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.Instant;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -23,6 +24,52 @@ class FigureVerifierTest {
         assertThat(result.omitted()).isEqualTo(1);
         assertThat(result.text()).contains("21,4 °C a las 13 h").contains("25 %").doesNotContain("57")
                 .contains(FigureVerifier.OMITTED);
+    }
+
+    /** Caso real de PV-08: la máxima con dos decimales se descartaba; una cifra inventada en otra frase sigue omitida (INV-09). */
+    @Test
+    void maximumWithDecimalsAndDerivedFiguresAreKeptWhileInventedOneIsOmitted() {
+        FigureVerifier verifier = new FigureVerifier("¿Cuál fue la temperatura máxima ayer?", NOW);
+        Map<String, Object> summary = new LinkedHashMap<>();
+        summary.put("variable", "air_temperature");
+        summary.put("from", "2026-11-27T05:00:00Z");
+        summary.put("to", "2026-11-28T05:00:00Z");
+        summary.put("unit", "°C");
+        summary.put("mean", 22.17);
+        summary.put("min", 16.8);
+        summary.put("max", 28.42);
+        summary.put("p50", 22.3);
+        summary.put("p90", 26.91);
+        summary.put("p95", 27.6);
+        summary.put("n", 1432);
+        verifier.admitResult(summary);
+
+        FigureVerifier.Result result = verifier.verify("Ayer, 27 de noviembre, la temperatura máxima fue de 28,42 °C y la media de "
+                + "22,2 °C. El percentil 90 fue 26.9 °C; entre la máxima y la mínima hubo 11,6 °C de diferencia. "
+                + "Se usaron 1.432 lecturas en 24 horas. La humedad llegó a 63 %.");
+
+        assertThat(result.omitted()).isEqualTo(1);
+        assertThat(result.text()).contains("28,42 °C").contains("22,2 °C").contains("percentil 90 fue 26.9").contains("11,6 °C")
+                .contains("1.432 lecturas").doesNotContain("63").contains(FigureVerifier.OMITTED);
+    }
+
+    /** Cifras dentro de listas y mapas anidados: participación, cambio relativo, franja horaria en 12 h y valor inventado. */
+    @Test
+    void nestedFiguresAndLegitimateDerivationsAreBacked() {
+        FigureVerifier verifier = new FigureVerifier("¿Cómo va la ocupación?", NOW);
+        verifier.admitResult(Map.of("groups", List.of(Map.of("key", "2026-11-27",
+                "indicators", List.of(Map.of("day", "2026-11-27", "value", 45, "capacity", 60))))));
+        verifier.admitResult(Map.of("a", Map.of("mean", 20.0, "n", 1440), "b", Map.of("mean", 22.5, "n", 1440),
+                "diff_abs", 2.5, "diff_rel", 0.125));
+        verifier.admitResult(Map.of("hours", List.of(Map.of("hour", 14, "p50", 26.1, "n", 30))));
+
+        FigureVerifier.Result kept = verifier.verify("El 27 hubo 45 reservas, el 75 % del aforo de 60. "
+                + "La media subió 12,5 %, de 20 °C a 22,5 °C. De 2 a 3 p. m. la mediana fue 26,1 °C.");
+        FigureVerifier.Result invented = verifier.verify("La media subió 2,5 °C. El pico fue de 31,7 °C.");
+
+        assertThat(kept.omitted()).isZero();
+        assertThat(invented.omitted()).isEqualTo(1);
+        assertThat(invented.text()).contains("2,5 °C").doesNotContain("31,7");
     }
 
     @Test
