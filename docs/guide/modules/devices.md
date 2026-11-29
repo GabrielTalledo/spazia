@@ -14,6 +14,8 @@ Paquete raíz `pe.edu.pucp.tesis.spazia.devices`:
 
 Dependencias permitidas: `shared`, `shared :: web`, `space`, `audit` y, desde F3, `scheduling` (CP-03).
 
+Interfaz con nombre `devices :: api` (F5): `FleetHealth`, `NodeModes`, `MaintenanceCommands` y `DisplayMessages`; `assistant` declara `devices :: api` para emitir por `DisplayMessages` el mensaje de pantalla confirmado (LOTE-F5-05).
+
 **Consola (OpenAPI 1.4.0, SPEC-009).** `Node` suma `display_name` (columna nueva, nula), `queue_depth` (del último latido) y `quarantine_state`; `registerNode` y `updateNode` aceptan `display_name` (admin). `GET /nodes/{node_id}/heartbeats/series?metric&from&to` agrega una métrica en cubetas de 5 min (≤ 24 h), 1 h (≤ 7 d) o 6 h (≤ 30 d), con huecos de `mean` nulo y `n = 0`, ventana recortada a 30 días, 422 si `from ≥ to` y la misma autorización que `getNode` (operador ajeno: 404, INV-05). `listNodeEvents` acepta `kind`. `listNodes`, `getNode` y la serie llevan `ETag` y responden 304 con `If-None-Match`.
 
 ## 3. Flujo de un mensaje
