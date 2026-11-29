@@ -14,6 +14,7 @@ public class BoardException extends RuntimeException {
     private final String field;
     private final URI location;
     private final UUID existingWorkItemId;
+    private long retryAfterSeconds;
 
     private BoardException(int status, String code, String field, String message, URI location,
                            UUID existingWorkItemId) {
@@ -49,6 +50,18 @@ public class BoardException extends RuntimeException {
 
     public static BoardException tooMany(String message) {
         return new BoardException(429, "rate_limited", "description", message, null, null);
+    }
+
+    /** 429 por ritmo de escritura (DLT-028); la respuesta lleva {@code Retry-After}. */
+    static BoardException rateLimited(long retryAfterSeconds) {
+        BoardException e = new BoardException(429, "rate_limited", null, "Demasiadas escrituras seguidas.", null, null);
+        e.retryAfterSeconds = retryAfterSeconds;
+        return e;
+    }
+
+    /** Segundos de espera; 0 si el rechazo no es por ritmo. */
+    public long retryAfterSeconds() {
+        return retryAfterSeconds;
     }
 
     public int status() {
