@@ -8,6 +8,7 @@ import { Skeleton } from "../../components/ui/Skeleton";
 import { cn } from "../../lib/cn";
 import { t, type Key } from "../../i18n";
 import { ConfigTab } from "./ConfigTab";
+import { MaintenanceSession } from "./MaintenanceSession";
 import { EventsTab } from "./EventsTab";
 import { useDeviceNode } from "./hooks";
 import { NodeModeCard } from "./NodeMode";
@@ -16,13 +17,14 @@ import { ScreenTab } from "./ScreenTab";
 import { QuarantinePanel } from "./QuarantinePanel";
 import { TelemetryTab, RANGES, type Range } from "./TelemetryTab";
 
-const TABS = ["config", "telemetry", "events", "screen"] as const;
+const TABS = ["config", "telemetry", "events", "screen", "maintenance"] as const;
 type Tab = (typeof TABS)[number];
 const TAB_LABEL: Record<Tab, Key> = {
   config: "devices.tab.config",
   telemetry: "devices.tab.telemetry",
   events: "devices.tab.events",
   screen: "devices.tab.screen",
+  maintenance: "maint.title",
 };
 
 export function MissingNode() {
@@ -44,7 +46,9 @@ interface Props {
 export function NodeSheet({ nodeId, name, admin, wide }: Props) {
   const nodo = useDeviceNode(nodeId);
   const [params, setParams] = useSearchParams();
-  const tab: Tab = (TABS as readonly string[]).includes(params.get("tab") ?? "")
+  // La sesión de mantenimiento es solo de administración (FE-62): la pestaña no existe para otros roles.
+  const tabs = admin ? TABS : TABS.filter((x) => x !== "maintenance");
+  const tab: Tab = (tabs as readonly string[]).includes(params.get("tab") ?? "")
     ? (params.get("tab") as Tab)
     : "config";
   const rango: Range = (params.get("range") as Range) in RANGES ? (params.get("range") as Range) : "24h";
@@ -69,7 +73,7 @@ export function NodeSheet({ nodeId, name, admin, wide }: Props) {
     const paso = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
     if (!paso) return;
     e.preventDefault();
-    const destino = TABS[(i + paso + TABS.length) % TABS.length];
+    const destino = tabs[(i + paso + tabs.length) % tabs.length];
     poner({ tab: destino });
     refs.current[destino]?.focus();
   };
@@ -94,7 +98,7 @@ export function NodeSheet({ nodeId, name, admin, wide }: Props) {
         aria-label={t("devices.tabs.label")}
         className="-mx-(--pad-card) flex gap-1 overflow-x-auto border-b border-border px-(--pad-card)"
       >
-        {TABS.map((id, i) => (
+        {tabs.map((id, i) => (
           <button
             key={id}
             ref={(el) => {
@@ -134,6 +138,7 @@ export function NodeSheet({ nodeId, name, admin, wide }: Props) {
         ) : null}
         {tab === "screen" ? <ScreenTab node={node} /> : null}
         {tab === "events" ? <EventsTab node={node} admin={admin} /> : null}
+        {tab === "maintenance" && admin ? <MaintenanceSession node={node} /> : null}
       </div>
     </article>
   );

@@ -1,4 +1,5 @@
 // Alta y edición del espacio (FE-80, FE-106): nombre, tipo, aforo, zona horaria, descripción, horario por día, visibilidad y estado.
+// Alta desde plantilla (FE-81, SPEC-030 R6): el selector rellena los campos generales y envía `template_id`.
 // Base: el formulario de alta de espacio del MVP (feat/panel-moderno), en <dialog> nativo con validación por campo y resumen de errores.
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { X } from "lucide-react";
@@ -17,6 +18,8 @@ import {
 import { DAYS, DEFAULT_HOURS, formatIntervals, parseIntervals, readHours, type Day, type OpeningHours } from "./hours";
 import { NativeSelect } from "./NativeSelect";
 import { Field } from "../../components/ui/Field";
+import type { SpaceTemplate } from "./TemplateApi";
+import { TemplatePicker } from "./TemplatePicker";
 
 const KINDS: SpaceKind[] = ["court", "slab", "park", "pool", "other"];
 const STATUSES: SpaceStatus[] = ["draft", "active", "archived"];
@@ -38,12 +41,14 @@ export function SpaceForm({
   const dialogo = useRef<HTMLDialogElement>(null);
   const [f, setF] = useState(() => valoresDe(space));
   const [errores, setErrores] = useState<Errores>({});
+  const [archivada, setArchivada] = useState(false);
   useEffect(() => {
     const d = dialogo.current;
     if (!d) return;
     if (open && !d.open) {
       setF(valoresDe(space));
       setErrores({});
+      setArchivada(false);
       d.showModal();
     }
     if (!open && d.open) d.close();
@@ -55,10 +60,17 @@ export function SpaceForm({
       await qc.invalidateQueries({ queryKey: ["catalog"] });
       onClose(t(space ? "spaces.form.saved" : "spaces.form.created"));
     },
-    onError: (e) =>
+    onError: (e) => {
+      const plantilla = e instanceof WriteError && e.problem.code === "template_archived";
+      setArchivada(plantilla);
       setErrores({
-        form: e instanceof WriteError && e.status === 409 ? t("spaces.form.err.conflict") : t("spaces.form.err.server"),
-      }),
+        form: plantilla
+          ? t("templates.pick.archived")
+          : e instanceof WriteError && e.status === 409
+            ? t("spaces.form.err.conflict")
+            : t("spaces.form.err.server"),
+      });
+    },
   });
 
   const enviar = (e: FormEvent) => {
@@ -86,6 +98,7 @@ export function SpaceForm({
       opening_hours: horario as SpaceWrite["opening_hours"],
       public_data_enabled: f.public,
       status: f.status,
+      ...(!space && f.template ? { template_id: f.template } : {}),
     });
   };
   const inv = (k: string) => ({
@@ -120,6 +133,16 @@ export function SpaceForm({
             {errores.form}
           </p>
         ) : null}
+        {space ? null : (
+          <TemplatePicker
+            value={f.template}
+            archived={archivada}
+            onPick={(tpl) => {
+              setArchivada(false);
+              setF(tpl ? desdePlantilla(f, tpl) : { ...f, template: "" });
+            }}
+          />
+        )}
         <div className="grid gap-3 sm:grid-cols-2">
           <Field id="f-name" label={t("spaces.form.name")} error={errores.name}>
             <input
@@ -253,6 +276,21 @@ function valoresDe(s: Space | null) {
     description: s?.description ?? "",
     public: s?.public_data_enabled ?? false,
     status: (s?.status ?? "draft") as SpaceStatus,
+    hours: Object.fromEntries(DAYS.map((d) => [d, formatIntervals(h[d])])) as Record<Day, string>,
+    template: "",
+  };
+}
+
+/** Copia del perfil de la plantilla los campos que el formulario muestra; el resto lo copia el servidor. */
+function desdePlantilla(f: ReturnType<typeof valoresDe>, tpl: SpaceTemplate): ReturnType<typeof valoresDe> {
+  const p = tpl.profile;
+  const h = readHours(p.opening_hours);
+  return {
+    ...f,
+    template: tpl.template_id ?? "",
+    kind: p.space_kind as SpaceKind,
+    capacity: String(p.capacity),
+    timezone: p.timezone,
     hours: Object.fromEntries(DAYS.map((d) => [d, formatIntervals(h[d])])) as Record<Day, string>,
   };
 }

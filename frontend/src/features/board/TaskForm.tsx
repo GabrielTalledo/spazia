@@ -12,6 +12,7 @@ import { NativeSelect } from "../spaces/NativeSelect";
 import type { Priority, WorkItem } from "./api";
 import { useCreateItem, usePeople, type Person } from "./hooks";
 import { parseChecks, PRIORITIES, PRIORITY, problemMessage, statusOf, type Message } from "./model";
+import { AssetField, assetProblem } from "./AssetField";
 import { AssigneeSelect } from "./parts";
 
 interface Draft {
@@ -20,10 +21,11 @@ interface Draft {
   priority: Priority;
   assignee: string;
   due: string;
+  asset: string;
   checks: string;
 }
 
-const EMPTY: Draft = { title: "", details: "", priority: "medium", assignee: "", due: "", checks: "" };
+const EMPTY: Draft = { title: "", details: "", priority: "medium", assignee: "", due: "", asset: "", checks: "" };
 
 function toBody(d: Draft, checks: string[]): WorkItem {
   return {
@@ -33,6 +35,7 @@ function toBody(d: Draft, checks: string[]): WorkItem {
     priority: d.priority,
     assignee_id: d.assignee || null,
     due_on: d.due || null,
+    asset_id: d.asset || null,
     checks: checks.length ? checks : undefined,
   };
 }
@@ -68,7 +71,10 @@ export function TaskForm({ spaces, initialSpace, seen, onClose, onCreated }: Pro
       {
         onSuccess: onCreated,
         onError: (x) =>
-          setError(statusOf(x) === 422 && draft.assignee ? { key: "board.problem.assignee" } : problemMessage(x)),
+          setError(
+            assetProblem(x) ??
+              (statusOf(x) === 422 && draft.assignee ? { key: "board.problem.assignee" } : problemMessage(x)),
+          ),
       },
     );
   };
@@ -83,7 +89,15 @@ export function TaskForm({ spaces, initialSpace, seen, onClose, onCreated }: Pro
         <form noValidate onSubmit={submit} className="flex flex-col gap-3 overflow-y-auto p-(--pad-card)">
           {spaces.length > 1 ? (
             <Field id="tf-space" label={t("board.filter.space")}>
-              <NativeSelect id="tf-space" value={spaceId} onChange={(e) => setSpaceId(e.target.value)}>
+              <NativeSelect
+                id="tf-space"
+                value={spaceId}
+                onChange={(e) => {
+                  // Un activo es de un solo espacio (R2): al cambiar de espacio se quita la elección.
+                  setSpaceId(e.target.value);
+                  set({ asset: "" });
+                }}
+              >
                 {spaces.map((s) => (
                   <option key={s.space_id} value={s.space_id}>
                     {s.name}
@@ -93,6 +107,7 @@ export function TaskForm({ spaces, initialSpace, seen, onClose, onCreated }: Pro
             </Field>
           ) : null}
           <Fields draft={draft} set={set} titleError={titleError} checksError={tried && !checks} seen={seen} />
+          <AssetField id="tf-asset" spaceId={spaceId} value={draft.asset} onChange={(asset) => set({ asset })} />
           {error ? <Notice kind="error" message={error} /> : null}
           <div className="flex justify-end gap-2">
             <Button type="button" variant="ghost" onClick={onClose}>

@@ -79,6 +79,8 @@ async function conTareas(page: Page, inicial: boolean) {
     checks_total: 1,
     checks_done: estado.done ? 1 : 0,
   });
+  // Campo «Activo» del formulario de tarea (LOTE-F5-07): el espacio aún no tiene activos registrados.
+  await page.route(/\/spaces\/[^/]+\/assets(\?|$)/, (r) => r.fulfill({ json: { items: [], next_cursor: null } }));
   await page.route(/\/api\/v1\/work-items(\?|$)/, (r) =>
     r.fulfill({ json: { items: estado.existe ? [tarea()] : [], next_cursor: null } }),
   );

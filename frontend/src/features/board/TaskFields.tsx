@@ -1,4 +1,4 @@
-// Estado, prioridad, responsable y fecha límite de la ficha; con la tarea hecha solo se puede reabrir (FE-15, FE-21).
+// Estado, prioridad, responsable, fecha límite y activo de la ficha; con la tarea hecha solo se puede reabrir (FE-15, FE-21).
 import { useMe } from "../../app/useSession";
 import { t } from "../../i18n";
 import { Field, FIELD } from "../bookings/parts";
@@ -6,15 +6,18 @@ import { NativeSelect } from "../spaces/NativeSelect";
 import type { Priority, WorkItem, WorkItemDetail, WorkStatus } from "./api";
 import { usePeople, type Person } from "./hooks";
 import { PRIORITIES, PRIORITY, STATUS_KEY, STATUSES } from "./model";
+import { AssetField } from "./AssetField";
 import { AssigneeSelect } from "./parts";
 
 export function TaskFields({
   item,
+  spaceId,
   seen,
   busy,
   onChange,
 }: {
   item: WorkItemDetail;
+  spaceId: string;
   seen: readonly (Person | null)[];
   busy: boolean;
   onChange: (changes: Partial<WorkItem>) => void;
@@ -73,6 +76,15 @@ export function TaskFields({
           onChange={(e) => onChange({ due_on: e.target.value || null })}
         />
       </Field>
+      <div className="col-span-2">
+        <AssetField
+          id="ts-asset"
+          spaceId={spaceId}
+          value={item.asset_id ?? ""}
+          disabled={locked}
+          onChange={(v) => onChange({ asset_id: v || null })}
+        />
+      </div>
     </div>
   );
 }
