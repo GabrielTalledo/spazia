@@ -24,6 +24,7 @@ from .hal import Controllers
 from .hal.base import NO_COUNT_STATS, VARIABLES, is_available
 from .hal.guard import guard_controllers
 from .local_alerts import LocalAlertsMixin
+from .modes import template_lines
 from .publisher import BUCKET_RATE, OutboxSender, Publisher, ReadingsBatcher, occupancy_level
 from .queue import OutboxQueue
 from .shadow import ShadowSync
@@ -181,9 +182,13 @@ class Agent(DispatchMixin, LocalAlertsMixin):
         await self._outbox.step(self.shadow.sync)
 
     def reconfigure(self, config: NodeConfig) -> None:
-        """Aplica una configuración nueva: reglas, horario y agenda se recalculan (decisión 4)."""
+        """Aplica una configuración nueva: reglas, horario, agenda y plantilla del modo (decisión 4, SPEC-027 R15)."""
         self.config = config
         self._configure()
+        lines = [*self._normal_lines[:2], *template_lines(config)] if self._normal_lines else []
+        if lines != self._normal_lines:
+            self._normal_lines = lines
+            self._refresh_display()
 
     async def run(self) -> None:
         """Bucle del agente hasta cancelarse o hasta un reinicio pedido por orden (systemd lo levanta de nuevo)."""
@@ -243,11 +248,12 @@ class Agent(DispatchMixin, LocalAlertsMixin):
             minutes = self._batch.peek()
             self._emit("readings", {"readings": minutes})
             self._batch.commit(minutes)
-        if active and on_grid(boundary, cfg.vision_every_s) and is_available(self.ctl.counter):
+        counting = not cfg.vision_paused and is_available(self.ctl.counter)  # perfil sin captura: visión en pausa
+        if active and counting and on_grid(boundary, cfg.vision_every_s):
             entries, reason = self._occupancy_entries()
             self._emit("occupancy", {"counts": entries}, reason)
         self._check_queue_high(self.queue.depth())
-        self._normal_lines = [self.node_id, utc_iso(boundary)]
+        self._normal_lines = [self.node_id, utc_iso(boundary), *template_lines(cfg)]
         self._refresh_display()
         self.queue.purge(self.ctl.clock.now())
 
@@ -293,7 +299,7 @@ class Agent(DispatchMixin, LocalAlertsMixin):
         depth = self.queue.depth()
         self._emit("heartbeat", self._heartbeat_body(depth))
         self._check_queue_high(depth)
-        self._normal_lines = [self.node_id, utc_iso(clock.now())]
+        self._normal_lines = [self.node_id, utc_iso(clock.now()), *template_lines(self.config)]
         self._refresh_display()
         await self.flush()
         self.queue.purge(clock.now())

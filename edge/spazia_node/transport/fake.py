@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 import inspect
 
-from .base import ConnectParams, Transport
+from .base import ConnectParams, Credentials, Transport
 
 
 class FakeTransport(Transport):
@@ -14,6 +14,7 @@ class FakeTransport(Transport):
         self.fail_ports: set[int] = set()
         self.connected = False
         self.connect_log: list[ConnectParams] = []
+        self.rejected_credentials: set[Credentials] = set()  # el broker rechaza estos certificados (SPEC-027 R6)
         self.published: list[tuple[str, bytes, int]] = []
         self.subscriptions: list[tuple[str, int]] = []
         self.in_flight = 0
@@ -21,7 +22,7 @@ class FakeTransport(Transport):
 
     async def connect(self, params: ConnectParams) -> None:
         self.connect_log.append(params)
-        if not self.up or params.port in self.fail_ports:
+        if not self.up or params.port in self.fail_ports or self.credentials in self.rejected_credentials:
             raise ConnectionError("broker no disponible")
         self.connected = True
 

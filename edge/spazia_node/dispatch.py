@@ -38,8 +38,9 @@ class DispatchMixin:
             self.register_route(suffix, handler)
 
     async def handle_message(self, topic: str, payload: bytes) -> None:
-        """Enrutador para `Link(on_message=...)`: órdenes, `get/accepted` y `update/delta` del Shadow."""
-        if topic.endswith("/commands"):
+        """Enrutador para `Link(on_message=...)`: órdenes, `get/accepted` y `update/delta` del Shadow; solo de los
+        temas del propio nodo (INV-06): una orden en el tema de otro nodo no se atiende."""
+        if self._own_commands(topic):
             await self.handle_command(payload)
         elif topic == shadow_topic(self.node_id, "get/accepted"):
             await self.handle_shadow_get(json.loads(payload))
@@ -51,6 +52,11 @@ class DispatchMixin:
                     await handler(topic, payload)
                     break
 
+    def _own_commands(self, topic: str) -> bool:
+        """`tesis-spazia/<entorno>/v1/<node_id>/commands` con el `node_id` de este nodo (INV-06)."""
+        parts = topic.split("/")
+        return len(parts) == 5 and parts[0] == "tesis-spazia" and parts[2:] == ["v1", self.node_id, "commands"]
+
     async def handle_command(self, raw: bytes) -> None:
         await self.commands.handle(raw)
 
@@ -60,6 +66,19 @@ class DispatchMixin:
             topic, now = topic_for(self.config.env, self.node_id, "ack"), self.ctl.clock.now()
             self._outbox.enqueue_urgent(topic, self._build("ack", body, "on_demand"), now)
         await self._outbox.drain()
+
+    async def emit_urgent(self, kind: str, body: dict, reason: str) -> str | None:
+        """Encola un mensaje persistente y prioritario, intenta enviarlo ya y devuelve su `msg_id` (None sin hora)."""
+        if not self.ctl.clock.is_synchronized():
+            return None
+        message = self._build(kind, body, reason)
+        self._outbox.enqueue_urgent(topic_for(self.config.env, self.node_id, kind), message, self.ctl.clock.now())
+        await self._outbox.drain()
+        return message["msg_id"]
+
+    def is_pending(self, msg_id: str) -> bool:
+        """Si el mensaje sigue en la cola persistente (sin acuse del broker)."""
+        return any(payload.get("msg_id") == msg_id for _, _, payload in self.queue.pending(self.queue.depth() or 1))
 
     async def handle_shadow_get(self, doc: dict) -> None:
         await self.shadow.on_document(doc, partial=False)

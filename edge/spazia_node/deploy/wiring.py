@@ -6,6 +6,7 @@ Uso en el servicio, antes de conectar: `deployment = attach(agent, link, data_di
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Awaitable, Callable
 from pathlib import Path
 
 from .. import __version__
@@ -37,6 +38,9 @@ class Deployment:
         node = NodeIdentity(agent.config.env, agent.node_id, __version__)
         self.engine = DeployEngine(Path(data_dir) / ARTIFACTS_DIR, node, ports)
         self._tasks: set[asyncio.Task] = set()
+        # Otras operaciones de Jobs sin artefacto firmado (rotación de certificado, ADR-0028) y su informe pendiente.
+        self.operations: dict[str, Callable[[str, dict], Awaitable[None]]] = {}
+        self.flushers: list[Callable[[], Awaitable[None]]] = []
 
     async def close(self) -> None:
         """Cancela los trabajos en curso al detener el servicio; lo pendiente se retoma al arrancar."""
@@ -51,7 +55,10 @@ class Deployment:
         """En tarea aparte: la entrega MQTT no se bloquea y puede llegar la respuesta de una URL nueva."""
         if self.agent.restart_requested:
             return
-        task = asyncio.ensure_future(self.engine.process(execution["jobId"], execution.get("jobDocument")))
+        document = execution.get("jobDocument")
+        operation = document.get("operation") if isinstance(document, dict) else None
+        handler = self.operations.get(operation, self.engine.process)
+        task = asyncio.ensure_future(handler(execution["jobId"], document))
         self._tasks.add(task)
         task.add_done_callback(self._tasks.discard)
 
@@ -70,6 +77,8 @@ class Deployment:
             connected = bool(getattr(self.link, "connected", True))
             if connected:
                 await self.engine.outcomes.flush()
+                for flush in self.flushers:
+                    await flush()
                 if (not was_connected or idle >= IDLE_REQUEST_S) and not self.engine.busy:
                     idle = 0.0 if await self.jobs.start_next() else idle
             was_connected = connected

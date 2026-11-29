@@ -19,6 +19,7 @@ KIND_REASONS = {
     "event": {"periodic", "on_change", "backfill", "on_demand"},
     "ack": {"periodic", "on_change", "backfill", "on_demand"},
     "validation": {"on_demand", "backfill"},  # partes de una validación (validation.v1, ADR-0024 P3)
+    "csr": {"on_demand"},  # solicitud de firma en la rotación de certificado (cert-csr.v1, ADR-0028)
 }
 _UUID7 = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$")
 _UTC_TS = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?Z$")
@@ -30,6 +31,7 @@ _REQUIRED_BY_KIND = {
     "event": ("code", "ts", "detail"),
     "ack": ("command_id", "attempt", "state", "code", "detail"),
     "validation": ("command_id", "session_id", "zones_version", "model", "part", "parts", "samples"),
+    "csr": ("rotation_id", "csr_pem"),
 }
 
 

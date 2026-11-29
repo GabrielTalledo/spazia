@@ -15,8 +15,18 @@ _INT_RANGES = {
     "sampling": {"read_every_s": (1, 60)},
     "publishing": {"every_s": (30, 3600), "idle_every_s": (30, 3600), "heartbeat_every_s": (30, 3600)},
     "display": {"page_every_s": (2, 120)},
-    "vision": {"every_s": (5, 3600), "zones_version": (1, None)},
+    "vision": {
+        "every_s": (5, 3600),
+        "zones_version": (1, None),
+        "min_box_px": (4, 200),
+        "max_detections": (1, 300),
+        "smoothing_window": (1, 10),
+    },
 }
+# Campo numérico (entero o decimal) → (mínimo, máximo), tal como el bloque `vision` de node-config/2.
+_NUM_RANGES = {"vision": {"min_confidence": (0.05, 0.95), "nms_iou": (0.1, 0.9), "light_min_lux_proxy": (0, 255)}}
+_ENUMS = {"vision": {"input_size": (320, 416, 640)}}
+_OBJECTS = {"vision": ("snapshot",)}
 _BOOLS = {"publishing": ("on_change",), "alarms": ("local_display", "local_sound"), "vision": ("enabled",)}
 _MODES = ("normal", "event", "maintenance")
 _TEMPLATES = ("standard", "event", "maintenance")
@@ -45,9 +55,17 @@ def _check_block(name: str, block: object) -> str | None:
             value = block[key]
             if not _is_int(value) or value < low or (high is not None and value > high):
                 return f"{name}.{key} fuera de rango"
+    for key, (low, high) in _NUM_RANGES.get(name, {}).items():
+        if key in block and not (_is_number(block[key]) and low <= block[key] <= high):
+            return f"{name}.{key} fuera de rango"
+    for key, allowed in _ENUMS.get(name, {}).items():
+        if key in block and not (_is_number(block[key]) and block[key] in allowed):
+            return f"{name}.{key} no admitido"
     for key in _BOOLS.get(name, ()):
         if key in block and not isinstance(block[key], bool):
             return f"{name}.{key} debe ser verdadero o falso"
+    if any(key in block and not isinstance(block[key], dict) for key in _OBJECTS.get(name, ())):
+        return f"{name} tiene un bloque que debe ser un objeto"
     return None
 
 
@@ -87,7 +105,7 @@ def _check_strings(doc: dict) -> str | None:
 
 
 def _check_mode(doc: dict) -> str | None:
-    """`mode` y `mode_profile` (SPEC-027) solo se validan; aplicarlos es de otro módulo."""
+    """`mode` y `mode_profile` (SPEC-027); los aplica `modes.py`."""
     if "mode" in doc and doc["mode"] not in _MODES:
         return "mode debe ser normal, event o maintenance"
     if "mode_profile" not in doc:

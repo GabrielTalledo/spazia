@@ -16,6 +16,8 @@ from pathlib import Path
 
 from .agent import Agent
 from .capture.wiring import attach as attach_capture
+from .certs import CertStore
+from .certs import attach as attach_certs
 from .config import NodeConfig
 from .deploy import attach
 from .hal import Controllers, real, simulated
@@ -93,12 +95,15 @@ async def serve(settings: dict, transport: Transport, ctl: Controllers | None = 
     ctl = ctl or build_controllers(config, data_dir)
     thing = settings["thing_name"]
     queue = OutboxQueue(str(data_dir / "queue.sqlite"))
+    certs = CertStore(data_dir, thing, transport.credentials)
+    transport.credentials = certs.active()  # el último certificado rotado con éxito (SPEC-027 R5)
     link = Link(transport, ctl.clock, random.Random(), settings["endpoint"], thing, env=config.env)
     link.extra_topics = (shadow_topic(thing, "get/accepted"), shadow_topic(thing, "update/delta"), *zone_topics(thing))
     agent = Agent(thing, config, ctl, queue, link, state_dir=data_dir / "state")
     link.handler = agent.handle_message
     attach_capture(agent, link, build_frame_source(config))  # vista instantánea, validación y zonas (SPEC-024)
     deployment = attach(agent, link, data_dir)  # antes de conectar: agrega las suscripciones de Jobs (SPEC-023)
+    attach_certs(agent, link, deployment, certs, data_dir)  # rotación de certificado por Job (ADR-0028)
     notify("READY=1")
     background = (_supervise(agent, ctl.clock), _connect_when_synced(link, ctl.clock), deployment.run())
     helpers = [asyncio.ensure_future(c) for c in background]
