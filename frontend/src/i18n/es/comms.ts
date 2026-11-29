@@ -28,6 +28,7 @@ export const commsMessages = {
   "comms.state.archived": "Archivado",
   "comms.origin.closure": "Creado por un cierre",
   "comms.origin.task": "Creado por una tarea",
+  "comms.origin.assistant": "Redactado con el asistente",
   "comms.notices.new": "Nuevo aviso",
   "comms.notices.history": "Historial",
   "comms.notices.filter": "Mostrar",
