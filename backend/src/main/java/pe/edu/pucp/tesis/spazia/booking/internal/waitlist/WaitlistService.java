@@ -128,8 +128,9 @@ class WaitlistService {
         if (!events.insertRegistration(id, e.eventId(), e.spaceId(), e.userId(), now)) {
             throw new BookingException(409, "already_registered", "Ya estás inscrito en este evento.");
         }
+        EventRow event = events.find(e.spaceId(), e.eventId(), false).orElseThrow();
         publisher.publishEvent(new EventRegistrationChanged(UUID.randomUUID(), id, e.spaceId(), e.eventId(), e.userId(),
-                EventRegistrationChanged.Change.PROMOTED_FROM_WAITLIST, now));
+                EventRegistrationChanged.Change.PROMOTED_FROM_WAITLIST, event.title(), event.startsAt(), now));
         return id;
     }
 

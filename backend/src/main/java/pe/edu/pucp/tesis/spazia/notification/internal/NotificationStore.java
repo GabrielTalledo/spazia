@@ -23,7 +23,10 @@ class NotificationStore {
     record NewNotification(UUID spaceId, String sourceKind, UUID sourceId, UUID alertId, UUID recipientId, UUID ruleId, String stage,
                            String channel, String state, Instant nextAttemptAt, String template, String payload, EmailKind emailKind) {
 
-        /** El tipo de correo se deduce del origen; la alerta de severidad alta lo declara aparte (R11). */
+        /**
+         * El tipo de correo se deduce del origen; la alerta de severidad alta lo declara aparte (R11). Los avisos de F5 sobre la
+         * reserva o inscripción propia son transaccionales (DPR-094).
+         */
         NewNotification(UUID spaceId, String sourceKind, UUID sourceId, UUID alertId, UUID recipientId, UUID ruleId, String stage,
                         String channel, String state, Instant nextAttemptAt, String template, String payload) {
             this(spaceId, sourceKind, sourceId, alertId, recipientId, ruleId, stage, channel, state, nextAttemptAt, template, payload,
@@ -32,7 +35,8 @@ class NotificationStore {
 
         private static EmailKind kindOf(String sourceKind) {
             return switch (sourceKind) {
-                case "closure", "reservation", "reservation_event" -> EmailKind.RESERVATION;
+                case "closure", "reservation", "reservation_event", "waitlist_offer", "reservation_released", "series_conflict",
+                     "event_registration" -> EmailKind.RESERVATION;
                 case "report" -> EmailKind.REPORT;
                 case "daily_ops" -> EmailKind.DAILY_OPS;
                 case "reminder" -> EmailKind.REMINDER;
