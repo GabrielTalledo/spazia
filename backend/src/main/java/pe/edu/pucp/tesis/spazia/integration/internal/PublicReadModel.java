@@ -16,15 +16,15 @@ import pe.edu.pucp.tesis.spazia.telemetry.PublicReadingSeries;
  * {@code occupancy} y {@code devices} en los tipos que usa este módulo. No lee tablas ajenas; solo agregados, nunca datos personales.
  */
 @Component
-class PublicReadModel {
+public class PublicReadModel {
 
-    record SpaceCard(UUID id, String name, String kind, String timezone, Double latitude, Double longitude, Integer capacity) {
+    public record SpaceCard(UUID id, String name, String kind, String timezone, Double latitude, Double longitude, Integer capacity) {
     }
 
-    record Point(Instant ts, Double mean, Double min, Double max, int n) {
+    public record Point(Instant ts, Double mean, Double min, Double max, int n) {
     }
 
-    record DayRow(LocalDate day, Double mean, Double min, Double max, int n) {
+    public record DayRow(LocalDate day, Double mean, Double min, Double max, int n) {
     }
 
     private final PublicSpaceQuery spaces;
@@ -41,15 +41,15 @@ class PublicReadModel {
     }
 
     /** Espacios activos del alcance, en orden de {@code space_id}, desde el cursor (exclusivo). */
-    List<SpaceCard> spaces(List<UUID> scope, UUID after, int limit) {
+    public List<SpaceCard> spaces(List<UUID> scope, UUID after, int limit) {
         return spaces.activeSpaces(scope, after, limit).stream().map(PublicReadModel::card).toList();
     }
 
-    Optional<SpaceCard> space(UUID id) {
+    public Optional<SpaceCard> space(UUID id) {
         return spaces.card(id).map(PublicReadModel::card);
     }
 
-    List<Point> readingsByHour(UUID space, short variable, Instant from, Instant to) {
+    public List<Point> readingsByHour(UUID space, short variable, Instant from, Instant to) {
         return readings.hourly(space, variable, from, to).stream()
                 .map(p -> new Point(p.hour(), p.mean(), p.min(), p.max(), p.n())).toList();
     }
@@ -61,7 +61,7 @@ class PublicReadModel {
     }
 
     /** Aforo horario del espacio: suma de las zonas (media y máximo), con el número de minutos válidos. */
-    List<Point> occupancyByHour(UUID space, Instant from, Instant to) {
+    public List<Point> occupancyByHour(UUID space, Instant from, Instant to) {
         return occupancy.hourly(space, from, to).stream()
                 .map(p -> new Point(p.hour(), p.mean(), null, p.max(), p.n())).toList();
     }

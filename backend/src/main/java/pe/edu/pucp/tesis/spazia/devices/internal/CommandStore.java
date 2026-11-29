@@ -53,13 +53,47 @@ class CommandStore {
 
     void insert(UUID id, UUID nodeId, UUID spaceId, String kind, String commandClass, JsonNode params, String originKind, UUID origin,
                 Instant now, Instant expires) {
+        insert(id, nodeId, spaceId, kind, commandClass, params, originKind, origin, now, expires, null);
+    }
+
+    /** Alta con la sesión de mantenimiento a la que pertenece la orden (ADR-0025); {@code sessionId} nulo fuera de una sesión. */
+    void insert(UUID id, UUID nodeId, UUID spaceId, String kind, String commandClass, JsonNode params, String originKind, UUID origin,
+                Instant now, Instant expires, UUID sessionId) {
         jdbc.sql("""
-                INSERT INTO command (command_id, node_id, space_id, kind, class, params, state, origin_kind, origin_id, created_at, expires_at)
-                VALUES (:id, :node, :space, :kind, :class, :params::jsonb, 'created', :originKind, :origin, :now, :expires)
+                INSERT INTO command (command_id, node_id, space_id, kind, class, params, state, origin_kind, origin_id, created_at, expires_at,
+                                     maintenance_session_id)
+                VALUES (:id, :node, :space, :kind, :class, :params::jsonb, 'created', :originKind, :origin, :now, :expires, :session)
                 """)
                 .param("id", id).param("node", nodeId).param("space", spaceId, Types.OTHER).param("kind", kind)
                 .param("class", commandClass).param("params", params.toString()).param("originKind", originKind).param("origin", origin)
-                .param("now", utc(now)).param("expires", utc(expires)).update();
+                .param("now", utc(now)).param("expires", utc(expires)).param("session", sessionId, Types.OTHER).update();
+    }
+
+    /**
+     * Guarda el resultado estructurado de un diagnóstico de sesión ya terminado en {@code succeeded} (SPEC-030 R11); la base
+     * mide los 8 KiB como {@code jsonb::text}, igual que {@code ck_command_result}; uno mayor se descarta sin anular el acuse.
+     */
+    boolean saveResult(UUID commandId, JsonNode result) {
+        return jdbc.sql("""
+                UPDATE command SET result = :result::jsonb
+                WHERE command_id = :id AND class = 'diagnostic' AND maintenance_session_id IS NOT NULL AND state = 'succeeded'
+                  AND result IS NULL AND octet_length(CAST(:result AS jsonb)::text) <= 8192
+                """).param("result", result.toString()).param("id", commandId).update() > 0;
+    }
+
+    /** Orden de una sesión de mantenimiento con su resultado (SPEC-030 §2.2, {@code listMaintenanceCommands}). */
+    record SessionCommand(UUID commandId, String kind, String state, Instant createdAt, Instant finishedAt, String resultCode,
+                          JsonNode result) {
+    }
+
+    /** Órdenes de la sesión por creación ascendente (índice {@code ix_command_maintenance_session}). */
+    List<SessionCommand> listBySession(UUID sessionId) {
+        return jdbc.sql("""
+                SELECT command_id, kind, state, created_at, finished_at, result_code, result::text FROM command
+                WHERE maintenance_session_id = ? ORDER BY created_at, command_id
+                """).param(sessionId).query((rs, i) -> new SessionCommand(rs.getObject(1, UUID.class), rs.getString(2),
+                        rs.getString(3), instant(rs, 4), instant(rs, 5), rs.getString(6),
+                        rs.getString(7) == null ? null : json.readTree(rs.getString(7)))).list();
     }
 
     Optional<Row> find(UUID commandId) {
@@ -126,7 +160,9 @@ class CommandStore {
         if (nodeId != null) {
             params.put("node", nodeId);
         }
-        return jdbc.sql(SELECT + " WHERE state IN ('created', 'sent') AND expires_at > :now AND (state = 'created' OR attempts < 3) AND "
+        // Los diagnósticos de sesión admiten un solo reenvío (command-catalog: diagnostic.max_resends = 1).
+        return jdbc.sql(SELECT + " WHERE state IN ('created', 'sent') AND expires_at > :now AND (state = 'created' OR attempts < 3)"
+                        + " AND (state = 'created' OR class <> 'diagnostic' OR attempts < 1) AND "
                         + wait + (nodeId == null ? "" : " AND node_id = :node") + " ORDER BY created_at LIMIT :limit FOR UPDATE SKIP LOCKED")
                 .params(params).query((rs, i) -> row(rs)).list();
     }

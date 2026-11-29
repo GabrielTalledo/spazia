@@ -43,8 +43,17 @@ class CommandValidator {
             issues.add(new FieldIssue("params", "Los parámetros deben ser un objeto."));
             return issues;
         }
+        return checkMessage(type, body.path("params"));
+    }
+
+    /**
+     * Valida {@code params} de un tipo ya admitido por quien llama contra el esquema {@code command/1}; lo usa también la sesión de
+     * mantenimiento (ADR-0025), cuyos diagnósticos la ruta general no admite.
+     */
+    List<FieldIssue> checkMessage(String type, JsonNode params) {
+        List<FieldIssue> issues = new ArrayList<>();
         Instant now = clock.instant().truncatedTo(ChronoUnit.MILLIS);
-        Map<String, Object> message = commands.message(UuidV7.next(now.toEpochMilli()), type, now, now.plusSeconds(60), 1, body.path("params"));
+        Map<String, Object> message = commands.message(UuidV7.next(now.toEpochMilli()), type, now, now.plusSeconds(60), 1, params);
         for (Error e : schemas.validate("command", json.valueToTree(message))) {
             String path = e.getInstanceLocation().toString().replaceFirst("^/params/?", "").replace('/', '.');
             issues.add(new FieldIssue(path.isEmpty() ? "params" : path, "El valor no cumple el catálogo de órdenes."));

@@ -26,4 +26,14 @@ public interface PublicSpaceQuery {
 
     /** De entre los pedidos, los que existen y no están archivados. */
     Set<UUID> assignable(Collection<UUID> spaceIds);
+
+    /** Variable del catálogo con su unidad, para la fachada SensorThings (SPEC-030 §2.1). */
+    record CatalogVariable(String code, String unit) {
+    }
+
+    /** Espacios activos de {@code scope} con datos públicos habilitados, en orden de {@code space_id} (ADR-0026). */
+    List<UUID> publicDataSpaces(Collection<UUID> scope);
+
+    /** Catálogo de variables en orden de código. */
+    List<CatalogVariable> variableCatalog();
 }

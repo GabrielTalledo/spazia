@@ -90,7 +90,8 @@ final class NodeEventHandlers {
             HandlerResult result = register(jdbc, m, "ack", state, commandId);
             if (result.created() > 0) {
                 // Un acuse tardío o repetido no cambia la orden: la fila de node_event ya quedó guardada (R25, INV-08).
-                commands.onAck(m.nodeId(), commandId, state, text(m.body().get("code")), text(m.body().get("detail")), m.receivedAt());
+                commands.onAck(m.nodeId(), commandId, state, text(m.body().get("code")), text(m.body().get("detail")),
+                        m.body().get("result"), m.receivedAt());
             }
             return result;
         }

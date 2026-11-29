@@ -52,6 +52,19 @@ class JdbcPublicSpaceQuery implements PublicSpaceQuery {
                 .param(spaceIds.toArray(UUID[]::new)).query(UUID.class).list());
     }
 
+    @Override
+    public List<UUID> publicDataSpaces(Collection<UUID> scope) {
+        return jdbc.sql("SELECT space_id FROM space WHERE space_id = ANY(?) AND status = 'active' AND public_data_enabled"
+                        + " ORDER BY space_id")
+                .param(scope.toArray(UUID[]::new)).query(UUID.class).list();
+    }
+
+    @Override
+    public List<CatalogVariable> variableCatalog() {
+        return jdbc.sql("SELECT code, unit FROM variable_catalog ORDER BY code")
+                .query((rs, i) -> new CatalogVariable(rs.getString(1), rs.getString(2))).list();
+    }
+
     private PublicSpaceCard map(ResultSet rs, int i) throws SQLException {
         double[] c = centroid(rs.getString(5));
         return new PublicSpaceCard(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getString(4),

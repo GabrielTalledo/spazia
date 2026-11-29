@@ -25,12 +25,15 @@ import pe.edu.pucp.tesis.spazia.shared.web.FieldIssue;
 import pe.edu.pucp.tesis.spazia.shared.web.ProblemFactory;
 import pe.edu.pucp.tesis.spazia.space.SlugGenerator;
 import pe.edu.pucp.tesis.spazia.space.SpaceArchived;
+import pe.edu.pucp.tesis.spazia.space.SpaceCreatedFromTemplate;
+import pe.edu.pucp.tesis.spazia.space.api.SpaceTemplates;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
  * FE-80, FE-106 (RNF-10, LG-03): alta por API sin cambiar código, ficha y edición del espacio; capacidad obligatoria (DLT-007),
- * estados borrador, activo y archivado. Cada espacio recibe un color de la paleta para la vista multiespacio (FE-98).
+ * estados borrador, activo y archivado. Cada espacio recibe un color de la paleta para la vista multiespacio (FE-98). Con
+ * {@code template_id} (FE-81) manda el cuerpo y la plantilla aporta horario por omisión, variables, política y reglas (DPR-100 A14).
  */
 @RestController
 class SpaceController {
@@ -49,10 +52,12 @@ class SpaceController {
     private final SpaceAudit audit;
     private final ApplicationEventPublisher events;
     private final JsonMapper json;
+    private final SpaceTemplates templates;
     private final SlugGenerator slugs = new SlugGenerator();
 
     SpaceController(SpaceStore store, SpaceCaller caller, SpaceAccessPolicy access, ProblemFactory problems, SpaceAudit audit,
-                    ApplicationEventPublisher events, JsonMapper json) {
+                    ApplicationEventPublisher events, JsonMapper json, SpaceTemplates templates) {
+        this.templates = templates;
         this.store = store;
         this.caller = caller;
         this.access = access;
@@ -128,12 +133,31 @@ class SpaceController {
                 return problems.response(request, 422, List.of(new FieldIssue("boundary_geojson", boundaryMessage(parsed))));
             }
         }
+        SpaceTemplates.TemplateView template = null;
+        if (body.has("template_id")) {
+            UUID templateId;
+            try {
+                templateId = UUID.fromString(body.get("template_id").asString(""));
+            } catch (IllegalArgumentException e) {
+                return problems.response(request, 400, List.of(new FieldIssue("template_id", "La plantilla no es válida.")));
+            }
+            template = templates.find(templateId).orElse(null);
+            if (template == null) {
+                return problems.response(request, 404, null);
+            }
+            if ("archived".equals(template.status())) {
+                return problems.response(request, 409, "template_archived",
+                        List.of(new FieldIssue("template_id", "La plantilla está archivada; elige otra.")));
+            }
+        }
+        JsonNode profile = template == null ? null : json.readTree(template.profileJson());
         String name = body.get("name").asString().strip();
         if (store.nameTaken(name, null)) {
             return problems.response(request, 409, List.of(new FieldIssue("name", "Ya existe un espacio con ese nombre.")));
         }
         UUID id = UUID.randomUUID();
-        JsonNode hours = body.has("opening_hours") ? body.get("opening_hours") : json.readTree(DEFAULT_HOURS);
+        JsonNode hours = body.has("opening_hours") ? body.get("opening_hours")
+                : profile != null ? profile.get("opening_hours") : json.readTree(DEFAULT_HOURS);
         String color = PALETTE[(int) (store.count() % PALETTE.length)];
         for (int attempt = 0; ; attempt++) {
             try {
@@ -148,8 +172,19 @@ class SpaceController {
                 }
             }
         }
-        store.enableTemplateVariables(id);
-        audit.user("space.create", "space", id, id, caller.userId(), Map.of("kind", body.get("kind").asString()));
+        if (template == null) {
+            store.enableTemplateVariables(id);
+            audit.user("space.create", "space", id, id, caller.userId(), Map.of("kind", body.get("kind").asString()));
+        } else {
+            List<String> codes = new ArrayList<>();
+            profile.get("variables").forEach(v -> codes.add(v.asString()));
+            store.enableVariables(id, codes);
+            store.linkTemplate(id, template.templateId(), template.version());
+            audit.user("space.create", "space", id, id, caller.userId(), Map.of("kind", body.get("kind").asString(),
+                    "template_id", template.templateId().toString(), "template_version", template.version()));
+            events.publishEvent(new SpaceCreatedFromTemplate(id, template.templateId(), template.version(), template.profileJson(),
+                    caller.userId()));
+        }
         return ResponseEntity.status(201).body(view(store.find(id).orElseThrow()));
     }
 
