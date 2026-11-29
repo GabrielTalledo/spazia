@@ -21,6 +21,7 @@ import pe.edu.pucp.tesis.spazia.assistant.internal.guard.ToolDataGuard;
 import pe.edu.pucp.tesis.spazia.assistant.internal.model.ModelGateway;
 import pe.edu.pucp.tesis.spazia.assistant.internal.model.ModelPort;
 import pe.edu.pucp.tesis.spazia.assistant.internal.settings.AiSettingsStore;
+import pe.edu.pucp.tesis.spazia.assistant.internal.tools.ProposalPort;
 import pe.edu.pucp.tesis.spazia.assistant.internal.tools.ToolCatalog;
 import pe.edu.pucp.tesis.spazia.assistant.internal.tools.ToolExecutor;
 import pe.edu.pucp.tesis.spazia.assistant.internal.verify.FigureVerifier;
@@ -118,7 +119,7 @@ class ChatLoop {
                 List.of(new ModelPort.Text(context(turn, memory, started)))));
         AiSettingsStore.AiSettings limits = settings.get();
         while (state.steps < MAX_STEPS) {
-            ModelPort.ModelRequest request = new ModelPort.ModelRequest(prompt.text(), catalog.definitions(turn.role()),
+            ModelPort.ModelRequest request = new ModelPort.ModelRequest(prompt.text(), executor.definitions(turn.role(), !state.freeText),
                     List.copyOf(messages), limits.maxOutputTokens(), cachePrefix, ModelPort.Purpose.CHAT,
                     Hashes.userKey(turn.userId()), history);
             checkInput(request, limits, state);
@@ -230,12 +231,21 @@ class ChatLoop {
     private List<ModelPort.ContentBlock> runTools(ToolExecutor.Context ctx, Turn turn, List<ModelPort.ToolUse> uses,
             BiConsumer<String, Object> emit, TurnState state, FigureVerifier verifier) {
         List<ModelPort.ContentBlock> outputs = new ArrayList<>();
+        // Lo que se ofreció en este paso: si un paso anterior trajo texto libre, T-20 a T-24 no estaban en el catálogo (R18).
+        boolean heldOff = state.freeText;
         for (int i = 0; i < uses.size(); i++) {
             ModelPort.ToolUse use = uses.get(i);
             if (i >= MAX_CALLS_PER_STEP) {
                 outputs.add(new ModelPort.ToolOutput(use.callId(), "{\"error\":\"call_limit\"}", true));
                 state.cacheable = false;
                 continue;
+            }
+            if (ProposalPort.HELD.contains(use.name())) {
+                state.cacheable = false;
+                if (heldOff) {
+                    outputs.add(new ModelPort.ToolOutput(use.callId(), "{\"error\":\"not_offered\"}", true));
+                    continue;
+                }
             }
             emit.accept("tool.call", Map.of("tool", use.name(), "input", use.input()));
             ToolExecutor.Outcome result = executor.execute(ctx, use.name(), use.input());
@@ -263,6 +273,8 @@ class ChatLoop {
     /** Un texto de terceros con instrucciones se retiene antes de llegar al modelo (inyección indirecta). */
     private String forModel(Turn turn, ToolExecutor.Context ctx, ToolExecutor.Outcome result, TurnState state) {
         ToolDataGuard.Scrubbed scrubbed = ToolDataGuard.scrub(result.data(), prefilter);
+        String forModel = mapper.writeValueAsString(scrubbed.data());
+        state.freeText |= forModel.contains(FreeText.OPEN);
         if (scrubbed.withheld() > 0) {
             state.cacheable = false;
             log.block("prefilter", "tool_data_instruction", turn.role(), turn.userId(), turn.spaceId(), ctx.questionId(),

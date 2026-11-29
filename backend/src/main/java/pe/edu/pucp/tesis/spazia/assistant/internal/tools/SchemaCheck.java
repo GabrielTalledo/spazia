@@ -8,13 +8,13 @@ import java.util.UUID;
 import java.util.regex.Pattern;
 
 /** Valida la entrada de una herramienta contra su esquema JSON (capa 4 de entrada; SPEC-019 R3): el modelo no es de confianza. */
-final class SchemaCheck {
+public final class SchemaCheck {
 
     private SchemaCheck() {
     }
 
     @SuppressWarnings("unchecked")
-    static boolean valid(Map<String, Object> schema, Object value) {
+    public static boolean valid(Map<String, Object> schema, Object value) {
         Object type = schema.get("type");
         if (schema.get("enum") instanceof List<?> allowed && !allowed.contains(value)) {
             return false;

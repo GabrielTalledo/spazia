@@ -62,14 +62,20 @@ class ReservationController {
 
     @PostMapping("/api/v1/spaces/{space_id}/reservations/{reservation_id}/cancel")
     ResponseEntity<?> cancel(@PathVariable("space_id") UUID spaceId, @PathVariable("reservation_id") UUID reservationId,
-                             HttpServletRequest request) {
+                             @RequestBody(required = false) JsonNode body, HttpServletRequest request) {
         var denied = access.check(spaceId, BookingAccess.ALL, request);
         if (denied.isPresent()) {
             return denied.get();
         }
+        String reason = body == null || body.isNull() || !body.has("reason") ? null : body.path("reason").asString("").strip();
+        if (reason != null && (reason.isEmpty() || reason.length() > 200)) {
+            return access.problem(request, new BookingException(400, null, null,
+                    List.of(new FieldIssue("reason", "El motivo debe tener de 1 a 200 caracteres."))));
+        }
         Caller caller = access.caller();
         try {
-            return ResponseEntity.ok(BookingViews.reservation(service.cancel(spaceId, reservationId, caller.userId(), caller.role())));
+            return ResponseEntity.ok(BookingViews.reservation(service.cancel(spaceId, reservationId, caller.userId(), caller.role(),
+                    reason)));
         } catch (BookingException e) {
             return access.problem(request, e);
         }

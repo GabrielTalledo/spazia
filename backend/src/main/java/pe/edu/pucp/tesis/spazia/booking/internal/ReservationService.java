@@ -106,25 +106,39 @@ public class ReservationService {
 
     /** Cancela y libera la franja al instante; {@code user} solo sus reservas y antes del plazo (FE-03). */
     ReservationRow cancel(UUID spaceId, UUID reservationId, UUID actorId, String role) {
-        Policy policy = store.policy(spaceId);
+        return cancel(spaceId, reservationId, actorId, role, null);
+    }
+
+    /** Igual, con el motivo opcional que llega al correo de cancelación (FE-201, SPEC-028 R13). */
+    ReservationRow cancel(UUID spaceId, UUID reservationId, UUID actorId, String role, String reason) {
         return retrying(() -> tx.execute(s -> {
-            ReservationRow r = store.find(spaceId, reservationId, true).orElseThrow(() -> new BookingException(404, null, null));
+            ReservationRow r = cancellable(spaceId, reservationId, actorId, role, true);
             boolean staff = !"user".equals(role);
-            if (!staff && !r.userId().equals(actorId)) {
-                throw new BookingException(403, null, null);
-            }
-            if (!"confirmed".equals(r.status())) {
-                throw new BookingException(409, "reservation_not_active", "Esta reserva ya no está vigente.");
-            }
             Instant now = clock.instant();
-            if (!staff && now.isAfter(r.startsAt().minus(Duration.ofMinutes(policy.cancelDeadlineMinutes())))) {
-                throw new BookingException(409, "cancel_deadline_passed",
-                        "Ya pasó el plazo para cancelar esta reserva. Comunícate con el personal del espacio.");
-            }
-            free(r, staff ? ReservationCancelled.CancelledBy.OPERATOR : ReservationCancelled.CancelledBy.USER, now);
-            audit.user("reservation.cancel", "reservation", reservationId, spaceId, actorId, detail(staff, r));
+            free(r, staff ? ReservationCancelled.CancelledBy.OPERATOR : ReservationCancelled.CancelledBy.USER, now, reason);
+            Map<String, Object> detail = detail(staff, r);
+            detail.put("with_reason", reason != null);
+            audit.user("reservation.cancel", "reservation", reservationId, spaceId, actorId, detail);
             return store.find(spaceId, reservationId, false).orElseThrow();
         }));
+    }
+
+    /** Reserva vigente que la persona puede cancelar ahora; lanza {@link BookingException} sin escribir (validación previa). */
+    ReservationRow cancellable(UUID spaceId, UUID reservationId, UUID actorId, String role, boolean lock) {
+        Policy policy = store.policy(spaceId);
+        ReservationRow r = store.find(spaceId, reservationId, lock).orElseThrow(() -> new BookingException(404, null, null));
+        boolean staff = !"user".equals(role);
+        if (!staff && !r.userId().equals(actorId)) {
+            throw new BookingException(403, null, null);
+        }
+        if (!"confirmed".equals(r.status())) {
+            throw new BookingException(409, "reservation_not_active", "Esta reserva ya no está vigente.");
+        }
+        if (!staff && clock.instant().isAfter(r.startsAt().minus(Duration.ofMinutes(policy.cancelDeadlineMinutes())))) {
+            throw new BookingException(409, "cancel_deadline_passed",
+                    "Ya pasó el plazo para cancelar esta reserva. Comunícate con el personal del espacio.");
+        }
+        return r;
     }
 
     /**
@@ -132,10 +146,14 @@ public class ReservationService {
      * Debe llamarse dentro de una transacción.
      */
     public void free(ReservationRow r, ReservationCancelled.CancelledBy by, Instant now) {
-        store.markCancelled(r.reservationId(), now);
+        free(r, by, now, null);
+    }
+
+    private void free(ReservationRow r, ReservationCancelled.CancelledBy by, Instant now, String reason) {
+        store.markCancelled(r.reservationId(), now, reason);
         store.setSlotStatus(r.spaceId(), r.slotId(), "cancelled");
         events.publishEvent(new ReservationCancelled(UUID.randomUUID(), r.reservationId(), r.spaceId(), r.userId(), r.startsAt(),
-                r.endsAt(), by, null, now));
+                r.endsAt(), by, reason, now));
     }
 
     /** Registra la asistencia (personal): solo una reserva vigente, una vez y antes de que termine. */

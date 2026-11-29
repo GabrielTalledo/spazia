@@ -1,6 +1,5 @@
 package pe.edu.pucp.tesis.spazia.assistant.internal.tools;
 
-import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -9,21 +8,31 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
+import pe.edu.pucp.tesis.spazia.assistant.api.NoticeDrafts;
 import pe.edu.pucp.tesis.spazia.booking.api.query.BookingQuery;
+import pe.edu.pucp.tesis.spazia.reporting.api.Anomalies;
 import pe.edu.pucp.tesis.spazia.telemetry.ReadingsView.Minute;
 
-/** Implementación de T-01 a T-18 y T-20 sobre los servicios de cada módulo (FE-74, SPEC-019 R2). */
+/** Implementación de T-01 a T-18 y T-20 sobre los servicios de cada módulo (FE-74, SPEC-019 R2, SPEC-028 R1 y R9). */
 @Component
 class ToolRunners {
 
     /** Rango máximo de las consultas sobre minutos, para acotar costo y tamaño. */
     private static final int MAX_DAYS = 31;
 
-    private final ModuleQueries q;
+    /** Episodios que T-17 entrega al modelo, los más recientes (ToolOutFindAnomalies). */
+    private static final int MAX_ANOMALIES = 50;
 
-    ToolRunners(ModuleQueries q) {
+    private final ModuleQueries q;
+    private final Anomalies anomalyList;
+    private final ObjectProvider<NoticeDrafts> drafts;
+
+    ToolRunners(ModuleQueries q, Anomalies anomalyList, ObjectProvider<NoticeDrafts> drafts) {
         this.q = q;
+        this.anomalyList = anomalyList;
+        this.drafts = drafts;
     }
 
     private record Range(Instant from, Instant to) {
@@ -127,35 +136,50 @@ class ToolRunners {
                 out.putAll(SeriesTools.spearman(minutes(space, x, r), minutes(space, y, r)));
             }
             case "find_anomalies" -> anomalies(out, space, in, zone);
-            case "draft_announcement" -> {
-                // El borrador no es un dato del espacio: la salida lleva solo el texto y que no se envió.
-                out.clear();
-                out.putAll(AnnouncementDraft.of((String) in.get("kind"), (String) in.get("topic"), q.spaces().name(space)));
-            }
+            case "draft_announcement" -> draft(out, space, in, userId);
             default -> throw new IllegalArgumentException("herramienta sin implementación");
         }
         return out;
     }
 
+    /** T-17 lee la misma lista que la API de anomalías (reporting.api.Anomalies), para que coincidan en número y regla (R1 a R3). */
     private void anomalies(Map<String, Object> out, UUID space, Map<String, Object> in, ZoneId zone) {
         String code = (String) in.get("variable");
-        var enabled = q.spaces().enabledVariables(space).get(code);
-        if (enabled == null) {
+        if (!q.spaces().enabledVariables(space).containsKey(code)) {
             throw new IllegalArgumentException("variable no habilitada en el espacio");
         }
-        Range r = range(in, zone, MAX_DAYS);
-        String unit = q.spaces().variableUnit(enabled.variableId());
-        List<Minute> series = minutes(space, code, r);
-        Range before = new Range(r.from().minus(Duration.ofDays(AnomalyRules.BASELINE_DAYS)), r.from());
-        AnomalyRules.Report report = AnomalyRules.find(series, minutes(space, code, before),
-                new AnomalyRules.Variable(code, unit, enabled.validMin(), enabled.validMax()), zone);
+        List<Minute> series = minutes(space, code, range(in, zone, MAX_DAYS));
+        Anomalies.AnomalyList found = anomalyList.find(space, code, day(in, "from"), day(in, "to"), MAX_ANOMALIES);
         out.put("variable", code);
-        out.put("unit", unit);
+        out.put("unit", unit(space, code));
         out.put("n", series.size());
-        out.put("total", report.total());
-        out.put("note", series.isEmpty() ? "No hay lecturas en el periodo."
-                : report.compared() ? null : "Sin historial suficiente: no se comparó con la mediana de cada hora.");
-        out.put("anomalies", report.items());
+        out.put("total", found.total());
+        out.put("note", series.isEmpty() ? "No hay lecturas en el periodo." : null);
+        out.put("anomalies", found.items().stream().map(x -> {
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("ts", x.startedAt().toString());
+            item.put("value", x.observed());
+            item.put("rule", x.ruleLabel());
+            item.put("reference", x.reference());
+            item.put("explanation", x.explanation());
+            return item;
+        }).toList());
+    }
+
+    /**
+     * T-20 (SPEC-028 R9, INV-09): redacta con plantilla y guarda el aviso en borrador por el SPI de notification; nunca publica ni crea
+     * notificaciones. El borrador no es un dato del espacio: la salida lleva el texto, que no se envió y su referencia.
+     */
+    private void draft(Map<String, Object> out, UUID space, Map<String, Object> in, UUID userId) {
+        String kind = (String) in.get("kind");
+        out.clear();
+        out.putAll(AnnouncementDraft.of(kind, (String) in.get("topic"), q.spaces().name(space)));
+        NoticeDrafts saver = drafts.getIfAvailable();
+        if (saver != null) {
+            NoticeDrafts.DraftRef ref = saver.createDraft(space, userId, new NoticeDrafts.DraftContent(kind, (String) out.get("title"),
+                    (String) out.get("body"), "space_users", null, null, null));
+            out.put("notice_id", ref.noticeId().toString());
+        }
     }
 
     /** Nombre y unidad del indicador para el gráfico (T-12, T-14) y la zona con que se ubican sus días. */

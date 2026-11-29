@@ -112,7 +112,7 @@ class ClosureService {
                 rs.getString(5), rs.getBoolean(6), null);
     }
 
-    private void validate(Instant from, Instant to, String reason, String description) {
+    void validate(Instant from, Instant to, String reason, String description) {
         java.util.ArrayList<FieldIssue> issues = new java.util.ArrayList<>();
         if (from == null || to == null || !from.isBefore(to)) {
             issues.add(new FieldIssue("ends_at", "El fin debe ser posterior al inicio."));

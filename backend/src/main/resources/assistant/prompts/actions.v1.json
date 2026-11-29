@@ -1,0 +1,71 @@
+[
+  {
+    "id": "T-21",
+    "name": "propose_action",
+    "roles": ["operator", "admin"],
+    "description": "Propone una acción que la persona confirma en la interfaz; no la ejecuta. create_closure está en desuso (usa propose_space_closure, T-24) y el servidor lo rechaza. params por acción: create_notice = AssistantDraftRequest + publish_at opcional; create_work_item = {title ≤ 120, description ≤ 2000, priority, due_on o null, alert_id o null}; send_display_message = {text ≤ 140, severity, ttl_s 5–3600, node_id o todos los del espacio}.",
+    "input_schema": {
+      "type": "object",
+      "required": ["space_id", "action"],
+      "properties": {
+        "space_id": {"type": "string", "format": "uuid"},
+        "action": {"type": "string", "enum": ["create_work_item", "create_notice", "create_closure", "send_display_message"]},
+        "params": {"type": "object"}
+      },
+      "additionalProperties": false
+    }
+  },
+  {
+    "id": "T-22",
+    "name": "propose_reservation",
+    "roles": ["user", "operator", "admin"],
+    "description": "Propone una reserva para la persona; la confirma en la interfaz, no la crea.",
+    "input_schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["space_id", "date", "start_time", "end_time"],
+      "properties": {
+        "space_id": {"type": "string", "format": "uuid"},
+        "date": {"type": "string", "format": "date"},
+        "start_time": {"type": "string", "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$", "description": "Hora local."},
+        "end_time": {"type": "string", "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$", "description": "Hora local."},
+        "title": {"type": "string", "maxLength": 80}
+      }
+    }
+  },
+  {
+    "id": "T-23",
+    "name": "propose_reservation_cancellation",
+    "roles": ["user", "operator", "admin"],
+    "description": "Propone cancelar una reserva; reason es obligatorio para reservas de terceros (lo valida el servidor).",
+    "input_schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["space_id", "reservation_id"],
+      "properties": {
+        "space_id": {"type": "string", "format": "uuid"},
+        "reservation_id": {"type": "string", "format": "uuid"},
+        "reason": {"type": "string", "maxLength": 200}
+      }
+    }
+  },
+  {
+    "id": "T-24",
+    "name": "propose_space_closure",
+    "roles": ["operator", "admin"],
+    "description": "Propone un cierre del espacio; la persona lo confirma en la interfaz.",
+    "input_schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["space_id", "starts_at", "ends_at", "reason"],
+      "properties": {
+        "space_id": {"type": "string", "format": "uuid"},
+        "starts_at": {"type": "string", "format": "date-time"},
+        "ends_at": {"type": "string", "format": "date-time"},
+        "reason": {"type": "string", "enum": ["maintenance", "environmental", "administrative"]},
+        "note": {"type": "string", "maxLength": 200},
+        "notify_affected": {"type": "boolean", "default": true}
+      }
+    }
+  }
+]
