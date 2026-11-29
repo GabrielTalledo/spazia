@@ -1,6 +1,9 @@
 // Textos de notificaciones: se registran con `registerMessages` al cargar la vista (catálogo único de
 // i18n/index.ts). Voz cercana y útil para decidir; sin nombres de campos ni estados internos.
+import { bellMessages } from "./bell/messages";
+
 export const notificationsMessages = {
+  ...bellMessages,
   "notif.email.title": "Correos que quieres recibir",
   "notif.email.needsConsent": "Se envían solo si autorizas el correo. Siempre los verás en la bandeja.",
   "notif.email.label": "Recibir por correo: {kind}",
@@ -35,9 +38,6 @@ export const notificationsMessages = {
   "notif.markAll.none": "No quedaban avisos sin leer.",
   "notif.markOne": "Marcar como leída",
   "notif.unreadDot": "Sin leer",
-  "notif.bell.label": "Avisos: {n} sin leer",
-  "notif.bell.none": "Avisos: todo leído",
-  "notif.bell.more": "{n}+",
   "notif.channel.moved": "Eliges el canal y das o retiras el permiso de correo en tu perfil.",
   "notif.channel.go": "Ir a Perfil y preferencias",
   "notif.list.label": "Avisos recibidos",

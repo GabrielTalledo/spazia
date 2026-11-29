@@ -7,11 +7,11 @@ import { Button } from "../../components/ui/Button";
 import { registerMessages, t } from "../../i18n";
 import { cn } from "../../lib/cn";
 import { useLiveEvent } from "../../live/LiveProvider";
+import { bellMessages } from "./bell/messages";
 import { nkeys, useInbox } from "./hooks";
-import { notificationsMessages } from "./messages";
-import { unreadCount } from "./model";
+import { unreadCount } from "./unread";
 
-registerMessages(notificationsMessages);
+registerMessages(bellMessages);
 
 export function NoticeBell() {
   const qc = useQueryClient();
