@@ -10,6 +10,7 @@ import { t, type Key } from "../../i18n";
 import { ConfigTab } from "./ConfigTab";
 import { EventsTab } from "./EventsTab";
 import { useDeviceNode } from "./hooks";
+import { NodeModeCard } from "./NodeMode";
 import { NodeStatusCard } from "./NodeStatusCard";
 import { ScreenTab } from "./ScreenTab";
 import { QuarantinePanel } from "./QuarantinePanel";
@@ -124,6 +125,7 @@ export function NodeSheet({ nodeId, name, admin, wide }: Props) {
         {tab === "config" ? (
           <>
             <ConfigTab node={node} admin={admin} />
+            <NodeModeCard node={node} name={name} />
             {admin ? <QuarantinePanel node={node} /> : null}
           </>
         ) : null}

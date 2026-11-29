@@ -8,13 +8,18 @@ import { useMediaQuery } from "../../app/useMediaQuery";
 import { useMe } from "../../app/useSession";
 import { registerMessages, t } from "../../i18n";
 import { devicesMessages } from "../../i18n/devices";
+import { fleetMessages as fleetOpsMessages } from "../../i18n/es/fleet";
+import { ViewSwitch } from "./ViewSwitch";
 import { FleetSummary } from "./FleetSummary";
 import { DevicesList } from "./DevicesList";
+import { FleetHealthPanel } from "./FleetHealthPanel";
+import { ModesBoard } from "./ModesBoard";
 import { useDeviceNodes } from "./hooks";
 import { NodeSheet } from "./NodeSheet";
 import { OnboardingPanel } from "./OnboardingPanel";
 
 registerMessages(devicesMessages);
+registerMessages(fleetOpsMessages);
 
 export default function DevicesView() {
   const { nodeId } = useParams();
@@ -25,6 +30,7 @@ export default function DevicesView() {
   const alta = admin && params.get("alta") === "1";
   const { nodes, names, espacios, status, refetch } = useDeviceNodes();
   const fichaSola = Boolean(nodeId) && !ancha;
+  const salud = !nodeId && !alta && params.get("vista") === "flota";
 
   let lista;
   if (status === "pending") lista = <Skeleton className="h-64" />;
@@ -54,7 +60,10 @@ export default function DevicesView() {
   return (
     <section className="flex flex-col gap-(--gap) lg:h-full lg:min-h-0">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-title text-fg">{t("devices.title")}</h1>
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="text-title text-fg">{t("devices.title")}</h1>
+          {nodeId || alta ? null : <ViewSwitch health={salud} />}
+        </div>
         {admin && !alta ? (
           <Button
             onClick={() =>
@@ -78,7 +87,13 @@ export default function DevicesView() {
           }
         />
       ) : null}
-      {alta || fichaSola ? null : status === "pending" ? (
+      {salud ? (
+        <div className="grid content-start gap-(--gap) pb-(--gap) lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
+          <FleetHealthPanel />
+          <ModesBoard admin={admin} />
+        </div>
+      ) : null}
+      {salud || alta || fichaSola ? null : status === "pending" ? (
         // Reserva el alto de la franja de resumen: al llegar los nodos la lista no se desplaza (RNF-17).
         <div aria-hidden="true" className="grid grid-cols-2 gap-(--gap) sm:grid-cols-4">
           {Array.from({ length: 4 }, (_, i) => (
@@ -89,7 +104,7 @@ export default function DevicesView() {
         <FleetSummary nodes={nodes} />
       ) : null}
       <div
-        hidden={alta}
+        hidden={alta || salud}
         className={
           nodeId && ancha
             ? "grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_480px] grid-rows-[minmax(0,1fr)] gap-(--gap) xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] 2xl:grid-cols-[420px_minmax(0,1fr)]"

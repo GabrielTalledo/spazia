@@ -8,6 +8,7 @@ import { t } from "../../i18n";
 import { renameNode, type DeviceNode } from "./api";
 import { cn } from "../../lib/cn";
 import { dkeys, useNow } from "./hooks";
+import { formatDate } from "./fleetModel";
 import { emulatorUrl, formatAge } from "./model";
 import { EmulatedBadge } from "./DevicesList";
 import { StatusDot } from "./StatusDot";
@@ -107,6 +108,9 @@ export function NodeStatusCard({ node, name, admin }: Props) {
           <li>{t("devices.head.configVersion", { n: node.config_version })}</li>
         ) : null}
         {typeof node.queue_depth === "number" ? <li>{t("devices.head.queue", { n: node.queue_depth })}</li> : null}
+        {admin && node.cert_not_after ? (
+          <li>{t("fleetOps.certs.until", { date: formatDate(node.cert_not_after) })}</li>
+        ) : null}
       </ul>
       {admin && node.is_emulated && emulatorUrl ? (
         <a

@@ -1,7 +1,10 @@
 // Reglas de presentación de un nodo (SPEC-009 R1, R2, R14): nombre legible, estado de enlace y edad; nunca el identificador.
-import { t, type Key } from "../../i18n";
+import { registerMessages, t, type Key } from "../../i18n";
+import { fleetMessages as fleetOpsMessages } from "../../i18n/es/fleet";
 import type { SpaceSummary } from "../../api/endpoints";
 import type { DeviceNode } from "./api";
+
+registerMessages(fleetOpsMessages);
 
 export type LinkTone = "ok" | "critical" | "nodata";
 export interface LinkState {
@@ -12,6 +15,8 @@ export interface LinkState {
 }
 
 export function linkState(node: DeviceNode): LinkState {
+  // Un nodo dado de baja no está «sin señal»: ya no se espera que publique (R1).
+  if (node.status === "retired") return { key: "fleetOps.state.retired", tone: "nodata", attention: false };
   if (node.quarantine_state === "cut") return { key: "devices.state.cut", tone: "nodata", attention: true };
   if (node.quarantine_state === "quarantined")
     return { key: "devices.state.quarantined", tone: "nodata", attention: true };
