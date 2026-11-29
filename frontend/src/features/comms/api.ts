@@ -19,9 +19,9 @@ type AudiencePreview = Schemas["NoticeAudiencePreview"];
 type TemplatePage = operations["listMessageTemplates"]["responses"][200]["content"]["application/json"];
 type DailyPage = operations["listDailyOpsReports"]["responses"][200]["content"]["application/json"];
 
-const id = encodeURIComponent;
+export const id = encodeURIComponent;
 const base = (spaceId: string) => `/api/v1/spaces/${id(spaceId)}`;
-const send = <T>(method: "POST" | "PATCH" | "DELETE", url: string, body?: unknown) =>
+export const send = <T>(method: "POST" | "PATCH" | "DELETE", url: string, body?: unknown) =>
   sendJson<T>(method, url, body, (status, problem) => new ProblemError(status, problem as ProblemError["problem"]));
 
 export const listNotices = (spaceId: string, o?: GetOptions) =>

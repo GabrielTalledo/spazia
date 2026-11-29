@@ -1,7 +1,9 @@
 // Preferencias de canal y consentimiento (FE-30, DLT-015): sin canal elegido rige la plataforma; el correo exige permiso
-// vigente, que se registra con fecha y versión del aviso, y su retiro devuelve los avisos a la plataforma.
+// vigente, que se registra con fecha y versión del aviso, y su retiro devuelve los avisos a la plataforma. El operador
+// suma debajo el vínculo de Telegram (FE-37).
 import { History, MailCheck } from "lucide-react";
 import { useId, useState } from "react";
+import { useMe } from "../../app/useSession";
 import { OptionGroup } from "../identity/OptionGroup";
 import { EmailKinds } from "./EmailKinds";
 import { Skeleton } from "../../components/ui/Skeleton";
@@ -11,12 +13,14 @@ import { useConsents, useSaveSettings, useSettings } from "./hooks";
 import { notificationsMessages } from "./messages";
 import { CHANNEL, CONSENT_NOTICE_VERSION, effectiveChannel, emailConsent } from "./model";
 import { Module, Switch, Toast } from "./parts";
+import { TelegramCard } from "./TelegramCard";
 
 registerMessages(notificationsMessages);
 
 const FECHA = new Intl.DateTimeFormat("es-PE", { dateStyle: "medium", timeStyle: "short" });
 
 export function ChannelCard() {
+  const { role } = useMe();
   const ajustes = useSettings();
   const guardar = useSaveSettings();
   const [historial, setHistorial] = useState(false);
@@ -42,7 +46,7 @@ export function ChannelCard() {
       { onSuccess: ok("notif.consent.saved"), onError: fallo },
     );
 
-  return (
+  const channel = (
     <Module title={t("notif.channel.title")} hint={t("notif.channel.hint")} icon={MailCheck}>
       {ajustes.status === "pending" ? (
         <div aria-hidden="true" className="grid gap-2">
@@ -113,5 +117,14 @@ export function ChannelCard() {
         </>
       )}
     </Module>
+  );
+  // El vínculo de Telegram es solo del operador (FE-37).
+  return role === "operator" ? (
+    <>
+      {channel}
+      <TelegramCard />
+    </>
+  ) : (
+    channel
   );
 }
