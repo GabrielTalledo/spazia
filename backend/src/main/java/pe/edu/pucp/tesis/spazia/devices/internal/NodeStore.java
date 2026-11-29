@@ -22,7 +22,8 @@ class NodeStore {
     record Row(UUID nodeId, String hardwareModel, boolean hasCamera, boolean emulated, String status, String linkState,
                String agentVersion, int configVersion, String modelVersion, Instant lastSeenAt, Instant createdAt, UUID spaceId,
                Double lat, Double lon, String displayName, String quarantineState, Integer queueDepth,
-               Integer desiredConfigVersion) {
+               Integer desiredConfigVersion, String mode, String modeSource, String fleetGroup, Instant decommissionedAt,
+               Instant certNotAfter) {
     }
 
     private static final String SELECT = """
@@ -30,7 +31,9 @@ class NodeStore {
                    mv.version, n.last_seen_at, n.created_at, a.space_id, a.location_lat, a.location_lon, n.display_name,
                    n.quarantine_state,
                    (SELECT h.queue_depth FROM node_heartbeat h WHERE h.node_id = n.node_id ORDER BY h.ts DESC LIMIT 1),
-                   n.updated_at, n.desired_config_version
+                   n.updated_at, n.desired_config_version, n.mode, n.mode_source, n.fleet_group, n.decommissioned_at,
+                   coalesce((SELECT c.not_after FROM node_certificate c WHERE c.node_id = n.node_id AND c.status = 'active'),
+                            CASE WHEN n.status <> 'retired' THEN n.cert_not_after END)
             FROM node n
             LEFT JOIN node_assignment a ON a.node_id = n.node_id AND a.valid @> now()
             LEFT JOIN model_version mv ON mv.model_version_id = n.model_version_id
@@ -84,7 +87,6 @@ class NodeStore {
         return nodeId;
     }
 
-    /** Cambia el estado; al retirar el nodo cierra su asignación vigente para liberar el espacio. */
     /** La versión que el nodo confirmó aplicada; al publicar una nueva vuelve a la anterior hasta que el nodo la reporte (R24). */
     void setConfigVersion(UUID nodeId, int version) {
         jdbc.sql("UPDATE node SET config_version = ? WHERE node_id = ?").param(version).param(nodeId).update();
@@ -99,11 +101,14 @@ class NodeStore {
         jdbc.sql("UPDATE node SET display_name = ?, updated_at = now() WHERE node_id = ?").param(displayName).param(nodeId).update();
     }
 
+    /** Cambia el estado de un nodo vigente; el retiro solo ocurre con la baja ({@code NodeDecommissionService}). */
     void updateStatus(UUID nodeId, String status) {
         jdbc.sql("UPDATE node SET status = ?, updated_at = now() WHERE node_id = ?").param(status).param(nodeId).update();
-        if ("retired".equals(status)) {
-            closeAssignment(nodeId);
-        }
+    }
+
+    /** Grupo del despliegue por etapas: {@code canary} es la etapa 1 por omisión (SPEC-027 R8). */
+    void updateFleetGroup(UUID nodeId, String group) {
+        jdbc.sql("UPDATE node SET fleet_group = ?, updated_at = now() WHERE node_id = ?").param(group).param(nodeId).update();
     }
 
     /** Bloquea la fila del nodo durante la reasignación; falso si no existe. */
@@ -137,7 +142,13 @@ class NodeStore {
                 rs.getString(6), rs.getString(7), rs.getInt(8), rs.getString(9), seen == null ? null : seen.toInstant(),
                 rs.getObject(11, OffsetDateTime.class).toInstant(), rs.getObject(12, UUID.class),
                 rs.getBigDecimal(13) == null ? null : rs.getDouble(13), rs.getBigDecimal(14) == null ? null : rs.getDouble(14),
-                rs.getString(15), rs.getString(16), (Integer) rs.getObject(17), (Integer) rs.getObject(19));
+                rs.getString(15), rs.getString(16), (Integer) rs.getObject(17), (Integer) rs.getObject(19), rs.getString(20),
+                rs.getString(21), rs.getString(22), instant(rs.getObject(23, OffsetDateTime.class)),
+                instant(rs.getObject(24, OffsetDateTime.class)));
+    }
+
+    private static Instant instant(OffsetDateTime value) {
+        return value == null ? null : value.toInstant();
     }
 
     private static OffsetDateTime utc(Instant instant) {

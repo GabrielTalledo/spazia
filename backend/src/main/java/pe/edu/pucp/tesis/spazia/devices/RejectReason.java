@@ -8,7 +8,9 @@ public enum RejectReason {
     PARTITION_OUT_OF_RANGE,
     VARIABLE_NOT_ENABLED,
     VALUE_OUT_OF_RANGE,
-    RATE_LIMITED;
+    RATE_LIMITED,
+    /** Nodo dado de baja (SPEC-027 R2): sus mensajes se descartan y cuentan. */
+    RETIRED;
 
     /** Valor que aparece en el registro y en la métrica {@code ingest_rejected_total{reason}}. */
     public String code() {

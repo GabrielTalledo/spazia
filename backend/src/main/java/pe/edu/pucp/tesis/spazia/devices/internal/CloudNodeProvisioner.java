@@ -50,6 +50,25 @@ class CloudNodeProvisioner implements NodeProvisioner {
         }
     }
 
+    @Override
+    public Rotated rotateIssue(UUID nodeId, String csrPem) {
+        JsonNode out = invoke(Map.of("action", "rotate_issue", "nodeId", nodeId.toString(), "csr", csrPem));
+        String id = out.path("certificateId").asString("");
+        String pem = out.path("certificatePem").asString("");
+        if (id.isBlank() || pem.isBlank()) {
+            throw new IllegalStateException("El aprovisionador no devolvió el certificado de la rotación.");
+        }
+        return CertificateValidity.of(id, pem);
+    }
+
+    @Override
+    public void detach(UUID nodeId, String certificateId) {
+        JsonNode out = invoke(Map.of("action", "detach", "nodeId", nodeId.toString(), "certificateId", certificateId));
+        if (!out.path("detached").asBoolean(false)) {
+            throw new IllegalStateException("El aprovisionador no confirmó la separación del certificado.");
+        }
+    }
+
     private JsonNode invoke(Map<String, String> payload) {
         InvokeResponse response = lambda.invoke(InvokeRequest.builder().functionName(function)
                 .payload(SdkBytes.fromUtf8String(JSON.writeValueAsString(payload))).build());

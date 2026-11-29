@@ -42,11 +42,30 @@ class AwsJobsGateway implements JobsGateway {
     }
 
     @Override
+    public void createPlain(String jobId, UUID nodeId, String document) {
+        if (props.accountId().isBlank()) {
+            throw new IllegalStateException("Falta la cuenta de los trabajos.");
+        }
+        String target = "arn:aws:iot:" + region + ":" + props.accountId() + ":thing/" + nodeId;
+        iot.createJob(r -> r.jobId(jobId).targets(target).document(document).targetSelection(TargetSelection.SNAPSHOT)
+                .timeoutConfig(t -> t.inProgressTimeoutInMinutes(30L)));
+    }
+
+    @Override
     public void cancel(String jobId) {
         try {
             iot.cancelJob(r -> r.jobId(jobId).force(true));
         } catch (ResourceNotFoundException e) {
             // El trabajo ya no existe: no queda nada que cancelar.
+        }
+    }
+
+    @Override
+    public void cancelExecution(String jobId, UUID nodeId) {
+        try {
+            iot.cancelJobExecution(r -> r.jobId(jobId).thingName(nodeId.toString()).force(true));
+        } catch (ResourceNotFoundException e) {
+            // La ejecución ya no existe: no queda nada que cancelar.
         }
     }
 

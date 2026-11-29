@@ -6,10 +6,13 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import pe.edu.pucp.tesis.spazia.devices.internal.WriteRateLimit;
+import pe.edu.pucp.tesis.spazia.devices.internal.WriteRateLimited;
 import pe.edu.pucp.tesis.spazia.shared.Actor;
 import pe.edu.pucp.tesis.spazia.shared.SessionAssurance;
 import pe.edu.pucp.tesis.spazia.shared.SessionResolver;
@@ -27,6 +30,17 @@ abstract class ModelsEndpoint {
     private ProblemFactory problems;
     private SpaceAccessPolicy spaces;
     private SessionAssurance assurance;
+    private WriteRateLimit writes;
+
+    @Autowired
+    final void setWriteRateLimit(WriteRateLimit writes) {
+        this.writes = writes;
+    }
+
+    /** 30 escrituras por minuto y persona (DLT-028); al agotarse, 429 con {@code Retry-After}. */
+    void limitWrites(Actor actor) {
+        writes.take(actor.userId());
+    }
 
     /** Colaboradores comunes, inyectados por método para no repetirlos en el constructor de cada controlador. */
     @Autowired
@@ -73,12 +87,19 @@ abstract class ModelsEndpoint {
         throw new ModelError(403, TOTP, null);
     }
 
+    @ExceptionHandler(WriteRateLimited.class)
+    ResponseEntity<?> limited(WriteRateLimited limited, HttpServletRequest request) {
+        return ResponseEntity.status(429).contentType(MediaType.APPLICATION_PROBLEM_JSON)
+                .header("Retry-After", Integer.toString(limited.retryAfterSeconds())).body(problems.build(request, 429, null));
+    }
+
     @ExceptionHandler(ModelError.class)
     ResponseEntity<?> problem(ModelError error, HttpServletRequest request) {
         if (TOTP.equals(error.field)) {
             return problems.response(request, 403, TOTP, null);
         }
         List<FieldIssue> issues = error.field == null ? null : List.of(new FieldIssue(error.field, error.getMessage()));
-        return problems.response(request, error.status, issues);
+        return error.code == null ? problems.response(request, error.status, issues)
+                : problems.response(request, error.status, error.code, issues);
     }
 }

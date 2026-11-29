@@ -1,5 +1,7 @@
 package pe.edu.pucp.tesis.spazia.devices.internal.certs;
 
+import io.micrometer.core.instrument.Gauge;
+import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -20,29 +22,39 @@ import pe.edu.pucp.tesis.spazia.scheduling.ScheduledTaskHandler;
 import pe.edu.pucp.tesis.spazia.scheduling.TaskType;
 
 /**
- * Tarea {@code cert_expiry} (SD-09, FE-54, SPEC-023 R16): lee el vencimiento del certificado de cada nodo no retirado y publica un aviso
- * una sola vez por umbral (30, 7 y 1 días) y nodo; repetir la ejecución no repite avisos.
+ * Tarea {@code cert_expiry} (SD-09, FE-54, SPEC-027 R4 y R5): publica un aviso una sola vez por certificado y umbral (30, 7 y 1 días) y,
+ * con 14 días o menos, pide la rotación preventiva; repetir la ejecución no repite avisos ni abre otra rotación.
  */
 @Component
 class CertExpiryHandler implements ScheduledTaskHandler {
 
     private static final Logger LOG = LoggerFactory.getLogger(CertExpiryHandler.class);
+    /** Antelación de la rotación preventiva [SUPUESTO] (SPEC-027 R5). */
+    private static final Duration ROTATE_BEFORE = Duration.ofDays(14);
 
     private final JdbcClient jdbc;
     private final TransactionTemplate transaction;
     private final CertificateExpiryReader reader;
+    private final CertificateStore store;
+    private final RotationService rotations;
     private final ApplicationEventPublisher events;
     private final Clock clock;
     private final List<Integer> thresholds;
 
-    CertExpiryHandler(JdbcClient jdbc, TransactionTemplate transaction, CertificateExpiryReader reader, ApplicationEventPublisher events,
-                      Clock clock, @Value("${spazia.devices.models.cert-expiry.thresholds:30,7,1}") List<Integer> thresholds) {
+    CertExpiryHandler(JdbcClient jdbc, TransactionTemplate transaction, CertificateExpiryReader reader, CertificateStore store,
+                      RotationService rotations, ApplicationEventPublisher events, Clock clock, MeterRegistry meters,
+                      @Value("${spazia.devices.models.cert-expiry.thresholds:30,7,1}") List<Integer> thresholds) {
         this.jdbc = jdbc;
         this.transaction = transaction;
         this.reader = reader;
+        this.store = store;
+        this.rotations = rotations;
         this.events = events;
         this.clock = clock;
         this.thresholds = thresholds.stream().sorted().toList();
+        Gauge.builder("devices.cert.days_left", this::fleetMinimumDaysLeft)
+                .description("Días que faltan para el vencimiento del certificado activo más próximo de la flota")
+                .register(meters);
     }
 
     @Override
@@ -75,18 +87,53 @@ class CertExpiryHandler implements ScheduledTaskHandler {
     }
 
     private void check(Node node) {
-        Optional<Instant> read = reader.notAfter(node.nodeId());
-        Instant notAfter = read.orElse(node.notAfter());
-        if (notAfter == null) {
+        Optional<CertificateExpiryReader.Current> read = reader.current(node.nodeId());
+        boolean rotate = Boolean.TRUE.equals(transaction.execute(tx -> {
+            read.ifPresent(c -> store.insertActive(c.certificateId(), node.nodeId(), c.notBefore(), c.notAfter(), clock.instant()));
+            Optional<CertificateStore.Certificate> active = store.active(node.nodeId());
+            if (active.isEmpty()) {
+                // Sin certificado registrado rige el vencimiento anotado en el nodo.
+                withoutRecord(node);
+                return false;
+            }
+            return recorded(node, active.get());
+        }));
+        if (rotate) {
+            rotations.request(node.nodeId(), null);
+        }
+    }
+
+    /** Avisa por el certificado activo y dice si corresponde pedir su rotación. */
+    private boolean recorded(Node node, CertificateStore.Certificate active) {
+        Instant notAfter = active.notAfter();
+        if (!notAfter.equals(node.notAfter())) {
+            jdbc.sql("UPDATE node SET cert_not_after = ? WHERE node_id = ?")
+                    .params(notAfter.atOffset(ZoneOffset.UTC), node.nodeId()).update();
+        }
+        threshold(notAfter).ifPresent(days -> {
+            int first = jdbc.sql("""
+                    UPDATE node_certificate SET notice_days_sent = array_append(notice_days_sent, CAST(:days AS smallint))
+                    WHERE certificate_id = :cert AND NOT EXISTS (SELECT 1 FROM unnest(notice_days_sent) s WHERE s <= :days)
+                    """).param("days", days).param("cert", active.certificateId()).update();
+            if (first == 1) {
+                publish(node.nodeId(), notAfter, days);
+            }
+        });
+        return !notAfter.isAfter(clock.instant().plus(ROTATE_BEFORE)) && store.openRotation(node.nodeId()).isEmpty();
+    }
+
+    private void withoutRecord(Node node) {
+        if (node.notAfter() == null) {
             return;
         }
-        transaction.executeWithoutResult(tx -> {
-            if (!notAfter.equals(node.notAfter())) {
-                // Certificado nuevo o renovado: los umbrales empiezan de cero.
-                jdbc.sql("UPDATE node SET cert_not_after = ?, cert_notice_days = NULL WHERE node_id = ?")
-                        .params(notAfter.atOffset(ZoneOffset.UTC), node.nodeId()).update();
+        threshold(node.notAfter()).ifPresent(days -> {
+            int first = jdbc.sql("""
+                    UPDATE node SET cert_notice_days = :days
+                    WHERE node_id = :node AND (cert_notice_days IS NULL OR cert_notice_days > :days)
+                    """).param("days", days).param("node", node.nodeId()).update();
+            if (first == 1) {
+                publish(node.nodeId(), node.notAfter(), days);
             }
-            threshold(notAfter).ifPresent(days -> notice(node.nodeId(), notAfter, days));
         });
     }
 
@@ -96,16 +143,17 @@ class CertExpiryHandler implements ScheduledTaskHandler {
         return thresholds.stream().mapToInt(Integer::intValue).filter(days -> left.compareTo(Duration.ofDays(days)) <= 0).findFirst();
     }
 
-    private void notice(UUID nodeId, Instant notAfter, int days) {
-        int first = jdbc.sql("""
-                UPDATE node SET cert_notice_days = :days
-                WHERE node_id = :node AND (cert_notice_days IS NULL OR cert_notice_days > :days)
-                """).param("days", days).param("node", nodeId).update();
-        if (first == 1) {
-            Optional<UUID> space = jdbc.sql("SELECT space_id FROM node_assignment WHERE node_id = ? AND valid @> now()").param(nodeId)
-                    .query(UUID.class).optional();
-            events.publishEvent(new CertificateExpiring(nodeId, space, notAfter, days));
-            LOG.info("Certificado por vencer: nodo {} umbral {} días", nodeId, days);
-        }
+    private void publish(UUID nodeId, Instant notAfter, int days) {
+        Optional<UUID> space = jdbc.sql("SELECT space_id FROM node_assignment WHERE node_id = ? AND valid @> now()").param(nodeId)
+                .query(UUID.class).optional();
+        events.publishEvent(new CertificateExpiring(nodeId, space, notAfter, days));
+        LOG.info("Certificado por vencer: nodo {} umbral {} días", nodeId, days);
+    }
+
+    private double fleetMinimumDaysLeft() {
+        return jdbc.sql("""
+                SELECT floor(extract(epoch FROM min(c.not_after) - now()) / 86400) FROM node_certificate c
+                JOIN node n ON n.node_id = c.node_id AND n.status <> 'retired' WHERE c.status = 'active'
+                """).query((rs, i) -> rs.getObject(1) == null ? Double.NaN : rs.getDouble(1)).single();
     }
 }

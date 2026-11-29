@@ -84,6 +84,17 @@ class AwsDeviceGateway implements DeviceGateway {
                 .payload(SdkBytes.fromString(message, StandardCharsets.UTF_8)).build());
     }
 
+    @Override
+    public void revokeCertificate(String certificateId) {
+        control.updateCertificate(UpdateCertificateRequest.builder().certificateId(certificateId).newStatus(CertificateStatus.REVOKED).build());
+    }
+
+    @Override
+    public void publishCertificateIssued(UUID nodeId, String message) {
+        data.publish(PublishRequest.builder().topic("tesis-spazia/" + environment + "/v1/" + nodeId + "/cert/issued").qos(1)
+                .payload(SdkBytes.fromString(message, StandardCharsets.UTF_8)).build());
+    }
+
     /** Tópico de órdenes del nodo (SPEC-007): el segmento {@code <node_id>} es también el nombre del thing (INV-06). */
     String commandsTopic(UUID nodeId) {
         return "tesis-spazia/" + environment + "/v1/" + nodeId + "/commands";

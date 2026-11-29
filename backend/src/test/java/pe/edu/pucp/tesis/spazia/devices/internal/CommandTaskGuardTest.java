@@ -89,7 +89,7 @@ class CommandTaskGuardTest {
         UUID b = fx.space(1);
         UUID foreign = fx.node(b);
         UUID retired = fx.node(a);
-        jdbc.sql("UPDATE node SET status = 'retired' WHERE node_id = ?").param(retired).update();
+        jdbc.sql("UPDATE node SET status = 'retired', decommissioned_at = now() WHERE node_id = ?").param(retired).update();
         for (Map<String, Object> params : new Map[] {
                 Map.of("type", "clear_display", "params", Map.of(), "node_id", foreign.toString()),
                 Map.of("type", "clear_display", "params", Map.of(), "node_id", retired.toString()),

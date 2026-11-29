@@ -7,7 +7,7 @@ import java.util.Set;
 final class CommandRules {
 
     private static final Set<String> INTERACTIVE =
-            Set.of("display_message", "play_sound", "clear_display", "capture_snapshot", "capture_config_image");
+            Set.of("display_message", "play_sound", "clear_display", "capture_snapshot", "capture_config_image", "set_mode");
     private static final Set<String> MAINTENANCE =
             Set.of("run_validation_capture", "restart_service", "sync_time", "flush_queue", "update_config");
 
