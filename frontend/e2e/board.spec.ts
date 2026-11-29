@@ -34,11 +34,8 @@ async function revisar(page: Page, errores: string[]) {
 function escuchar(page: Page) {
   const errores: string[] = [];
   // El rechazo 422 y 429 esperado deja una línea de red en la consola: no es un fallo de la vista.
-  // El bloqueo de desplazamiento de las hojas de Radix inyecta un estilo que la política `style-src 'self'` rechaza (también
-  // en los diálogos ya existentes). Solo se descarta ese estilo, por su huella; cualquier otra infracción sigue fallando.
-  const bloqueoDeHoja = "sha256-nzTgYzXYDNe6BAHiiI7NNlfK8n/auuOAhh2t92YvuXo=";
   page.on("console", (m) => {
-    if (m.type() !== "error" || /status of (422|429)/.test(m.text()) || m.text().includes(bloqueoDeHoja)) return;
+    if (m.type() !== "error" || /status of (422|429)/.test(m.text())) return;
     errores.push(m.text());
   });
   page.on("pageerror", (e) => errores.push(e.message));
