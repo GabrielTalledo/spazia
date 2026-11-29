@@ -42,6 +42,8 @@ def cp34(r, ids):
         time.sleep(9)
         got = len([n for n in mine("reminder") if n.get("source_id") == rid])
         r.check(ids, f"rep {i + 1}: un solo recordatorio", got == 1, f"avisos={got}")
+        # Libera el cupo diario de la persona antes de la lista de espera.
+        r.expect(ids, f"rep {i + 1}: cancela la reserva del recordatorio", call("user", "POST", f"/spaces/{BOOK}/reservations/{rid}/cancel"))
         # Lista de espera: franja llena, cancelación, oferta, aceptación.
         held = r.expect(ids, f"rep {i + 1}: franja llena por otra persona", reserve("operator", d, 10, 20), 201)
         q = r.expect(ids, f"rep {i + 1}: ingreso a la lista", call("user", "POST", f"/spaces/{BOOK}/waitlist", {"starts_at": at(d, 10), "ends_at": at(d, 11)}), 201)
