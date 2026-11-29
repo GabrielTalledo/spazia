@@ -28,4 +28,7 @@ public interface SpaceDirectory {
 
     /** Unidad de medida de una variable del catálogo, por su identificador. */
     String variableUnit(short variableId);
+
+    /** Si la variable del catálogo la mide un sensor ambiental (no la cámara); un código desconocido responde {@code false}. */
+    boolean isSensorVariable(String code);
 }

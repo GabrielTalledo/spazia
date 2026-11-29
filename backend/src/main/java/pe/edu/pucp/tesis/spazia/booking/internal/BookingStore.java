@@ -51,7 +51,19 @@ public class BookingStore {
                 .optional().orElse(Policy.DEFAULT);
     }
 
+    /** Falso si el espacio se creó con una plantilla que no admite reservas y aún no tiene política propia (SPEC-030 R5). */
+    public boolean reservable(UUID spaceId) {
+        return jdbc.sql("SELECT NOT EXISTS (SELECT 1 FROM booking_disabled_space WHERE space_id = ?)").param(spaceId)
+                .query(Boolean.class).single();
+    }
+
+    void disableBooking(UUID spaceId) {
+        jdbc.sql("INSERT INTO booking_disabled_space (space_id) VALUES (?) ON CONFLICT (space_id) DO NOTHING").param(spaceId).update();
+    }
+
+    /** Fijar la política habilita las reservas del espacio (SPEC-030 R5). */
     void savePolicy(UUID spaceId, Policy p) {
+        jdbc.sql("DELETE FROM booking_disabled_space WHERE space_id = ?").param(spaceId).update();
         jdbc.sql("""
                         INSERT INTO booking_policy (space_id, slot_minutes, min_minutes, max_minutes, max_advance_days, max_active_per_user,
                                cancel_deadline_minutes, no_show_release_minutes, waitlist_enabled, max_per_day_per_user, check_in_required,

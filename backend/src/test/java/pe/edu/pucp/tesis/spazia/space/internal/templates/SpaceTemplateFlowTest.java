@@ -6,6 +6,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 import jakarta.servlet.http.Cookie;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -26,7 +29,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Plantillas de espacio (SPEC-030 R5 a R8, FE-81): la plantilla se copia al crear el espacio y después cada uno cambia sin tocar al
- * otro; un perfil con una variable fuera del catálogo responde 422.
+ * otro; un perfil con una variable fuera del catálogo responde 422 y uno con reservable=false deja el espacio sin reservas.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -81,6 +84,25 @@ class SpaceTemplateFlowTest {
         assertThat(after.get("profile").get("capacity").asInt()).isEqualTo(60);
         assertThat(count("SELECT count(*) FROM audit_log WHERE action LIKE 'space.template_%' AND entity_id::text = ?", templateId))
                 .isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("R5: con un perfil que no admite reservas el espacio no recibe política y rechaza reservas con 409")
+    void notReservableProfileLeavesSpaceWithoutBookings() throws Exception {
+        String profile = profile("[\"temperature\"]").replace("\"reservable\":true", "\"reservable\":false");
+        JsonNode template = read(send(post("/api/v1/space-templates"), "admin",
+                "{\"name\":\"Explanada %s\",\"template_kind\":\"esplanade\",\"profile\":%s}".formatted(UUID.randomUUID(), profile)), 201);
+        JsonNode space = read(send(post("/api/v1/spaces"), "admin",
+                "{\"name\":\"Explanada %s\",\"kind\":\"other\",\"capacity\":200,\"timezone\":\"America/Lima\",\"status\":\"active\","
+                        .formatted(UUID.randomUUID()) + "\"template_id\":\"%s\"}".formatted(template.get("template_id").asString())), 201);
+        UUID spaceId = UUID.fromString(space.get("space_id").asString());
+        assertThat(count("SELECT count(*) FROM booking_policy WHERE space_id = ?", spaceId)).isZero();
+
+        Instant start = Instant.now().plus(Duration.ofDays(1)).truncatedTo(ChronoUnit.HOURS);
+        MockHttpServletResponse booked = send(post("/api/v1/spaces/" + spaceId + "/reservations"), "admin",
+                "{\"starts_at\":\"%s\",\"ends_at\":\"%s\",\"party_size\":2}".formatted(start, start.plus(Duration.ofHours(1))));
+        assertThat(booked.getStatus()).isEqualTo(409);
+        assertThat(booked.getContentAsString()).contains("space_not_reservable");
     }
 
     private static String profile(String variables) {

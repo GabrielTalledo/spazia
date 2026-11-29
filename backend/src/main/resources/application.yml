@@ -267,6 +267,10 @@ spazia:
   integration:
     public-api:
       default-quota-per-minute: ${SPAZIA_PUBLIC_API_DEFAULT_QUOTA:60}
+    # Origen público de la fachada SensorThings: sus enlaces son absolutos (OGC 1.1) y detrás de la CDN el host de la petición no es
+    # el que ve el cliente; la fachada se sirve en el mismo origen que la interfaz.
+    sensorthings:
+      base-url: ${SPAZIA_PUBLIC_BASE_URL:${SPAZIA_ALLOWED_ORIGIN:http://localhost:5173}}
     webhook:
       request-wait: 10s
       backoff: 60s,300s,1800s

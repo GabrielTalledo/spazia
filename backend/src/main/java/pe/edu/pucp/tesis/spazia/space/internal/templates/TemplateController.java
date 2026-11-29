@@ -1,7 +1,7 @@
 package pe.edu.pucp.tesis.spazia.space.internal.templates;
 
 import jakarta.servlet.http.HttpServletRequest;
-import java.time.Instant;
+import java.time.Clock;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -48,14 +48,16 @@ class TemplateController {
     private final ProblemFactory problems;
     private final ApplicationEventPublisher events;
     private final JsonMapper json;
+    private final Clock clock;
 
     TemplateController(TemplateStore store, TemplateWriteLimit limit, ProblemFactory problems, ApplicationEventPublisher events,
-                       JsonMapper json) {
+                       JsonMapper json, Clock clock) {
         this.store = store;
         this.limit = limit;
         this.problems = problems;
         this.events = events;
         this.json = json;
+        this.clock = clock;
     }
 
     @GetMapping
@@ -97,7 +99,7 @@ class TemplateController {
         }
         TemplateStore.Row row = new TemplateStore.Row(UUID.randomUUID(), body.get("name").asString().strip(),
                 body.get("template_kind").asString(), description(body.get("description")), body.get("profile").toString(), 1,
-                body.has("status") ? body.get("status").asString() : "active", false, Instant.now());
+                body.has("status") ? body.get("status").asString() : "active", false, clock.instant());
         try {
             store.insert(row, actorId());
         } catch (DuplicateKeyException e) {
@@ -118,13 +120,12 @@ class TemplateController {
         if (!issues.isEmpty()) {
             return problems.response(request, 400, issues);
         }
-        TemplateStore.Row old = store.find(templateId).orElse(null);
+        TemplateStore.Row old = store.lock(templateId).orElse(null);
         if (old == null) {
             return problems.response(request, 404, null);
         }
         if ("archived".equals(old.status())) {
-            return problems.response(request, 409, "template_archived",
-                    List.of(new FieldIssue("status", "La plantilla está archivada; crea una nueva.")));
+            return archived(request);
         }
         if (body.has("profile")) {
             List<FieldIssue> profile = TemplateProfileRules.validate(body.get("profile"), store.catalogCodes());
@@ -137,12 +138,19 @@ class TemplateController {
                 body.has("profile") ? body.get("profile").toString() : old.profile(), old.version(),
                 body.has("status") ? body.get("status").asString() : old.status(), old.system(), old.updatedAt());
         try {
-            store.update(row, actorId());
+            if (!store.update(row, actorId())) {
+                return archived(request);
+            }
         } catch (DuplicateKeyException e) {
             return nameTaken(request);
         }
         audit("space.template_updated", templateId, Map.of("version", old.version() + 1, "status", row.status()));
         return ResponseEntity.ok(view(store.find(templateId).orElseThrow()));
+    }
+
+    private ResponseEntity<?> archived(HttpServletRequest request) {
+        return problems.response(request, 409, "template_archived",
+                List.of(new FieldIssue("status", "La plantilla está archivada; crea una nueva.")));
     }
 
     /** Rol y ritmo de escritura; nulo si puede seguir. */

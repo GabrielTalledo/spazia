@@ -1,5 +1,6 @@
 package pe.edu.pucp.tesis.spazia.operations.internal.assets;
 
+import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.LinkedHashMap;
@@ -21,10 +22,12 @@ public class AssetService {
 
     private final AssetStore store;
     private final AuditTrail audit;
+    private final Clock clock;
 
-    AssetService(AssetStore store, AuditTrail audit) {
+    AssetService(AssetStore store, AuditTrail audit, Clock clock) {
         this.store = store;
         this.audit = audit;
+        this.clock = clock;
     }
 
     @Transactional
@@ -67,9 +70,9 @@ public class AssetService {
     }
 
     /** Fila nueva con identificador propio; las fechas reales las pone la base. */
-    static AssetStore.Row fresh(UUID spaceId, String name, String kind, String serial, LocalDate installedOn, String locationNote,
-                                String status) {
-        Instant now = Instant.now();
+    AssetStore.Row fresh(UUID spaceId, String name, String kind, String serial, LocalDate installedOn, String locationNote,
+                         String status) {
+        Instant now = clock.instant();
         return new AssetStore.Row(UUID.randomUUID(), spaceId, name, kind, serial, installedOn, locationNote, status, now, now);
     }
 }

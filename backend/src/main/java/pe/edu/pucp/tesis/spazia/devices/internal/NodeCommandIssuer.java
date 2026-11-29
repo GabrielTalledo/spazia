@@ -3,6 +3,7 @@ package pe.edu.pucp.tesis.spazia.devices.internal;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Consumer;
 import org.springframework.stereotype.Component;
 import pe.edu.pucp.tesis.spazia.shared.web.FieldIssue;
 import tools.jackson.databind.JsonNode;
@@ -29,9 +30,18 @@ public class NodeCommandIssuer {
         return validator.checkMessage(type, params);
     }
 
-    /** Emite la orden ligada a una sesión de mantenimiento (ADR-0025) con origen {@code user}. */
-    public UUID issueInSession(UUID nodeId, UUID spaceId, String type, JsonNode params, UUID actorId, UUID sessionId) {
-        return commands.issue(nodeId, spaceId, type, params, "user", actorId, sessionId).commandId();
+    /**
+     * Emite la orden ligada a una sesión de mantenimiento (ADR-0025) con origen {@code user}; {@code onInsert} corre en la transacción
+     * que la guarda, antes de publicarla.
+     */
+    public UUID issueInSession(UUID nodeId, UUID spaceId, String type, JsonNode params, UUID actorId, UUID sessionId,
+                               Consumer<UUID> onInsert) {
+        return commands.issue(nodeId, spaceId, type, params, "user", actorId, sessionId, onInsert).commandId();
+    }
+
+    /** Vence en la transacción en curso las órdenes de la sesión aún no recibidas por el nodo; devuelve cuántas. */
+    public int expireSessionCommands(UUID sessionId, String code) {
+        return commands.expireSession(sessionId, code);
     }
 
     /** Orden de una sesión con su resultado. */

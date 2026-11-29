@@ -78,12 +78,25 @@ class CommandService {
 
     /** Como el anterior, ligada a una sesión de mantenimiento (ADR-0025) si {@code sessionId} no es nulo. */
     CommandStore.Row issue(UUID nodeId, UUID spaceId, String type, JsonNode params, String originKind, UUID origin, UUID sessionId) {
+        return issue(nodeId, spaceId, type, params, originKind, origin, sessionId, null);
+    }
+
+    /**
+     * Como el anterior; {@code onInsert} corre en la transacción que guarda la orden y antes de publicarla (SPEC-030 R12): si falla,
+     * la orden no se guarda ni sale al nodo.
+     */
+    CommandStore.Row issue(UUID nodeId, UUID spaceId, String type, JsonNode params, String originKind, UUID origin, UUID sessionId,
+                           java.util.function.Consumer<UUID> onInsert) {
         Instant now = clock.instant().truncatedTo(java.time.temporal.ChronoUnit.MILLIS);
         String commandClass = CommandRules.classOf(type);
         Instant expires = now.plus(CommandRules.validity(commandClass));
         UUID id = UuidV7.next(now.toEpochMilli());
-        transaction.executeWithoutResult(s -> store.insert(id, nodeId, spaceId, type, commandClass, params, originKind, origin, now, expires,
-                sessionId));
+        transaction.executeWithoutResult(s -> {
+            store.insert(id, nodeId, spaceId, type, commandClass, params, originKind, origin, now, expires, sessionId);
+            if (onInsert != null) {
+                onInsert.accept(id);
+            }
+        });
         send(store.find(id).orElseThrow(), false);
         return store.find(id).orElseThrow();
     }
@@ -151,6 +164,22 @@ class CommandService {
             return due.size();
         });
         return n == null ? 0 : n;
+    }
+
+    /**
+     * Vence, en la transacción en curso, las órdenes de la sesión que el nodo aún no recibió (ADR-0025): cerrar o vencer la sesión
+     * no deja órdenes en cola para la reconexión. Devuelve cuántas venció.
+     */
+    int expireSession(UUID sessionId, String code) {
+        Instant now = clock.instant();
+        int n = 0;
+        for (CommandStore.Row c : store.lockPendingBySession(sessionId)) {
+            if (store.transition(c.commandId(), "expired", now, code, null)) {
+                completed(store.find(c.commandId()).orElseThrow(), now);
+                n++;
+            }
+        }
+        return n;
     }
 
     /** Reenvía las órdenes vigentes sin {@code received} cuya espera (5, 15, 30 s) se cumplió; devuelve cuántas salieron. */

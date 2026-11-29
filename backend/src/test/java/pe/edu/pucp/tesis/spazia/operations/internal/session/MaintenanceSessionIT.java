@@ -96,6 +96,36 @@ class MaintenanceSessionIT {
                 "operations.maintenance_session.command_sent", "operations.maintenance_session.expired");
     }
 
+    @Test
+    @DisplayName("ADR-0025: cerrar o vencer la sesión vence en la misma transacción sus órdenes que el nodo aún no recibió")
+    void closingOrExpiringCancelsPendingCommands() throws Exception {
+        UUID space = new IngestFixture(jdbc).space(1);
+        UUID node = new IngestFixture(jdbc).node(space);
+        SessionFixture.Person admin = SessionFixture.create(jdbc, "admin");
+        String sessions = "/api/v1/nodes/" + node + "/maintenance-sessions";
+        String reason = "{\"reason\":\"Reinicio programado del agente\"}";
+
+        String closed = read(send(post(sessions), admin, reason)).get("session_id").asString();
+        assertThat(status(send(post("/api/v1/maintenance-sessions/" + closed + "/commands"), admin, "{\"type\":\"restart_service\"}")))
+                .isEqualTo(202);
+        assertThat(commandStates(closed)).hasSize(1).allMatch(s -> s.startsWith("created|") || s.startsWith("sent|"));
+        assertThat(status(send(post("/api/v1/maintenance-sessions/" + closed + "/close"), admin, null))).isEqualTo(200);
+        assertThat(commandStates(closed)).containsExactly("expired|session_ended");
+
+        String expired = read(send(post(sessions), admin, reason)).get("session_id").asString();
+        assertThat(status(send(post("/api/v1/maintenance-sessions/" + expired + "/commands"), admin, "{\"type\":\"sync_time\"}")))
+                .isEqualTo(202);
+        jdbc.sql("UPDATE maintenance_session SET opened_at = now() - interval '40 minutes', expires_at = now() - interval '10 minutes'"
+                + " WHERE session_id = ?").param(UUID.fromString(expired)).update();
+        assertThat(service.sweep()).isGreaterThanOrEqualTo(1);
+        assertThat(commandStates(expired)).containsExactly("expired|session_ended");
+    }
+
+    private List<String> commandStates(String id) {
+        return jdbc.sql("SELECT state || '|' || coalesce(result_code, '') FROM command WHERE maintenance_session_id = ?")
+                .param(UUID.fromString(id)).query(String.class).list();
+    }
+
     private int sessionCommands(String id) {
         return jdbc.sql("SELECT count(*) FROM command WHERE maintenance_session_id = ?").param(UUID.fromString(id))
                 .query(Integer.class).single();
