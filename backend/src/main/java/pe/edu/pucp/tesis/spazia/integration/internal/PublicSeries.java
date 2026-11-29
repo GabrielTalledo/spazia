@@ -17,9 +17,9 @@ import java.util.Map;
  * Armado de las series públicas (SPEC-022 R4; INV-03): un punto por hora o por día local del espacio dentro del rango, y los huecos
  * sin datos van con valores nulos y {@code n = 0}, nunca con cero inventado.
  */
-final class PublicSeries {
+public final class PublicSeries {
 
-    record Range(Instant from, Instant to) {
+    public record Range(Instant from, Instant to) {
 
         static Range parse(String from, String to) {
             try {
@@ -47,13 +47,13 @@ final class PublicSeries {
         }
     }
 
-    record Bucket(Instant ts, Double mean, Double min, Double max, int n) {
+    public record Bucket(Instant ts, Double mean, Double min, Double max, int n) {
     }
 
     private PublicSeries() {
     }
 
-    static List<Bucket> hourly(List<PublicReadModel.Point> rows) {
+    public static List<Bucket> hourly(List<PublicReadModel.Point> rows) {
         return rows.stream().map(p -> new Bucket(p.ts(), p.mean(), p.min(), p.max(), p.n())).toList();
     }
 
@@ -69,7 +69,7 @@ final class PublicSeries {
     }
 
     /** Un punto por paso; con {@code readings} incluye mínimo y máximo reales, si no, el máximo entero del aforo. */
-    static List<Map<String, Object>> fill(List<Bucket> rows, Range range, String step, ZoneId zone, boolean readings) {
+    public static List<Map<String, Object>> fill(List<Bucket> rows, Range range, String step, ZoneId zone, boolean readings) {
         Map<Instant, Bucket> byTs = new HashMap<>();
         rows.forEach(b -> byTs.put(b.ts(), b));
         List<Map<String, Object>> out = new ArrayList<>();

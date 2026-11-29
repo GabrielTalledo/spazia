@@ -3,6 +3,7 @@ package pe.edu.pucp.tesis.spazia.space.internal;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -101,6 +102,20 @@ class SpaceStore {
     /** Habilita las variables de la plantilla del tipo al crear el espacio (RNF-10): todas las del catálogo técnico. */
     void enableTemplateVariables(UUID spaceId) {
         jdbc.sql("INSERT INTO space_variable (space_id, variable_id, enabled) SELECT ?, variable_id, true FROM variable_catalog")
+                .param(spaceId).update();
+    }
+
+    /** Habilita solo las variables del perfil de la plantilla (FE-81); las demás del catálogo quedan registradas y apagadas. */
+    void enableVariables(UUID spaceId, Collection<String> codes) {
+        jdbc.sql("""
+                INSERT INTO space_variable (space_id, variable_id, enabled)
+                SELECT :space, variable_id, code = ANY (CAST(:codes AS text[])) FROM variable_catalog
+                """).param("space", spaceId).param("codes", codes.toArray(String[]::new)).update();
+    }
+
+    /** Guarda la plantilla de origen y la versión copiada (SPEC-030 R6); el espacio no vuelve a leerla. */
+    void linkTemplate(UUID spaceId, UUID templateId, int version) {
+        jdbc.sql("UPDATE space SET template_id = ?, template_version = ? WHERE space_id = ?").param(templateId).param(version)
                 .param(spaceId).update();
     }
 }

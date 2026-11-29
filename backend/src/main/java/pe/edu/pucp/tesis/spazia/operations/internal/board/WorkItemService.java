@@ -16,6 +16,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 import pe.edu.pucp.tesis.spazia.audit.AuditTrail;
 import pe.edu.pucp.tesis.spazia.operations.WorkItemAssigned;
+import pe.edu.pucp.tesis.spazia.operations.api.Assets;
 import pe.edu.pucp.tesis.spazia.operations.api.WorkItems.NewWorkItem;
 import pe.edu.pucp.tesis.spazia.shared.UserNames;
 
@@ -32,9 +33,11 @@ public class WorkItemService {
     private final AuditTrail audit;
     private final ApplicationEventPublisher events;
     private final Clock clock;
+    private final Assets assets;
 
     WorkItemService(WorkItemStore store, ChecklistStore checks, UserNames names, AuditTrail audit, ApplicationEventPublisher events,
-                    Clock clock) {
+                    Clock clock, Assets assets) {
+        this.assets = assets;
         this.store = store;
         this.checks = checks;
         this.names = names;
@@ -169,9 +172,15 @@ public class WorkItemService {
         }
     }
 
+    /** El activo debe ser del espacio de la tarea (SPEC-030 R2) y no estar retirado (R4); la FK compuesta lo respalda en la base. */
     private void requireAsset(UUID spaceId, UUID assetId) {
-        if (assetId != null && !store.assetUsable(spaceId, assetId)) {
-            throw BoardException.unprocessable("asset_invalid", "asset_id", "El activo no está disponible en este espacio.");
+        if (assetId == null) {
+            return;
+        }
+        Assets.AssetRef asset = assets.find(spaceId, assetId)
+                .orElseThrow(() -> BoardException.unprocessable("asset_invalid", "asset_id", "El activo no pertenece a este espacio."));
+        if ("retired".equals(asset.status())) {
+            throw BoardException.unprocessable("asset_invalid", "asset_id", "El activo está retirado; elige otro.");
         }
     }
 

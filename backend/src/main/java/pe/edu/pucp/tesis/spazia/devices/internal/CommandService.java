@@ -31,6 +31,8 @@ class CommandService {
 
     private static final Logger LOG = LoggerFactory.getLogger(CommandService.class);
     private static final int BATCH = 100;
+    /** Tope del resultado de diagnóstico (diagnostic-result v1), igual que {@code ck_command_result}. */
+    static final int MAX_RESULT_BYTES = 8192;
 
     private final CommandStore store;
     private final DeviceGateway gateway;
@@ -71,11 +73,17 @@ class CommandService {
 
     /** Como {@link #issue(UUID, UUID, String, JsonNode, UUID)} con el origen explícito: {@code user}, {@code task} o {@code system}. */
     CommandStore.Row issue(UUID nodeId, UUID spaceId, String type, JsonNode params, String originKind, UUID origin) {
+        return issue(nodeId, spaceId, type, params, originKind, origin, null);
+    }
+
+    /** Como el anterior, ligada a una sesión de mantenimiento (ADR-0025) si {@code sessionId} no es nulo. */
+    CommandStore.Row issue(UUID nodeId, UUID spaceId, String type, JsonNode params, String originKind, UUID origin, UUID sessionId) {
         Instant now = clock.instant().truncatedTo(java.time.temporal.ChronoUnit.MILLIS);
         String commandClass = CommandRules.classOf(type);
         Instant expires = now.plus(CommandRules.validity(commandClass));
         UUID id = UuidV7.next(now.toEpochMilli());
-        transaction.executeWithoutResult(s -> store.insert(id, nodeId, spaceId, type, commandClass, params, originKind, origin, now, expires));
+        transaction.executeWithoutResult(s -> store.insert(id, nodeId, spaceId, type, commandClass, params, originKind, origin, now, expires,
+                sessionId));
         send(store.find(id).orElseThrow(), false);
         return store.find(id).orElseThrow();
     }
@@ -105,12 +113,29 @@ class CommandService {
 
     /** Efecto de un acuse del nodo sobre la orden; si ya está en estado final o el salto es inválido, se ignora. */
     void onAck(UUID nodeId, UUID commandId, String state, String code, String detail, Instant receivedAt) {
+        onAck(nodeId, commandId, state, code, detail, null, receivedAt);
+    }
+
+    /**
+     * Como el anterior, con el {@code result} opcional del acuse (ack v1, SPEC-030 R11): se guarda solo si la orden es un diagnóstico
+     * de sesión del mismo tipo que pasó a {@code succeeded} y el resultado mide 8 KiB o menos; si no, se descarta.
+     */
+    void onAck(UUID nodeId, UUID commandId, String state, String code, String detail, JsonNode result, Instant receivedAt) {
         transaction.executeWithoutResult(s -> {
-            if (store.find(commandId).filter(c -> c.nodeId().equals(nodeId)).isPresent()
-                    && store.transition(commandId, state, receivedAt, code, detail)) {
+            Optional<CommandStore.Row> c = store.find(commandId).filter(r -> r.nodeId().equals(nodeId));
+            if (c.isPresent() && store.transition(commandId, state, receivedAt, code, detail)) {
+                if ("succeeded".equals(state) && acceptable(c.get(), result)) {
+                    store.saveResult(commandId, result);
+                }
                 completed(store.find(commandId).orElseThrow(), receivedAt);
             }
         });
+    }
+
+    private static boolean acceptable(CommandStore.Row c, JsonNode result) {
+        return result != null && result.isObject() && "diagnostic".equals(c.commandClass())
+                && c.kind().equals(result.path("type").asString(""))
+                && result.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8).length <= MAX_RESULT_BYTES;
     }
 
     /** Vence las órdenes cuyo plazo pasó (cada 5 s, seguro con dos réplicas) y devuelve cuántas. */

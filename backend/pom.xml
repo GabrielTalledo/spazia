@@ -197,6 +197,7 @@
         <includes>
           <include>spazia-api.openapi.yaml</include>
           <include>public-api.openapi.yaml</include>
+          <include>sensorthings.openapi.yaml</include>
         </includes>
         <targetPath>contract</targetPath>
       </resource>
