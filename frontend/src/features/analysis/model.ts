@@ -3,7 +3,7 @@
 import { t, type Key } from "../../i18n";
 import { formatNumber, variableName } from "../../routes/panel/lib/format";
 import { DEFAULT_TZ } from "../bookings/hooks";
-import { addDays, zoneDate } from "../bookings/model";
+import { addDays, zoneDate, zonedInstant } from "../bookings/model";
 import type { Anomaly, AnomalyRule, Forecast, UviComparison } from "./api";
 
 export const RULES: Record<AnomalyRule, Key> = {
@@ -17,6 +17,8 @@ export const nameOf = (code: string) =>
 
 export const today = (now = Date.now()) => zoneDate(now, DEFAULT_TZ);
 export const dateFrom = (days: number, now = Date.now()) => addDays(today(now), days);
+/** Inicio (segundos Unix) del día civil en la zona del espacio; respeta cambios de horario de la zona. */
+export const dayStart = (date: string, tz = DEFAULT_TZ) => Date.parse(zonedInstant(date, "00:00", tz)) / 1000;
 export const hourLabel = (h: number) => `${String(h).padStart(2, "0")}:00`;
 
 const MOMENT = new Intl.DateTimeFormat("es-PE", {
