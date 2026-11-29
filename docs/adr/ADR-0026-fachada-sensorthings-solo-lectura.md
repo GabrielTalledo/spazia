@@ -26,6 +26,8 @@ D-23 define la API pública (`/api/public/v1`) como de solo lectura y agregada, 
 
 Se elige **C**. El contrato `contracts/openapi/sensorthings.openapi.yaml` 1.0.0 declara 14 operaciones `GET` bajo `/sensorthings/v1.1` (Things, Locations, Datastreams, Observations, ObservedProperties, Sensors y sus navegaciones de un nivel) con `$top` ≤ 100, `$skip`, `$count`, `$orderby` y `$filter` solo por `phenomenonTime`, `$select` y `$expand` de un nivel; todo otro parámetro → 400. Correspondencia: `Thing` = espacio con datos públicos en el ámbito de la clave; `Datastream` = (espacio, variable); `Observation` = agregado horario (media, con mín., máx. y n en `parameters`), el mismo que `/series?step=hour`; `Sensor` es una clase de medición genérica, sin identificadores de nodo. El filtro del interruptor corre antes que la autenticación: apagado → 404 con cualquier método; encendido → métodos distintos de `GET` → 405 con `Allow: GET`. El interruptor `sensorthings_facade` se añade a `feature_switch` (semilla `false`) y su cambio se audita con `setFeatureSwitch`.
 
+**Nota de la revisión (LOTE-F5-07).** El contrato sube a 1.1.0: `@iot.selfLink`, `navigationLink` y `nextLink` son absolutos, como los define el estándar, y salen de `spazia.integration.sensorthings.base-url`. No es un cambio aditivo frente a 1.0.0 (enlaces relativos); no afecta a consumidores porque la fachada no se había publicado y arranca apagada.
+
 ## 4. Consecuencias
 
 **Buenas.**
