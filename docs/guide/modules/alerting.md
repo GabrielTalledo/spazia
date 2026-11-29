@@ -48,3 +48,6 @@ D-02 (monolito modular), RNF-22 (fronteras verificadas); 03 §6. Dibujo de las d
 5. **¿Por qué no se revalida la persona al apagar una regla?** Porque pudo perder el acceso después de crearla; exigir que siga siendo elegible impediría desactivar la regla. Solo se valida cuando cambia la persona o el rol. Ver [`RuleController`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/alerting/internal/RuleController.java).
 
 Código: `backend/src/main/java/pe/edu/pucp/tesis/spazia/alerting/`.
+
+## F5 · Reglas desde plantilla (LOTE-F5-07, SPEC-030 R6, FE-81)
+[`TemplateRuleCopier`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/alerting/internal/TemplateRuleCopier.java) escucha `space.SpaceCreatedFromTemplate` en la transacción del alta y convierte cada regla del perfil («mayor que» o «menor que» un umbral durante N minutos) en una regla `above` o `below` del espacio, sin histéresis y con escalamiento de 30 min; la valida con `RuleValidator` y la audita (`alert_rule.created`, `source=template`). Una regla inválida revierte el alta. Prueba: `SpaceTemplateFlowTest` (en `space`).

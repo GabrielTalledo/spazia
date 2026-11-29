@@ -138,3 +138,6 @@ El diagrama muestra que los puertos y eventos de `shared` invierten la dependenc
 3. **¿Qué ocurre si el proceso cae antes de que el oyente avise?** La publicación queda incompleta en `event_publication` y hoy no se reenvía; es un límite abierto, detallado en [`notification.md`](notification.md).
 4. **¿Cómo muestra `space` el nombre de quien publicó una zona sin leer `app_user`?** Pide los nombres por el puerto `UserNames`, que implementa `identity`; la tabla sigue siendo de un solo dueño. Ver [`UserNames`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/shared/UserNames.java) y [`ZoneController`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/space/internal/ZoneController.java).
 5. **¿Por qué no se registra la URL de una petición que falla?** Puede contener una credencial de un solo uso; el método y el patrón de la ruta bastan para diagnosticar. Ver [`GlobalExceptionHandler`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/shared/internal/GlobalExceptionHandler.java).
+
+## F5 · Alcance `template_write` (LOTE-F5-07)
+La migración `V202611292330__shared_template_write_scope.sql` suma el ámbito `template_write` a `ck_rate_bucket_scope` (aditiva) para el límite de 30 escrituras por minuto y persona en las plantillas de espacio (DLT-028, `space`).

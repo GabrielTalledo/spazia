@@ -74,3 +74,20 @@ Preguntas de defensa de F5:
 6. **¿Por qué los datos abiertos no piden clave?** El contrato 1.2.0 los declara públicos (`security: []`) para que cualquier ciudadano los reutilice; al no haber cliente, el abuso se contiene con el límite por IP y la caché pública de 1 h. Ver [`OpenDataPublicController`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/integration/internal/opendata/OpenDataPublicController.java).
 7. **¿Por qué no se confía siempre en la cabecera del borde para la IP?** Un cliente podría enviarla falsificada y repartir sus consultas entre IP inventadas; solo se usa cuando el secreto de origen garantiza que la petición pasó por la CDN. Ver [`ApiKeyAuthenticationFilter`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/integration/internal/ApiKeyAuthenticationFilter.java).
 8. **¿Puede la API pública entregar una celda pequeña?** No: `integration` solo recibe del puerto filas ya suprimidas por `reporting`, y la prueba comprueba la supresión en JSON y en CSV.
+
+## 9. F5 · Fachada OGC SensorThings 1.1 (LOTE-F5-07, FE-89, ADR-0026, CP-41)
+**Qué hace y por qué.** Ofrece los mismos datos de la API pública en el estándar OGC SensorThings 1.1, de solo lectura, para integradores que ya hablan ese estándar. No agrega datos que la API pública no exponga.
+
+| Pieza | Qué hace |
+|---|---|
+| [`SensorThingsGate`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/integration/internal/sensorthings/SensorThingsGate.java) | Filtro de orden -110, antes de la cadena de seguridad y de la clave: interruptor `sensorthings_facade` apagado (por omisión) → 404 con cualquier método; encendido, todo método distinto de GET → 405 con `Allow: GET`. Cuenta `spazia_sensorthings_requests_total{status}` |
+| [`SensorThingsController`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/integration/internal/sensorthings/SensorThingsController.java) | `GET /sensorthings/v1.1/**`: Things y Locations (espacio activo con datos públicos del ámbito), ObservedProperties y Sensors (variable del catálogo), Datastreams (espacio y variable, id `<space_id>~<variable>`), Observations (agregado horario); `$top`, `$skip`, `$count`, `$select`, `$expand` de un nivel, `$orderby` y `$filter` acotado sobre `phenomenonTime`, con `@iot.nextLink` |
+
+**Reuso.** La clave `X-Api-Key`, la cuota, los encabezados `RateLimit-*` y el alcance los aplica `ApiKeyAuthenticationFilter`, que ahora cubre `/sensorthings/**` con el contrato `sensorthings.openapi.yaml` cargado por `PublicScopes`. Las observaciones salen de `PublicSeries` con `step=hour`, así media, mínimo, máximo y n son los de `/series` (R15). Un id fuera del ámbito, de un espacio sin datos públicos o inexistente responde 404 igual (INV-05). Encender o apagar el interruptor lo audita `identity` (`identity.feature_switch_changed`, R16).
+
+Decisión: el `$filter` sobre `phenomenonTime` (`ge`, `le`) se acota por el inicio de cada intervalo horario, y la ocupación lleva en `parameters` solo las claves que entrega su serie (DPR-100, A12); consultas fuera de ese subconjunto responden 400 «Esta consulta no está disponible en la fachada».
+Decisión: la puerta va antes de la seguridad para que el 404 del interruptor apagado no revele si la clave es válida ni dependa del CSRF; alternativa descartada: resolverlo en el controlador, que respondería 401 o 403 antes que 404.
+
+**Pruebas.** [`SensorThingsFacadeTest`](../../../backend/src/test/java/pe/edu/pucp/tesis/spazia/integration/internal/SensorThingsFacadeTest.java): apagado → 404 para GET y POST; encendido, escritura → 405 con `Allow: GET`, sin clave → 401, fuera de alcance y espacio sin datos públicos → 404, `$search` → 400; las observaciones de 24 h de temperatura y ocupación coinciden punto a punto con `/series` y `/occupancy/series`, y la paginación entrega `@iot.nextLink`.
+
+**Pregunta de defensa.** **¿Cómo se garantiza que la fachada no filtra más que la API pública?** Usa la misma clave, alcance y lecturas (`PublicReadModel`, `PublicSeries`); no tiene consultas propias a tablas. Ver `SensorThingsFacadeTest`.
