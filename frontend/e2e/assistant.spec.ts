@@ -130,6 +130,7 @@ async function conAsistente(page: Page, op: Opciones = {}) {
       const usado = guardada ? { questions_used: 2, questions_remaining: 3 } : {};
       return ruta.fulfill({ json: { ...cupo, role: rol, ...usado, ...op.cupo } });
     }
+    if (camino === "/proposed-actions") return ruta.fulfill({ json: { items: [], next_cursor: null } });
     if (camino === "/guided-queries")
       return ruta.fulfill({
         json: {

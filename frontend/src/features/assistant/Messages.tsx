@@ -8,7 +8,9 @@ import { t, type MessageKey } from "../../i18n";
 import type { ChartSpec, Done, ToolResult } from "./api";
 import { ChartView } from "./ChartView";
 import type { Lookup } from "./present";
+import { LiveProposal } from "./proposals/LiveProposal";
 import { ResultCard } from "./ResultCard";
+import { proposalOf } from "./results";
 import { toBlocks } from "./text";
 
 const REFUSAL: Record<NonNullable<Done["refusal"]>, MessageKey> = {
@@ -74,7 +76,8 @@ export function Answer({ text, results, charts = [], done, lookup }: AnswerProps
   const drawn = charts.length
     ? charts
     : results.filter((r) => r.tool === "render_chart").map((r) => r.data as unknown as ChartSpec);
-  const data = results.filter((r) => r.tool !== "render_chart");
+  const proposals = results.map(proposalOf).filter((id): id is string => id !== null);
+  const data = results.filter((r) => r.tool !== "render_chart" && proposalOf(r) === null);
   return (
     <li className="motion-fade grid min-w-0 gap-2">
       <div className="flex flex-wrap items-center gap-2">
@@ -96,6 +99,9 @@ export function Answer({ text, results, charts = [], done, lookup }: AnswerProps
       {done?.omitted_figures ? <p className="text-sm text-warn-fg">{t("assistant.chat.omitted")}</p> : null}
       {drawn.map((spec, i) => (
         <ChartView key={i} spec={spec} />
+      ))}
+      {proposals.map((id) => (
+        <LiveProposal key={id} actionId={id} />
       ))}
       {data.length ? (
         <div className="grid min-w-0 gap-1">

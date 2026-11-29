@@ -1,6 +1,11 @@
 // Textos del asistente. Se cargan bajo demanda con la vista (`registerMessages`)
 // para no pesar en el paquete inicial; el índice del catálogo solo enlaza sus claves.
+import { proposalMessages } from "../../features/assistant/proposals/messages";
+import { assistantDraftMessages } from "../../features/comms/AssistantDraftMessages";
+
 export const assistantMessages = {
+  ...proposalMessages,
+  ...assistantDraftMessages,
   "assistant.title": "Asistente",
   "assistant.subtitle": "Pregunta por tus espacios. Las cifras salen de los datos de la plataforma: no se inventan.",
   "assistant.space": "Espacio",

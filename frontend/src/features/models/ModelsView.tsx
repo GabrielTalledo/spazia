@@ -2,7 +2,7 @@
 // aprobación de la versión o avance del despliegue a la derecha. La selección vive en la URL. Base: FleetView y la cadena de datos del MVP.
 import { useQuery } from "@tanstack/react-query";
 import { Boxes, Plus, TriangleAlert } from "lucide-react";
-import { useRef, useState } from "react";
+import { lazy, Suspense, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 import { Button } from "../../components/ui/Button";
 import { EmptyState } from "../../components/ui/EmptyState";
@@ -28,6 +28,8 @@ import { RolloutPanel } from "./RolloutPanel";
 import { TechSheet } from "./TechSheet";
 import { VersionsTable } from "./VersionsTable";
 import { VersionSummary } from "./VersionSummary";
+
+const Comparison = lazy(() => import("./Comparison"));
 
 registerMessages(devicesMessages);
 registerMessages(modelsMessages);
@@ -210,6 +212,9 @@ export default function ModelsView() {
               </div>
             ) : null}
           </div>
+          <Suspense fallback={<Skeleton className="h-40" />}>
+            <Comparison />
+          </Suspense>
         </>
       )}
       <RegisterDialog open={registrando} onClose={() => setRegistrando(false)} onRegistered={registrada} />
