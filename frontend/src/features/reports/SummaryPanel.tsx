@@ -9,7 +9,8 @@ import { t } from "../../i18n";
 import { Module, Toast } from "../notifications/parts";
 import { formatLima } from "../tasks/format";
 import type { Report, ReportSummary } from "./api";
-import { useSummary, useSummaryActions } from "./hooks";
+import { useRuleInsights, useSummary, useSummaryActions } from "./hooks";
+import { Insights } from "./Insights";
 import { periodOf } from "./ReportList";
 import { canPublish, pieces, STATUS, summaryError } from "./summaryModel";
 
@@ -75,6 +76,8 @@ export function SummaryPanel({ spaceId, report, onClose }: { spaceId: string; re
   const { generate, publish } = useSummaryActions(spaceId, report.report_id);
   const [aviso, setAviso] = useState<{ text: string; error?: boolean } | null>(null);
   const summary = q.data ?? null;
+  // Sin resumen (antes de generar, o con la IA apagada, caída o sin presupuesto) queda la lectura por reglas.
+  const rules = useRuleInsights(spaceId, report.report_id, q.status === "success" && !summary);
   const busy = generate.isPending || publish.isPending;
   const fail = (e: unknown) => setAviso({ text: t(summaryError(e)), error: true });
   const run = (force: boolean) => {
@@ -108,6 +111,16 @@ export function SummaryPanel({ spaceId, report, onClose }: { spaceId: string; re
               {t(generate.isPending ? "reports.summary.generating" : "reports.summary.generate")}
             </Button>
           </div>
+          {rules.data ? (
+            <div className="grid gap-2 border-t border-border pt-3">
+              <div>
+                <Badge tone="outline" dot={false}>
+                  {t("reports.summary.insights.rules")}
+                </Badge>
+              </div>
+              <Insights set={rules.data} />
+            </div>
+          ) : null}
         </div>
       ) : null}
       {summary && status ? (
@@ -125,6 +138,7 @@ export function SummaryPanel({ spaceId, report, onClose }: { spaceId: string; re
               <Paragraph key={i} {...p} />
             ))}
           </div>
+          <Insights set={summary.insights} />
           {summary.status !== "published" ? (
             <div className="flex flex-wrap gap-2">
               <Button

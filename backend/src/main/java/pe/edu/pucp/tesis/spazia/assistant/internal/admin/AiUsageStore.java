@@ -85,7 +85,7 @@ class AiUsageStore {
         jdbc.sql("SELECT k, count(*), coalesce(sum(cost_usd), 0), "
                         + "coalesce(sum(reserved_usd) FILTER (WHERE status = 'reserved'), 0), "
                         + "percentile_disc(0.95) WITHIN GROUP (ORDER BY latency_ms), count(*) FILTER (WHERE status = 'refused'), "
-                        + "coalesce(sum(omitted_figures), 0), count(*) FILTER (WHERE feature <> 'assistant' AND status = 'answered' AND steps = 0) "
+                        + "coalesce(sum(omitted_figures), 0), count(*) FILTER (WHERE status = 'answered' AND steps = 0)"
                         + "FROM (SELECT " + qKey + " AS k, q.* FROM ai_question q WHERE q.created_at >= :f AND q.created_at < :t "
                         + "AND (CAST(:s AS uuid) IS NULL OR q.space_id = :s)) x GROUP BY k")
                 .param("f", Timestamp.from(from)).param("t", Timestamp.from(to)).param("s", space)

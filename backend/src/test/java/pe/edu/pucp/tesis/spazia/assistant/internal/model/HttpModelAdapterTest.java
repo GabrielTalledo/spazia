@@ -1,6 +1,7 @@
 package pe.edu.pucp.tesis.spazia.assistant.internal.model;
 
 import pe.edu.pucp.tesis.spazia.assistant.adapter.HttpModelAdapter;
+import pe.edu.pucp.tesis.spazia.assistant.internal.budget.TokenEstimator;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -71,6 +72,49 @@ class HttpModelAdapterTest {
         assertThat(response.content()).first().isInstanceOf(ModelPort.ToolUse.class);
         assertThat(response.usage().cacheReadTokens()).isEqualTo(300);
         assertThat(seen.get()).contains("\"cache_control\"").contains("\"max_tokens\":600");
+    }
+
+    @Test
+    void sendsExplicitReasoningUserHashAndHistoryBreakpointAndKeepsTheRequestTrace() throws IOException {
+        AtomicReference<String> seen = new AtomicReference<>();
+        List<ModelPort.ModelMessage> turns = List.of(message(ModelPort.ModelMessage.Role.USER, "antes"),
+                message(ModelPort.ModelMessage.Role.ASSISTANT, "respuesta previa"),
+                message(ModelPort.ModelMessage.Role.USER, "ahora"));
+        ModelPort.ModelResponse response = adapter(200, """
+                {"id":"msg_9","model":"m","stop_reason":"max_tokens","content":[{"type":"text","text":"a medias"}],
+                "usage":{"input_tokens":10,"output_tokens":600,"cache_creation_input_tokens":700}}""", 0, seen)
+                .complete(new ModelPort.ModelRequest("Instrucciones", List.of(), turns, 600, true, ModelPort.Purpose.CHAT,
+                        "huella-123", 2));
+
+        var body = JsonMapper.builder().build().readTree(seen.get());
+        assertThat(body.path("thinking").path("type").asString()).isEqualTo("disabled");
+        assertThat(body.path("metadata").path("user_id").asString()).isEqualTo("huella-123");
+        assertThat(body.path("messages").get(0).path("content").get(0).has("cache_control")).isFalse();
+        assertThat(body.path("messages").get(1).path("content").get(0).has("cache_control")).isTrue();
+        assertThat(body.path("messages").get(2).path("content").get(0).has("cache_control")).isTrue();
+        assertThat(response.stopReason()).isEqualTo(ModelPort.StopReason.MAX_TOKENS);
+        assertThat(response.usage().cacheWriteTokens()).isEqualTo(700);
+        assertThat(response.requestId()).isEqualTo("msg_9");
+        assertThat(response.effective()).containsEntry("thinking", "disabled").containsEntry("cache_breakpoints", 3);
+    }
+
+    @Test
+    void exactTokenCountIsRequestedOnlyNearTheCeiling() {
+        AtomicInteger asked = new AtomicInteger();
+        java.util.function.Supplier<java.util.OptionalInt> exact = () -> {
+            asked.incrementAndGet();
+            return java.util.OptionalInt.of(19_000);
+        };
+
+        assertThat(TokenEstimator.inputTokens(3300, 20_000, 0.001, 0.01, exact)).isEqualTo(1000);
+        assertThat(asked).hasValue(0);
+        assertThat(TokenEstimator.inputTokens(60_000, 20_000, 0.001, 0.01, exact)).isEqualTo(19_000);
+        assertThat(TokenEstimator.inputTokens(3300, 20_000, 0.009, 0.01, exact)).isEqualTo(19_000);
+        assertThat(asked).hasValue(2);
+    }
+
+    private static ModelPort.ModelMessage message(ModelPort.ModelMessage.Role role, String text) {
+        return new ModelPort.ModelMessage(role, List.of(new ModelPort.Text(text)));
     }
 
     @Test

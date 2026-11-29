@@ -24,6 +24,7 @@ import pe.edu.pucp.tesis.spazia.assistant.internal.model.ModelPort;
 import pe.edu.pucp.tesis.spazia.identity.FeatureSwitch;
 import pe.edu.pucp.tesis.spazia.identity.FeatureSwitches;
 import pe.edu.pucp.tesis.spazia.reporting.Fact;
+import pe.edu.pucp.tesis.spazia.reporting.Insights;
 import pe.edu.pucp.tesis.spazia.reporting.Narration;
 import pe.edu.pucp.tesis.spazia.reporting.NarrationRequest;
 import pe.edu.pucp.tesis.spazia.reporting.ReportNarrator;
@@ -52,15 +53,17 @@ class NarrationService implements ReportNarrator {
     private final MeterRegistry meters;
     private final String modelKey;
     private final int maxOutputTokens;
+    private final int reportMaxOutputTokens;
     private final boolean cachePrefix;
     private final double[] prices;
-    private final Profile report = profile(AiBudget.Feature.REPORT_SUMMARY, FeatureSwitch.AI_REPORT_SUMMARY, "narration-report.v1");
+    private final Profile report = profile(AiBudget.Feature.REPORT_SUMMARY, FeatureSwitch.AI_REPORT_SUMMARY, "narration-report.v2");
     private final Profile daily = profile(AiBudget.Feature.DAILY_OPS, FeatureSwitch.AI_DAILY_OPS, "narration-daily.v1");
 
     NarrationService(NarrationLedger ledger, ModelGateway gateway, AiBudget budget, FeatureSwitches switches, Clock clock,
                      MeterRegistry meters,
                      @Value("${spazia.assistant.narration.model-key:${spazia.assistant.provider:none}}") String modelKey,
                      @Value("${spazia.assistant.narration.max-output-tokens:700}") int maxOutputTokens,
+                     @Value("${spazia.assistant.narration.report-max-output-tokens:1500}") int reportMaxOutputTokens,
                      @Value("${spazia.assistant.prompt-cache:true}") boolean cachePrefix,
                      @Value("${spazia.assistant.pricing.input-per-mtok:0.10}") double input,
                      @Value("${spazia.assistant.pricing.output-per-mtok:0.50}") double output,
@@ -74,6 +77,7 @@ class NarrationService implements ReportNarrator {
         this.meters = meters;
         this.modelKey = modelKey;
         this.maxOutputTokens = maxOutputTokens;
+        this.reportMaxOutputTokens = reportMaxOutputTokens;
         this.cachePrefix = cachePrefix;
         this.prices = new double[] {input, output, cacheRead, cacheWrite};
     }
@@ -91,7 +95,7 @@ class NarrationService implements ReportNarrator {
                 ledger.cacheHit(request, p.feature(), p.promptVersion(), hit.get().model());
                 meters.counter("spazia_ai_response_cache_hits_total", "feature", p.feature()).increment();
                 return new Narration(Narration.Status.OK, hit.get().paragraphs(), unverified(hit.get().paragraphs()),
-                        hit.get().model(), p.promptVersion(), true, BigDecimal.ZERO, null);
+                        hit.get().model(), p.promptVersion(), true, BigDecimal.ZERO, null, hit.get().insights());
             }
         }
         if (!gateway.configured()) {
@@ -120,7 +124,7 @@ class NarrationService implements ReportNarrator {
         try {
             response = gateway.complete(new ModelPort.ModelRequest(p.prompt(), List.of(),
                     List.of(new ModelPort.ModelMessage(ModelPort.ModelMessage.Role.USER, List.of(new ModelPort.Text(message(request))))),
-                    maxOutputTokens, cachePrefix));
+                    p == report ? reportMaxOutputTokens : maxOutputTokens, cachePrefix));
         } catch (ModelPort.ModelUnavailable e) {
             ledger.call(entry, request, null, modelKey, BigDecimal.ZERO, "provider_unavailable", 0);
             budget.release(reservation.questionId(), BigDecimal.ZERO, true);
@@ -130,12 +134,17 @@ class NarrationService implements ReportNarrator {
         String model = response.model() == null ? modelKey : response.model();
         meters.counter("spazia_ai_cost_usd_total", "feature", p.feature()).increment(cost.doubleValue());
         String text = text(response);
-        if (response.stopReason() == ModelPort.StopReason.REFUSAL || text.isBlank()) {
+        Optional<InsightParser.Parsed> parsed = response.stopReason() == ModelPort.StopReason.REFUSAL || text.isBlank()
+                ? Optional.empty()
+                : p == report ? InsightParser.parse(text, request.facts())
+                        : Optional.of(new InsightParser.Parsed(text, Insights.NONE));
+        if (parsed.isEmpty()) {
             ledger.call(entry, request, response, model, cost, "empty_output", 0);
             budget.release(reservation.questionId(), cost, false);
             return status(p, Narration.Status.AI_UNAVAILABLE, null);
         }
-        List<Narration.Paragraph> paragraphs = paragraphs(text, request.facts());
+        Insights insights = parsed.get().insights();
+        List<Narration.Paragraph> paragraphs = paragraphs(parsed.get().prose(), request.facts());
         int unverified = unverified(paragraphs);
         ledger.call(entry, request, response, model, cost, null, unverified);
         if (unverified > 0) {
@@ -143,9 +152,9 @@ class NarrationService implements ReportNarrator {
             meters.counter("spazia_ai_blocks_total", "layer", "output").increment();
         }
         // También se guarda la bloqueada: pedirla de nuevo no cobra y solo «regenerar» vuelve al modelo (R6).
-        ledger.store(key, p.feature(), p.promptVersion(), model, paragraphs);
+        ledger.store(key, p.feature(), p.promptVersion(), model, paragraphs, insights);
         budget.confirm(reservation.questionId(), cost);
-        return new Narration(Narration.Status.OK, paragraphs, unverified, model, p.promptVersion(), false, cost, null);
+        return new Narration(Narration.Status.OK, paragraphs, unverified, model, p.promptVersion(), false, cost, null, insights);
     }
 
     private static Narration status(Profile p, Narration.Status status, String denial) {

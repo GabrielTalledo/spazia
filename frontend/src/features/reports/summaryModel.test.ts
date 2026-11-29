@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { ProblemError } from "../../api/http";
 import type { ReportSummary } from "./api";
-import { canPublish, canSummarize, pieces, summaryError } from "./summaryModel";
+import { canPublish, canSummarize, insightBlocks, pieces, summaryError } from "./summaryModel";
 
 const fig = (start: number, end: number, verified: boolean) => ({ text: "x", start, end, verified });
 const summary = (over: Partial<ReportSummary>): ReportSummary => ({
@@ -44,6 +44,18 @@ describe("publicación", () => {
     expect(canSummarize({ kind: "daily", status: "ready" })).toBe(false);
     expect(canSummarize({ kind: "weekly", status: "ready" })).toBe(true);
     expect(canSummarize({ kind: "weekly", status: "running" })).toBe(false);
+  });
+});
+
+describe("insightBlocks", () => {
+  it("muestra solo los bloques con puntos, en orden de lectura", () => {
+    const point = { text: "t", basis: ["b"] };
+    const blocks = insightBlocks({ findings: [point], conclusions: [], recommendations: [point], omitted_count: 1 });
+    expect(blocks.map((b) => b.title)).toEqual([
+      "reports.summary.insights.findings",
+      "reports.summary.insights.recommendations",
+    ]);
+    expect(insightBlocks(undefined)).toEqual([]);
   });
 });
 

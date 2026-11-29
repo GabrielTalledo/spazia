@@ -25,6 +25,11 @@ export const downloadReport = (spaceId: string, reportId: string) =>
 export type ReportSummary = Schemas["ReportSummary"];
 export type SummaryParagraph = ReportSummary["paragraphs"][number];
 const summaryUrl = (spaceId: string, reportId: string) => `${base(spaceId)}/${encodeURIComponent(reportId)}/summary`;
+export type ReportInsightSet = Schemas["ReportInsightSet"];
+
+/** Lectura por reglas del reporte (FE-115): no usa modelo ni cuesta; sirve también con la IA apagada. */
+export const getInsights = (spaceId: string, reportId: string, o?: GetOptions) =>
+  getJson<ReportInsightSet>(`${base(spaceId)}/${encodeURIComponent(reportId)}/insights`, o);
 
 /** Resumen vigente del reporte (FE-115); 404 significa que aún no se generó ninguno. */
 export const getSummary = (spaceId: string, reportId: string, o?: GetOptions) =>

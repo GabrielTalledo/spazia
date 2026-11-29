@@ -43,6 +43,16 @@ class SummaryController {
         return service.get(spaceId, reportId).<ResponseEntity<?>>map(ResponseEntity::ok).orElseGet(() -> access.status(request, 404));
     }
 
+    @GetMapping("/api/v1/spaces/{space_id}/reports/{report_id}/insights")
+    ResponseEntity<?> insights(@PathVariable("space_id") UUID spaceId, @PathVariable("report_id") UUID reportId,
+                               HttpServletRequest request) {
+        Optional<ResponseEntity<?>> denied = access.checkSpace(spaceId, ReportingAccess.STAFF, request);
+        if (denied.isPresent()) {
+            return denied.get();
+        }
+        return respond(service.rules(spaceId, reportId), request);
+    }
+
     @PostMapping("/api/v1/spaces/{space_id}/reports/{report_id}/summary")
     ResponseEntity<?> generate(@PathVariable("space_id") UUID spaceId, @PathVariable("report_id") UUID reportId,
                                @RequestBody(required = false) GenerateRequest body, HttpServletRequest request) {
