@@ -2,20 +2,27 @@ package pe.edu.pucp.tesis.spazia.operations.internal.maintenance;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.support.TransactionTemplate;
 import pe.edu.pucp.tesis.spazia.audit.AuditTrail;
+import pe.edu.pucp.tesis.spazia.operations.api.WorkItems;
+import pe.edu.pucp.tesis.spazia.operations.api.WorkItems.NewWorkItem;
+import pe.edu.pucp.tesis.spazia.operations.internal.board.WorkItemService;
 import pe.edu.pucp.tesis.spazia.scheduling.ScheduledTaskHandler;
 import pe.edu.pucp.tesis.spazia.scheduling.TaskType;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Tarea {@code maintenance_plan} (FE-18, SD-09, SPEC-024 R15): crea una orden de trabajo por cada elemento activo del plan cuya fecha
- * llegó, con origen de tarea, y adelanta su próxima fecha. Idempotente por {@code (task_run_id, plan_item_id)}: un reintento de la
- * misma ventana no duplica ni vuelve a adelantar la fecha. El plan general (sin espacio) solo se aplica en una tarea de un espacio.
+ * Tarea {@code maintenance_plan} (FE-18, SD-09, SPEC-024 R15, SPEC-029 R12): crea una tarea por cada elemento activo del plan cuya
+ * fecha llegó, con su prioridad y su lista, y adelanta la próxima fecha en la misma transacción, así un reintento no duplica
+ * ({@code (task_run_id, plan_item_id)} es único). El plan general (sin espacio) solo se aplica en una tarea de un espacio.
  */
 @Component
 class MaintenancePlanHandler implements ScheduledTaskHandler {
@@ -23,15 +30,21 @@ class MaintenancePlanHandler implements ScheduledTaskHandler {
     private static final Logger LOG = LoggerFactory.getLogger(MaintenancePlanHandler.class);
 
     private record Item(UUID planItemId, UUID spaceId, String title, String description, String asset, int everyDays,
-                        LocalDate nextDue, UUID createdBy) {
+                        LocalDate nextDue, UUID createdBy, String priority, List<String> checks) {
     }
 
     private final JdbcClient jdbc;
     private final AuditTrail audit;
+    private final WorkItemService workItems;
+    private final TransactionTemplate tx;
+    private final JsonMapper json;
 
-    MaintenancePlanHandler(JdbcClient jdbc, AuditTrail audit) {
+    MaintenancePlanHandler(JdbcClient jdbc, AuditTrail audit, WorkItemService workItems, TransactionTemplate tx, JsonMapper json) {
         this.jdbc = jdbc;
         this.audit = audit;
+        this.workItems = workItems;
+        this.tx = tx;
+        this.json = json;
     }
 
     @Override
@@ -43,8 +56,22 @@ class MaintenancePlanHandler implements ScheduledTaskHandler {
     public void run(TaskContext context) {
         LocalDate today = context.scheduledFor().atZone(context.timezone()).toLocalDate();
         UUID space = context.spaceId().orElse(null);
-        List<Item> due = jdbc.sql("""
-                SELECT plan_item_id, space_id, title, description, asset, every_days, next_due, created_by
+        List<Item> due = due(today, space);
+        int created = 0;
+        for (Item item : due) {
+            UUID target = item.spaceId() != null ? item.spaceId() : space;
+            if (Boolean.TRUE.equals(tx.execute(s -> generate(context.taskRunId(), item, target, today)))) {
+                created++;
+            }
+        }
+        audit.system("operations.maintenance_plan.run", "scheduled_task", context.scheduledTaskId(), space,
+                Map.of("due", due.size(), "created", created));
+        LOG.info("Plan de mantenimiento (ejecución {}): {} elementos vencidos, {} órdenes nuevas", context.taskRunId(), due.size(), created);
+    }
+
+    private List<Item> due(LocalDate today, UUID space) {
+        return jdbc.sql("""
+                SELECT plan_item_id, space_id, title, description, asset, every_days, next_due, created_by, priority, checklist
                 FROM maintenance_plan_item
                 WHERE active AND next_due <= :today
                   AND ((CAST(:space AS uuid) IS NULL AND space_id IS NOT NULL) OR space_id = CAST(:space AS uuid)
@@ -53,31 +80,28 @@ class MaintenancePlanHandler implements ScheduledTaskHandler {
                 """).param("today", today).param("space", space)
                 .query((rs, i) -> new Item(rs.getObject("plan_item_id", UUID.class), rs.getObject("space_id", UUID.class),
                         rs.getString("title"), rs.getString("description"), rs.getString("asset"), rs.getInt("every_days"),
-                        rs.getObject("next_due", LocalDate.class), rs.getObject("created_by", UUID.class)))
+                        rs.getObject("next_due", LocalDate.class), rs.getObject("created_by", UUID.class), rs.getString("priority"),
+                        json.readTree(rs.getString("checklist")).valueStream().map(JsonNode::asString).toList()))
                 .list();
-        int created = 0;
-        for (Item item : due) {
-            UUID target = item.spaceId() != null ? item.spaceId() : space;
-            if (create(context.taskRunId(), item, target)) {
-                created++;
-                advance(item, today);
-            }
-        }
-        audit.system("operations.maintenance_plan.run", "scheduled_task", context.scheduledTaskId(), space,
-                Map.of("due", due.size(), "created", created));
-        LOG.info("Plan de mantenimiento (ejecución {}): {} elementos vencidos, {} órdenes nuevas", context.taskRunId(), due.size(), created);
     }
 
-    private boolean create(UUID taskRunId, Item item, UUID spaceId) {
+    /** Crea la tarea y adelanta la fecha juntas; el bloqueo del elemento evita que dos ejecuciones generen el mismo periodo. */
+    private boolean generate(UUID taskRunId, Item item, UUID spaceId, LocalDate today) {
+        boolean stillDue = jdbc.sql("SELECT next_due FROM maintenance_plan_item WHERE plan_item_id = ? FOR UPDATE")
+                .param(item.planItemId()).query(LocalDate.class).optional().filter(item.nextDue()::equals).isPresent();
+        if (!stillDue) {
+            return false;
+        }
         String description = item.asset() == null || item.asset().isBlank() ? nullToEmpty(item.description())
                 : (nullToEmpty(item.description()) + " Activo: " + item.asset()).trim();
-        return jdbc.sql("""
-                INSERT INTO work_item (work_item_id, space_id, title, description, status, priority, created_by, due_on, plan_item_id,
-                                       task_run_id, source_task)
-                VALUES (?, ?, ?, ?, 'todo', 'medium', ?, ?, ?, ?, 'maintenance_plan')
-                ON CONFLICT (task_run_id, plan_item_id) WHERE plan_item_id IS NOT NULL DO NOTHING
-                """).param(UUID.randomUUID()).param(spaceId).param(item.title()).param(description).param(item.createdBy())
-                .param(item.nextDue()).param(item.planItemId()).param(taskRunId).update() == 1;
+        NewWorkItem request = new NewWorkItem(spaceId, item.title(), description,
+                WorkItems.Priority.valueOf(item.priority().toUpperCase(Locale.ROOT)), item.nextDue(), null, null, null, null,
+                item.checks());
+        if (!workItems.createFromPlan(request, item.createdBy(), item.planItemId(), taskRunId)) {
+            return false;
+        }
+        advance(item, today);
+        return true;
     }
 
     private void advance(Item item, LocalDate today) {

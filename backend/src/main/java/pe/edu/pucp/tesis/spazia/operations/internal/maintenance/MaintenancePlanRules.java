@@ -12,8 +12,9 @@ import tools.jackson.databind.JsonNode;
 /** Validación del cuerpo {@code MaintenancePlanItem} del contrato (FE-18); {@code plan_item_id} es de solo lectura y se ignora. */
 final class MaintenancePlanRules {
 
-    private static final Set<String> FIELDS =
-            Set.of("plan_item_id", "space_id", "title", "description", "asset", "every_days", "next_due", "active");
+    private static final Set<String> FIELDS = Set.of("plan_item_id", "space_id", "title", "description", "asset", "every_days",
+            "next_due", "active", "priority", "checks");
+    private static final Set<String> PRIORITIES = Set.of("low", "medium", "high");
 
     private MaintenancePlanRules() {
     }
@@ -54,7 +55,17 @@ final class MaintenancePlanRules {
         if (!b.path("active").isBoolean()) {
             issues.add(new FieldIssue("active", "Indica si la tarea está activa."));
         }
+        if (b.has("priority") && !PRIORITIES.contains(b.get("priority").asString(""))) {
+            issues.add(new FieldIssue("priority", "Elige una prioridad baja, media o alta."));
+        }
+        if (b.has("checks") && !checklist(b.get("checks"))) {
+            issues.add(new FieldIssue("checks", "La lista admite hasta 30 puntos de 1 a 120 caracteres."));
+        }
         return issues;
+    }
+
+    private static boolean checklist(JsonNode n) {
+        return n.isArray() && n.size() <= 30 && n.valueStream().allMatch(c -> text(c, 120) && !c.asString().isBlank());
     }
 
     private static boolean text(JsonNode n, int max) {
