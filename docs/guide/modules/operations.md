@@ -24,7 +24,7 @@ Hoy: la purga y el mantenimiento son idempotentes por ventana y acotados (lotes 
 D-02 (monolito modular), RNF-22 (fronteras verificadas); D-24. Dibujo de las dependencias: `docs/architecture/c4-components.md`.
 
 ## F3 · Mantenimiento y retención (LOTE-F3-06)
-`PartitionMaintenanceHandler` llama a `maintain_log_partitions()` (función con privilegios del dueño): crea las particiones diarias de `app_log`, aplica la retención de 30 días y de 1 año en `audit_log`. `RetentionPurgeHandler` borra por lotes de 1000 (máx. 500 lotes por ejecución) `ai_call` a 90 días, `ai_conversation` vencida, sesiones vencidas y reservas de más de 12 meses (03 §8, DAT-03). Ambos son idempotentes por ventana. Prueba: `RetentionAndPartitionsTest`. Especificación: `SPEC-018`.
+`PartitionMaintenanceHandler` llama a `maintain_log_partitions()` (función con privilegios del dueño): crea las particiones diarias de `app_log`, aplica la retención de 30 días y de 1 año en `audit_log`. `RetentionPurgeHandler` borra por lotes de 1000 (máx. 500 lotes por ejecución) `ai_call` a 90 días, `ai_conversation` vencida, sesiones vencidas y reservas de más de 12 meses (03 §8, DAT-03), además de las incidencias cerradas hace más de 2 años (SPEC-029). Ambos son idempotentes por ventana. Prueba: `RetentionAndPartitionsTest`. Especificación: `SPEC-018`.
 
 ## Costo de nube (FE-93)
 `CloudCostSource` tiene dos fuentes: ninguna (por omisión) y `CloudWatchCostSource` con `spazia.costs.cloud.source=cloudwatch` (`SPAZIA_COSTS_CLOUD_SOURCE`), que lee `AWS/Billing EstimatedCharges` por `ServiceName` en us-east-1 con `GetMetricData` y degrada a vacío ante cualquier error. Prueba: `CloudWatchCostSourceTest` (cliente doble).
@@ -103,7 +103,7 @@ El diagrama muestra los tres orígenes de una tarea y que los avisos salen por e
 
 **Evidencia local** (2026-11-29, sin fila EV todavía). Suite del núcleo con 446 pruebas sin fallas y 4 de 5 escenarios de aceptación en verde (MEDIDO, retorno qa-02); el que falló motivó la corrección del 409, tras la cual `ModuleBoundariesTest` y `BoardFlowIT` suman 7 pruebas sin fallas (MEDIDO, retorno dev-backend-02). La repetición de ese escenario, la web contra el núcleo real y la nube están [NO VERIFICADO].
 
-**Pendiente.** El límite de 30 escrituras por minuto (DLT-028) y la purga de incidencias cerradas a los 2 años [SUPUESTO] no están implementados; se harán después de fusionar LOTE-F5-04.
+**Límite y retención.** Comentarios, puntos de la lista, tarea desde alerta o incidencia y alta o cambio de incidencia admiten 30 escrituras por minuto y persona (DLT-028, `BoardWriteLimit`); la siguiente responde 429 con `Retry-After`. La tarea programada de purga borra las incidencias cerradas hace más de 2 años [SUPUESTO] y, en su tarea, quita el enlace y el texto copiado del reporte (DPR-099).
 
 **Preguntas de defensa de F5.**
 

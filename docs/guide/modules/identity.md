@@ -45,6 +45,8 @@ Las sesiones de prueba por rol se emiten con una orden operativa dentro de la in
 - **Borrar.** `DELETE /api/v1/me` llama a `PrivacyService.eraseAndVerify` en una sola transacción: borra sesiones, factor, preferencias, asignaciones, avisos, consentimientos, preferencia de canal, reglas de destinatario, conversaciones (los mensajes caen en cascada) y llamadas del asistente; desasigna sus tareas; anonimiza la cuenta; y comprueba con `verify` que no quede ninguna fila personal ni correo o nombre. Si queda un residuo, lanza y todo se revierte (CP-29). Las reservas no se borran: se conservan 12 meses y las purga `operations` (03 §8).
 - **Frontera.** `PrivacyService` consulta con SQL tablas de `notification` y `assistant` (`identity` no declara esas dependencias). Es un desvío conocido que `ModuleBoundariesTest` no detecta por ser acceso SQL; el inventario de 03 §8 lo hace explícito y `PrivacyArcoTest` lo ejerce.
 
+- **Plazos publicados.** `RetentionPolicyController` expone el catálogo de plazos de conservación; incluye las incidencias cerradas (730 días, SPEC-029), que borra la purga de `operations`.
+
 Pregunta de defensa: **¿cómo se sabe que la baja no dejó datos?** La misma transacción cuenta las filas de la persona en las once tablas del inventario y exige cero; `PrivacyArcoTest` siembra datos en las tablas del inventario, exporta, borra y comprueba el vacío.
 
 ## F4 · Interruptores de plataforma y espacios favoritos (LOTE-F4-01 y LOTE-F4-02; SPEC-019, SPEC-021)
