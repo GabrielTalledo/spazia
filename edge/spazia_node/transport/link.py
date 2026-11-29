@@ -1,6 +1,8 @@
 """Enlace del agente (R30, X-09): conecta, suscribe órdenes, publica con QoS 1 y reconecta sin dejar el bucle muerto.
 
 Toda espera pasa por `clock.sleep`; la espera de reconexión es exponencial de 1 a 120 s con jitter completo (03 L585).
+Si la red estaba caída al empezar la espera, se sondea cada `PROBE_EVERY_S` y se reintenta en cuanto vuelve: el tope
+de 120 s protege al broker, pero no retrasa la reconexión tras un corte (PV-04: ≤ 60 s tras volver la red).
 """
 
 from __future__ import annotations
@@ -19,6 +21,7 @@ MAX_DELAY_S = 120.0
 FAILS_BEFORE_FALLBACK = 3
 MAX_IN_FLIGHT = 10
 PUBLISH_TIMEOUT_S = 30.0  # plazo del PUBACK: una publicación colgada no detiene el bucle del agente
+PROBE_EVERY_S = 5.0  # sondeo de la red durante la espera; con el CONNECT queda muy por debajo de 60 s
 
 MessageHandler = Callable[[str, bytes], Awaitable[None]]
 
@@ -51,6 +54,7 @@ class Link(Publisher):
         self.handler = on_message
         self.publish_timeout_s = publish_timeout_s
         self.connected = False
+        self.last_rejection: int | None = None  # código del último PUBACK de rechazo (no es caída del enlace)
         self.port = MQTT_PORT
         self.failures_on_port = 0
         self.attempts = 0
@@ -111,18 +115,40 @@ class Link(Publisher):
                 continue
             delay = self._next_delay()
             self.delays.append(delay)
-            await self.clock.sleep(delay)
+            await self._wait_or_network_back(delay)
             await asyncio.sleep(0)
+
+    async def _wait_or_network_back(self, delay: float) -> None:
+        """Espera `delay`; si al empezar la red no llegaba al broker, corta la espera en cuanto vuelve. Con la red
+        disponible (p. ej. rechazo del broker) la espera es completa: el sondeo nunca acelera reintentos inútiles."""
+        if await self._probe() is not False:
+            await self.clock.sleep(delay)
+            return
+        left = delay
+        while left > 0:
+            step = min(PROBE_EVERY_S, left)
+            await self.clock.sleep(step)
+            left -= step
+            if left > 0 and await self._probe():
+                return
+
+    async def _probe(self) -> bool | None:
+        try:
+            return await self.transport.reachable(self._params())
+        except Exception:
+            return False
 
     async def publish(self, topic: str, payload: dict) -> bool:
         """True solo con PUBACK; False sin enlace o ante cualquier error. Nunca lanza."""
+        self.last_rejection = None
         if not self.connected:
             return False
         body = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
         async with self._slots:
             try:
                 await asyncio.wait_for(self.transport.publish(topic, body, 1), self.publish_timeout_s)
-            except PublishRejectedError:
+            except PublishRejectedError as exc:
+                self.last_rejection = exc.reason_code
                 return False  # el broker respondió: el enlace sigue y el mensaje queda pendiente (INV-01)
             except Exception:  # incluye el plazo vencido: se trata como enlace caído
                 self.connected = False

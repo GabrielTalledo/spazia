@@ -1,7 +1,8 @@
 """Adaptador del SDK de dispositivos de AWS IoT (MQTT 5, TLS mutuo): única pieza que importa `awsiot` (ADR-0005).
 
 Traduce los *futures* del SDK a asyncio. Cada `connect` crea un cliente nuevo y el SDK no reconecta solo:
-la reconexión con espera de 1 a 120 s y jitter la decide `Link` (X-09). [NO VERIFICADO] contra IoT Core real.
+la reconexión con espera de 1 a 120 s y jitter la decide `Link` (X-09), que sondea la red con `reachable`.
+[NO VERIFICADO] el sondeo contra IoT Core real.
 """
 
 from __future__ import annotations
@@ -17,6 +18,7 @@ from awsiot import mqtt5_client_builder
 from .base import ConnectParams, PublishRejectedError, Transport
 
 CONNECT_TIMEOUT_S = 20
+PROBE_TIMEOUT_S = 5.0
 ACCEPTED_PUBACK = (0, 16)  # éxito y «sin suscriptores» (MQTT 5); otro código deja el mensaje pendiente
 
 
@@ -28,6 +30,8 @@ class AwsIotTransport(Transport):
         self._client: mqtt5.Client | None = None
         self._loop: asyncio.AbstractEventLoop | None = None
         self._gen: object | None = None  # identidad del cliente vigente; los callbacks de otro se descartan
+        self._in_flight: set[asyncio.Future] = set()  # PUBACK pendientes: un cliente detenido no los entrega nunca
+        self._aborted: set[asyncio.Future] = set()
 
     def _wrap(self, future: Future) -> asyncio.Future:
         return asyncio.wrap_future(future, loop=self._loop)
@@ -70,9 +74,17 @@ class AwsIotTransport(Transport):
         self._later(gen, deliver)
 
     def _on_disconnection(self, gen: object) -> None:
+        self._later(gen, self._abort_in_flight)
         callback = self.on_disconnect
         if callback is not None:
             self._later(gen, callback)
+
+    def _abort_in_flight(self) -> None:
+        """Libera las publicaciones en vuelo al caer el enlace: esperar su plazo retenía el vaciado de la cola."""
+        for pending in self._in_flight:
+            if not pending.done():
+                self._aborted.add(pending)
+                pending.cancel()
 
     async def connect(self, params: ConnectParams) -> None:
         await self.disconnect()  # nunca dos clientes vivos con el mismo clientid
@@ -117,7 +129,17 @@ class AwsIotTransport(Transport):
         if self._client is None:
             raise ConnectionError("sin enlace")
         packet = mqtt5.PublishPacket(topic=topic, payload=payload, qos=mqtt5.QoS(qos))
-        result = await self._wrap(self._client.publish(packet))
+        pending = self._wrap(self._client.publish(packet))
+        self._in_flight.add(pending)
+        try:
+            result = await pending
+        except asyncio.CancelledError:
+            if pending not in self._aborted:
+                raise
+            raise ConnectionError("enlace caído con la publicación en vuelo") from None
+        finally:
+            self._in_flight.discard(pending)
+            self._aborted.discard(pending)
         puback = getattr(result, "puback", None)
         code = int(getattr(puback, "reason_code", 0) or 0) if puback is not None else 0
         if code not in ACCEPTED_PUBACK:
@@ -129,7 +151,17 @@ class AwsIotTransport(Transport):
         packet = mqtt5.SubscribePacket(subscriptions=[mqtt5.Subscription(topic_filter=topic, qos=mqtt5.QoS(qos))])
         await self._wrap(self._client.subscribe(packet))
 
+    async def reachable(self, params: ConnectParams) -> bool:
+        """Abre y cierra un socket TCP al broker: indica si volvió la red, sin gastar un CONNECT de MQTT."""
+        try:
+            _, writer = await asyncio.wait_for(asyncio.open_connection(params.host, params.port), PROBE_TIMEOUT_S)
+        except (OSError, TimeoutError):
+            return False
+        writer.close()
+        return True
+
     async def disconnect(self) -> None:
+        self._abort_in_flight()
         client, self._client, self._gen = self._client, None, None
         if client is not None:
             client.stop()

@@ -15,12 +15,15 @@ from pathlib import Path
 from .clock_schedule import on_grid
 from .hal.base import Clock
 from .queue import OutboxQueue
+from .retry import rejection_of
 
 BUCKET_CAPACITY = 1  # capacidad + relleno por segundo ≤ 5: el pico nunca supera el umbral de R27 (decisión 4)
 BUCKET_RATE = 4.0  # [SUPUESTO hasta medir en PV-01]
 
 
 class Publisher(ABC):
+    last_rejection: int | None = None  # código del PUBACK si la última publicación la rechazó el broker
+
     @abstractmethod
     async def publish(self, topic: str, payload: dict) -> bool:
         """Publica y devuelve True solo si hubo acuse; False si el enlace está caído."""
@@ -133,7 +136,8 @@ class OutboxSender:
                 self.urgent = deque(item for item in self.urgent if item[0] != message_id)
             return True
         self.queue.mark_failed(message_id)
-        self.link_lost = True
+        if rejection_of(self.publisher) is None:  # un rechazo del broker no es corte: no se resincroniza el Shadow
+            self.link_lost = True
         return False
 
     def enqueue_urgent(self, topic: str, payload: dict, now: datetime) -> None:

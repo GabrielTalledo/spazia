@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 
+from ..retry import Backoff, rejection_of
 from .zone_set import ZoneSet, ZoneSetError, ZoneStore
 
 
@@ -24,8 +25,9 @@ def subscriptions(thing: str) -> tuple[str, str]:
 class ZonesShadow:
     """Recibe, valida y guarda el conjunto de zonas; deja pendientes `get` y `update` y los publica con `pump`."""
 
-    def __init__(self, thing: str, store: ZoneStore, publisher, bucket) -> None:
+    def __init__(self, thing: str, store: ZoneStore, publisher, bucket, clock=None) -> None:
         self.thing = thing
+        self.retry = Backoff(clock)  # PUBACK de rechazo (p. ej. política sin `zones`): espera con tope, sin bucle
         self.store = store
         self.publisher = publisher
         self.bucket = bucket
@@ -66,13 +68,19 @@ class ZonesShadow:
     def relink(self) -> None:
         """Tras un corte: volver a pedir el documento y a reportar lo guardado."""
         self.due = ["get", "update"] if self.store.latest() is not None else ["get"]
+        self.retry.reset()
 
     async def pump(self) -> bool:
-        """Publica lo pendiente mientras haya fichas; False si el enlace cayó."""
-        while self.due and self.bucket.try_take():
+        """Publica lo pendiente mientras haya fichas; False solo si el enlace cayó (un rechazo aplaza el reintento)."""
+        while self.due and self.retry.ready() and self.bucket.try_take():
             step = self.due[0]
-            if not await self.publisher.publish(zones_topic(self.thing, step), self._payload(step)):
-                return False
+            topic = zones_topic(self.thing, step)
+            if not await self.publisher.publish(topic, self._payload(step)):
+                if (code := rejection_of(self.publisher)) is None:
+                    return False
+                self.retry.reject(topic, code)
+                return True
+            self.retry.reset()
             if step in self.due:
                 self.due.remove(step)
         return True
