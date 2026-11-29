@@ -3,12 +3,14 @@
 Los `command_id` atendidos se guardan 7 días en SQLite (`state_dir/commands.sqlite`): una orden repetida devuelve el
 acuse guardado sin ejecutarse; una vencida se descarta con `expired`; una exclusiva con otra en curso falla con `busy`.
 Durante una actualización solo se aceptan órdenes de pantalla (D-07); las demás fallan con `busy`.
+Los diagnósticos exigen una sesión de mantenimiento vigente (`session_invalid`, ADR-0025); su resultado va en el acuse.
 """
 
 from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import re
 import sqlite3
 from collections.abc import Awaitable, Callable
@@ -35,13 +37,30 @@ REQUIRED_PARAMS = {
     "sync_time": (),
     "flush_queue": (),
     "set_mode": ("mode",),
+    # Diagnósticos de la sesión (SPEC-030 §2.3): además de estos, los dos campos de la sesión y nada más.
+    "diag_system_status": (),
+    "diag_service_status": ("service",),
+    "diag_network": (),
+    "diag_queue_status": (),
+    "diag_tail_logs": ("service", "lines", "level"),
+    "diag_sensor_read": ("variable",),
+    "diag_clock": (),
 }
+DIAGNOSTICS = {name for name in REQUIRED_PARAMS if name.startswith("diag_")}
+IN_SESSION = {"restart_service", "sync_time", "flush_queue"}  # de mantenimiento; en ellas la sesión es opcional
+SESSION_KEYS = {"session_id", "session_expires_at"}
+SESSION_TOLERANCE = timedelta(seconds=60)
+DIAGNOSTIC_VALIDITY = timedelta(seconds=60)
+DIAG_SERVICES = ("node", "agent", "time_sync", "broker_client")
+_VARIABLE = re.compile(r"^[a-z][a-z0-9_]{1,39}$")
 MODES = ("normal", "event", "maintenance")
 _NO_PARAMS = {"clear_display", "sync_time", "flush_queue"}
 _UUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 
-Handler = Callable[[dict], Awaitable[str | None]]
+# El texto devuelto es el `detail` del acuse; un objeto es el `result` de un diagnóstico.
+Handler = Callable[[dict], Awaitable[str | dict | None]]
 AckSink = Callable[[dict], Awaitable[None]]
+log = logging.getLogger("spazia_node.commands")
 
 
 class CommandError(Exception):
@@ -73,11 +92,42 @@ def check_command(cmd: dict) -> str | None:
     if any(ts is None or ts.tzinfo is None for ts in stamps):  # sin zona no se puede comparar con la hora UTC
         return "issued_at o expires_at no son fechas válidas con zona horaria"
     missing = [name for name in REQUIRED_PARAMS[cmd["type"]] if name not in params]
-    if missing or (cmd["type"] in _NO_PARAMS and params):
+    allowed = SESSION_KEYS if cmd["type"] in IN_SESSION else set()
+    if missing or (cmd["type"] in _NO_PARAMS and set(params) - allowed):
         return f"parámetros inválidos para {cmd['type']}"
+    if cmd["type"] in DIAGNOSTICS:
+        if not _diagnostic_params_ok(cmd["type"], params):
+            return f"parámetros inválidos para {cmd['type']}"
+        if stamps[1] - stamps[0] > DIAGNOSTIC_VALIDITY:  # vigencia de su clase (command-catalog.v1, DLT-016)
+            return "la vigencia de un diagnóstico no puede pasar de 60 s"
     if cmd["type"] == "set_mode" and (set(params) != {"mode"} or params["mode"] not in MODES):
         return "parámetros inválidos para set_mode"
     return None
+
+
+def _diagnostic_params_ok(kind: str, params: dict) -> bool:
+    """Lista cerrada: ni claves de más ni valores fuera de los enumerados (no hay texto libre ni argumentos)."""
+    if set(params) - SESSION_KEYS != set(REQUIRED_PARAMS[kind]):
+        return False
+    if "service" in params and params["service"] not in DIAG_SERVICES:
+        return False
+    if kind == "diag_tail_logs":
+        lines = params["lines"]
+        return type(lines) is int and 1 <= lines <= 100 and params["level"] in ("warning", "error")
+    if kind == "diag_sensor_read":
+        return isinstance(params["variable"], str) and bool(_VARIABLE.match(params["variable"]))
+    return True
+
+
+def session_problem(cmd: dict, now: datetime) -> str | None:
+    """Por qué la sesión no autoriza la orden, o None (R10): obligatoria en diagnósticos y, si viaja, vigente."""
+    params = cmd["params"]
+    if cmd["type"] not in DIAGNOSTICS and not (cmd["type"] in IN_SESSION and SESSION_KEYS & set(params)):
+        return None
+    expires = _parse_ts(params.get("session_expires_at"))
+    if not _UUID.match(str(params.get("session_id", ""))) or expires is None or expires.tzinfo is None:
+        return "La orden no trae una sesión de mantenimiento válida"
+    return "La sesión de mantenimiento venció" if now - expires > SESSION_TOLERANCE else None
 
 
 class CommandLog:
@@ -91,6 +141,8 @@ class CommandLog:
             "CREATE TABLE IF NOT EXISTS command_log (command_id TEXT PRIMARY KEY, state TEXT NOT NULL, "
             "code TEXT, detail TEXT, handled_at TEXT NOT NULL, executions INTEGER NOT NULL DEFAULT 0)"
         )
+        if "result" not in {row[1] for row in self._db.execute("PRAGMA table_info(command_log)")}:
+            self._db.execute("ALTER TABLE command_log ADD COLUMN result TEXT")
         # Una orden que quedó a medias por un reinicio no se repite (INV-08): se cierra como fallida.
         self._db.execute(
             "UPDATE command_log SET state = 'failed', code = 'interrupted', "
@@ -103,12 +155,25 @@ class CommandLog:
         ).fetchone()
         return (row[0], row[1], row[2]) if row else None
 
-    def put(self, command_id: str, state: str, code: str | None, detail: str | None, now: datetime) -> None:
+    def result(self, command_id: str) -> dict | None:
+        row = self._db.execute("SELECT result FROM command_log WHERE command_id = ?", (command_id,)).fetchone()
+        return json.loads(row[0]) if row and row[0] else None
+
+    def put(
+        self,
+        command_id: str,
+        state: str,
+        code: str | None,
+        detail: str | None,
+        now: datetime,
+        result: dict | None = None,
+    ) -> None:
+        stored = json.dumps(result, ensure_ascii=False) if result is not None else None
         self._db.execute(
-            "INSERT INTO command_log(command_id, state, code, detail, handled_at) VALUES (?, ?, ?, ?, ?) "
+            "INSERT INTO command_log(command_id, state, code, detail, handled_at, result) VALUES (?, ?, ?, ?, ?, ?) "
             "ON CONFLICT(command_id) DO UPDATE SET state = excluded.state, code = excluded.code, "
-            "detail = excluded.detail",
-            (command_id, state, code, detail, now.isoformat()),
+            "detail = excluded.detail, result = excluded.result",
+            (command_id, state, code, detail, now.isoformat(), stored),
         )
         if state == "executing":
             self._db.execute("UPDATE command_log SET executions = executions + 1 WHERE command_id = ?", (command_id,))
@@ -141,11 +206,17 @@ class CommandRunner:
     def _blocked(self, cmd: dict) -> bool:
         return cmd["type"] not in SCREEN and self.updating()
 
-    async def _ack(self, cmd: dict, state: str, code: str | None = None, detail: str | None = None) -> None:
-        self.log.put(cmd["command_id"], state, code, detail, self.clock.now())
-        await self._send(cmd, state, code, detail)
+    async def _ack(
+        self, cmd: dict, state: str, code: str | None = None, detail: str | None = None, result: dict | None = None
+    ) -> None:
+        self.log.put(cmd["command_id"], state, code, detail, self.clock.now(), result)
+        if state == "failed":
+            log.warning("Orden %s fallida (%s)", cmd.get("type"), code)
+        await self._send(cmd, state, code, detail, result)
 
-    async def _send(self, cmd: dict, state: str, code: str | None, detail: str | None) -> None:
+    async def _send(
+        self, cmd: dict, state: str, code: str | None, detail: str | None, result: dict | None = None
+    ) -> None:
         attempt = cmd.get("attempt") if isinstance(cmd.get("attempt"), int) else 1
         body = {
             "command_id": cmd["command_id"],
@@ -154,6 +225,8 @@ class CommandRunner:
             "code": code,
             "detail": detail[:280] if detail else None,
         }
+        if result is not None:  # solo un diagnóstico con `succeeded` (ack.v1)
+            body["result"] = result
         await self.ack_sink(body)
 
     def _expired(self, cmd: dict) -> bool:
@@ -172,12 +245,14 @@ class CommandRunner:
         self.log.purge(self.clock.now())
         stored = self.log.get(cmd["command_id"])
         if stored is not None:  # repetida: acuse guardado, sin ejecutar (INV-08)
-            await self._send(cmd, *stored)
+            await self._send(cmd, *stored, self.log.result(cmd["command_id"]))
             return
         if error := check_command(cmd):
             await self._ack(cmd, "failed", "invalid_command", error)
         elif self._expired(cmd):
             await self._ack(cmd, "expired", "expired_on_arrival")
+        elif reason := session_problem(cmd, self.clock.now()):
+            await self._ack(cmd, "failed", "session_invalid", reason)
         elif self._blocked(cmd):
             await self._ack(cmd, "failed", "busy", UPDATING)
         elif cmd["type"] in EXCLUSIVE and self._exclusive_running:
@@ -195,22 +270,28 @@ class CommandRunner:
                 if self._expired(cmd):  # venció mientras esperaba turno: nunca tras expires_at
                     await self._ack(cmd, "expired", "expired_before_execution")
                     return
+                if reason := session_problem(cmd, self.clock.now()):  # la sesión venció en la espera
+                    await self._ack(cmd, "failed", "session_invalid", reason)
+                    return
                 if self._blocked(cmd):  # la actualización empezó mientras esperaba turno
                     await self._ack(cmd, "failed", "busy", UPDATING)
                     return
                 await self._ack(cmd, "executing")
-                state, code, detail = await self._run_handler(cmd)
-                await self._ack(cmd, state, code, detail)
+                await self._ack(cmd, *await self._run_handler(cmd))
         finally:
             if exclusive:
                 self._exclusive_running = False
 
-    async def _run_handler(self, cmd: dict) -> tuple[str, str | None, str | None]:
+    async def _run_handler(self, cmd: dict) -> tuple:
+        """Argumentos del acuse final: estado, código, detalle y, en un diagnóstico, el resultado."""
         handler = self.handlers.get(cmd["type"])
         if handler is None:
             return "failed", "unsupported", "Este nodo no admite la orden"
         try:
-            return "succeeded", None, await handler(cmd["params"])
+            outcome = await handler(cmd["params"])
+            if isinstance(outcome, dict):
+                return "succeeded", None, None, outcome
+            return "succeeded", None, outcome
         except CommandError as error:
             return "failed", error.code, error.detail
         except Exception as error:  # una falla del controlador no tumba al agente
@@ -279,4 +360,5 @@ def default_handlers(agent) -> dict[str, Handler]:
         "capture_snapshot": no_capture,
         "capture_config_image": no_capture,
         "run_validation_capture": no_capture,
+        **agent.extra_handlers(),
     }

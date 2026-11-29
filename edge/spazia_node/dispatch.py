@@ -1,7 +1,8 @@
 """Despacho de mensajes entrantes del agente (D-07, R29): órdenes y *Shadow*, con rutas extensibles.
 
 Punto de extensión de los lotes 06 (jobs `deploy_model`, `rollback_model`, `update_agent`) y 07 (vista instantánea):
-registrar una ruta con `register_route(sufijo, manejador)` sin tocar el enrutador.
+registrar una ruta con `register_route(sufijo, manejador)` sin tocar el enrutador. Aquí se registran también los
+diagnósticos de la sesión de mantenimiento (ADR-0025).
 """
 
 from __future__ import annotations
@@ -9,6 +10,7 @@ from __future__ import annotations
 import json
 from collections.abc import Awaitable, Callable
 
+from .maintenance import maintenance_handlers
 from .shadow import shadow_topic
 
 Route = Callable[[str, bytes], Awaitable[None]]
@@ -25,6 +27,10 @@ class DispatchMixin:
     """Enrutamiento de tópicos y acuses; usa los atributos que `Agent` fija en su constructor."""
 
     _routes: list[tuple[str, Route]]
+
+    def extra_handlers(self) -> dict:
+        """Órdenes que se suman a las propias del agente: los diagnósticos de la sesión (FE-62, SPEC-030 §2.3)."""
+        return maintenance_handlers(self)
 
     def register_route(self, suffix: str, handler: Route) -> None:
         """Agrega una ruta por sufijo de tópico; se evalúa después de las órdenes y el *Shadow*."""
