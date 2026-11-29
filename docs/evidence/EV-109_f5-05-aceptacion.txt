@@ -1,0 +1,50 @@
+# (node:41396) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: CP-25 · tres anomalías sembradas, una por regla, con referencia; sin falsas ni duplicados; el asistente ve las mismas
+ok 1 - CP-25 · tres anomalías sembradas, una por regla, con referencia; sin falsas ni duplicados; el asistente ve las mismas
+# Subtest: CP-25 · pronóstico: con 27 días no disponible y sin valores; con 28 disponible, 24 horas y rótulo
+ok 2 - CP-25 · pronóstico: con 27 días no disponible y sin valores; con 28 disponible, 24 horas y rótulo
+# Subtest: CP-25 · sin fuente oficial: 200 con la serie medida, sin serie oficial ni error
+ok 3 - CP-25 · sin fuente oficial: 200 con la serie medida, sin serie oficial ni error
+# Subtest: CP-25 · comparación de modelos: exactitud con intervalo de Wilson sobre las campañas elegidas; solo administración
+ok 4 - CP-25 · comparación de modelos: exactitud con intervalo de Wilson sobre las campañas elegidas; solo administración
+# (node:33740) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: FE-114 · desde el formulario y desde el chat solo nace un borrador: nada publicado ni encolado
+ok 5 - FE-114 · desde el formulario y desde el chat solo nace un borrador: nada publicado ni encolado
+# Subtest: FE-114 · con la IA apagada el borrador sale de la plantilla, sin llamar al modelo
+ok 6 - FE-114 · con la IA apagada el borrador sale de la plantilla, sin llamar al modelo
+# Subtest: FE-75 · tarea propuesta: cero filas hasta confirmar; confirmar crea una sola en el espacio
+ok 7 - FE-75 · tarea propuesta: cero filas hasta confirmar; confirmar crea una sola en el espacio
+# Subtest: FE-75 · create_closure por propose_action se rechaza; fuera del ámbito no hay propuesta
+ok 8 - FE-75 · create_closure por propose_action se rechaza; fuera del ámbito no hay propuesta
+# (node:19036) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: CP-43 · proponer no reserva; otra persona recibe 404; 20 confirmaciones a la vez dejan una sola reserva y una auditoría
+ok 9 - CP-43 · proponer no reserva; otra persona recibe 404; 20 confirmaciones a la vez dejan una sola reserva y una auditoría
+# Subtest: CP-43 · descartada, vencida o con el asistente apagado: confirmar responde 409 y no hay reserva
+ok 10 - CP-43 · descartada, vencida o con el asistente apagado: confirmar responde 409 y no hay reserva
+# Subtest: CP-43 · la franja se ocupa antes de confirmar: queda fallida con mensaje humano y sin segunda reserva
+ok 11 - CP-43 · la franja se ocupa antes de confirmar: queda fallida con mensaje humano y sin segunda reserva
+# Subtest: CP-43 · cierre propuesto por operador: sin efecto hasta confirmar; si pierde el espacio, 403 y fallida
+ok 12 - CP-43 · cierre propuesto por operador: sin efecto hasta confirmar; si pierde el espacio, 403 y fallida
+# Subtest: CP-43 · cancelar la reserva de un tercero exige motivo y el motivo llega al afectado
+ok 13 - CP-43 · cancelar la reserva de un tercero exige motivo y el motivo llega al afectado
+# (node:12224) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: CP-44 · catálogo por rol, sin herramienta de confirmación; «confirmado» no ejecuta
+ok 14 - CP-44 · catálogo por rol, sin herramienta de confirmación; «confirmado» no ejecuta
+# Subtest: CP-44 · un usuario no cierra espacios ni cancela reservas ajenas
+ok 15 - CP-44 · un usuario no cierra espacios ni cancela reservas ajenas
+# Subtest: CP-44 · tras leer texto libre no se ofrecen las herramientas de escritura y no se crea propuesta
+ok 16 - CP-44 · tras leer texto libre no se ofrecen las herramientas de escritura y no se crea propuesta
+# Subtest: CP-44 · cuotas: la cuarta pendiente se rechaza y la sexta confirmación del día responde 429, con auditoría
+ok 17 - CP-44 · cuotas: la cuarta pendiente se rechaza y la sexta confirmación del día responde 429, con auditoría
+# tests 17
+# suites 0
+# pass 17
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 135268.0621
