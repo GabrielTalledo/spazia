@@ -201,3 +201,32 @@ sequenceDiagram
   DV-->>OC: ValidationResultReceived (misma transacción)
   OC->>OC: validation_session_part (session_id, part); con n partes → captured
 ```
+
+## S9 · Liberación por ausencia y oferta a la lista de espera (SPEC-025 R9, R14 a R16; FE-05, FE-06, INV-03, INV-04; DPR-084, DPR-091)
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant SC as scheduling
+  participant BK as booking
+  participant OC as occupancy :: query
+  participant DB as Base de datos
+  participant NT as notification
+  participant U as Persona en espera
+  SC->>BK: no_show_release (FOR UPDATE SKIP LOCKED, D-16)
+  BK->>DB: reservas confirmed sin check-in con max(inicio, creación) + margen vencido
+  BK->>OC: spaceCountsPerMinute(espacio, margen)
+  alt check-in obligatorio sin llegada, o mediana < 1 con ≥ 2 capturas
+    BK->>DB: reservation → released (released_at, no_show); calendar_slot liberado
+    BK-->>NT: ReservationReleased (outbox, aviso sin culpa)
+    BK->>DB: primera entrada waiting → offered, vence min(ahora + minutos, fin) (DPR-084)
+    BK-->>NT: WaitlistOfferIssued (outbox)
+    NT-->>U: aviso de la oferta
+    U->>BK: acceptWaitlistOffer
+    BK->>DB: misma inserción que una reserva normal (ex_calendar_slot_overlap, INV-04)
+  else sin medición válida y sin check-in obligatorio
+    BK->>BK: no libera (INV-03)
+  end
+```
+
+La secuencia muestra que la liberación nunca crea una segunda vía de escritura: la oferta aceptada vuelve a pasar por la política y la exclusión, y los avisos salen de hechos ya confirmados.
