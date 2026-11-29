@@ -18,6 +18,15 @@ _INT_RANGES = {
     "vision": {"every_s": (5, 3600), "zones_version": (1, None)},
 }
 _BOOLS = {"publishing": ("on_change",), "alarms": ("local_display", "local_sound"), "vision": ("enabled",)}
+_MODES = ("normal", "event", "maintenance")
+_TEMPLATES = ("standard", "event", "maintenance")
+# `mode_profile` (SPEC-027): campo entero → (mínimo, máximo); obligatorios salvo `capture_interval_s`.
+_PROFILE_RANGES = {
+    "version": (0, None),
+    "reading_interval_s": (10, 3600),
+    "heartbeat_interval_s": (30, 600),
+    "capture_interval_s": (10, 3600),  # nulo o ausente: visión en pausa (el Shadow borra los nulos)
+}
 
 
 def _is_int(value: object) -> bool:
@@ -77,6 +86,29 @@ def _check_strings(doc: dict) -> str | None:
     return None
 
 
+def _check_mode(doc: dict) -> str | None:
+    """`mode` y `mode_profile` (SPEC-027) solo se validan; aplicarlos es de otro módulo."""
+    if "mode" in doc and doc["mode"] not in _MODES:
+        return "mode debe ser normal, event o maintenance"
+    if "mode_profile" not in doc:
+        return None
+    profile = doc["mode_profile"]
+    if not isinstance(profile, dict):
+        return "mode_profile debe ser un objeto"
+    for key in ("version", "reading_interval_s", "heartbeat_interval_s", "display_template"):
+        if key not in profile:
+            return f"mode_profile.{key} es obligatorio"
+    for key, (low, high) in _PROFILE_RANGES.items():
+        value = profile.get(key)
+        if value is None and key == "capture_interval_s":
+            continue
+        if not _is_int(value) or value < low or (high is not None and value > high):
+            return f"mode_profile.{key} fuera de rango"
+    if profile["display_template"] not in _TEMPLATES:
+        return "mode_profile.display_template inválida"
+    return None
+
+
 def validate_node_config(doc: object) -> str | None:
     """Devuelve el motivo del rechazo en español o None si el documento cumple node-config/2."""
     if not isinstance(doc, dict):
@@ -93,4 +125,4 @@ def validate_node_config(doc: object) -> str | None:
             return error
     if "offline_rules" in doc.get("alarms", {}) and (error := _check_rules(doc["alarms"]["offline_rules"])):
         return error
-    return _check_strings(doc)
+    return _check_mode(doc) or _check_strings(doc)

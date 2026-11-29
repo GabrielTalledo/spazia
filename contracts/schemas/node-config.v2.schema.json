@@ -68,12 +68,12 @@
     "mode_profile": {
       "type": "object",
       "description": "Perfil del modo vigente (node_mode_profile): intervalos y plantilla de pantalla que el nodo aplica con el modo; version se informa en el evento mode_changed.",
-      "required": ["version", "reading_interval_s", "heartbeat_interval_s", "capture_interval_s", "display_template"],
+      "required": ["version", "reading_interval_s", "heartbeat_interval_s", "display_template"],
       "properties": {
         "version": { "type": "integer", "minimum": 0 },
         "reading_interval_s": { "type": "integer", "minimum": 10, "maximum": 3600 },
         "heartbeat_interval_s": { "type": "integer", "minimum": 30, "maximum": 600 },
-        "capture_interval_s": { "type": ["integer", "null"], "minimum": 10, "maximum": 3600, "description": "Nulo: visión en pausa." },
+        "capture_interval_s": { "type": ["integer", "null"], "minimum": 10, "maximum": 3600, "description": "Nulo o ausente: visión en pausa. El Shadow elimina las claves nulas, así que el nodo la recibe ausente." },
         "display_template": { "enum": ["standard", "event", "maintenance"] }
       }
     },
