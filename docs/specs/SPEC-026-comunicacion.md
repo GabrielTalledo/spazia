@@ -123,6 +123,7 @@ FE-90 · Datos abiertos
 - El tipo `bulletin` vigente sigue siendo el boletín PDF de `reporting` (FE-73); FE-31 usa el tipo nuevo `newsletter` para no compartir manejador (un manejador por tipo).
 - `reporting` e `integration`: datos abiertos según SPEC-030 (`reporting.api.OpenData`); sin cambios desde esta SPEC.
 - Eventos: `SendApprovalRequested(approvalId, subjectKind, audienceCount)` → aviso en plataforma a los `admin`; `SendApprovalDecided(approvalId, status)`; `SurveyPublished(surveyId, spaceId)` → aviso a usuarios del espacio por las reglas de destinatarios (DLT-015).
+- Vencimiento de aprobaciones (R4): barrido programado `ApprovalService.sweep` de `notification` (`@Scheduled`, cada `spazia.notification.approval-sweep-ms`, por omisión 5 min [SUPUESTO]); no añade un tipo a `ScheduledTask`. Además, la bandeja vence lo cumplido antes de listarse y `approveSend` responde 409 `approval_not_pending` a una solicitud ya vencida.
 
 ### 2.3 Datos y migraciones
 

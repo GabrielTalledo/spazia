@@ -26,11 +26,11 @@ class NoticeTaskHandler implements ScheduledTaskHandler {
     private final AuditTrail audit;
     private final TransactionTemplate transaction;
     private final Clock clock;
-    private final NoticeAudiences audiences;
+    private final NoticePublisher publisher;
 
     NoticeTaskHandler(JdbcClient jdbc, AuditTrail audit, TransactionTemplate transaction, Clock clock,
-                      NoticeAudiences audiences) {
-        this.audiences = audiences;
+                      NoticePublisher publisher) {
+        this.publisher = publisher;
         this.jdbc = jdbc;
         this.audit = audit;
         this.transaction = transaction;
@@ -73,14 +73,20 @@ class NoticeTaskHandler implements ScheduledTaskHandler {
             int n = jdbc.sql("UPDATE notice SET status = 'published', published_at = ? WHERE space_id = ? AND notice_id = ? AND status = 'draft'")
                     .param(Timestamp.from(clock.instant())).param(space).param(id).update();
             if (n > 0) {
-                int recipients = audiences.publish(space, id, clock.instant());
+                NoticePublisher.Result result = publisher.publish(space, id, () -> author(context.scheduledTaskId()), clock.instant());
                 Map<String, Object> detail = new LinkedHashMap<>();
-                detail.put("status", "published");
-                detail.put("recipient_count", recipients);
+                detail.put("status", result.held() ? "pending_approval" : "published");
+                detail.put("recipient_count", result.recipients());
                 detail.put("scheduled_task_id", context.scheduledTaskId().toString());
-                audit.system("notice.published", "notice", id, space, detail);
+                audit.system(result.held() ? "notice.approval_requested" : "notice.published", "notice", id, space, detail);
             }
         });
+    }
+
+    /** Quien programó la tarea figura como solicitante si el aviso necesita aprobación. */
+    private UUID author(UUID scheduledTaskId) {
+        return jdbc.sql("SELECT created_by FROM scheduled_task WHERE scheduled_task_id = ?").param(scheduledTaskId)
+                .query(UUID.class).single();
     }
 
     private String status(UUID space, UUID id) {
