@@ -24,6 +24,8 @@ API pública Java (paquete raíz): el evento `ReportReady`; el puerto de narraci
 
 Dependencias permitidas: `shared`, `shared :: web`, `space`, `telemetry`, `occupancy`, `booking`, `alerting`, `devices`, `scheduling`.
 
+Interfaz con nombre `reporting :: api` (F5): `OpenData`, que declara `integration`, y `Anomalies`, que declara `assistant` (LOTE-F5-05).
+
 ## 3. Tablas
 `indicator_day` (valores diarios; se guardan solo días cerrados con 24 h de margen para el dato tardío y dentro de los 90 días de retención de minutos) e `indicator_goal` (metas) y `report_summary` (un resumen por reporte). Desde F5, `open_dataset` y `open_dataset_space` (definiciones de datos abiertos). Lee en solo lectura `occupancy_*`, `reservation`, `calendar_slot`, `closure`, `alert`, `node*` y `reading_*` porque sus dueños no publican vista de consulta (desvío conocido, TODO(SPEC-015)).
 
