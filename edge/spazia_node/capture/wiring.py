@@ -87,7 +87,7 @@ def _attach_zones(agent) -> ZonesShadow:
     `/get/accepted`)."""
     path = agent.shadow.state.path
     zones = ZonesShadow(agent.node_id, ZoneStore(path.parent if path is not None else None), agent.publisher,
-                        agent.shadow.bucket)  # fmt: skip
+                        agent.shadow.bucket, agent.ctl.clock)  # fmt: skip
     agent.shadow.followers.append(zones)
     for topic in subscriptions(agent.node_id):
         agent.register_route(topic, zones.on_message)

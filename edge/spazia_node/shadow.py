@@ -20,6 +20,7 @@ from .clock_schedule import ActiveSchedule, known_tz
 from .config import NodeConfig
 from .hal.base import is_available, variables_of
 from .node_config import validate_node_config
+from .retry import Backoff, rejection_of
 
 STATE_FILE = "config.json"
 
@@ -157,6 +158,7 @@ class ShadowSync:
         self._extras_sent: dict | None = None  # los del último `reported` publicado
         self._extras_built: dict = {}
         self.followers: list = []  # otros *Shadows* con nombre (p. ej. `zones`): `relink()` y `pump()` (ADR-0024)
+        self.retry = Backoff(agent.ctl.clock)  # PUBACK de rechazo: se espera sin frenar latido ni telemetría
 
     def restore(self, config: NodeConfig) -> NodeConfig:
         """Último deseado aplicado y persistido; si no sirve, la base y un evento `deploy_failed` al arrancar."""
@@ -209,11 +211,16 @@ class ShadowSync:
         if self._lock.locked():  # otro envío en curso se encarga de lo pendiente
             return True
         async with self._lock:
-            while self.due and self.bucket.try_take():
+            while self.due and self.retry.ready() and self.bucket.try_take():
                 step = self.due[0]
-                if not await self.agent.publisher.publish(shadow_topic(self.agent.node_id, step), self._payload(step)):
-                    self.starved = False  # enlace caído: no hay prisa hasta reconectar
-                    return False
+                topic = shadow_topic(self.agent.node_id, step)
+                if not await self.agent.publisher.publish(topic, self._payload(step)):
+                    self.starved = False  # sin prisa: se espera la reconexión o la ventana de reintento
+                    if (code := rejection_of(self.agent.publisher)) is None:
+                        return False  # enlace caído
+                    self.retry.reject(topic, code)
+                    return True  # el broker respondió: el enlace sigue y la cola de datos se vacía igual
+                self.retry.reset()
                 if step == "update":
                     self._extras_sent = self._extras_built
                 if step in self.due:
@@ -235,6 +242,7 @@ class ShadowSync:
         if relinked:
             outbox.link_lost = False
             self.due = ["get", "update"]
+            self.retry.reset()
         elif self._extras_sent not in (None, self.extras()) and "update" not in self.due:
             self.due.append("update")
         ok = await self.pump()

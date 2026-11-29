@@ -53,3 +53,7 @@ class Transport(ABC):
     @abstractmethod
     async def disconnect(self) -> None:
         """Cierra el enlace; debe invocar `on_disconnect`."""
+
+    async def reachable(self, params: ConnectParams) -> bool | None:
+        """Sondeo barato de la red hacia el broker (sin TLS ni MQTT); None si el transporte no lo ofrece."""
+        return None
