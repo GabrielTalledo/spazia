@@ -23,6 +23,7 @@ class SystemPrompt {
     private final String version;
     private final String canary;
     private final String text;
+    private final String digest;
 
     SystemPrompt(@Value("${spazia.assistant.prompt-version:v1}") String requested) {
         this.version = resolve(requested);
@@ -30,7 +31,9 @@ class SystemPrompt {
         new SecureRandom().nextBytes(random);
         this.canary = "SPZ-CTRL-" + HexFormat.of().formatHex(random);
         try {
-            this.text = new ClassPathResource(path(version)).getContentAsString(StandardCharsets.UTF_8).replace(MARKER, canary);
+            String template = new ClassPathResource(path(version)).getContentAsString(StandardCharsets.UTF_8);
+            this.text = template.replace(MARKER, canary);
+            this.digest = Hashes.sha256(template).substring(0, 12);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
@@ -57,6 +60,11 @@ class SystemPrompt {
 
     String text() {
         return text;
+    }
+
+    /** Huella de la plantilla sin el código de control: cambia la clave de la caché si se editan las instrucciones. */
+    String digest() {
+        return digest;
     }
 
     String canary() {

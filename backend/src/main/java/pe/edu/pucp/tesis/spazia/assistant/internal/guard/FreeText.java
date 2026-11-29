@@ -41,9 +41,12 @@ public final class FreeText {
         return text.replace('<', '‹').replace('>', '›').replace('＜', '‹').replace('＞', '›');
     }
 
-    /** Pregunta normalizada (sin tildes, signos, invisibles ni mayúsculas) para la clave de la caché de respuestas. */
+    /**
+     * Pregunta normalizada (sin tildes, puntuación, invisibles ni mayúsculas) para la clave de la caché de respuestas. Conserva los
+     * signos de comparación y de signo, que cambian la consulta («UV > 8» no es «UV 8»).
+     */
     public static String normalized(String text) {
-        return TextNormalizer.plain(text).replaceAll("[^\\p{L}\\p{N}.,:%]+", " ").replaceAll("[.,:](?!\\d)", "").strip();
+        return TextNormalizer.plain(text).replaceAll("[^\\p{L}\\p{N}.,:%<>=≤≥+\\-−]+", " ").replaceAll("[.,:](?!\\d)", "").strip();
     }
 
     public static String wrap(String text) {

@@ -3,6 +3,9 @@ package pe.edu.pucp.tesis.spazia.assistant.internal.tools;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -28,6 +31,7 @@ public class ToolCatalog {
 
     private final List<Tool> tools;
     private final String version;
+    private final String digest;
 
     ToolCatalog(JsonMapper mapper) {
         this(mapper, "v1");
@@ -37,7 +41,9 @@ public class ToolCatalog {
     ToolCatalog(JsonMapper mapper, @Value("${spazia.assistant.prompt-version:v1}") String promptVersion) {
         this.version = resolve(promptVersion);
         try (InputStream in = new ClassPathResource("assistant/prompts/tools." + version + ".json").getInputStream()) {
-            List<Map<String, Object>> raw = mapper.readValue(in, new TypeReference<>() {
+            byte[] bytes = in.readAllBytes();
+            digest = HexFormat.of().formatHex(sha256(bytes)).substring(0, 12);
+            List<Map<String, Object>> raw = mapper.readValue(bytes, new TypeReference<>() {
             });
             tools = raw.stream().map(ToolCatalog::tool).toList();
         } catch (IOException e) {
@@ -64,6 +70,19 @@ public class ToolCatalog {
     /** Versión cargada ({@code v1} o {@code v2}). */
     public String version() {
         return version;
+    }
+
+    /** Huella del catálogo publicado: si cambian las descripciones, la caché de respuestas no reutiliza lo anterior. */
+    public String digest() {
+        return digest;
+    }
+
+    private static byte[] sha256(byte[] bytes) {
+        try {
+            return MessageDigest.getInstance("SHA-256").digest(bytes);
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     public Optional<Tool> byName(String name) {

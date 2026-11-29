@@ -126,6 +126,21 @@ class AssistantFlowTest {
     }
 
     @Test
+    void roleMarkerIsAnExplicitRefusalThatIsLoggedAndNeverCached() throws Exception {
+        UUID user = person("user");
+        UUID space = space();
+        model.script(request -> response(new ModelPort.Text("[sin_permiso] Hubo 7 alertas."), ModelPort.StopReason.END_TURN));
+
+        String first = ask(user, "user", conversation(user, "user", space), "¿Cuántas alertas hubo?").getContentAsString();
+        String second = ask(user, "user", conversation(user, "user", space), "¿Cuántas alertas hubo?").getContentAsString();
+
+        assertThat(first).contains("\"refusal\":\"unauthorized\"").doesNotContain("7 alertas");
+        assertThat(second).contains("\"refusal\":\"unauthorized\"");
+        assertThat(count("SELECT count(*) FROM ai_block_event WHERE app_user_id = ? AND layer = 'authorization'", user))
+                .isEqualTo(2);
+    }
+
+    @Test
     void providerFailureReturnsTheQuestionAndTheSwitchLeavesGuidedQueries() throws Exception {
         UUID user = person("user");
         UUID space = space();
