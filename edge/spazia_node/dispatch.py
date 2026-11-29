@@ -10,7 +10,7 @@ from __future__ import annotations
 import json
 from collections.abc import Awaitable, Callable
 
-from .maintenance import maintenance_handlers
+from .maintenance import LogSource, default_log_source, maintenance_handlers
 from .shadow import shadow_topic
 
 Route = Callable[[str, bytes], Awaitable[None]]
@@ -27,6 +27,12 @@ class DispatchMixin:
     """Enrutamiento de tópicos y acuses; usa los atributos que `Agent` fija en su constructor."""
 
     _routes: list[tuple[str, Route]]
+    # Origen de `diag_tail_logs`; una asignación en la instancia lo reemplaza (FE-62).
+    log_source: LogSource = staticmethod(default_log_source)
+
+    def on_outbox_sent(self, listener: Callable[[str], None]) -> None:
+        """Avisa `listener(topic)` tras cada envío de la cola con acuse del broker (diagnóstico de la cola)."""
+        self._outbox.add_sent_listener(listener)
 
     def extra_handlers(self) -> dict:
         """Órdenes que se suman a las propias del agente: los diagnósticos de la sesión (FE-62, SPEC-030 §2.3)."""
