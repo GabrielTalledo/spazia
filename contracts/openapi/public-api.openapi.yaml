@@ -2,14 +2,18 @@
 openapi: 3.1.0
 info:
   title: API pública de Spazia
-  version: 1.1.1
+  version: 1.2.0
   description: 'API de solo lectura para sistemas externos (campus virtual, aplicación institucional) bajo /api/public/v1
     (03 D-23, RF-22). Entrega datos agregados de los espacios del alcance de la clave; nunca datos personales ni datos crudos
     del nodo. Cada cliente usa una clave propia (se guarda solo su hash), con alcances y cuota por minuto; al superarla responde
     429 con Retry-After. Errores RFC 9457 en español claro. Un valor no medido viaja como null, nunca como 0 (INV-03). Contrato
     aditivo dentro de v1. La clave viaja solo en la cabecera X-Api-Key: en la consulta se rechaza con 400; un espacio fuera
     del alcance de la clave responde 404. Toda respuesta 2xx lleva RateLimit-Limit, RateLimit-Remaining y RateLimit-Reset
-    y Cache-Control: no-store. Con el interruptor public_api apagado por el administrador, toda operación responde 503 problem+json.'
+    y Cache-Control: no-store. Con el interruptor public_api apagado por el administrador, toda operación responde 503 problem+json.
+    Desde 1.2.0 (aditivo; FE-90, ADR-0029) suma los datos abiertos bajo /api/public/v1/open-data: sin clave, solo agregados
+    de una hora o más de espacios con datos públicos, con supresión de celdas pequeñas (k ≥ 5; la celda suprimida viaja
+    con null y suppressed=true, nunca con 0), licencia CC BY 4.0, Cache-Control: public, max-age=3600 y 60 solicitudes
+    por minuto por IP (429 con Retry-After).'
 servers:
 - url: /
   description: Mismo dominio público de la plataforma, a través de la red de distribución.
@@ -339,6 +343,195 @@ paths:
           $ref: '#/components/responses/TooManyRequests'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
+  /api/public/v1/open-data/datasets:
+    get:
+      operationId: listOpenDatasets
+      tags:
+      - integration
+      summary: Conjuntos de datos abiertos publicados
+      description: Sin clave (FE-90, ADR-0029). Solo los conjuntos en estado publicado; los borradores y los retirados no
+        aparecen.
+      x-roles:
+      - public
+      security: []
+      responses:
+        '200':
+          description: Conjuntos publicados, del más reciente al más antiguo.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/X-Correlation-Id'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control-Public'
+          content:
+            application/json:
+              schema:
+                type: array
+                maxItems: 200
+                items:
+                  $ref: '#/components/schemas/OpenDataset'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/ForbiddenByEdge'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsByIp'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /api/public/v1/open-data/datasets/{slug}:
+    get:
+      operationId: getOpenDataset
+      tags:
+      - integration
+      summary: Ficha de un conjunto de datos abiertos
+      description: Sin clave. Un conjunto en borrador, retirado o inexistente responde 404.
+      x-roles:
+      - public
+      security: []
+      parameters:
+      - $ref: '#/components/parameters/slug'
+      responses:
+        '200':
+          description: Ficha del conjunto con su licencia y su umbral de supresión.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/X-Correlation-Id'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control-Public'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OpenDataset'
+              example:
+                slug: ocupacion-horaria-parques
+                title: Ocupación horaria de parques
+                description: Personas presentes por hora en los parques con datos públicos.
+                kind: occupancy
+                granularity: hour
+                variables: []
+                spaces:
+                - name: Parque Norte
+                  district: null
+                license: CC-BY-4.0
+                k_min: 5
+                from: '2026-09-01'
+                to: null
+                updated_at: '2026-11-29T10:00:00Z'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/ForbiddenByEdge'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequestsByIp'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /api/public/v1/open-data/datasets/{slug}/rows:
+    get:
+      operationId: getOpenDatasetRows
+      tags:
+      - integration
+      summary: Filas agregadas de un conjunto de datos abiertos (JSON o CSV)
+      description: Sin clave. Agregados por espacio y periodo de una hora o un día, nunca menos (ADR-0029). Sin reservas,
+        personas, nodos, identificadores de dispositivo ni texto libre. La supresión la aplica reporting antes de responder
+        (SPEC-030 R18). El formato se elige con Accept; otro tipo responde 406.
+      x-roles:
+      - public
+      security: []
+      parameters:
+      - $ref: '#/components/parameters/slug'
+      - name: from
+        in: query
+        required: true
+        description: Primer día incluido (zona horaria del espacio).
+        schema:
+          type: string
+          format: date
+      - name: to
+        in: query
+        required: true
+        description: Último día incluido; el rango no supera 366 días (400 si lo excede).
+        schema:
+          type: string
+          format: date
+      - $ref: '#/components/parameters/cursor'
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 5000
+          default: 1000
+      responses:
+        '200':
+          description: Página de filas. En CSV, la primera línea es el encabezado con las mismas columnas que OpenDatasetRow
+            (incluida suppressed) y la celda suprimida queda vacía.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/X-Correlation-Id'
+            Cache-Control:
+              $ref: '#/components/headers/Cache-Control-Public'
+            Link:
+              description: Enlace rel="next" con el cursor de la página siguiente (también en CSV).
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OpenDatasetRowPage'
+              example:
+                slug: ocupacion-horaria-parques
+                items:
+                - period_start: '2026-11-28T07:00:00-05:00'
+                  space: Parque Norte
+                  variable: occupancy
+                  value: null
+                  min: null
+                  max: null
+                  n: null
+                  suppressed: true
+                - period_start: '2026-11-28T08:00:00-05:00'
+                  space: Parque Norte
+                  variable: occupancy
+                  value: 12
+                  min: 9
+                  max: 15
+                  n: 60
+                  suppressed: false
+                next_cursor: null
+            text/csv:
+              schema:
+                type: string
+              example: 'period_start,space,variable,value,min,max,n,suppressed
+
+                2026-11-28T07:00:00-05:00,Parque Norte,occupancy,,,,,true
+
+                2026-11-28T08:00:00-05:00,Parque Norte,occupancy,12,9,15,60,false
+
+                '
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/ForbiddenByEdge'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '406':
+          description: El tipo pedido en Accept no es application/json ni text/csv.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              example:
+                type: about:blank
+                title: Solo entregamos este conjunto en JSON o CSV
+                status: 406
+        '429':
+          $ref: '#/components/responses/TooManyRequestsByIp'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
 components:
   securitySchemes:
     apiKey:
@@ -371,7 +564,18 @@ components:
       description: Siempre no-store.
       schema:
         const: no-store
+    Cache-Control-Public:
+      description: Datos abiertos con caché pública de 1 h en el borde (ADR-0029).
+      schema:
+        const: public, max-age=3600
   parameters:
+    slug:
+      name: slug
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: ^[a-z0-9-]{3,60}$
     space_id:
       name: space_id
       in: path
@@ -482,6 +686,31 @@ components:
             type: about:blank
             title: Superaste la cuota de consultas; intenta en un minuto
             status: 429
+    ForbiddenByEdge:
+      description: El borde rechazó la solicitud anónima (por ejemplo, una regla del cortafuegos de aplicaciones).
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: about:blank
+            title: No podemos atender esta solicitud
+            status: 403
+    TooManyRequestsByIp:
+      description: Límite de 60 solicitudes por minuto por dirección IP de los datos abiertos (ADR-0029).
+      headers:
+        Retry-After:
+          schema:
+            type: integer
+            minimum: 1
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: about:blank
+            title: Hiciste muchas consultas seguidas; intenta en un minuto
+            status: 429
     ServiceUnavailable:
       description: La API pública está apagada por el administrador (interruptor public_api).
       content:
@@ -503,8 +732,7 @@ components:
           format: uri-reference
         title:
           type: string
-          description: Resumen en español claro
-          sin detalles internos.: null
+          description: Resumen en español claro, sin detalles internos.
         status:
           type: integer
           minimum: 400
@@ -589,8 +817,7 @@ components:
           type:
           - number
           - 'null'
-          description: null = «sin dato»
-          nunca 0 (INV-03).: null
+          description: 'null = «sin dato», nunca 0 (INV-03).'
         unit:
           type: string
         category:
@@ -804,6 +1031,169 @@ components:
                 $ref: '#/components/schemas/Timestamp'
               end:
                 $ref: '#/components/schemas/Timestamp'
+    OpenDatasetGranularity:
+      type: string
+      description: Agregación mínima de una hora; no existen granularidades menores (ADR-0029, SPEC-030 R17).
+      enum:
+      - hour
+      - day
+    OpenDataset:
+      type: object
+      description: Conjunto de datos abiertos publicado (FE-90). Sin datos personales ni operativos.
+      additionalProperties: false
+      required:
+      - slug
+      - title
+      - description
+      - kind
+      - granularity
+      - variables
+      - spaces
+      - license
+      - k_min
+      - from
+      - to
+      - updated_at
+      properties:
+        slug:
+          type: string
+          pattern: ^[a-z0-9-]{3,60}$
+        title:
+          type: string
+          minLength: 1
+          maxLength: 120
+        description:
+          type:
+          - string
+          - 'null'
+          maxLength: 1000
+        kind:
+          type: string
+          enum:
+          - environment
+          - occupancy
+        granularity:
+          $ref: '#/components/schemas/OpenDatasetGranularity'
+        variables:
+          type: array
+          description: Variables ambientales del conjunto; vacío en los conjuntos de ocupación.
+          maxItems: 12
+          items:
+            $ref: '#/components/schemas/VariableCode'
+        spaces:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items:
+            type: object
+            additionalProperties: false
+            required:
+            - name
+            - district
+            properties:
+              name:
+                type: string
+              district:
+                type:
+                - string
+                - 'null'
+        license:
+          const: CC-BY-4.0
+          description: Licencia Creative Commons Atribución 4.0 Internacional.
+        k_min:
+          type: integer
+          minimum: 5
+          description: Umbral de supresión de celdas pequeñas (k).
+        from:
+          type: string
+          format: date
+        to:
+          type:
+          - string
+          - 'null'
+          format: date
+          description: null = conjunto abierto que sigue creciendo.
+        updated_at:
+          $ref: '#/components/schemas/Timestamp'
+    OpenDatasetRow:
+      type: object
+      description: 'Agregado de un espacio y un periodo (SPEC-030 R18). Una celda suprimida (ocupación con conteo entre 1
+        y k − 1, o ambiental con menos de k minutos de datos) lleva value, min, max y n en null y suppressed=true; nunca
+        0. Un 0 de ocupación medido sí se publica.'
+      additionalProperties: false
+      required:
+      - period_start
+      - space
+      - variable
+      - value
+      - min
+      - max
+      - n
+      - suppressed
+      properties:
+        period_start:
+          $ref: '#/components/schemas/Timestamp'
+        space:
+          type: string
+          description: Nombre público del espacio.
+        variable:
+          $ref: '#/components/schemas/VariableCode'
+          description: Código de la variable ambiental u «occupancy».
+        value:
+          type:
+          - number
+          - 'null'
+          description: Media del periodo; null si está suprimida o no hubo datos.
+        min:
+          type:
+          - number
+          - 'null'
+        max:
+          type:
+          - number
+          - 'null'
+        n:
+          type:
+          - integer
+          - 'null'
+          minimum: 0
+          description: Minutos con dato en el periodo; null si la celda está suprimida.
+        suppressed:
+          type: boolean
+      if:
+        properties:
+          suppressed:
+            const: true
+      then:
+        properties:
+          value:
+            type: 'null'
+          min:
+            type: 'null'
+          max:
+            type: 'null'
+          n:
+            type: 'null'
+    OpenDatasetRowPage:
+      type: object
+      additionalProperties: false
+      required:
+      - slug
+      - items
+      - next_cursor
+      properties:
+        slug:
+          type: string
+          pattern: ^[a-z0-9-]{3,60}$
+        items:
+          type: array
+          maxItems: 5000
+          items:
+            $ref: '#/components/schemas/OpenDatasetRow'
+        next_cursor:
+          type:
+          - string
+          - 'null'
 webhooks:
   spaziaEvent:
     post:

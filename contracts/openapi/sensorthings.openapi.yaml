@@ -1,0 +1,794 @@
+# Contrato HTTP de la fachada OGC SensorThings 1.1 de solo lectura (SPEC-030 §2.1, FE-89, ADR-0026). Fuente del contrato.
+openapi: 3.1.0
+info:
+  title: Fachada SensorThings de Spazia
+  version: 1.0.0
+  description: 'Subconjunto de solo lectura de OGC SensorThings API 1.1 (parte 1, Sensing) bajo /sensorthings/v1.1, sobre
+    los mismos servicios de la API pública (D-23): misma clave X-Api-Key, ámbito de espacios, alcances, cuota y cabeceras
+    RateLimit-*. No es una implementación certificada: sin escritura, sin MQTT, $expand de un nivel y $filter solo por
+    phenomenonTime. Con el interruptor sensorthings_facade apagado (por omisión) toda ruta responde 404 con cualquier método;
+    el filtro del interruptor corre antes que la autenticación. Encendida, solo se admite GET: POST, PUT, PATCH y DELETE
+    responden 405 con Allow: GET (ver x-methods-not-allowed). Cualquier parámetro de consulta no listado responde 400. Solo
+    agregados horarios de espacios con datos públicos; sin datos personales ni identificadores de nodo (ADR-0026). Un valor
+    sin datos viaja como null, nunca como 0 (INV-03). Errores RFC 9457 en español claro. Con el interruptor public_api apagado
+    toda operación responde 503.'
+servers:
+- url: /
+  description: Mismo dominio público de la plataforma, a través de la red de distribución.
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+tags:
+- name: integration
+  description: Fachada SensorThings (módulo integration).
+security:
+- apiKey: []
+x-methods-not-allowed:
+  methods:
+  - post
+  - put
+  - patch
+  - delete
+  response:
+    $ref: '#/components/responses/MethodNotAllowed'
+  description: Toda ruta de este contrato responde 405 con Allow GET a estos métodos (404 si la fachada está apagada).
+paths:
+  /sensorthings/v1.1/Things:
+    get:
+      operationId: getStaThings
+      tags: [integration]
+      summary: Espacios con datos públicos del ámbito de la clave
+      x-roles: [api_client]
+      x-scopes: [space:read, aggregates:read]
+      parameters:
+      - $ref: '#/components/parameters/top'
+      - $ref: '#/components/parameters/skip'
+      - $ref: '#/components/parameters/count'
+      - $ref: '#/components/parameters/select'
+      - $ref: '#/components/parameters/expand'
+      responses:
+        '200':
+          $ref: '#/components/responses/ThingCollection'
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '405': {$ref: '#/components/responses/MethodNotAllowed'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        '503': {$ref: '#/components/responses/ServiceUnavailable'}
+  /sensorthings/v1.1/Things({id}):
+    get:
+      operationId: getStaThing
+      tags: [integration]
+      summary: Un espacio (Thing)
+      x-roles: [api_client]
+      x-scopes: [space:read, aggregates:read]
+      parameters:
+      - $ref: '#/components/parameters/id'
+      - $ref: '#/components/parameters/select'
+      - $ref: '#/components/parameters/expand'
+      responses:
+        '200':
+          $ref: '#/components/responses/ThingEntity'
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '405': {$ref: '#/components/responses/MethodNotAllowed'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        '503': {$ref: '#/components/responses/ServiceUnavailable'}
+  /sensorthings/v1.1/Things({id})/Datastreams:
+    get:
+      operationId: getStaThingDatastreams
+      tags: [integration]
+      summary: Flujos de datos (espacio, variable) de un espacio
+      x-roles: [api_client]
+      x-scopes: [space:read, aggregates:read]
+      parameters:
+      - $ref: '#/components/parameters/id'
+      - $ref: '#/components/parameters/top'
+      - $ref: '#/components/parameters/skip'
+      - $ref: '#/components/parameters/count'
+      - $ref: '#/components/parameters/select'
+      - $ref: '#/components/parameters/expand'
+      responses:
+        '200':
+          $ref: '#/components/responses/DatastreamCollection'
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '405': {$ref: '#/components/responses/MethodNotAllowed'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        '503': {$ref: '#/components/responses/ServiceUnavailable'}
+  /sensorthings/v1.1/Things({id})/Locations:
+    get:
+      operationId: getStaThingLocations
+      tags: [integration]
+      summary: Ubicación de un espacio
+      x-roles: [api_client]
+      x-scopes: [space:read, aggregates:read]
+      parameters:
+      - $ref: '#/components/parameters/id'
+      - $ref: '#/components/parameters/top'
+      - $ref: '#/components/parameters/skip'
+      - $ref: '#/components/parameters/count'
+      - $ref: '#/components/parameters/select'
+      - $ref: '#/components/parameters/expand'
+      responses:
+        '200':
+          $ref: '#/components/responses/LocationCollection'
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '405': {$ref: '#/components/responses/MethodNotAllowed'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        '503': {$ref: '#/components/responses/ServiceUnavailable'}
+  /sensorthings/v1.1/Locations:
+    get:
+      operationId: getStaLocations
+      tags: [integration]
+      summary: Ubicaciones de los espacios del ámbito
+      x-roles: [api_client]
+      x-scopes: [space:read, aggregates:read]
+      parameters:
+      - $ref: '#/components/parameters/top'
+      - $ref: '#/components/parameters/skip'
+      - $ref: '#/components/parameters/count'
+      - $ref: '#/components/parameters/select'
+      - $ref: '#/components/parameters/expand'
+      responses:
+        '200':
+          $ref: '#/components/responses/LocationCollection'
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '405': {$ref: '#/components/responses/MethodNotAllowed'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        '503': {$ref: '#/components/responses/ServiceUnavailable'}
+  /sensorthings/v1.1/Locations({id}):
+    get:
+      operationId: getStaLocation
+      tags: [integration]
+      summary: Una ubicación
+      x-roles: [api_client]
+      x-scopes: [space:read, aggregates:read]
+      parameters:
+      - $ref: '#/components/parameters/id'
+      - $ref: '#/components/parameters/select'
+      - $ref: '#/components/parameters/expand'
+      responses:
+        '200':
+          $ref: '#/components/responses/LocationEntity'
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '405': {$ref: '#/components/responses/MethodNotAllowed'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        '503': {$ref: '#/components/responses/ServiceUnavailable'}
+  /sensorthings/v1.1/Datastreams:
+    get:
+      operationId: getStaDatastreams
+      tags: [integration]
+      summary: Flujos de datos del ámbito
+      x-roles: [api_client]
+      x-scopes: [space:read, aggregates:read]
+      parameters:
+      - $ref: '#/components/parameters/top'
+      - $ref: '#/components/parameters/skip'
+      - $ref: '#/components/parameters/count'
+      - $ref: '#/components/parameters/select'
+      - $ref: '#/components/parameters/expand'
+      responses:
+        '200':
+          $ref: '#/components/responses/DatastreamCollection'
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '405': {$ref: '#/components/responses/MethodNotAllowed'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        '503': {$ref: '#/components/responses/ServiceUnavailable'}
+  /sensorthings/v1.1/Datastreams({id}):
+    get:
+      operationId: getStaDatastream
+      tags: [integration]
+      summary: Un flujo de datos (espacio, variable)
+      x-roles: [api_client]
+      x-scopes: [space:read, aggregates:read]
+      parameters:
+      - $ref: '#/components/parameters/id'
+      - $ref: '#/components/parameters/select'
+      - $ref: '#/components/parameters/expand'
+      responses:
+        '200':
+          $ref: '#/components/responses/DatastreamEntity'
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '405': {$ref: '#/components/responses/MethodNotAllowed'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        '503': {$ref: '#/components/responses/ServiceUnavailable'}
+  /sensorthings/v1.1/Datastreams({id})/Observations:
+    get:
+      operationId: getStaDatastreamObservations
+      tags: [integration]
+      summary: Agregados horarios de un flujo de datos
+      description: Mismos valores que /api/public/v1/spaces/{space_id}/series con step=hour en el mismo intervalo (SPEC-030
+        R15, CP-41); una hora sin datos lleva result null y n = 0.
+      x-roles: [api_client]
+      x-scopes: [space:read, aggregates:read]
+      parameters:
+      - $ref: '#/components/parameters/id'
+      - $ref: '#/components/parameters/top'
+      - $ref: '#/components/parameters/skip'
+      - $ref: '#/components/parameters/count'
+      - $ref: '#/components/parameters/select'
+      - $ref: '#/components/parameters/expand'
+      - $ref: '#/components/parameters/orderby'
+      - $ref: '#/components/parameters/filter'
+      responses:
+        '200':
+          $ref: '#/components/responses/ObservationCollection'
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '405': {$ref: '#/components/responses/MethodNotAllowed'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        '503': {$ref: '#/components/responses/ServiceUnavailable'}
+  /sensorthings/v1.1/ObservedProperties:
+    get:
+      operationId: getStaObservedProperties
+      tags: [integration]
+      summary: Variables del catálogo y la ocupación
+      x-roles: [api_client]
+      x-scopes: [space:read, aggregates:read]
+      parameters:
+      - $ref: '#/components/parameters/top'
+      - $ref: '#/components/parameters/skip'
+      - $ref: '#/components/parameters/count'
+      - $ref: '#/components/parameters/select'
+      - $ref: '#/components/parameters/expand'
+      responses:
+        '200':
+          $ref: '#/components/responses/ObservedPropertyCollection'
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '405': {$ref: '#/components/responses/MethodNotAllowed'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        '503': {$ref: '#/components/responses/ServiceUnavailable'}
+  /sensorthings/v1.1/ObservedProperties({id}):
+    get:
+      operationId: getStaObservedProperty
+      tags: [integration]
+      summary: Una variable observada
+      x-roles: [api_client]
+      x-scopes: [space:read, aggregates:read]
+      parameters:
+      - $ref: '#/components/parameters/id'
+      - $ref: '#/components/parameters/select'
+      - $ref: '#/components/parameters/expand'
+      responses:
+        '200':
+          $ref: '#/components/responses/ObservedPropertyEntity'
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '405': {$ref: '#/components/responses/MethodNotAllowed'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        '503': {$ref: '#/components/responses/ServiceUnavailable'}
+  /sensorthings/v1.1/Sensors:
+    get:
+      operationId: getStaSensors
+      tags: [integration]
+      summary: Clases de medición genéricas (sin identificadores de nodo)
+      x-roles: [api_client]
+      x-scopes: [space:read, aggregates:read]
+      parameters:
+      - $ref: '#/components/parameters/top'
+      - $ref: '#/components/parameters/skip'
+      - $ref: '#/components/parameters/count'
+      - $ref: '#/components/parameters/select'
+      - $ref: '#/components/parameters/expand'
+      responses:
+        '200':
+          $ref: '#/components/responses/SensorCollection'
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '405': {$ref: '#/components/responses/MethodNotAllowed'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        '503': {$ref: '#/components/responses/ServiceUnavailable'}
+  /sensorthings/v1.1/Sensors({id}):
+    get:
+      operationId: getStaSensor
+      tags: [integration]
+      summary: Una clase de medición
+      x-roles: [api_client]
+      x-scopes: [space:read, aggregates:read]
+      parameters:
+      - $ref: '#/components/parameters/id'
+      - $ref: '#/components/parameters/select'
+      - $ref: '#/components/parameters/expand'
+      responses:
+        '200':
+          $ref: '#/components/responses/SensorEntity'
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '405': {$ref: '#/components/responses/MethodNotAllowed'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        '503': {$ref: '#/components/responses/ServiceUnavailable'}
+  /sensorthings/v1.1/Observations({id}):
+    get:
+      operationId: getStaObservation
+      tags: [integration]
+      summary: Un agregado horario
+      x-roles: [api_client]
+      x-scopes: [space:read, aggregates:read]
+      parameters:
+      - $ref: '#/components/parameters/id'
+      - $ref: '#/components/parameters/select'
+      - $ref: '#/components/parameters/expand'
+      responses:
+        '200':
+          $ref: '#/components/responses/ObservationEntity'
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '405': {$ref: '#/components/responses/MethodNotAllowed'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        '503': {$ref: '#/components/responses/ServiceUnavailable'}
+components:
+  securitySchemes:
+    apiKey:
+      type: apiKey
+      in: header
+      name: X-Api-Key
+      description: La misma clave de cliente de la API pública, con sus alcances y su cuota por minuto (FE-87).
+  headers:
+    X-Correlation-Id:
+      description: Identificador de correlación de la petición (RNF-20).
+      schema:
+        type: string
+    RateLimit-Limit:
+      schema:
+        type: integer
+        minimum: 1
+    RateLimit-Remaining:
+      schema:
+        type: integer
+        minimum: 0
+    RateLimit-Reset:
+      schema:
+        type: integer
+        minimum: 0
+    Cache-Control:
+      description: Siempre no-store, como la API pública.
+      schema:
+        const: no-store
+  parameters:
+    id:
+      name: id
+      in: path
+      required: true
+      description: 'Identificador de la entidad como literal OData entre comillas simples. Thing y Location: space_id;
+        Datastream: {space_id}~{variable}; ObservedProperty y Sensor: código de variable u occupancy; Observation:
+        {space_id}~{variable}~{hora en segundos desde la época}.'
+      schema:
+        type: string
+        pattern: ^'[A-Za-z0-9_~-]{1,120}'$
+    top:
+      name: $top
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 100
+    skip:
+      name: $skip
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 0
+        default: 0
+    count:
+      name: $count
+      in: query
+      required: false
+      schema:
+        type: boolean
+        default: false
+    select:
+      name: $select
+      in: query
+      required: false
+      description: Propiedades del nivel pedido separadas por comas; una propiedad inexistente responde 400.
+      schema:
+        type: string
+        pattern: ^@?[A-Za-z.]+(,@?[A-Za-z.]+)*$
+        maxLength: 300
+    expand:
+      name: $expand
+      in: query
+      required: false
+      description: Entidades relacionadas de un solo nivel separadas por comas; un nivel anidado (/) o con opciones responde
+        400.
+      schema:
+        type: string
+        pattern: ^[A-Za-z]+(,[A-Za-z]+)*$
+        maxLength: 200
+    orderby:
+      name: $orderby
+      in: query
+      required: false
+      schema:
+        type: string
+        enum:
+        - phenomenonTime asc
+        - phenomenonTime desc
+        default: phenomenonTime asc
+    filter:
+      name: $filter
+      in: query
+      required: false
+      description: Solo comparaciones de phenomenonTime con ge o le y un instante ISO 8601, unidas por and; todo otro filtro
+        responde 400.
+      schema:
+        type: string
+        pattern: ^phenomenonTime (ge|le) [0-9T:.+Z-]{10,35}( and phenomenonTime (ge|le) [0-9T:.+Z-]{10,35})?$
+  responses:
+    ThingCollection:
+      description: Colección de Things.
+      headers: &okHeaders
+        X-Correlation-Id: {$ref: '#/components/headers/X-Correlation-Id'}
+        RateLimit-Limit: {$ref: '#/components/headers/RateLimit-Limit'}
+        RateLimit-Remaining: {$ref: '#/components/headers/RateLimit-Remaining'}
+        RateLimit-Reset: {$ref: '#/components/headers/RateLimit-Reset'}
+        Cache-Control: {$ref: '#/components/headers/Cache-Control'}
+      content:
+        application/json:
+          schema:
+            allOf:
+            - $ref: '#/components/schemas/CollectionEnvelope'
+            - properties:
+                value:
+                  type: array
+                  maxItems: 100
+                  items: {$ref: '#/components/schemas/Thing'}
+    ThingEntity:
+      description: Un Thing.
+      headers: *okHeaders
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Thing'}
+    LocationCollection:
+      description: Colección de Locations.
+      headers: *okHeaders
+      content:
+        application/json:
+          schema:
+            allOf:
+            - $ref: '#/components/schemas/CollectionEnvelope'
+            - properties:
+                value:
+                  type: array
+                  maxItems: 100
+                  items: {$ref: '#/components/schemas/Location'}
+    LocationEntity:
+      description: Una Location.
+      headers: *okHeaders
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Location'}
+    DatastreamCollection:
+      description: Colección de Datastreams.
+      headers: *okHeaders
+      content:
+        application/json:
+          schema:
+            allOf:
+            - $ref: '#/components/schemas/CollectionEnvelope'
+            - properties:
+                value:
+                  type: array
+                  maxItems: 100
+                  items: {$ref: '#/components/schemas/Datastream'}
+    DatastreamEntity:
+      description: Un Datastream.
+      headers: *okHeaders
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Datastream'}
+    ObservedPropertyCollection:
+      description: Colección de ObservedProperties.
+      headers: *okHeaders
+      content:
+        application/json:
+          schema:
+            allOf:
+            - $ref: '#/components/schemas/CollectionEnvelope'
+            - properties:
+                value:
+                  type: array
+                  maxItems: 100
+                  items: {$ref: '#/components/schemas/ObservedProperty'}
+    ObservedPropertyEntity:
+      description: Una ObservedProperty.
+      headers: *okHeaders
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ObservedProperty'}
+    SensorCollection:
+      description: Colección de Sensors.
+      headers: *okHeaders
+      content:
+        application/json:
+          schema:
+            allOf:
+            - $ref: '#/components/schemas/CollectionEnvelope'
+            - properties:
+                value:
+                  type: array
+                  maxItems: 100
+                  items: {$ref: '#/components/schemas/Sensor'}
+    SensorEntity:
+      description: Un Sensor.
+      headers: *okHeaders
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Sensor'}
+    ObservationCollection:
+      description: Colección de Observations (agregados horarios).
+      headers: *okHeaders
+      content:
+        application/json:
+          schema:
+            allOf:
+            - $ref: '#/components/schemas/CollectionEnvelope'
+            - properties:
+                value:
+                  type: array
+                  maxItems: 100
+                  items: {$ref: '#/components/schemas/Observation'}
+          example:
+            '@iot.nextLink': /sensorthings/v1.1/Datastreams('6f1c2d3e-0000-4000-8000-000000000001~temperature')/Observations?$skip=2&$top=2
+            value:
+            - '@iot.id': 6f1c2d3e-0000-4000-8000-000000000001~temperature~1764396000
+              '@iot.selfLink': /sensorthings/v1.1/Observations('6f1c2d3e-0000-4000-8000-000000000001~temperature~1764396000')
+              phenomenonTime: 2026-11-29T06:00:00Z/2026-11-29T07:00:00Z
+              resultTime: null
+              result: 21.4
+              parameters: {min: 20.9, max: 22.1, n: 60}
+            - '@iot.id': 6f1c2d3e-0000-4000-8000-000000000001~temperature~1764399600
+              '@iot.selfLink': /sensorthings/v1.1/Observations('6f1c2d3e-0000-4000-8000-000000000001~temperature~1764399600')
+              phenomenonTime: 2026-11-29T07:00:00Z/2026-11-29T08:00:00Z
+              resultTime: null
+              result: null
+              parameters: {min: null, max: null, n: 0}
+    ObservationEntity:
+      description: Una Observation.
+      headers: *okHeaders
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Observation'}
+    BadRequest:
+      description: Parámetro u opción de consulta no admitida por esta fachada.
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+          example:
+            type: about:blank
+            title: Esta consulta no está disponible en la fachada
+            status: 400
+    Unauthorized:
+      description: Falta la clave o no es válida.
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    Forbidden:
+      description: La clave no tiene los alcances necesarios.
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    NotFound:
+      description: Entidad inexistente o fuera del ámbito de la clave; también cualquier ruta con la fachada apagada.
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    MethodNotAllowed:
+      description: La fachada es de solo lectura; POST, PUT, PATCH y DELETE responden 405 (SPEC-030 R14).
+      headers:
+        Allow:
+          schema:
+            const: GET
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+          example:
+            type: about:blank
+            title: Este servicio es solo de consulta
+            status: 405
+    TooManyRequests:
+      description: Cuota por minuto del cliente agotada (la misma que la API pública).
+      headers:
+        Retry-After:
+          schema:
+            type: integer
+            minimum: 1
+        RateLimit-Limit: {$ref: '#/components/headers/RateLimit-Limit'}
+        RateLimit-Remaining: {$ref: '#/components/headers/RateLimit-Remaining'}
+        RateLimit-Reset: {$ref: '#/components/headers/RateLimit-Reset'}
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    ServiceUnavailable:
+      description: La API pública está apagada por el administrador (interruptor public_api).
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+  schemas:
+    Problem:
+      type: object
+      description: Error RFC 9457.
+      required: [type, title, status, correlation_id]
+      properties:
+        type: {type: string, format: uri-reference}
+        title: {type: string, description: 'Resumen en español claro, sin detalles internos.'}
+        status: {type: integer, minimum: 400, maximum: 599}
+        detail: {type: string}
+        instance: {type: string, format: uri-reference}
+        correlation_id: {type: string}
+    NavigationLink:
+      type: string
+      format: uri-reference
+    CollectionEnvelope:
+      type: object
+      required: [value]
+      properties:
+        '@iot.count':
+          type: integer
+          minimum: 0
+          description: Total de entidades; solo con $count=true.
+        '@iot.nextLink':
+          $ref: '#/components/schemas/NavigationLink'
+          description: Página siguiente; ausente en la última.
+        value:
+          type: array
+    EntityBase:
+      type: object
+      required: ['@iot.id', '@iot.selfLink']
+      properties:
+        '@iot.id': {type: string, maxLength: 120}
+        '@iot.selfLink': {$ref: '#/components/schemas/NavigationLink'}
+    Thing:
+      description: Espacio con datos públicos en el ámbito de la clave; @iot.id = space_id.
+      allOf:
+      - $ref: '#/components/schemas/EntityBase'
+      - type: object
+        required: [name, description, properties]
+        properties:
+          name: {type: string}
+          description: {type: string}
+          properties:
+            type: object
+            additionalProperties: false
+            properties:
+              category: {type: string}
+              timezone: {type: string}
+              capacity: {type: [integer, 'null'], minimum: 0}
+          Locations@iot.navigationLink: {$ref: '#/components/schemas/NavigationLink'}
+          Datastreams@iot.navigationLink: {$ref: '#/components/schemas/NavigationLink'}
+          Locations: {type: array, items: {$ref: '#/components/schemas/Location'}}
+          Datastreams: {type: array, items: {$ref: '#/components/schemas/Datastream'}}
+    Location:
+      description: Ubicación del espacio; sin location si el espacio no tiene coordenadas.
+      allOf:
+      - $ref: '#/components/schemas/EntityBase'
+      - type: object
+        required: [name, description, encodingType]
+        properties:
+          name: {type: string}
+          description: {type: string}
+          encodingType: {const: application/geo+json}
+          location:
+            type: object
+            description: GeoJSON Point (longitud, latitud).
+            required: [type, coordinates]
+            properties:
+              type: {const: Point}
+              coordinates:
+                type: array
+                minItems: 2
+                maxItems: 2
+                items: {type: number, x-never-missing: true}
+          Things@iot.navigationLink: {$ref: '#/components/schemas/NavigationLink'}
+    Datastream:
+      description: Par (espacio, variable); @iot.id = {space_id}~{variable}.
+      allOf:
+      - $ref: '#/components/schemas/EntityBase'
+      - type: object
+        required: [name, description, observationType, unitOfMeasurement]
+        properties:
+          name: {type: string}
+          description: {type: string}
+          observationType:
+            const: http://www.opengis.net/def/observationType/OGC-OM/2.0/OM_Measurement
+          unitOfMeasurement:
+            type: object
+            required: [name, symbol, definition]
+            properties:
+              name: {type: string}
+              symbol: {type: string}
+              definition: {type: string}
+          phenomenonTime:
+            type: [string, 'null']
+            description: Intervalo ISO 8601 con datos; null si aún no hay.
+          Thing@iot.navigationLink: {$ref: '#/components/schemas/NavigationLink'}
+          Sensor@iot.navigationLink: {$ref: '#/components/schemas/NavigationLink'}
+          ObservedProperty@iot.navigationLink: {$ref: '#/components/schemas/NavigationLink'}
+          Observations@iot.navigationLink: {$ref: '#/components/schemas/NavigationLink'}
+          Thing: {$ref: '#/components/schemas/Thing'}
+          Sensor: {$ref: '#/components/schemas/Sensor'}
+          ObservedProperty: {$ref: '#/components/schemas/ObservedProperty'}
+    ObservedProperty:
+      description: Variable de variable_catalog u occupancy; @iot.id = código.
+      allOf:
+      - $ref: '#/components/schemas/EntityBase'
+      - type: object
+        required: [name, definition, description]
+        properties:
+          name: {type: string}
+          definition: {type: string}
+          description: {type: string}
+          Datastreams@iot.navigationLink: {$ref: '#/components/schemas/NavigationLink'}
+    Sensor:
+      description: Clase de medición genérica por variable, sin identificadores de nodo ni de dispositivo.
+      allOf:
+      - $ref: '#/components/schemas/EntityBase'
+      - type: object
+        required: [name, description, encodingType, metadata]
+        properties:
+          name: {type: string}
+          description: {type: string}
+          encodingType: {const: text/plain}
+          metadata: {type: string}
+          Datastreams@iot.navigationLink: {$ref: '#/components/schemas/NavigationLink'}
+    Observation:
+      description: Agregado horario igual al de /series con step=hour; result = media, parameters = mín., máx. y n.
+      allOf:
+      - $ref: '#/components/schemas/EntityBase'
+      - type: object
+        required: [phenomenonTime, resultTime, result, parameters]
+        properties:
+          phenomenonTime:
+            type: string
+            description: Intervalo ISO 8601 de la hora (inicio/fin).
+            pattern: ^[^/]+/[^/]+$
+          resultTime:
+            type: [string, 'null']
+            format: date-time
+          result:
+            type: [number, 'null']
+            description: Media de la hora; null si n = 0, nunca 0 (INV-03).
+          parameters:
+            type: object
+            required: [min, max, n]
+            properties:
+              min: {type: [number, 'null']}
+              max: {type: [number, 'null']}
+              n: {type: integer, minimum: 0, description: Minutos con dato en la hora.}
+          Datastream@iot.navigationLink: {$ref: '#/components/schemas/NavigationLink'}
+          Datastream: {$ref: '#/components/schemas/Datastream'}

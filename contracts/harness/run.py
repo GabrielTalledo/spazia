@@ -32,6 +32,8 @@ SIZE_LIMITS = {"node-config": 8192, "shadow-config": 8192, "job-document": 32768
 SIZE_LIMITS.update({kind: 131072 for kind in NODE_MESSAGES})
 # ADR-0024: el Shadow zones guarda margen bajo 8 KB para los metadatos; validation viaja por Basic Ingest (128 KB).
 SIZE_LIMITS.update({"zone-set": 7680, "validation": 131072})
+# SPEC-027 y SPEC-030: CSR y certificado viajan por MQTT (128 KB); el resultado de diagnóstico se acota a 8 KB (ADR-0025).
+SIZE_LIMITS.update({"cert-csr": 131072, "cert-issued": 131072, "cert-rotation-job": 32768, "diagnostic-result": 8192})
 # Caso de prueba común del hash del esquema de parámetros del agente (ADR-0024 P2): núcleo y nodo dan el mismo SHA-256.
 PARAMS_FIXTURE = CONTRACTS / "harness" / "fixtures" / "agent-params-schema"
 
@@ -131,6 +133,42 @@ def check_params_fixture() -> list[str]:
     return errors
 
 
+STA_ERRORS = ("400", "401", "403", "404", "405", "429", "503")
+
+
+def check_sensorthings() -> tuple[int, list[str]]:
+    """Registro de la fachada SensorThings 1.0.0 (SPEC-030 §2.1, ADR-0026): solo GET bajo /sensorthings/v1.1 con clave,
+    rol api_client y errores RFC 9457. Sus segmentos siguen el estándar OGC (Things({id})), no kebab-case."""
+    rel = "openapi/sensorthings.openapi.yaml"
+    path = CONTRACTS / rel
+    if not path.is_file():
+        return 0, [f"{rel}: no existe"]
+    spec = yaml.safe_load(path.read_text(encoding="utf-8"))
+    errors, ops, seen = [], 0, set()
+    for name, schema in spec.get("components", {}).get("schemas", {}).items():
+        try:
+            Draft202012Validator.check_schema(schema)
+        except Exception as exc:  # el metaesquema informa el detalle
+            errors.append(f"{rel}: esquema {name} inválido ({str(exc)[:80]})")
+    for route, item in spec.get("paths", {}).items():
+        where = f"{rel}: {route}"
+        if not route.startswith("/sensorthings/v1.1/"):
+            errors.append(f"{where}: fuera de /sensorthings/v1.1/")
+        errors += [f"{where}: {m.upper()} no admitido (solo GET)" for m in api_checks.METHODS if m != "get" and m in item]
+        op = item.get("get") or {}
+        ops += 1 if op else 0
+        if op.get("operationId") in seen or not str(op.get("operationId", "")).startswith("getSta"):
+            errors.append(f"{where}: operationId ausente, repetido o sin prefijo getSta")
+        seen.add(op.get("operationId"))
+        if op.get("x-roles") != ["api_client"] or op.get("security", spec.get("security")) != [{"apiKey": []}]:
+            errors.append(f"{where}: sin clave de cliente o rol distinto de api_client")
+        for code in STA_ERRORS:
+            body = api_checks._resolve(spec, op.get("responses", {}).get(code, {}))
+            if "application/problem+json" not in body.get("content", {}):
+                errors.append(f"{where}: falta {code} con application/problem+json")
+    return ops, errors
+
+
 def git(*args: str) -> str | None:
     result = subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, encoding="utf-8")
     return result.stdout if result.returncode == 0 else None
@@ -187,9 +225,11 @@ def main(argv: list[str]) -> int:
     total, errors = check_examples(by_id, registry, catalog)
     errors += check_catalog(by_id, catalog) + check_params_fixture()
     api_summary, api_errors = api_checks.check_apis(CONTRACTS, registry)
+    sta_ops, sta_errors = check_sensorthings()
     compat_summary, compat_errors = check_compat(args.base or default_base(), by_id, registry)
-    errors += api_errors + compat_errors
-    print(f"esquemas: {len(by_id)} · ejemplos: {total} · {api_summary} · compatibilidad: {compat_summary}")
+    errors += api_errors + sta_errors + compat_errors
+    print(f"esquemas: {len(by_id)} · ejemplos: {total} · {api_summary} · SensorThings: {sta_ops} · "
+          f"compatibilidad: {compat_summary}")
     for err in errors[:40]:
         print(f"  FALLA {err}")
     print("resultado:", "con hallazgos" if errors else "correcto", f"({len(errors)})")
