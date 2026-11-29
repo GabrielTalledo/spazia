@@ -1,6 +1,6 @@
 # Módulo `reporting`
 
-**Estado.** F3: indicadores, patrones, calidad del dato, metas y exportación implementados (SPEC-015). Resumen de reportes con cifras verificadas y neutralización de exportaciones: LOTE-F4-03 (SPEC-020). Reportes PDF, Excel y CSV y boletines programados: LOTE-F3-02 (`internal/reports`, SPEC-014).
+**Estado.** F3: indicadores, patrones, calidad del dato, metas y exportación implementados (SPEC-015). Resumen de reportes con cifras verificadas y neutralización de exportaciones: LOTE-F4-03 (SPEC-020). Reportes PDF, Excel y CSV y boletines programados: LOTE-F3-02 (`internal/reports`, SPEC-014). Datos abiertos con supresión k-anónima: LOTE-F5-03 (`internal/opendata`, ADR-0029).
 
 ## 1. Responsabilidad
 Calcula los indicadores del catálogo IND (02 §6), los patrones por variable, la calidad del dato por nodo, las estadísticas de reservas, las metas con semáforo y las exportaciones CSV y Excel. Qué no hace: no escribe en tablas de otros módulos ni usa clases de `internal` ajenas.
@@ -25,7 +25,7 @@ API pública Java (paquete raíz): el evento `ReportReady`; el puerto de narraci
 Dependencias permitidas: `shared`, `shared :: web`, `space`, `telemetry`, `occupancy`, `booking`, `alerting`, `devices`, `scheduling`.
 
 ## 3. Tablas
-`indicator_day` (valores diarios; se guardan solo días cerrados con 24 h de margen para el dato tardío y dentro de los 90 días de retención de minutos) e `indicator_goal` (metas) y `report_summary` (un resumen por reporte). Lee en solo lectura `occupancy_*`, `reservation`, `calendar_slot`, `closure`, `alert`, `node*` y `reading_*` porque sus dueños no publican vista de consulta (desvío conocido, TODO(SPEC-015)).
+`indicator_day` (valores diarios; se guardan solo días cerrados con 24 h de margen para el dato tardío y dentro de los 90 días de retención de minutos) e `indicator_goal` (metas) y `report_summary` (un resumen por reporte). Desde F5, `open_dataset` y `open_dataset_space` (definiciones de datos abiertos). Lee en solo lectura `occupancy_*`, `reservation`, `calendar_slot`, `closure`, `alert`, `node*` y `reading_*` porque sus dueños no publican vista de consulta (desvío conocido, TODO(SPEC-015)).
 
 ## 4. Eventos
 - Publica `shared.AuditRequested` al fijar o retirar una meta y al pedir y descargar un reporte y al generar o publicar su resumen.
@@ -65,5 +65,26 @@ Preguntas de defensa:
 Preguntas de defensa:
 7. **¿Cómo se impide que una recomendación invente una causa?** El filtro de `InsightParser` descarta los puntos que afirman causas o tendencias o que citan cifras que no están en los hechos, y el conteo de omitidos queda visible. Ver [`Insights`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/reporting/Insights.java).
 8. **¿Qué interpretación hay sin IA?** La lectura por reglas de `TemplateInsights`, que solo informa el estado de las metas y la completitud de los datos.
+
+## F5 · Datos abiertos (LOTE-F5-03, FE-90, SPEC-030 R17 y R18, ADR-0029)
+- **Qué hace.** El `admin` define conjuntos de datos abiertos sobre espacios con datos públicos: tipo (ocupación o ambiente), variables, granularidad de 1 h o más, periodo y umbral k (5 por omisión, nunca menor; `spazia.open-data.k-anonymity`). El ciclo es borrador, publicado y retirado; un conjunto retirado no se republica [SUPUESTO] y cada cambio pide auditoría. Para un mismo espacio y tipo solo se admite una granularidad publicada [SUPUESTO de ADR-0029; dos granularidades responden 422], lo que evita restar dos conjuntos para recuperar una celda suprimida.
+- **Rutas de administración** (`OpenDatasetController`, solo `admin`, 30 escrituras por minuto y persona, DLT-028): `GET|POST /api/v1/open-data/datasets`, `GET|PATCH /api/v1/open-data/datasets/{dataset_id}`. Un cuerpo con granularidad menor que 1 h o k menor que 5 responde 400.
+- **Tablas.** `open_dataset` y `open_dataset_space` (migración `V202611291020__reporting_f5`, fijada por LOTE-F5-01). Solo guardan definiciones: las filas se calculan al consultar desde los agregados por hora o día y nunca se copian.
+- **Supresión.** [`Suppression`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/reporting/internal/opendata/Suppression.java) es la regla única: en ocupación se suprime una media o un máximo mayor que 0 y menor que k, y el 0 se publica; en ambiente se suprime la hora con menos de k minutos con dato, contados en `reading_minute`, porque `reading_hour.n` cuenta muestras y no minutos. La celda suprimida sale con `value`, `min`, `max` y `n` nulos y `suppressed = true`.
+- **Puerto hacia `integration`.** `reporting.api.OpenData` crece de forma aditiva (`publishedCards()`, `card(slug)`, `rows(slug, from, to, cursor, limit)` y los registros `DatasetCard`, `SpaceRef`, `Row`, `RowPage`; DPR-089). Lo implementa `PublishedDatasets`, que solo expone lo publicado y entrega las filas ya suprimidas, de modo que ningún consumidor puede saltarse la regla. `district` sale nulo porque `space` no lo registra; el contrato lo admite.
+- **Pruebas.** `OpenDatasetRowsTest` (ninguna fila con granularidad menor que 1 h ni celda bajo k; cero publicado) y, en `integration`, `OpenDataPublicApiTest`. Vista: `frontend/src/features/opendata/`.
+
+```mermaid
+flowchart LR
+  A[admin publica conjunto] --> D[(open_dataset)]
+  H[(agregados por hora o día)] --> R[OpenDatasetRows]
+  D --> R --> S[Suppression k] --> P[OpenData.rows] --> I[integration: API pública]
+```
+
+Preguntas de defensa:
+9. **¿Por qué la supresión vive en `reporting` y no en la API pública?** Para que exista un solo lugar que la aplique: el puerto `OpenData` solo entrega filas ya suprimidas, así que ni la API pública ni un consumidor futuro pueden omitirla. Ver [`PublishedDatasets`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/reporting/internal/opendata/PublishedDatasets.java).
+10. **¿Por qué se publica el cero de ocupación?** Un cero no señala a ninguna persona; lo que permitiría reconocer a alguien es un conteo pequeño entre 1 y k − 1 (ADR-0029).
+11. **¿Por qué en ambiente se cuentan minutos y no `reading_hour.n`?** Porque `n` cuenta muestras (varias por minuto) y sobrestimaría la cobertura: una hora con pocos minutos de dato pasaría el umbral. Ver [`OpenDatasetRowsTest`](../../../backend/src/test/java/pe/edu/pucp/tesis/spazia/reporting/internal/opendata/OpenDatasetRowsTest.java).
+12. **¿Por qué una sola granularidad por espacio y tipo?** Con dos granularidades publicadas, restar la serie fina de la gruesa podría reconstruir una celda suprimida (ataque de diferenciación). ADR-0029 reconoce el límite: la privacidad diferencial daría una garantía formal, pero se prefirió la explicabilidad de la supresión simple.
 
 Código: `backend/src/main/java/pe/edu/pucp/tesis/spazia/reporting/`.

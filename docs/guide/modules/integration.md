@@ -1,6 +1,6 @@
 # Módulo `integration`
 
-**Estado.** API pública de solo lectura y webhooks firmados de F4 (LOTE-F4-05, SPEC-022).
+**Estado.** API pública de solo lectura y webhooks firmados de F4 (LOTE-F4-05, SPEC-022). Datos abiertos públicos sin clave: LOTE-F5-03 (FE-90, ADR-0029, §8).
 
 ## 1. Responsabilidad
 Abre los datos agregados de los espacios a sistemas de terceros por `/api/public/v1` con clave por cliente, y avisa de hechos del dominio por webhooks CloudEvents 1.0 firmados con HMAC-SHA256 (D-23, D-44). Qué no hace: no entrega filas crudas, personas ni identificadores de dispositivos, no escribe en otros módulos y no sigue redirecciones.
@@ -9,7 +9,7 @@ Abre los datos agregados de los espacios a sistemas de terceros por `/api/public
 - REST pública (`X-Api-Key`, contrato `public-api` 1.1.1): `GET /api/public/v1/spaces`, `/spaces/{space_id}`, `/current` (ETag y 304), `/series`, `/occupancy/series`, `/availability`, `/events`. Cada respuesta autenticada lleva `RateLimit-Limit`, `RateLimit-Remaining`, `RateLimit-Reset` y `Cache-Control: no-store`.
 - REST de administración (`admin`; alta y revocación de clientes y cambios de webhooks con segundo factor reciente): `GET|POST /api/v1/api-clients`, `POST /api/v1/api-clients/{id}/revoke`, `GET /api/v1/api-clients/{id}/usage`; `GET|POST /api/v1/spaces/{space_id}/webhooks`, `PATCH|DELETE …/{webhook_id}`, `POST …/rotate-secret`, `POST …/test` (5 por hora), `GET …/deliveries`, `POST …/deliveries/{id}/redeliver` (20 por hora; 409 si la original sigue en vuelo o el webhook no está activo). El borrado bloquea la fila del webhook (comprobación y borrado en una transacción). Un webhook en pausa o deshabilitado se borra con su cola, y pausarlo sin cambiar la dirección no consulta DNS.
 - Publica el evento `shared.WebhookDisabled` (webhook deshabilitado tras 10 entregas muertas seguidas); `notification` lo escucha sin depender de este módulo y avisa en la plataforma a los administradores activos.
-- No publica API para otros módulos. Dependencias permitidas: `shared` (y `shared :: web`), `space`, `audit`, `telemetry`, `occupancy`, `booking` (y `booking :: query`), `alerting`, `reporting`, `scheduling`, `devices`, `identity`.
+- No publica API para otros módulos. Dependencias permitidas: `shared` (y `shared :: web`), `space`, `audit`, `telemetry`, `occupancy`, `booking` (y `booking :: query`), `alerting`, `reporting` (y `reporting :: api` desde F5, para el puerto `OpenData`), `scheduling`, `devices`, `identity`.
 
 ## 3. Piezas
 | Pieza | Qué hace |
@@ -26,7 +26,7 @@ Abre los datos agregados de los espacios a sistemas de terceros por `/api/public
 | `IntegrationMaintenance` | Cada noche borra el uso por hora de más de 90 días. |
 
 ## 4. Tablas
-`api_client`, `api_client_space`, `api_client_usage_hour` (uso por hora de Lima), `webhook`, `webhook_delivery` (`redelivery_of` es la marca de reenvío, sin clave foránea para sobrevivir a la purga de la original), `webhook_delivery_attempt`; usa `rate_bucket` (ámbitos `api_client` y `webhook_admin`).
+`api_client`, `api_client_space`, `api_client_usage_hour` (uso por hora de Lima), `webhook`, `webhook_delivery` (`redelivery_of` es la marca de reenvío, sin clave foránea para sobrevivir a la purga de la original), `webhook_delivery_attempt`; usa `rate_bucket` (ámbitos `api_client` y `webhook_admin`, y desde F5 `ip` para los datos abiertos).
 
 ## 5. Eventos e invariantes
 Consume `AlertChanged` (`opened` → `alert.opened`, `closed` → `alert.closed`), `ReportReady` (sin ruta de descarga), `TaskRunFinished` (solo con espacio) y `NodeStatusChanged` (con la etiqueta visible del nodo, nunca su UUID). Publica `WebhookDisabled` y pide auditoría de cada cambio administrativo sin la clave ni el secreto. Una clave solo lee lo que su alcance permite y ninguna ruta pública expone datos personales.
@@ -43,7 +43,7 @@ flowchart LR
 **Límite abierto.** Los oyentes persistidos (`@ApplicationModuleListener`) dejan su publicación en `event_publication` hasta completarla, pero el núcleo todavía no reenvía las publicaciones incompletas: no hay reenvío al arrancar ni tarea que las recorra. Si el proceso cae, o el oyente falla, entre la confirmación del hecho y su manejo, la entrega correspondiente no se encola. Lo que ya está en `webhook_delivery` sí se retoma: el límite está antes de la cola de salida. El comentario del oyente habla de reintento, pero ese reenvío aún no existe.
 
 ## 6. Pruebas
-`IntegrationPrimitivesTest` (formato y hash de la clave, firma verificable y tabla anti-SSRF), `PublicApiFlowTest` (clave una sola vez, matriz de autenticación de CP-23, cuota y revocación, agregados sin datos personales), `WebhookFlowTest` (anti-SSRF al guardar, idempotencia, reintentos hasta `delivered`, redirección, DNS cambiado y reenvío con el mismo `event_id`), `PublicApiHardeningTest` (rutas codificadas y `HEAD`, serie horaria, una sola conexión, purga), `WebhookHardeningTest` (pausa y borrado, apartado de una en una, falla interna, doble reenvío, destinos IPv6), `PinnedHttpsTransportTest` (plazo total, IPv6 literal y certificado), `WebhookPollerIsolationTest` (receptor lento sin detener otras tareas, apagado ordenado), `ModuleBoundariesTest` (CP-03). Cliente de ejemplo y prueba de su verificador: `docs/examples/public-api-client/`.
+`IntegrationPrimitivesTest` (formato y hash de la clave, firma verificable y tabla anti-SSRF), `PublicApiFlowTest` (clave una sola vez, matriz de autenticación de CP-23, cuota y revocación, agregados sin datos personales), `WebhookFlowTest` (anti-SSRF al guardar, idempotencia, reintentos hasta `delivered`, redirección, DNS cambiado y reenvío con el mismo `event_id`), `PublicApiHardeningTest` (rutas codificadas y `HEAD`, serie horaria, una sola conexión, purga), `WebhookHardeningTest` (pausa y borrado, apartado de una en una, falla interna, doble reenvío, destinos IPv6), `PinnedHttpsTransportTest` (plazo total, IPv6 literal y certificado), `WebhookPollerIsolationTest` (receptor lento sin detener otras tareas, apagado ordenado), `OpenDataPublicApiTest` (datos abiertos, §8), `ModuleBoundariesTest` (CP-03). Cliente de ejemplo y prueba de su verificador: `docs/examples/public-api-client/`.
 
 ## 7. Configuración
 Claves en `application.yml` (`IntegrationSettings`): `spazia.integration.webhook.request-wait` (espera máxima de respuesta del receptor, 10 s), `backoff`, `jitter`, `max-attempts`, `disable-after-dead`, `poll-interval`, `signature-tolerance`, `secret-kek-parameter`, `dispatcher.enabled`, y `spazia.integration.public-api.default-quota-per-minute`, `usage-retention-days` (90) y `usage-purge-cron` (03:50 de Lima). En `prod`, sin `secret-kek-parameter` se lee `/tesis-spazia/prod/integration/webhook-kek`, que crea `infra/tofu/persistent/webhook_kek.tf` (aplicar `persistent` antes de crear el primer webhook); fuera de `prod` la clave es efímera. El contrato `public-api` se empaqueta en `contract/` y es la única fuente de los alcances.
@@ -54,3 +54,23 @@ Claves en `application.yml` (`IntegrationSettings`): `spazia.integration.webhook
 3. **¿Cómo se evita que un *webhook* alcance la red interna (SSRF)?** Se bloquean los rangos privados y de metadatos al guardar y al enviar, se envía a la IP ya validada y no se siguen redirecciones. Ver [`DestinationGuard`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/integration/internal/DestinationGuard.java) y [`PinnedHttpsTransport`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/integration/internal/PinnedHttpsTransport.java).
 4. **¿Por qué `integration` no consulta las tablas ajenas?** Usa las consultas publicadas de cada módulo, que exponen solo lo publicable. Ver [`PublicReadModel`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/integration/internal/PublicReadModel.java) y [`PublicApiFlowTest`](../../../backend/src/test/java/pe/edu/pucp/tesis/spazia/integration/internal/PublicApiFlowTest.java).
 5. **¿Qué garantía de entrega tienen los *webhooks*?** Hay reintentos desde que la entrega está en la cola de salida; antes de eso, una caída puede perderla porque las publicaciones incompletas no se reenvían (límite abierto). Ver [`WebhookOutboxListener`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/integration/internal/WebhookOutboxListener.java).
+
+## 8. F5 · Datos abiertos públicos (LOTE-F5-03, FE-90, ADR-0029, DPR-089)
+- **Rutas sin clave** (`public-api` 1.2.0, `security: []`): `GET /api/public/v1/open-data/datasets` (catálogo), `GET …/{slug}` (ficha con licencia CC-BY-4.0, sin identificadores) y `GET …/{slug}/rows` (filas con cursor y cabecera `Link rel="next"`). Las respuestas llevan `Cache-Control: public, max-age=3600`. Las filas salen en JSON o en CSV según `Accept` (RFC 4180, celdas suprimidas vacías); otro tipo responde 406, un rango mayor de 366 días responde 400 y un conjunto no publicado, 404.
+- **Piezas.** `opendata/OpenDataPublicController` valida la consulta y pide los datos al puerto `reporting.api.OpenData`; `opendata/OpenDataRowsFormat` serializa. Las filas llegan ya suprimidas desde `reporting` (ver [`reporting.md`](reporting.md)), de modo que este módulo no decide qué se publica.
+- **Exención y límite por IP.** `ApiKeyAuthenticationFilter` exime de la clave solo `/api/public/v1/open-data/**`, siempre detrás del interruptor `public_api` (apagado, 503), y aplica 60 consultas por minuto por IP (constante `OPEN_DATA_PER_MINUTE`) con el ámbito `ip` de `rate_bucket`; la consulta 61 de un mismo minuto responde 429 con `Retry-After`. La IP es la del socket, o la cabecera `CloudFront-Viewer-Address` solo si está activo el secreto de origen (`spazia.security.origin-secret-enabled`), porque sin él la cabecera sería falsificable. No requirió migración: el ámbito `ip` ya existía en `ck_rate_bucket_scope`.
+- **Dependencia.** `integration/package-info.java` declara `reporting :: api` para usar el puerto; los límites de módulos (`ModuleBoundariesTest`) pasan.
+- **Prueba.** [`OpenDataPublicApiTest`](../../../backend/src/test/java/pe/edu/pucp/tesis/spazia/integration/internal/opendata/OpenDataPublicApiTest.java): sin clave 200 con caché pública; ficha sin identificadores; fila de 3 personas suprimida en JSON y en CSV; cursor sin filas repetidas; 406, 400 y 404; 429 en la consulta 61 por IP.
+
+```mermaid
+flowchart LR
+  C[Cliente sin clave] --> F{ApiKeyAuthenticationFilter}
+  F -->|interruptor apagado| X[503]
+  F -->|más de 60 por min e IP| T[429 + Retry-After]
+  F --> O[OpenDataPublicController] --> P[reporting.api.OpenData] --> R[Filas ya suprimidas]
+```
+
+Preguntas de defensa de F5:
+6. **¿Por qué los datos abiertos no piden clave?** El contrato 1.2.0 los declara públicos (`security: []`) para que cualquier ciudadano los reutilice; al no haber cliente, el abuso se contiene con el límite por IP y la caché pública de 1 h. Ver [`OpenDataPublicController`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/integration/internal/opendata/OpenDataPublicController.java).
+7. **¿Por qué no se confía siempre en la cabecera del borde para la IP?** Un cliente podría enviarla falsificada y repartir sus consultas entre IP inventadas; solo se usa cuando el secreto de origen garantiza que la petición pasó por la CDN. Ver [`ApiKeyAuthenticationFilter`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/integration/internal/ApiKeyAuthenticationFilter.java).
+8. **¿Puede la API pública entregar una celda pequeña?** No: `integration` solo recibe del puerto filas ya suprimidas por `reporting`, y la prueba comprueba la supresión en JSON y en CSV.

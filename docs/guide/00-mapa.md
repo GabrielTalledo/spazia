@@ -60,3 +60,12 @@ OpenAPI 1.12.0 (lote 05), 1.13.0 (lote 07) y 1.14.0 y 1.15.0 (lote 08). Completa
 | 08 Asistente con barreras, lectura de reportes y arreglos de cierre | SPEC-019, SPEC-020 · CAMBIO-008 | [`assistant`](modules/assistant.md) (barreras, caché, resiliencia, T-17, T-20, consumo en CSV), [`reporting`](modules/reporting.md) (hallazgos verificados y lectura por reglas), [`alerting`](modules/alerting.md) (destinatarios por persona y silencio), [`shared`](modules/shared.md) (415, 406 y sin usuario generado), [`space`](modules/space.md) (`SpaceDirectory.name`) | `assistant/V202611281900`, `reporting/V202611281910` | `AssistantParityTest`, `ModelResilienceTest`, `AdvisoryToolsTest`, `ReportSummaryTest`, `RecipientRuleApiIT`, `NoGeneratedUserTest` |
 
 La tabla resume qué módulos cambió cada lote; el detalle y las preguntas de defensa están en la página de cada módulo.
+
+## F5 · Comunicación y datos abiertos (LOTE-F5-03)
+Completa a mano las columnas SPEC y ADR de los módulos que tocó el lote; las tablas las fijó la migración de F5 de cada módulo (LOTE-F5-01).
+
+| Lote | SPEC · ADR | Módulos (guía) | Migraciones y tablas | Pruebas principales | Vistas |
+|---|---|---|---|---|---|
+| 03 Boletín, aprobación de envíos, encuestas, Telegram y datos abiertos | SPEC-026, SPEC-030 (R17 y R18) · ADR-0029 · DPR-085, DPR-089 | [`notification`](modules/notification.md) (§10), [`reporting`](modules/reporting.md) (datos abiertos), [`integration`](modules/integration.md) (§8, `reporting :: api`) | `notification/V202611291010` (`send_approval`, `newsletter`, `newsletter_issue`, `survey`, `survey_question`, `survey_response`, `survey_participation`, `telegram_link`, `telegram_link_code`, `telegram_poll_state`), `notification/V202611291130` (tarea `telegram_poll`), `reporting/V202611291020` (`open_dataset`, `open_dataset_space`) | `SendApprovalTest`, `NewsletterDeliveryTest`, `SurveyAnonymityTest`, `TelegramAlertTest`, `OpenDatasetRowsTest`, `OpenDataPublicApiTest`, `ModuleBoundariesTest` | `frontend/src/features/comms/`, `frontend/src/features/surveys/`, `frontend/src/features/opendata/`, `frontend/src/features/notifications/` (Telegram) |
+
+La fila resume el alcance del lote: la aprobación de envíos y la supresión de celdas son las dos protecciones nuevas, y cada una vive en un solo lugar del núcleo (`NoticePublisher` y `Suppression`).

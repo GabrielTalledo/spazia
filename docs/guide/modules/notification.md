@@ -1,6 +1,6 @@
 # Módulo `notification`
 
-**Estado.** Núcleo de F3 (SPEC-016), comunicaciones de F4 (LOTE-F4-04, SPEC-021), aviso de *webhook* deshabilitado (LOTE-F4-05) y avisos del conteo y de la copia lógica (LOTE-F4-07).
+**Estado.** Núcleo de F3 (SPEC-016), comunicaciones de F4 (LOTE-F4-04, SPEC-021), aviso de *webhook* deshabilitado (LOTE-F4-05) y avisos del conteo y de la copia lógica (LOTE-F4-07). Comunicación de F5 (LOTE-F5-03, SPEC-026): aprobación de envíos masivos, boletín programado, encuestas anónimas y canal Telegram (§10).
 
 ## 1. Responsabilidad
 Destinatarios, canales, bandeja, consentimiento y presupuesto diario de correo; el correo entra por el puerto `NotificationChannel` con un adaptador por proveedor (D-17, ADR-0016). Fuente: 06 §3. Qué no hace: no decide cuándo escala una alerta (lo hace `alerting`) ni edita reservas (`booking`).
@@ -11,10 +11,10 @@ Destinatarios, canales, bandeja, consentimiento y presupuesto diario de correo; 
 - Dependencias permitidas: `shared` (y `shared :: web`), `space`, `audit`, `identity`, `alerting`, `booking`, `reporting`, `operations`, `scheduling`, `assistant`, `devices`, `occupancy`.
 
 ## 3. Tablas
-`notification` (cola de salida y bandeja), `notification_email_budget`, `channel_preference`, `notification_consent`, `notice`. Lecturas de solo consulta de `recipient_rule`, `app_user` y `space_assignment` en `RecipientQueries` (deuda en SPEC-016 §5). Las reservas se leen por el puerto `booking.ReservationLookup` (audiencias, titulares de un cierre y la reserva que relee el recordatorio) y los favoritos por `identity.FavoriteSpaces`; `notification` no lee tablas de `booking`.
+`notification` (cola de salida y bandeja), `notification_email_budget`, `channel_preference`, `notification_consent`, `notice`. Desde F5 suma las tablas de aprobación, boletín, encuestas y Telegram (§10). Lecturas de solo consulta de `recipient_rule`, `app_user` y `space_assignment` en `RecipientQueries` (deuda en SPEC-016 §5). Las reservas se leen por el puerto `booking.ReservationLookup` (audiencias, titulares de un cierre y la reserva que relee el recordatorio) y los favoritos por `identity.FavoriteSpaces`; `notification` no lee tablas de `booking`.
 
 ## 4. Eventos
-Consume `AlertChanged` (`opened`, `escalated`), `ClosureScheduled` (`notify_affected`) y los eventos de F4 (§8 y §9). No publica.
+Consume `AlertChanged` (`opened`, `escalated`), `ClosureScheduled` (`notify_affected`) y los eventos de F4 (§8 y §9); desde F5, `AlertChanged` también alimenta el canal Telegram. No publica eventos para otros módulos; dentro del módulo usa `SendApprovalRequested`, `SendApprovalDecided` y `SurveyPublished` (§10).
 
 ## 5. Invariantes
 INV-10: el aviso en la plataforma se inserta antes de cualquier canal externo y el correo sale después por `EmailDispatcher`. Un aviso por persona, canal y episodio (`uq_notification_dedup`, `uq_notification_alert_recipient_channel`). Tope diario atómico.
@@ -63,5 +63,44 @@ flowchart LR
 5. **¿Por qué `WebhookDisabled` vive en `shared`?** Para que `notification` reaccione sin depender de `integration`, módulo del que nadie depende. Ver [`WebhookNotifications`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/notification/internal/WebhookNotifications.java) y [`WebhookDisabled`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/shared/WebhookDisabled.java); los avisos del conteo, en [`CountingNotices`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/notification/internal/CountingNotices.java).
 6. **¿Por qué la baja responde 204 aunque la cuenta no exista?** Para no revelar si un correo tiene cuenta; el token firmado es la única credencial y repetir la baja no cambia nada (idempotencia).
 7. **¿Por qué el recordatorio vuelve a comprobar la reserva al salir?** Porque entre la planificación y el envío la reserva puede cancelarse o liberarse por un cierre; se consulta a `booking` por puerto y, si ya no está confirmada, no se envía.
+
+## 10. Comunicación de F5 (LOTE-F5-03, SPEC-026)
+**Qué agrega.** Cuatro piezas en `notification/internal/`, cada una en su subpaquete, con las tablas de la migración `V202611291010__notification_f5` (fijada por LOTE-F5-01) y la tarea que siembra `V202611291130__notification_telegram_poll_task`.
+
+| Pieza (FE) | Rutas REST | Tablas | Qué protege |
+|---|---|---|---|
+| Aprobación de envíos masivos (FE-34) | `GET /api/v1/send-approvals`, `POST …/{approval_id}/approve`, `POST …/{approval_id}/reject` (solo `admin`) | `send_approval` | Con más de 200 destinatarios nada se encola sin aprobación |
+| Boletín programado (FE-31, NE-06) | `/api/v1/spaces/{space_id}/newsletters` (lista y alta), `GET` y `PATCH …/{newsletter_id}`, `POST …/{newsletter_id}/cancel`, `GET …/{newsletter_id}/issues` | `newsletter`, `newsletter_issue`; escribe su fila en `scheduled_task` | Una edición por ventana; un boletín cancelado no sale |
+| Encuestas breves (FE-38) | `/api/v1/spaces/{space_id}/surveys` (lista, alta, `PATCH`, `publish`, `close`), `POST …/{survey_id}/responses`, `GET …/{survey_id}/results` | `survey`, `survey_question`, `survey_response`, `survey_participation` | La respuesta no se puede unir con la persona (INV-05) |
+| Telegram (FE-37, D-17, SD-15) | `GET` y `DELETE /api/v1/me/telegram-link`, `POST /api/v1/me/telegram-link/code` | `telegram_link`, `telegram_link_code`, `telegram_poll_state` | Sin vínculo no se envía; el mensaje no lleva datos personales |
+
+La tabla muestra que cada funcionalidad tiene rutas y tablas propias; solo la aprobación atraviesa a las demás, porque toda salida masiva pasa por ella.
+
+**Aprobación de envíos.** `NoticePublisher` es la única puerta de salida de avisos y boletines: calcula la audiencia real, no la declarada (la audiencia `space_users` incluye al operador asignado, DPR-085), y, si supera 200 destinatarios, deja el sujeto en `pending_approval` y crea una fila en `send_approval` sin escribir ninguna en `notification`. `ApprovalService` aprueba o rechaza con la fila bloqueada; el rechazo devuelve el aviso a borrador. `ApprovalService.sweep` corre cada 5 min [SUPUESTO] (`spazia.notification.approval-sweep-ms`, 300 000 ms) y vence las solicitudes con 72 h o más; aprobar una vencida responde 409 `approval_not_pending`. El cliente no puede fijar `pending_approval` al crear un aviso y editar uno retenido responde 409. Cada decisión pide auditoría (`send_approval.approved`, `rejected` o `expired`).
+
+**Boletín.** `NewsletterTaskHandler` atiende el tipo de tarea `newsletter` (D-16). `NewsletterSchedule` traduce la periodicidad semanal o mensual a una expresión de la tarea en la hora local del espacio, y `NewsletterStore` inserta la edición de cada ventana con clave única, de modo que un reintento no repite el envío. La edición pasa por la aprobación y por `Broadcasts`, que aplica el consentimiento, el silencio de 22:00 a 07:00 (la difiere a las 07:00) y el presupuesto diario de correo. Cancelar solo desactiva la tarea.
+
+**Encuestas.** De 1 a 5 preguntas de opción única (2 a 6 opciones) o de escala de 1 a 5 [SUPUESTO], sin escala SUS (DLT-006). `SurveyParticipation` registra quién respondió, sin hora ni enlace a la respuesta; `SurveyAnswers` guarda la respuesta con un identificador aleatorio, sin persona, sesión, IP ni hora, y solo devuelve agregados. Ambas se confirman en una sola transacción, y la clave primaria de la participación rechaza la segunda respuesta (409). Con menos de 5 respuestas los resultados informan solo el total. Publicar emite `SurveyPublished` y `SurveyNotifier` avisa en la plataforma, sin correo, por lo que no requiere aprobación [SUPUESTO].
+
+**Telegram.** El operador pide un código de un uso (10 caracteres base32 de Crockford; se guarda solo su SHA-256; como máximo 5 por hora) y lo envía al bot como `/start <código>`. La tarea global `telegram_poll` (cada minuto [SUPUESTO]) lee las novedades con `TelegramPollHandler`, vincula el chat privado y avanza el cursor en la misma transacción. `TelegramAlertListener` reacciona a `AlertChanged` (`opened`, `escalated`) y encola un mensaje por episodio para los operadores vinculados y asignados al espacio, con el título de la alerta, el nombre del espacio y un enlace. `TelegramDispatcher` envía fuera de la transacción, reintenta hasta 3 veces y descarta lo que tiene más de 24 h. El *token* se lee de SSM (`/tesis-spazia/prod/telegram/token`, por la propiedad `spazia.telegram.bot-token-secret`) y ningún error expone la dirección que lo contiene (R17). Desvincular cancela lo pendiente. El bot real depende de AA-09; sin bot configurado, la alerta sigue por la plataforma y el correo.
+
+```mermaid
+flowchart LR
+  A[Aviso o edición de boletín] --> P[NoticePublisher: audiencia real]
+  P -->|200 o menos| Q[(notification)]
+  P -->|más de 200| S[(send_approval pendiente)]
+  S -->|admin aprueba| Q
+  S -->|admin rechaza| B[Borrador]
+  S -->|72 h, sweep| V[Vencida]
+```
+
+**Pruebas.** `SendApprovalTest` (200 sale; 201 retenido sin filas; operador 403; vencida 409; operador asignado en la audiencia), `NewsletterDeliveryTest` (reloj fijo: una edición por ventana, diferida a las 07:00, cancelado no sale), `SurveyAnonymityTest` (segunda respuesta 409; `survey_response` sin columnas de persona ni claves foráneas salvo `survey`; sin auditoría por persona), `TelegramAlertTest` (vínculo por código, un aviso por episodio, texto sin nombre, correo ni teléfono, desvincular cancela), `NoticeApiTest` y `CommsFlowTest`. El lote suma escenarios de aceptación protegidos de FE-34 y FE-90. Vistas: `frontend/src/features/comms/` (boletines y aprobaciones), `frontend/src/features/surveys/` y la tarjeta de Telegram en `frontend/src/features/notifications/`. Especificación: [`SPEC-026`](../../specs/SPEC-026-comunicacion.md).
+
+Preguntas de defensa de F5:
+8. **¿Por qué el umbral de 200 se calcula sobre la audiencia real?** Porque la cantidad declarada puede diferir de la resolución de destinatarios; `NoticePublisher` cuenta la misma lista que recibiría el envío, así que ningún camino evita la retención. Ver [`NoticePublisher`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/notification/internal/NoticePublisher.java) y [`SendApprovalTest`](../../../backend/src/test/java/pe/edu/pucp/tesis/spazia/notification/internal/SendApprovalTest.java).
+9. **¿Qué pasa con una solicitud que nadie atiende?** `ApprovalService.sweep` la vence a las 72 h; el aviso no sale, el hecho queda en la auditoría y aprobarla después responde 409. Ver [`ApprovalService`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/notification/internal/approval/ApprovalService.java).
+10. **¿Cómo se garantiza que una respuesta de encuesta sea anónima?** La participación y la respuesta viven en tablas sin enlace entre sí y con accesos separados; `survey_response` no tiene columna de persona ni hora. Ver [`SurveyAnswers`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/notification/internal/survey/SurveyAnswers.java) y [`SurveyAnonymityTest`](../../../backend/src/test/java/pe/edu/pucp/tesis/spazia/notification/internal/survey/SurveyAnonymityTest.java).
+11. **¿Por qué Telegram se vincula por sondeo y no por *webhook*?** Así lo fija SPEC-026 R14: el sondeo programado no exige abrir en el núcleo una ruta pública entrante para el proveedor; el código de un uso, guardado como huella, impide vincular el chat a otra cuenta. Ver [`TelegramPollHandler`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/notification/internal/telegram/TelegramPollHandler.java).
+12. **¿Qué ve el chat de Telegram?** Solo el título de la alerta, el nombre del espacio y un enlace, como el correo mínimo; nunca nombre, correo ni teléfono. Ver [`TelegramAlertTest`](../../../backend/src/test/java/pe/edu/pucp/tesis/spazia/notification/internal/telegram/TelegramAlertTest.java).
 
 Código: `backend/src/main/java/pe/edu/pucp/tesis/spazia/notification/`.
