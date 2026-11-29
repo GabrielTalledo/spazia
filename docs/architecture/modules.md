@@ -77,7 +77,7 @@ El diagrama se genera de la tabla: cada flecha es una dependencia permitida y to
 | `recommendation` | `shared`, `space`, `telemetry`, `occupancy`, `booking` |
 | `assistant` | `shared`, `space`, `audit`, `telemetry`, `occupancy`, `booking`, `alerting`, `reporting`, `devices`, `recommendation`, `identity`, `scheduling` |
 
-`booking` suma en F5 (LOTE-F5-01, SPEC-025 §2.2, DPR-079) `scheduling`, para registrar las tareas de lista de espera, inasistencia y series, y `occupancy`, limitada a su interfaz con nombre `occupancy :: query`, para el registro de asistencia. No crea ciclos: ni `occupancy` ni `scheduling` dependen de `booking`.
+`booking` suma en F5 (LOTE-F5-01, SPEC-025 §2.2, DPR-079) `scheduling`, para registrar las tareas de lista de espera, inasistencia y series, y `occupancy` junto con su interfaz con nombre `occupancy :: query`, para el registro de asistencia. La declaración permite los tipos publicados en el paquete base de `occupancy` y los de `query`; por diseño, `booking` usa solo `occupancy :: query`, y la compilación no impide por sí sola usar los del paquete base. No crea ciclos: ni `occupancy` ni `scheduling` dependen de `booking`.
 
 La tabla y el diagrama nombran módulos; el calificador `:: <interfaz>` de `allowedDependencies` (como `shared :: web` o `occupancy :: query`) acota qué subpaquete publicado se puede usar. LOTE-F5-01 publica además la interfaz con nombre `api` en `space`, `devices`, `booking`, `reporting`, `notification`, `operations` y `assistant` para los puertos de F5 (SPEC-025 a SPEC-030). Ningún módulo la declara todavía: quien use un puerto de otro módulo, o lo implemente (como los puertos invertidos de `assistant`, DPR-076), debe declarar `<módulo> :: api` en su lote.
 
