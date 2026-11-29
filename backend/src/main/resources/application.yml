@@ -226,6 +226,40 @@ spazia:
     base-url: ${SPAZIA_PHOTOS_BASE_URL:${SPAZIA_ALLOWED_ORIGIN:http://localhost:5173}}
     key-pair-id: ${SPAZIA_PHOTOS_KEY_PAIR_ID:}
     private-key-parameter: ${SPAZIA_PHOTOS_PRIVATE_KEY_PARAMETER:${SPAZIA_PARAMETER_PATH:}/photos/signing-private-key}
+  # Supuestos de F5 con valor por omisión (DPR-077, SPEC-025 a SPEC-030); todos configurables por variable.
+  # Propuestas del asistente (SPEC-028 R19, R20): valores iniciales; ai_settings los guarda y admin los edita.
+  proposals:
+    ttl-minutes: ${SPAZIA_PROPOSALS_TTL_MINUTES:10}
+    max-pending: ${SPAZIA_PROPOSALS_MAX_PENDING:3}
+    user-daily-confirmations: ${SPAZIA_PROPOSALS_USER_DAILY:5}
+    staff-daily-confirmations: ${SPAZIA_PROPOSALS_STAFF_DAILY:20}
+  # Índice UV oficial (SPEC-028 R6, R7): SENAMHI o respaldo rotulado; si la fuente falla se omite la serie oficial.
+  uvi:
+    source: ${SPAZIA_UVI_SOURCE:senamhi}
+    timeout: 5s
+    cache-ttl: 6h
+  # Anomalías (SPEC-028 R1, R2): puntaje robusto con mediana y MAD sobre un perfil de 8 semanas.
+  anomalies:
+    robust-score-threshold: 3.5
+    profile-weeks: 8
+    retention-days: 400
+  # Escalamiento de tareas vencidas (FE-24, DPR-081) y tope de incidencias por persona y día (SPEC-029).
+  escalation:
+    work-item-hours: ${SPAZIA_WORK_ITEM_ESCALATION_HOURS:24}
+    incidents-per-user-per-day: 5
+  # Sesión de mantenimiento (ADR-0025): duración y número de comandos máximos.
+  maintenance-session:
+    max-minutes: 30
+    max-commands: 30
+  # Datos abiertos (ADR-0029): k-anonimato, licencia y cuota por IP sin clave.
+  open-data:
+    k-anonymity: 5
+    license: CC-BY-4.0
+    quota-per-minute-per-ip: ${SPAZIA_OPEN_DATA_QUOTA:60}
+  # Canal Telegram (SPEC-026): nombre del secreto del bot (nunca el token) y vigencia del código de vínculo.
+  telegram:
+    bot-token-secret: ${SPAZIA_TELEGRAM_BOT_TOKEN_SECRET:}
+    link-code-ttl: 10m
   # API pública y webhooks (SPEC-022, D-44). La KEK del secreto de los webhooks se lee de Parameter Store por su nombre; vacío en
   # desarrollo usa una clave efímera. El sondeo de la bandeja de salida se apaga en las pruebas que llaman al despachador.
   integration:

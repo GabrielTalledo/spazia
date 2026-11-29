@@ -1075,6 +1075,53 @@ Las encuestas de FE-38 van a `notification` porque 06 §3 lo asigna así («dest
 - `occupancy` (`V202611281710`, LOTE-F4-07; ADR-0024 P3, R11, R13): `occupancy_count.confidence` (la columna y su `CHECK` en la tabla madre se propagan a las particiones) y `validation_session_part (space_id, session_id, part, parts, samples, sums, received_at)`, PK `(session_id, part)` para que una parte repetida no sume dos veces (INV-02), FK compuesta `(space_id, session_id) -> validation_session` con `ON DELETE CASCADE` y la nueva `uq_validation_session_space_id` (D-11); `ck_validation_session_part_range` (1 ≤ part ≤ parts ≤ 12), `_samples` (1..60) y `_sums` (objeto ≤ 16 KB). Sin índice adicional: la consulta «partes de una sesión» usa el prefijo de la PK.
 - Desvíos aceptados (DPR-037): `ck_zone_polygon` y `ck_notification_email_kind_required` no se crean (se validan en la aplicación); `zone.zone_set_version` lleva `DEFAULT 1`. La purga de 180 días de `email_unsubscribe_token_use` queda para LOTE-F4-04.
 
+**Creadas en F5 (LOTE-F5-01, contrato `spazia-api` 1.16.0; SPEC-025 a SPEC-030).** Migraciones aditivas `V202611291000` a `V202611291080`, una por módulo y en serie:
+- `booking` (`V202611291000`): `event` suma `capacity` (nulo = sin cupo), `registration_open`, `registered_count` y `held_count`, con `ck_event_capacity` como segunda barrera ante la concurrencia y `uq_event_space_id` (D-11). Tablas `event_registration` (inscripción con estado), `reservation_series` (días de la semana, intervalo en semanas, hora, duración, vigencia y zona horaria) y `reservation_series_occurrence` (una fila por fecha, con la reserva creada o el código de conflicto). `reservation` suma `series_id`, `released_at`, `release_reason` (`no_show` o `closure`) y `cancel_reason` (≤ 200). `booking_policy` suma `check_in_required` y `waitlist_offer_minutes` (5 a 1440). `waitlist_entry` es la lista de espera de un evento o de una franja (exactamente uno), con oferta y vencimiento; `ex_waitlist_entry_offer` impide dos ofertas solapadas de la misma franja (INV-04 no cambia).
+- `notification` (`V202611291010`): `notice` suma el estado `pending_approval`, el origen `assistant` y `rejection_reason`; `notification` suma el canal `telegram` y nuevos orígenes. Tablas `newsletter` (boletín ligado a una tarea, `uq_newsletter_task`), `newsletter_issue` (una edición por ventana, idempotencia D-16), `send_approval` (aprobación de envíos masivos de más de 200 destinatarios), `survey`, `survey_question`, `survey_response` (anónima: sin persona, sesión, IP ni hora, FE-38), `survey_participation` (solo registra que la persona ya respondió), `telegram_link`, `telegram_link_code` (solo el SHA-256 del código; purga a 24 h con `purge_telegram_link_code`) y `telegram_poll_state` (cursor del sondeo, una fila).
+- `reporting` (`V202611291020`): `anomaly` (anomalías persistidas; `reference` nulo = sin referencia, INV-03), `official_uvi_forecast` (caché del pronóstico oficial del IUV), `open_dataset` y `open_dataset_space` (datos abiertos calculados desde los agregados horarios con `k_min` ≥ 5, ADR-0029). Purgas `purge_anomaly` (400 días) y `purge_official_uvi_forecast` (30 días) [SUPUESTO de SPEC-028].
+- `devices` (`V202611291030`): `node` suma la baja (`decommissioned_at`, `decommission_reason`), el modo (`mode`, `mode_source`, `mode_changed_at`) y `fleet_group` (`canary` o `general`). Tablas `node_certificate` (identificador y vigencia, nunca la clave, RG-07; ADR-0028), `certificate_rotation` (rotación por CSR), `agent_deployment_stage` (etapa 1 = grupo de prueba) y `node_mode_profile` (intervalos de lectura, latido y captura por modo). `agent_deployment` suma umbral de aborto, promoción, etapa actual y motivo de aborto; `command` suma `maintenance_session_id` (referencia lógica a `operations`) y `result` (objeto ≤ 8192 B, ADR-0025).
+- `space` (`V202611291040`): `space_template` (plantilla global, sin `space_id`, FE-27) y `space.template_id` con `template_version` (ambos o ninguno); semilla de cinco plantillas del sistema.
+- `operations` (`V202611291050`): `incident` (solo texto), `asset`, `work_item_comment`, `work_item_event` (historial visible; actor nulo = la plataforma), `work_item_check` (lista de verificación) y `maintenance_session` (≤ 30 comandos, una abierta por nodo, ADR-0025). `work_item` suma `incident_id`, `asset_id`, `reminded_at` y `escalated_at`; `maintenance_plan_item` suma `priority` y `checklist` (≤ 30 rótulos).
+- `assistant` (`V202611291060`): `ai_proposed_action` (acción propuesta que solo se ejecuta con la confirmación de quien la originó, INV-09, DLT-047); `ai_settings` suma vigencia y cuotas de las propuestas [SUPUESTO].
+- `identity` (`V202611291070`): interruptores `telegram` (encendido) y `sensorthings_facade` (apagado, ADR-0026). `scheduling` (`V202611291080`): tipos `waitlist_offers`, `no_show_release`, `reservation_series`, `newsletter` (por espacio), `telegram_poll`, `anomaly_scan` y `work_item_escalation` (los demás, solo globales, DLT-017).
+- Claves foráneas compuestas nuevas (D-11): `event_registration -> event` y `waitlist_entry -> event (space_id, event_id)`; `reservation -> reservation_series` y `reservation_series_occurrence -> reservation_series (space_id, series_id)`; `newsletter_issue -> newsletter (space_id, newsletter_id)`; `survey_question`, `survey_response` y `survey_participation -> survey (space_id, survey_id)`; `work_item -> incident (space_id, incident_id)` y `work_item -> asset (space_id, asset_id)`. Así una tarea solo enlaza incidencias y activos de su espacio, y una inscripción solo apunta a un evento del mismo espacio.
+- Índices nuevos y su consulta o invariante:
+
+| Índice | Propósito |
+|---|---|
+| `uq_event_registration_active` | una inscripción vigente por persona y evento |
+| `ix_event_registration_user` | «mis inscripciones» |
+| `ix_reservation_series_user` | series de la persona |
+| `ix_reservation_series` | reservas de una serie |
+| `ix_reservation_series_occurrence_pending` | la tarea `reservation_series` toma ocurrencias pendientes por fecha |
+| `uq_waitlist_entry_event_user`, `uq_waitlist_entry_slot_user` | una entrada en espera u ofrecida por persona y evento o franja |
+| `ix_waitlist_entry_fifo` | orden de llegada de la espera del espacio |
+| `ix_waitlist_entry_offer_expiry` | la tarea `waitlist_offers` vence ofertas |
+| `ix_waitlist_entry_user` | entradas de la persona |
+| `ix_newsletter_space` | boletines del espacio |
+| `uq_send_approval_pending`, `ix_send_approval_pending` | una aprobación pendiente por aviso o edición; bandeja del admin por antigüedad |
+| `ix_survey_space`, `ix_survey_response_survey` | encuestas del espacio; respuestas de una encuesta |
+| `uq_telegram_link_code_open`, `ix_telegram_link_code_expiry` | un código vigente por persona; purga por vencimiento |
+| `ix_anomaly_space_time` | anomalías del espacio, recientes primero |
+| `ix_open_dataset_published`, `ix_open_dataset_space_space` | catálogo público; conjuntos de un espacio |
+| `ix_node_fleet_group` | etapa 1 del despliegue (nodos vigentes del grupo) |
+| `uq_node_certificate_active`, `uq_node_certificate_pending`, `ix_node_certificate_expiry` | un certificado activo y uno pendiente por nodo; vencimientos para `cert_expiry` |
+| `uq_certificate_rotation_open`, `ix_certificate_rotation_node` | una rotación abierta por nodo; historial del nodo |
+| `ix_command_maintenance_session` | comandos de una sesión de mantenimiento |
+| `uq_space_template_name` | nombre de plantilla único sin distinguir mayúsculas |
+| `ix_incident_space`, `ix_incident_reporter` | incidencias del espacio por estado; las de la persona |
+| `uq_asset_space_name` | nombre de activo único por espacio (y su lista) |
+| `uq_work_item_open_alert`, `uq_work_item_open_incident` | una tarea abierta por alerta y por incidencia |
+| `ix_work_item_overdue`, `ix_work_item_asset` | la tarea `work_item_escalation` busca vencidas; tareas de un activo |
+| `ix_work_item_comment_item`, `ix_work_item_event_item` | comentarios e historial de una tarea |
+| `uq_maintenance_session_open`, `ix_maintenance_session_node` | una sesión abierta por nodo; historial del nodo |
+| `ix_ai_proposed_action_pending` | cuota de propuestas pendientes por persona |
+| `ix_ai_proposed_action_user` | bandeja de propuestas, recientes primero |
+| `ix_ai_proposed_action_decided` | cuota diaria de confirmaciones (día civil de Lima) |
+| `ix_ai_proposed_action_expiry` | vencimiento de pendientes |
+
+La tabla resume los 43 índices de F5: los `uq_` imponen un invariante de unicidad y los `ix_` sirven a una consulta concreta de los servicios o de las tareas programadas.
+
 FE-18 (plan de mantenimiento), FE-22 (mantenimiento que bloquea reservas), FE-57 (despliegue por etapas) y FE-59 (modos operativos) se resuelven con `scheduled_task`, `closure`, `model_deployment` y `command`, sin tablas nuevas.
 
 **Registro de publicaciones de eventos (`event_publication`, módulo shared, LOTE-F1-06).** Tabla del marco Spring Modulith, sin `space_id`; restricción `ck_event_publication_status` sobre `status`; índices `event_publication_serialized_event_hash_idx` y `event_publication_by_completion_date_idx`. La retención de `node_heartbeat` y `node_event` es de 30 días por filas (`purge_node_heartbeat`, `purge_node_event`); `partman` mantiene particiones de 90 días.

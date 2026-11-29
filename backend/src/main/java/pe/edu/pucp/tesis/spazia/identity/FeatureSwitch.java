@@ -11,7 +11,9 @@ public enum FeatureSwitch {
     EMAIL("email"),
     PUBLIC_API("public_api"),
     WEBHOOKS("webhooks"),
-    INSTANT_VIEW("instant_view");
+    INSTANT_VIEW("instant_view"),
+    TELEGRAM("telegram"),
+    SENSORTHINGS_FACADE("sensorthings_facade");
 
     private final String code;
 

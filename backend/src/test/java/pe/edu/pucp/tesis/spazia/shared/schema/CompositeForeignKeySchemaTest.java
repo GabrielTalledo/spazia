@@ -69,7 +69,18 @@ class CompositeForeignKeySchemaTest {
                 "webhook_delivery_attempt -> webhook_delivery (space_id,webhook_delivery_id)",
                 "api_client_usage_hour -> api_client_space (api_client_id,space_id)",
                 "validation_session -> validation_campaign (space_id,campaign_id)",
-                "validation_session_part -> validation_session (space_id,session_id)");
+                "validation_session_part -> validation_session (space_id,session_id)",
+                // F5 (SPEC-025, SPEC-026, SPEC-029 y SPEC-030; D-11): FK compuestas de las tablas y columnas nuevas.
+                "event_registration -> event (space_id,event_id)",
+                "waitlist_entry -> event (space_id,event_id)",
+                "reservation -> reservation_series (space_id,series_id)",
+                "reservation_series_occurrence -> reservation_series (space_id,series_id)",
+                "newsletter_issue -> newsletter (space_id,newsletter_id)",
+                "survey_question -> survey (space_id,survey_id)",
+                "survey_response -> survey (space_id,survey_id)",
+                "survey_participation -> survey (space_id,survey_id)",
+                "work_item -> incident (space_id,incident_id)",
+                "work_item -> asset (space_id,asset_id)");
     }
 
     @Test

@@ -8,7 +8,9 @@ import java.util.Arrays;
  *
  * <p>Dueños: REPORT, BULLETIN, RECALC y DAILY_OPS_REPORT en {@code reporting}; NOTICE en {@code notification}; COMMAND (incluye el
  * mensaje de pantalla programado) y CERT_EXPIRY en {@code devices}; MAINTENANCE_PLAN, PURGE, DUMP y PARTITION_MAINTENANCE en
- * {@code operations}. Los tipos de plataforma solo existen con alcance global (DLT-017).
+ * {@code operations}. En F5 (spazia-api 1.16.0): WAITLIST_OFFERS, NO_SHOW_RELEASE y RESERVATION_SERIES en {@code booking};
+ * NEWSLETTER y TELEGRAM_POLL en {@code notification}; ANOMALY_SCAN en {@code reporting}; WORK_ITEM_ESCALATION en
+ * {@code operations} (DPR-081). Los tipos de plataforma solo existen con alcance global (DLT-017).
  */
 public enum TaskType {
   REPORT("report", false),
@@ -21,7 +23,14 @@ public enum TaskType {
   RECALC("recalc", false),
   CERT_EXPIRY("cert_expiry", true),
   PARTITION_MAINTENANCE("partition_maintenance", true),
-  DAILY_OPS_REPORT("daily_ops_report", true);
+  DAILY_OPS_REPORT("daily_ops_report", true),
+  WAITLIST_OFFERS("waitlist_offers", true),
+  NO_SHOW_RELEASE("no_show_release", true),
+  RESERVATION_SERIES("reservation_series", true),
+  NEWSLETTER("newsletter", false),
+  TELEGRAM_POLL("telegram_poll", true),
+  ANOMALY_SCAN("anomaly_scan", true),
+  WORK_ITEM_ESCALATION("work_item_escalation", true);
 
   private final String code;
   private final boolean globalOnly;
