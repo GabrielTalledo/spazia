@@ -12,6 +12,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.interceptor.TransactionAspectSupport;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -26,6 +27,7 @@ import pe.edu.pucp.tesis.spazia.shared.web.ProblemFactory;
 import pe.edu.pucp.tesis.spazia.space.SlugGenerator;
 import pe.edu.pucp.tesis.spazia.space.SpaceArchived;
 import pe.edu.pucp.tesis.spazia.space.SpaceCreatedFromTemplate;
+import pe.edu.pucp.tesis.spazia.space.TemplateProfileRejected;
 import pe.edu.pucp.tesis.spazia.space.api.SpaceTemplates;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -182,8 +184,13 @@ class SpaceController {
             store.linkTemplate(id, template.templateId(), template.version());
             audit.user("space.create", "space", id, id, caller.userId(), Map.of("kind", body.get("kind").asString(),
                     "template_id", template.templateId().toString(), "template_version", template.version()));
-            events.publishEvent(new SpaceCreatedFromTemplate(id, template.templateId(), template.version(), template.profileJson(),
-                    caller.userId()));
+            try {
+                events.publishEvent(new SpaceCreatedFromTemplate(id, template.templateId(), template.version(), template.profileJson(),
+                        caller.userId()));
+            } catch (TemplateProfileRejected e) {
+                TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
+                return problems.response(request, 422, List.of(new FieldIssue(e.field(), e.getMessage())));
+            }
         }
         return ResponseEntity.status(201).body(view(store.find(id).orElseThrow()));
     }

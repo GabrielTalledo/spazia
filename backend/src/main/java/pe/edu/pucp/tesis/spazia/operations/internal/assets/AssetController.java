@@ -59,10 +59,12 @@ class AssetController extends BoardEndpoint {
             @RequestParam(required = false) String kind, @RequestParam(required = false) String cursor) {
         require(spaceId, STAFF);
         List<AssetStore.Row> rows = store.page(spaceId, filter("status", status, STATUSES), filter("kind", kind, KINDS), after(cursor),
-                PAGE);
+                PAGE + 1);
+        boolean more = rows.size() > PAGE;
+        List<AssetStore.Row> page = more ? rows.subList(0, PAGE) : rows;
         Map<String, Object> m = new LinkedHashMap<>();
-        m.put("items", rows.stream().map(AssetStore.Row::view).toList());
-        m.put("next_cursor", rows.size() < PAGE ? null : new Cursor(rows.getLast().createdAt(), rows.getLast().assetId()).encode());
+        m.put("items", page.stream().map(AssetStore.Row::view).toList());
+        m.put("next_cursor", more ? new Cursor(page.getLast().createdAt(), page.getLast().assetId()).encode() : null);
         return m;
     }
 
@@ -72,7 +74,7 @@ class AssetController extends BoardEndpoint {
         UUID actorId = actor().userId();
         limit.take(actorId);
         WorkItemInput.object(body, FIELDS);
-        AssetStore.Row row = AssetService.fresh(spaceId, WorkItemInput.text(body.get("name"), "name", 1, 120),
+        AssetStore.Row row = service.fresh(spaceId, WorkItemInput.text(body.get("name"), "name", 1, 120),
                 oneOf("kind", body.get("kind"), KINDS), optionalText(body, "serial", 80),
                 WorkItemInput.date(body.get("installed_on"), "installed_on"), optionalText(body, "location_note", 200),
                 body.has("status") ? oneOf("status", body.get("status"), STATUSES) : "active");

@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Consumer;
 import tools.jackson.databind.JsonNode;
 
 /**
@@ -18,8 +19,15 @@ public interface MaintenanceCommands {
     /**
      * Envía el comando con los campos de la sesión ({@code session_id}, {@code session_expires_at}) que el nodo comprueba; lanza
      * {@link Rejected} (400 parámetro fuera de esquema o variable no ambiental, 409 nodo dado de baja o sin conexión) sin enviar nada.
+     * {@code onInsert} recibe el identificador en la transacción que guarda la orden, antes de publicarla (auditoría, R12).
      */
-    UUID send(UUID nodeId, Type type, JsonNode params, UUID sessionId, Instant sessionExpiresAt, UUID actorId);
+    UUID send(UUID nodeId, Type type, JsonNode params, UUID sessionId, Instant sessionExpiresAt, UUID actorId, Consumer<UUID> onInsert);
+
+    /**
+     * Vence, en la transacción en curso, las órdenes de la sesión que el nodo aún no recibió (código {@code session_ended}); se llama
+     * al cerrar o vencer la sesión para que nada quede en cola (ADR-0025). Devuelve cuántas venció.
+     */
+    int cancelPending(UUID sessionId);
 
     /** Comandos de la sesión por creación ascendente, con su resultado. */
     List<CommandView> list(UUID sessionId);
