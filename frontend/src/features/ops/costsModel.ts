@@ -101,3 +101,27 @@ export const BUDGET_VERDICT: Record<Tono, Key> = {
 /** Servicios de mayor a menor gasto; los que no tienen cifra van al final. */
 export const byAmount = (items: Servicio[]): Servicio[] =>
   [...items].sort((a, b) => (b.amount_usd ?? -1) - (a.amount_usd ?? -1));
+
+const sum = (a: number | null | undefined, b: number | null | undefined): number | null =>
+  (a ?? null) === null && (b ?? null) === null ? null : (a ?? 0) + (b ?? 0);
+
+/** Una fila por nombre visible: varios servicios de la nube comparten rótulo (p. ej. «Otros servicios»). */
+export function byService(items: Servicio[]): (Servicio & { label: Key })[] {
+  const rows = new Map<Key, Servicio & { label: Key }>();
+  for (const item of items) {
+    const label = serviceKey(item.service);
+    const row = rows.get(label);
+    rows.set(
+      label,
+      row
+        ? {
+            ...row,
+            amount_usd: sum(row.amount_usd, item.amount_usd),
+            projected_usd: sum(row.projected_usd, item.projected_usd),
+            basis: row.basis === "estimated" ? "estimated" : item.basis,
+          }
+        : { ...item, label },
+    );
+  }
+  return byAmount([...rows.values()]) as (Servicio & { label: Key })[];
+}
