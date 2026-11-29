@@ -5436,7 +5436,7 @@ export interface components {
                 [key: string]: string;
             } | null;
             /** @enum {string} */
-            readonly origin?: "manual" | "closure" | "task";
+            readonly origin?: "manual" | "closure" | "task" | "assistant";
             /** @description Nulo mientras el aviso es draft. */
             readonly delivery?: components["schemas"]["DeliveryStats"] | null;
         };
