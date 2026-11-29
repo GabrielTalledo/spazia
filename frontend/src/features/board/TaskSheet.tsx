@@ -16,6 +16,7 @@ import { useItem, useSaveItem, type Person } from "./hooks";
 import { ORIGIN_KEY, pendingChecks, problemMessage, statusOf, type Message } from "./model";
 import { TaskChecks } from "./TaskChecks";
 import { TaskFields } from "./TaskFields";
+import { assetProblem } from "./AssetField";
 import { TaskComments, TaskTimeline } from "./TaskLogs";
 
 interface Props {
@@ -67,9 +68,10 @@ function useChange(spaceId: string, itemId: string, item: WorkItemDetail) {
           setNotice({
             kind: "error",
             message:
-              statusOf(e) === 422 && changes.assignee_id
+              assetProblem(e) ??
+              (statusOf(e) === 422 && changes.assignee_id
                 ? { key: "board.problem.assignee" }
-                : problemMessage(e, { toDone: changes.status === "done", pending: pendingChecks(item) }),
+                : problemMessage(e, { toDone: changes.status === "done", pending: pendingChecks(item) })),
           }),
       },
     );
@@ -81,7 +83,7 @@ function Body({ spaceId, spaceSlug, itemId, item, seen }: Omit<Props, "onClose">
   const { change, notice, busy } = useChange(spaceId, itemId, item);
   return (
     <div className="flex min-h-0 flex-col gap-3 overflow-y-auto p-(--pad-card)">
-      <TaskFields item={item} seen={seen} busy={busy} onChange={change} />
+      <TaskFields item={item} spaceId={spaceId} seen={seen} busy={busy} onChange={change} />
       {notice ? <Notice kind={notice.kind} message={notice.message} /> : null}
       <p className="text-sm break-words whitespace-pre-line text-fg">
         {item.description || t("board.detail.noDescription")}

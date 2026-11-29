@@ -8238,6 +8238,11 @@ export interface components {
             title: string;
             /** @enum {string} */
             status: "todo" | "in_progress" | "done";
+            /**
+             * Format: date-time
+             * @description Fecha en que la tarea pasó a hecha; ausente o nula mientras sigue abierta.
+             */
+            closed_at?: string | null;
         };
         /** @description WorkItem con responsable, origen, lista de verificación y recordatorios. */
         WorkItemDetail: components["schemas"]["WorkItem"] & {
