@@ -1,0 +1,12 @@
+{
+  "schema": "node-config/2",
+  "version": 9,
+  "mode": "maintenance",
+  "mode_profile": {
+    "version": 0,
+    "reading_interval_s": 300,
+    "heartbeat_interval_s": 120,
+    "capture_interval_s": null,
+    "display_template": "maintenance"
+  }
+}

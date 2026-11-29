@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:spazia:schema:cert-csr:1",
+  "title": "Solicitud de firma de certificado v1",
+  "description": "Mensaje nodo → núcleo por Basic Ingest ($aws/rules/tesis_spazia_<entorno>_ingest/v1/{node_id}/csr) con la CSR PKCS#10 en PEM (ADR-0028 paso 2, SPEC-027 R5). Lleva el sobre común (msg_id para deduplicar, INV-02; node_id solo del tópico, INV-06). Solo clave pública: un PEM con PRIVATE KEY se rechaza (RG-07). El núcleo valida firma, algoritmo EC P-256 y CN = node_id.",
+  "allOf": [{ "$ref": "urn:spazia:schema:envelope:1" }],
+  "type": "object",
+  "required": ["rotation_id", "csr_pem"],
+  "properties": {
+    "reason": { "const": "on_demand", "description": "Respuesta al Job de rotación." },
+    "rotation_id": { "$ref": "urn:spazia:schema:envelope:1#/$defs/uuid" },
+    "csr_pem": {
+      "type": "string",
+      "maxLength": 2048,
+      "pattern": "^-----BEGIN CERTIFICATE REQUEST-----\\r?\\n[A-Za-z0-9+/=\\r\\n]+-----END CERTIFICATE REQUEST-----\\r?\\n?$",
+      "not": { "pattern": "PRIVATE KEY" },
+      "description": "CSR PKCS#10 en PEM (≤ 2048 B); nunca una clave privada."
+    }
+  }
+}

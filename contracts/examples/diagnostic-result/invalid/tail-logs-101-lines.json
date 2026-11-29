@@ -1,0 +1,516 @@
+{
+  "type": "diag_tail_logs",
+  "collected_at": "2026-11-29T15:00:01Z",
+  "truncated": false,
+  "data": {
+    "service": "agent",
+    "level": "error",
+    "lines": [
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      },
+      {
+        "ts": "2026-11-29T14:59:00Z",
+        "level": "error",
+        "message": "x"
+      }
+    ]
+  }
+}

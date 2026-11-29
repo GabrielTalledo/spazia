@@ -23,6 +23,7 @@
       }
     },
     "agent_params_schema_ref": { "type": "object", "additionalProperties": false, "required": ["version", "sha256"], "description": "Referencia al esquema de parámetros de visión de esta versión del agente; el esquema completo viaja en el paquete del agente y el núcleo lo guarda en agent_release (SPEC-024 R2), no en el Shadow (límite de 8 KB).", "properties": { "version": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" }, "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" } } },
+    "mode": { "enum": ["normal", "event", "maintenance"], "description": "Modo que el nodo aplicó (SPEC-027); con él el núcleo calcula NodeModeState.applied." },
     "vision_operational": { "type": "boolean", "description": "El conteo por visión está operativo en el nodo (SPEC-024 R5)." },
     "mount": {
       "type": "object",

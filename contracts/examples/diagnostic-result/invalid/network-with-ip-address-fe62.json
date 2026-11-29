@@ -1,0 +1,16 @@
+{
+  "type": "diag_network",
+  "collected_at": "2026-11-29T15:00:01Z",
+  "truncated": false,
+  "data": {
+    "link_type": "wifi",
+    "signal_dbm": -61,
+    "broker_latency_ms": [
+      40,
+      41,
+      39
+    ],
+    "bytes_last_hour": 1000,
+    "ip_address": "192.168.1.20"
+  }
+}

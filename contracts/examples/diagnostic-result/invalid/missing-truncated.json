@@ -1,0 +1,9 @@
+{
+  "type": "diag_clock",
+  "collected_at": "2026-11-29T15:00:01Z",
+  "data": {
+    "offset_ms": 1,
+    "source": "ntp",
+    "last_sync_at": null
+  }
+}

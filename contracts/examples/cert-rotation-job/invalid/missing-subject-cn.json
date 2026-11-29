@@ -1,0 +1,6 @@
+{
+  "v": 1,
+  "operation": "rotate_certificate",
+  "rotation_id": "0193a5d0-0000-7000-a000-000000000001",
+  "key_algorithm": "ec_p256"
+}

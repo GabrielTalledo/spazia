@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:spazia:schema:event:1",
   "title": "event v1",
-  "description": "Un evento por mensaje; msg_id es su clave de deduplicación (INV-02). Códigos de 02 §8.3 y threshold_crossed de 03 D-05. deploy_failed lleva el código de rechazo o retorno del despliegue firmado (SPEC-023 R9, R10); drift_suspected lo emite el núcleo en node_event, no el nodo (SPEC-024 R13).",
+  "description": "Un evento por mensaje; msg_id es su clave de deduplicación (INV-02). Códigos de 02 §8.3 y threshold_crossed de 03 D-05. deploy_failed lleva el código de rechazo o retorno del despliegue firmado (SPEC-023 R9, R10); drift_suspected lo emite el núcleo en node_event, no el nodo (SPEC-024 R13). certificate_rotated lo publica el nodo ya conectado con el certificado nuevo y autoriza revocar el anterior (ADR-0028 paso 5); mode_changed, al aplicar un modo con su perfil (SPEC-027).",
   "allOf": [
     {
       "$ref": "urn:spazia:schema:envelope:1"
@@ -122,6 +122,70 @@
           }
         }
       }
+    },
+    {
+      "if": {
+        "properties": {
+          "code": {
+            "const": "certificate_rotated"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "detail": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "rotation_id",
+              "certificate_id"
+            ],
+            "properties": {
+              "rotation_id": {
+                "$ref": "urn:spazia:schema:envelope:1#/$defs/uuid"
+              },
+              "certificate_id": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "code": {
+            "const": "mode_changed"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "detail": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "mode",
+              "profile_version"
+            ],
+            "properties": {
+              "mode": {
+                "enum": [
+                  "normal",
+                  "event",
+                  "maintenance"
+                ]
+              },
+              "profile_version": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        }
+      }
     }
   ],
   "type": "object",
@@ -143,7 +207,9 @@
         "time_unsynced",
         "deploy_failed",
         "threshold_crossed",
-        "drift_suspected"
+        "drift_suspected",
+        "certificate_rotated",
+        "mode_changed"
       ]
     },
     "ts": {

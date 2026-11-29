@@ -1,0 +1,10 @@
+{
+  "type": "diag_queue_status",
+  "collected_at": "2026-11-29T15:00:01Z",
+  "truncated": false,
+  "data": {
+    "queued": 0,
+    "oldest_at": null,
+    "last_sent_ok_at": "2026-11-29T14:59:00Z"
+  }
+}

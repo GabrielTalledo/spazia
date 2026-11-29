@@ -1,0 +1,11 @@
+{
+  "type": "diag_sensor_read",
+  "collected_at": "2026-11-29T15:00:01Z",
+  "truncated": false,
+  "data": {
+    "variable": "uv_index",
+    "value": null,
+    "quality": "unavailable",
+    "read_at": "2026-11-29T15:00:00Z"
+  }
+}

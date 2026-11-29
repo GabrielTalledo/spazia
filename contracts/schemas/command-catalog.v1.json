@@ -1,12 +1,20 @@
 {
   "catalog": "command-catalog/1",
-  "description": "Catálogo de órdenes a nodos (02 §8.3, §8.5) con su clase y vigencia (DLT-016, SD-04). La configuración viaja solo por el Shadow config; update_config es solo un aviso para releerlo, sin cuerpo de configuración (CFL-003). Los archivos (modelo, agente) viajan por Jobs. Roles según la matriz 02 §3.2: toda orden del nodo es de operator (sus nodos) y admin (FE-56); desplegar o revertir un modelo aprobado, operator y admin (FE-65); update_agent, solo admin (FE-57). capture_config_image y run_validation_capture, solo admin (DLT-017, SPEC-024).",
+  "description": "Catálogo de órdenes a nodos (02 §8.3, §8.5) con su clase y vigencia (DLT-016, SD-04). La configuración viaja solo por el Shadow config; update_config es solo un aviso para releerlo, sin cuerpo de configuración (CFL-003). Los archivos (modelo, agente) viajan por Jobs. Roles según la matriz 02 §3.2: toda orden del nodo es de operator (sus nodos) y admin (FE-56); desplegar o revertir un modelo aprobado, operator y admin (FE-65); update_agent, solo admin (FE-57). capture_config_image y run_validation_capture, solo admin (DLT-017, SPEC-024). set_mode (SPEC-027): modo del nodo, operator y admin. Clase diagnostic (ADR-0025, SPEC-030 §2.3): siete diagnósticos tipados, solo admin, dentro de una sesión de mantenimiento; no existe orden de consola ni argumento libre, y añadir un tipo exige cambio de contrato y ADR. restart_service, sync_time y flush_queue siguen en maintenance y además se admiten en la sesión.",
   "classes": {
     "interactive": {
       "validity_s": 60
     },
     "maintenance": {
       "validity_s": 300
+    },
+    "diagnostic": {
+      "validity_s": 60,
+      "roles": [
+        "admin"
+      ],
+      "requires_session": true,
+      "max_resends": 1
     }
   },
   "max_resends": 3,
@@ -114,7 +122,85 @@
         "admin"
       ],
       "provisional": false
+    },
+    "set_mode": {
+      "class": "interactive",
+      "roles": [
+        "operator",
+        "admin"
+      ],
+      "provisional": false
+    },
+    "diag_system_status": {
+      "class": "diagnostic",
+      "roles": [
+        "admin"
+      ],
+      "provisional": false
+    },
+    "diag_service_status": {
+      "class": "diagnostic",
+      "roles": [
+        "admin"
+      ],
+      "provisional": false
+    },
+    "diag_network": {
+      "class": "diagnostic",
+      "roles": [
+        "admin"
+      ],
+      "provisional": false
+    },
+    "diag_queue_status": {
+      "class": "diagnostic",
+      "roles": [
+        "admin"
+      ],
+      "provisional": false
+    },
+    "diag_tail_logs": {
+      "class": "diagnostic",
+      "roles": [
+        "admin"
+      ],
+      "provisional": false
+    },
+    "diag_sensor_read": {
+      "class": "diagnostic",
+      "roles": [
+        "admin"
+      ],
+      "provisional": false
+    },
+    "diag_clock": {
+      "class": "diagnostic",
+      "roles": [
+        "admin"
+      ],
+      "provisional": false
     }
+  },
+  "maintenance_session": {
+    "opened_by": [
+      "admin"
+    ],
+    "max_duration_s": 1800,
+    "max_commands": 30,
+    "clock_tolerance_s": 60,
+    "commands": [
+      "diag_system_status",
+      "diag_service_status",
+      "diag_network",
+      "diag_queue_status",
+      "diag_tail_logs",
+      "diag_sensor_read",
+      "diag_clock",
+      "restart_service",
+      "sync_time",
+      "flush_queue"
+    ],
+    "max_result_bytes": 8192
   },
   "jobs": {
     "deploy_model": {

@@ -1,0 +1,18 @@
+{
+  "state": {
+    "reported": {
+      "config_version": 8,
+      "agent_version": "1.4.0",
+      "config_error": null,
+      "mode": "night",
+      "capabilities": {
+        "variables": [
+          "uv_index"
+        ],
+        "modules": {
+          "vision": true
+        }
+      }
+    }
+  }
+}
