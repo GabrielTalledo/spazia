@@ -49,7 +49,7 @@ async function open(role, width = 1366, theme = "light") {
   const page = await ctx.newPage();
   page.setDefaultTimeout(15000);
   const api = async (method, path, data) => {
-    const r = await ctx.request.fetch(`${BASE}/api/v1${path}`, { method, data, headers: { "X-XSRF-TOKEN": s.csrf, Origin: BASE, "Idempotency-Key": crypto.randomUUID() } });
+    const r = await ctx.request.fetch(`${BASE}/api/v1${path}`, { method, data, headers: { "X-CSRF-Token": s.csrf, Origin: BASE, "Idempotency-Key": crypto.randomUUID() } });
     const body = await r.json().catch(() => ({}));
     if (!r.ok()) throw new Error(`preparación ${method} ${path}: ${r.status()} ${JSON.stringify(body).slice(0, 160)}`);
     return body;
@@ -140,10 +140,13 @@ const JOURNEYS = {
     await step("FE-31", "R4 programar boletín", op, async () => { await op.go("/ops/newsletters", S.fleet2); await op.page.getByRole("button", { name: /Nuevo|Programar/ }).first().click(); await op.page.getByLabel(/Título|Asunto/).first().fill(title); await op.page.getByLabel(/Mensaje|Texto|Contenido/).first().fill("El parque abre en su horario habitual."); await op.page.getByRole("button", { name: /Programar|Guardar|Crear/ }).last().click(); return op.sees(title); });
     await step("FE-114", "R4 pedir borrador, revisar y publicar", op, async () => {
       await op.go("/ops/comms", S.fleet2);
-      await op.page.getByRole("button", { name: /Redactar|borrador|asistente/i }).first().click();
-      await op.page.getByRole("textbox").first().fill("Pintado de bancas el viernes por la mañana.");
-      await op.page.getByRole("button", { name: /Redactar|Generar|borrador/i }).last().click();
-      await op.page.getByRole("button", { name: /Publicar/ }).first().click({ timeout: 60000 });
+      await op.click(t("comms.notices.new"));
+      await op.click("Redactar con el asistente");
+      await op.page.getByLabel("Qué hay que avisar").fill("Pintado de bancas el viernes por la mañana.");
+      await op.click("Redactar");
+      await op.page.getByRole("button", { name: "Entendido" }).click({ timeout: 60000 });
+      await op.page.locator("table tbody th button").first().click();
+      await op.click("Publicar");
       const confirm = op.page.getByRole("dialog").getByRole("button", { name: /Publicar|Sí/ });
       if (await confirm.count()) await confirm.first().click();
       return op.sees(/publicad/i);
