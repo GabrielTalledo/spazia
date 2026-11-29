@@ -1,0 +1,221 @@
+{
+ "artifact": "spazia_node-0.1.0-py3-none-any.whl",
+ "size_bytes": 135022,
+ "sha256": "81e74c8e67e6671ee1c7fb3436ed839b55701460b785de8da926548daa576cd7",
+ "params_schema_sha256_local": "4571758ef38c61ad3c3d232ae979a7face41194580db429a0195f40481534e05",
+ "params_schema_bytes": 930,
+ "before": {
+  "http": 200,
+  "versions": []
+ },
+ "register": {
+  "http": 201,
+  "body": {
+   "agent_release_id": "01a22541-f330-79a4-89c1-098f5111d599",
+   "version": "0.1.0",
+   "sha256": "81e74c8e67e6671ee1c7fb3436ed839b55701460b785de8da926548daa576cd7",
+   "status": "candidate",
+   "size_bytes": 135022,
+   "min_agent_version": "0.1.0",
+   "counter": 1,
+   "artifact_status": "awaiting_upload",
+   "signature_status": "missing",
+   "approved_at": null,
+   "created_at": "2026-11-29T03:03:28.817336Z",
+   "params_schema": {
+    "type": "object",
+    "title": "Parámetros del conteo admitidos por el agente",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "model": {
+      "type": "string"
+     },
+     "enabled": {
+      "type": "boolean"
+     },
+     "every_s": {
+      "type": "integer",
+      "maximum": 900,
+      "minimum": 5
+     },
+     "nms_iou": {
+      "type": "number",
+      "maximum": 0.9,
+      "minimum": 0.1
+     },
+     "snapshot": {
+      "type": "object",
+      "properties": {
+       "blur_sigma": {
+        "type": "number",
+        "maximum": 20,
+        "minimum": 2
+       },
+       "jpeg_quality": {
+        "type": "integer",
+        "maximum": 85,
+        "minimum": 30
+       },
+       "box_padding_px": {
+        "type": "integer",
+        "maximum": 32,
+        "minimum": 0
+       }
+      }
+     },
+     "input_size": {
+      "enum": [
+       320,
+       416,
+       640
+      ]
+     },
+     "min_box_px": {
+      "type": "integer",
+      "maximum": 200,
+      "minimum": 4
+     },
+     "zones_version": {
+      "type": "integer",
+      "minimum": 1
+     },
+     "max_detections": {
+      "type": "integer",
+      "maximum": 300,
+      "minimum": 1
+     },
+     "min_confidence": {
+      "type": "number",
+      "maximum": 0.95,
+      "minimum": 0.05
+     },
+     "smoothing_window": {
+      "type": "integer",
+      "maximum": 10,
+      "minimum": 1
+     },
+     "light_min_lux_proxy": {
+      "type": "number",
+      "maximum": 255,
+      "minimum": 0
+     }
+    }
+   },
+   "params_schema_sha256": "4571758ef38c61ad3c3d232ae979a7face41194580db429a0195f40481534e05"
+  }
+ },
+ "upload_http": 200,
+ "upload_checksum_matches": true,
+ "verify": {
+  "http": 200,
+  "body": {
+   "agent_release_id": "01a22541-f330-79a4-89c1-098f5111d599",
+   "version": "0.1.0",
+   "sha256": "81e74c8e67e6671ee1c7fb3436ed839b55701460b785de8da926548daa576cd7",
+   "status": "candidate",
+   "size_bytes": 135022,
+   "min_agent_version": "0.1.0",
+   "counter": 1,
+   "artifact_status": "verified",
+   "signature_status": "missing",
+   "approved_at": null,
+   "created_at": "2026-11-29T03:03:28.817336Z",
+   "params_schema": {
+    "type": "object",
+    "title": "Parámetros del conteo admitidos por el agente",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "model": {
+      "type": "string"
+     },
+     "enabled": {
+      "type": "boolean"
+     },
+     "every_s": {
+      "type": "integer",
+      "maximum": 900,
+      "minimum": 5
+     },
+     "nms_iou": {
+      "type": "number",
+      "maximum": 0.9,
+      "minimum": 0.1
+     },
+     "snapshot": {
+      "type": "object",
+      "properties": {
+       "blur_sigma": {
+        "type": "number",
+        "maximum": 20,
+        "minimum": 2
+       },
+       "jpeg_quality": {
+        "type": "integer",
+        "maximum": 85,
+        "minimum": 30
+       },
+       "box_padding_px": {
+        "type": "integer",
+        "maximum": 32,
+        "minimum": 0
+       }
+      }
+     },
+     "input_size": {
+      "enum": [
+       320,
+       416,
+       640
+      ]
+     },
+     "min_box_px": {
+      "type": "integer",
+      "maximum": 200,
+      "minimum": 4
+     },
+     "zones_version": {
+      "type": "integer",
+      "minimum": 1
+     },
+     "max_detections": {
+      "type": "integer",
+      "maximum": 300,
+      "minimum": 1
+     },
+     "min_confidence": {
+      "type": "number",
+      "maximum": 0.95,
+      "minimum": 0.05
+     },
+     "smoothing_window": {
+      "type": "integer",
+      "maximum": 10,
+      "minimum": 1
+     },
+     "light_min_lux_proxy": {
+      "type": "number",
+      "maximum": 255,
+      "minimum": 0
+     }
+    }
+   },
+   "params_schema_sha256": "4571758ef38c61ad3c3d232ae979a7face41194580db429a0195f40481534e05"
+  }
+ },
+ "manifest": {
+  "http": 200,
+  "body": {
+   "counter": 1,
+   "format": "agent_bundle",
+   "issued_at": "2026-11-29T03:03:28Z",
+   "kind": "agent",
+   "min_agent_version": "0.1.0",
+   "name": "spazia_node",
+   "sha256": "81e74c8e67e6671ee1c7fb3436ed839b55701460b785de8da926548daa576cd7",
+   "size_bytes": 135022,
+   "target": "env:prod",
+   "v": 1,
+   "version": "0.1.0"
+  }
+ }
+}

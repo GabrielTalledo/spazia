@@ -1,0 +1,282 @@
+[
+ {
+  "id": "PRE",
+  "what": "nodo en línea tras el alta",
+  "ok": true,
+  "det": "{'status': 'active', 'online': True, 'agent_version': '0.1.0', 'has_camera': True}",
+  "at": "2026-11-29T03:05:06"
+ },
+ {
+  "id": "PRE",
+  "what": "alta guiada terminada con la primera publicación",
+  "ok": true,
+  "det": "{'status': 'completed', 'step': 'done', 'first_published_at': '2026-11-29T03:03:52.148Z'}",
+  "at": "2026-11-29T03:05:06"
+ },
+ {
+  "id": "FE-66",
+  "what": "sin conteo activo no se publican zonas (409)",
+  "ok": true,
+  "det": "409",
+  "at": "2026-11-29T03:05:06"
+ },
+ {
+  "id": "FE-67",
+  "what": "activación del conteo aceptada (202)",
+  "ok": true,
+  "det": "(202, None, 'null')",
+  "at": "2026-11-29T03:05:07"
+ },
+ {
+  "id": "FE-67",
+  "what": "el nodo informa conteo operativo",
+  "ok": true,
+  "det": "{'s': 0.3, 'in_sync': True, 'reported_keys': ['agent_params_schema_ref', 'agent_version', 'capabilities', 'config_version', 'mount', 'vision_operational']}",
+  "at": "2026-11-29T03:05:08"
+ },
+ {
+  "id": "FE-66",
+  "what": "operator no define zonas (403)",
+  "ok": true,
+  "det": "403",
+  "at": "2026-11-29T03:05:09"
+ },
+ {
+  "id": "FE-66",
+  "what": "admin publica dos versiones de zonas (201)",
+  "ok": true,
+  "det": "(201, 201, 'null')",
+  "at": "2026-11-29T03:05:10"
+ },
+ {
+  "id": "FE-66",
+  "what": "versiones consecutivas y anteriores conservadas",
+  "ok": true,
+  "det": "[1, 2]",
+  "at": "2026-11-29T03:05:10"
+ },
+ {
+  "id": "FE-66",
+  "what": "configuración del nodo recibe la zones_version publicada",
+  "ok": true,
+  "det": "{'enabled': True, 'every_s': 10, 'model': 'yolo11n@1.0.0', 'zones_version': 2}",
+  "at": "2026-11-29T03:05:20"
+ },
+ {
+  "id": "FE-67",
+  "what": "vision.every_s=1 rechazado (422) con puntero",
+  "ok": true,
+  "det": "(422, '[{\"field\": \"vision.every_s\", \"message\": \"El valor no cumple el formato de configuración (node-config/2).\"}]')",
+  "at": "2026-11-29T03:05:21"
+ },
+ {
+  "id": "FE-67",
+  "what": "vision.min_confidence=0.99 fuera de rango (422)",
+  "ok": true,
+  "det": "(422, None)",
+  "at": "2026-11-29T03:05:21"
+ },
+ {
+  "id": "FE-67",
+  "what": "operator no escribe la configuración por la ruta global (403)",
+  "ok": true,
+  "det": "403",
+  "at": "2026-11-29T03:05:22"
+ },
+ {
+  "id": "FE-67",
+  "what": "parámetros válidos aceptados (202)",
+  "ok": true,
+  "det": "(202, None, 'null')",
+  "at": "2026-11-29T03:05:22"
+ },
+ {
+  "id": "FE-67",
+  "what": "el nodo informa la configuración aplicada (in_sync)",
+  "ok": true,
+  "det": "{'s': 0.3, 'vision_operational': True, 'schema_ref': True}",
+  "at": "2026-11-29T03:05:23"
+ },
+ {
+  "id": "PRE",
+  "what": "conteo operativo informado",
+  "ok": true,
+  "det": "{'online': True}",
+  "at": "2026-11-29T03:11:48"
+ },
+ {
+  "id": "FE-103",
+  "what": "user no pide vista (403/404)",
+  "ok": true,
+  "det": "403",
+  "at": "2026-11-29T03:11:49"
+ },
+ {
+  "id": "FE-103",
+  "what": "operator no asignado al espacio (403)",
+  "ok": true,
+  "det": "403",
+  "at": "2026-11-29T03:11:50"
+ },
+ {
+  "id": "FE-66",
+  "what": "imagen de configuración negada a operator (403)",
+  "ok": true,
+  "det": "403",
+  "at": "2026-11-29T03:11:51"
+ },
+ {
+  "id": "FE-103",
+  "what": "imagen view: 200 JPEG <=100 KB, ancho <=320, no-store",
+  "ok": true,
+  "det": "{'http': 200, 'bytes': 4588, 'dims': (320, 240), 'type': 'image/jpeg', 'cache': 'no-store', 's': 2.34, 'code': None}",
+  "at": "2026-11-29T03:11:53"
+ },
+ {
+  "id": "FE-66",
+  "what": "imagen config: 200 JPEG <=100 KB, ancho <=320, no-store",
+  "ok": true,
+  "det": "{'http': 200, 'bytes': 4606, 'dims': (320, 240), 'type': 'image/jpeg', 'cache': 'no-store', 's': 2.47, 'code': None}",
+  "at": "2026-11-29T03:11:55"
+ },
+ {
+  "id": "FE-103",
+  "what": "séptima vista de la hora 429 con Retry-After",
+  "ok": false,
+  "det": "{'codes': [200, 200, 200, 200, 429], 'previas_view': 1, 'retry_after': '3585', 'quota': {'hour_used': 6, 'hour_limit': 6, 'day_used': 6, 'day_limit': 20, 'resets_at': '2026-11-29T04:11:52.298261Z'}}",
+  "at": "2026-11-29T03:12:06"
+ },
+ {
+  "id": "FE-103",
+  "what": "conteo deshabilitado: 409 sin imagen",
+  "ok": true,
+  "det": "(202, 409, None)",
+  "at": "2026-11-29T03:12:07"
+ },
+ {
+  "id": "FE-67",
+  "what": "conteo reactivado y sincronizado",
+  "ok": true,
+  "det": "0.3",
+  "at": "2026-11-29T03:12:08"
+ },
+ {
+  "id": "CP-22",
+  "what": "las vistas quedan auditadas sin la imagen",
+  "ok": false,
+  "det": "{'http': 404, 'n': 0, 'ej': '[]'}",
+  "at": "2026-11-29T03:12:08"
+ },
+ {
+  "id": "FE-69",
+  "what": "operator no crea campañas (403)",
+  "ok": true,
+  "det": "403",
+  "at": "2026-11-29T03:12:52"
+ },
+ {
+  "id": "FE-69",
+  "what": "admin crea campaña de 3 sesiones (201)",
+  "ok": true,
+  "det": "(201, None)",
+  "at": "2026-11-29T03:12:53"
+ },
+ {
+  "id": "FE-69",
+  "what": "cada sesión recibió del nodo conteos automáticos",
+  "ok": false,
+  "det": "[('sent', None), ('scheduled', None), ('scheduled', None)]",
+  "at": "2026-11-29T03:14:34"
+ },
+ {
+  "id": "FE-69",
+  "what": "conteo manual registrado",
+  "ok": false,
+  "det": "(409, None, '[{\"field\": \"session_id\", \"message\": \"Esta sesión aún no tiene la captura del nodo; registra el conteo manual cuando term')",
+  "at": "2026-11-29T03:14:34"
+ },
+ {
+  "id": "FE-69",
+  "what": "conteo manual registrado",
+  "ok": false,
+  "det": "(409, None, '[{\"field\": \"session_id\", \"message\": \"Esta sesión aún no tiene la captura del nodo; registra el conteo manual cuando term')",
+  "at": "2026-11-29T03:14:35"
+ },
+ {
+  "id": "FE-69",
+  "what": "campaña informa cobertura 2/3 y error de 2 sesiones",
+  "ok": false,
+  "det": "{\"campaign_id\": \"dffbb0ba-e660-4170-99b7-96f810a11159\", \"space_id\": \"43552e5d-d4fb-4f42-9d61-48224fb0fced\", \"node_id\": \"79e0f5b5-11a0-435a-adc2-6ebd8fcb98bf\", \"name\": \"QA F4 campaña\", \"state\": \"running\", \"model_version\": null, \"zones_version\": 2, \"sessions_pla",
+  "at": "2026-11-29T03:14:35"
+ },
+ {
+  "id": "FE-69",
+  "what": "ninguna respuesta de campaña lleva imagen",
+  "ok": true,
+  "det": "",
+  "at": "2026-11-29T03:14:35"
+ },
+ {
+  "id": "FE-69",
+  "what": "calidad del conteo del espacio consultable (200)",
+  "ok": true,
+  "det": "(200, '{\"items\": []}')",
+  "at": "2026-11-29T03:14:35"
+ },
+ {
+  "id": "FE-67",
+  "what": "serie de ocupación del espacio responde",
+  "ok": true,
+  "det": "(200, '{\"variable\": \"occupancy\", \"granularity\": \"hour\", \"unit\": \"people\", \"points\": [{\"ts\": \"2026-11-29T00:00:00Z\", \"mean\": null, \"min\": null, \"max\": null, \"n\": 0}, {\"ts\": \"2026')",
+  "at": "2026-11-29T03:14:35"
+ },
+ {
+  "id": "FE-69",
+  "what": "cada sesión recibió del nodo conteos automáticos",
+  "ok": false,
+  "det": "[('sent', None), ('sent', None), ('sent', None)]",
+  "at": "2026-11-29T03:19:10"
+ },
+ {
+  "id": "FE-69",
+  "what": "conteo manual registrado",
+  "ok": false,
+  "det": "(409, None, '[{\"field\": \"session_id\", \"message\": \"Esta sesión aún no tiene la captura del nodo; registra el conteo manual cuando term')",
+  "at": "2026-11-29T03:19:11"
+ },
+ {
+  "id": "FE-69",
+  "what": "conteo manual registrado",
+  "ok": false,
+  "det": "(409, None, '[{\"field\": \"session_id\", \"message\": \"Esta sesión aún no tiene la captura del nodo; registra el conteo manual cuando term')",
+  "at": "2026-11-29T03:19:11"
+ },
+ {
+  "id": "FE-69",
+  "what": "campaña informa cobertura 2/3 y error de 2 sesiones",
+  "ok": false,
+  "det": "{\"campaign_id\": \"dffbb0ba-e660-4170-99b7-96f810a11159\", \"space_id\": \"43552e5d-d4fb-4f42-9d61-48224fb0fced\", \"node_id\": \"79e0f5b5-11a0-435a-adc2-6ebd8fcb98bf\", \"name\": \"QA F4 campaña\", \"state\": \"running\", \"model_version\": null, \"zones_version\": 2, \"sessions_pla",
+  "at": "2026-11-29T03:19:11"
+ },
+ {
+  "id": "FE-69",
+  "what": "ninguna respuesta de campaña lleva imagen",
+  "ok": true,
+  "det": "",
+  "at": "2026-11-29T03:19:11"
+ },
+ {
+  "id": "FE-69",
+  "what": "calidad del conteo del espacio consultable (200)",
+  "ok": true,
+  "det": "(200, '{\"items\": []}')",
+  "at": "2026-11-29T03:19:11"
+ },
+ {
+  "id": "FE-67",
+  "what": "serie de ocupación del espacio responde",
+  "ok": true,
+  "det": "(200, '{\"variable\": \"occupancy\", \"granularity\": \"hour\", \"unit\": \"people\", \"points\": [{\"ts\": \"2026-11-29T00:00:00Z\", \"mean\": null, \"min\": null, \"max\": null, \"n\": 0}, {\"ts\": \"2026')",
+  "at": "2026-11-29T03:19:12"
+ }
+]
