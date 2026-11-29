@@ -64,7 +64,20 @@
         "page_every_s": { "type": "integer", "minimum": 2, "maximum": 120, "default": 8 }
       }
     },
-"vision": {
+    "mode": { "enum": ["normal", "event", "maintenance"], "description": "Modo del nodo (SPEC-027); opcional: sin él rige normal. Viaja aquí, en el deseado del Shadow config, no en shadow-config v1." },
+    "mode_profile": {
+      "type": "object",
+      "description": "Perfil del modo vigente (node_mode_profile): intervalos y plantilla de pantalla que el nodo aplica con el modo; version se informa en el evento mode_changed.",
+      "required": ["version", "reading_interval_s", "heartbeat_interval_s", "capture_interval_s", "display_template"],
+      "properties": {
+        "version": { "type": "integer", "minimum": 0 },
+        "reading_interval_s": { "type": "integer", "minimum": 10, "maximum": 3600 },
+        "heartbeat_interval_s": { "type": "integer", "minimum": 30, "maximum": 600 },
+        "capture_interval_s": { "type": ["integer", "null"], "minimum": 10, "maximum": 3600, "description": "Nulo: visión en pausa." },
+        "display_template": { "enum": ["standard", "event", "maintenance"] }
+      }
+    },
+    "vision": {
       "type": "object",
       "description": "Bloque del módulo de conteo; abierto. Sus campos se rigen por vision-config v1 (SPEC-024): el núcleo valida allí el documento completo antes de publicarlo; aquí se mantiene abierto para no rechazar Shadows existentes.",
       "properties": {

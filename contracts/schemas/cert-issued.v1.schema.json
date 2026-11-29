@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:spazia:schema:cert-issued:1",
+  "title": "Certificado emitido v1",
+  "description": "Mensaje núcleo → nodo por tesis-spazia/<entorno>/v1/{node_id}/cert/issued, QoS 1, sin retención (ADR-0028 paso 4, SPEC-027 R5). Solo el certificado público firmado por el aprovisionador; nunca material de clave (RG-07). El nodo conecta con él y, ya conectado, publica el evento certificate_rotated; si no conecta, vuelve al anterior (INV-12).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["v", "rotation_id", "certificate_id", "certificate_pem", "not_after"],
+  "properties": {
+    "v": { "const": 1 },
+    "rotation_id": { "$ref": "urn:spazia:schema:envelope:1#/$defs/uuid" },
+    "certificate_id": { "type": "string", "pattern": "^[0-9a-f]{64}$", "description": "Identificador del certificado en IoT Core (64 hexadecimales)." },
+    "certificate_pem": {
+      "type": "string",
+      "maxLength": 4096,
+      "pattern": "^-----BEGIN CERTIFICATE-----\\r?\\n[A-Za-z0-9+/=\\r\\n]+-----END CERTIFICATE-----\\r?\\n?$",
+      "not": { "pattern": "PRIVATE KEY" },
+      "description": "Certificado X.509 en PEM; nunca una clave privada."
+    },
+    "not_after": { "$ref": "urn:spazia:schema:envelope:1#/$defs/utc_timestamp" }
+  }
+}

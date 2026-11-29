@@ -2,11 +2,14 @@
 asyncapi: 3.0.0
 info:
   title: Mensajería del nodo Spazia
-  version: 1.2.0
+  version: 1.3.0
   description: |
     Tres vías hacia el nodo, una por semántica: estado deseado y reportado por el Shadow `config`
     (node-config/2, ≤ 8 KB) y por el Shadow `zones` (zone-set/1, ADR-0024), órdenes cortas por tópico con vencimiento, y archivos por Jobs con URL prefirmada.
-    Del nodo a la nube, seis tipos de mensaje por Basic Ingest (validation desde 1.2.0), sin space_id en el cuerpo (INV-06):
+    Desde 1.3.0 (SPEC-027, ADR-0028) la rotación de certificados usa un Job (cert-rotation-job/1), la CSR del nodo por
+    Basic Ingest (csr) y el certificado emitido por un tópico propio (cert/issued); la clave privada nunca sale del nodo (RG-07).
+    La clase diagnostic de órdenes (ADR-0025) responde en ack.result (diagnostic-result/1); no hay canal de entrada al nodo.
+    Del nodo a la nube, siete tipos de mensaje por Basic Ingest (validation desde 1.2.0, csr desde 1.3.0), sin space_id en el cuerpo (INV-06):
     la regla `tesis_spazia_<entorno>_ingest` ejecuta
     `SELECT *, topic(2) AS node_id, topic(3) AS kind, timestamp() AS received_at WHERE clientid() = topic(2)`
     sobre el tópico sin el prefijo `$aws/rules/<regla>/`. El segmento {node_id} es el nombre del Thing, igual al
@@ -73,6 +76,24 @@ channels:
     messages:
       validation:
         $ref: "#/components/messages/validation"
+  ingestCsr:
+    address: "$aws/rules/tesis_spazia_{env}_ingest/v1/{node_id}/csr"
+    description: |
+      CSR PKCS#10 de la rotación de certificado (ADR-0028 paso 2, SPEC-027 R5), por la cola local del nodo; solo clave
+      pública. El núcleo valida firma, EC P-256 y CN = node_id del tópico (INV-06) y pide la firma al aprovisionador.
+    parameters: *ingestParams
+    messages:
+      certCsr:
+        $ref: "#/components/messages/certCsr"
+  certIssued:
+    address: "tesis-spazia/{env}/v1/{node_id}/cert/issued"
+    description: |
+      Certificado firmado para el nodo (ADR-0028 paso 4), QoS 1, sin retención. El nodo conecta con él y, ya conectado,
+      publica el evento certificate_rotated; si no conecta, vuelve al anterior y reporta el Job FAILED (INV-12).
+    parameters: *ingestParams
+    messages:
+      certIssued:
+        $ref: "#/components/messages/certIssued"
   ingestPresence:
     address: "$aws/events/presence/+/{node_id}"
     description: |
@@ -177,13 +198,16 @@ channels:
     description: |
       Jobs de modelo y de agente con firma Ed25519 (SPEC-023). El documento lleva `artifact.manifest` (base64 del
       manifiesto canónico firmado); el nodo verifica firma, contador y suma antes de instalar, y si falla informa
-      deploy_failed por el canal de eventos.
+      deploy_failed por el canal de eventos. Desde 1.3.0 también el Job de rotación de certificado (cert-rotation-job/1,
+      ADR-0028), sin artefacto ni URL.
     parameters:
       node_id:
         $ref: "#/components/parameters/node_id"
     messages:
       jobDocument:
         $ref: "#/components/messages/jobDocument"
+      certRotationJob:
+        $ref: "#/components/messages/certRotationJob"
 operations:
   sendReadings:
     action: send
@@ -205,6 +229,14 @@ operations:
     action: send
     channel:
       $ref: "#/channels/ingestAck"
+  sendCsr:
+    action: send
+    channel:
+      $ref: "#/channels/ingestCsr"
+  receiveCertIssued:
+    action: receive
+    channel:
+      $ref: "#/channels/certIssued"
   receivePresence:
     action: receive
     channel:
@@ -332,6 +364,18 @@ components:
               name: people
               version: 1.3.0
               counter: 12
+        - name: certificateRotated
+          payload:
+            v: 1
+            msg_id: 0193a5d2-0000-7000-a000-000000000030
+            sent_at: "2026-11-29T15:00:02Z"
+            config_version: 7
+            reason: on_change
+            code: certificate_rotated
+            ts: "2026-11-29T15:00:00Z"
+            detail:
+              rotation_id: 0193a5d0-0000-7000-a000-000000000001
+              certificate_id: a3f1a3f1a3f1a3f1a3f1a3f1a3f1a3f1a3f1a3f1a3f1a3f1a3f1a3f1a3f1a3f1
     ack:
       name: ack
       title: Acuse de orden
@@ -341,6 +385,32 @@ components:
         schemaFormat: application/schema+json;version=draft-2020-12
         schema:
           $ref: "../schemas/ack.v1.schema.json"
+    certCsr:
+      name: certCsr
+      title: Solicitud de firma de certificado
+      correlationId:
+        location: "$message.payload#/rotation_id"
+      bindings:
+        mqtt:
+          qos: 1
+          retain: false
+      payload:
+        schemaFormat: application/schema+json;version=draft-2020-12
+        schema:
+          $ref: "../schemas/cert-csr.v1.schema.json"
+    certIssued:
+      name: certIssued
+      title: Certificado emitido
+      correlationId:
+        location: "$message.payload#/rotation_id"
+      bindings:
+        mqtt:
+          qos: 1
+          retain: false
+      payload:
+        schemaFormat: application/schema+json;version=draft-2020-12
+        schema:
+          $ref: "../schemas/cert-issued.v1.schema.json"
     presence:
       name: presence
       title: Presencia del nodo (indicio)
@@ -367,6 +437,20 @@ components:
             expires_at: "2026-11-14T15:11:00Z"
             attempt: 1
             params: { text: "Cierre por mantenimiento 16:00", severity: info, ttl_s: 600 }
+        - name: diagnostico-en-sesion
+          payload:
+            v: 1
+            command_id: 0193a5d3-0000-7000-a000-000000000003
+            type: diag_tail_logs
+            issued_at: "2026-11-29T15:00:00Z"
+            expires_at: "2026-11-29T15:01:00Z"
+            attempt: 1
+            params:
+              session_id: 0193a5d1-0000-7000-a000-000000000002
+              session_expires_at: "2026-11-29T15:30:00Z"
+              service: agent
+              lines: 50
+              level: warning
     snapshot:
       name: snapshot
       title: Imagen censurada efímera
@@ -495,3 +579,21 @@ components:
         schemaFormat: application/schema+json;version=draft-2020-12
         schema:
           $ref: "../schemas/job-document.v1.schema.json"
+    certRotationJob:
+      name: certRotationJob
+      title: Documento de Job de rotación de certificado
+      description: |
+        Va en execution.jobDocument de notify-next como el resto de Jobs; solo pide generar el par EC P-256 en el nodo y
+        publicar la CSR (ADR-0028). Sin URL ni material de clave.
+      payload:
+        schemaFormat: application/schema+json;version=draft-2020-12
+        schema:
+          $ref: "../schemas/cert-rotation-job.v1.schema.json"
+      examples:
+        - name: rotacion
+          payload:
+            v: 1
+            operation: rotate_certificate
+            rotation_id: 0193a5d0-0000-7000-a000-000000000001
+            key_algorithm: ec_p256
+            subject_cn: 3f2b6c1e-8a4d-4f5e-9b7a-1c2d3e4f5a6b

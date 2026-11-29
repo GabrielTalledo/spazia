@@ -1,0 +1,15 @@
+{
+  "v": 1,
+  "sent_at": "2026-11-29T15:00:02Z",
+  "config_version": 7,
+  "reason": "on_demand",
+  "msg_id": "0193a5d2-0000-7000-a000-000000000020",
+  "command_id": "0193a5d3-0000-7000-a000-000000000002",
+  "attempt": 1,
+  "state": "succeeded",
+  "code": null,
+  "detail": null,
+  "result": {
+    "stdout": "ok"
+  }
+}

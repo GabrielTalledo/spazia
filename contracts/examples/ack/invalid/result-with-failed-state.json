@@ -1,0 +1,22 @@
+{
+  "v": 1,
+  "sent_at": "2026-11-29T15:00:02Z",
+  "config_version": 7,
+  "reason": "on_demand",
+  "msg_id": "0193a5d2-0000-7000-a000-000000000020",
+  "command_id": "0193a5d3-0000-7000-a000-000000000002",
+  "attempt": 1,
+  "state": "failed",
+  "code": "wrong_target",
+  "detail": null,
+  "result": {
+    "type": "diag_queue_status",
+    "collected_at": "2026-11-29T15:00:01Z",
+    "truncated": false,
+    "data": {
+      "queued": 3,
+      "oldest_at": "2026-11-29T14:55:00Z",
+      "last_sent_ok_at": "2026-11-29T14:59:30Z"
+    }
+  }
+}

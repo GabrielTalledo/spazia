@@ -1,0 +1,126 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:spazia:schema:diagnostic-result:1",
+  "title": "Resultado de diagnóstico v1",
+  "description": "Resultado estructurado de un comando de la clase diagnostic de la sesión de mantenimiento (ADR-0025, SPEC-030 §2.3, R11). Viaja en ack.result. Tamaño serializado compacto en UTF-8 ≤ 8192 B (lo comprueban el nodo, el núcleo y el arnés); secretos enmascarados y sin direcciones de red internas (FE-62); nunca imágenes (INV-07). data se cierra por tipo: no hay salida libre de consola.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["type", "collected_at", "truncated", "data"],
+  "properties": {
+    "type": { "enum": ["diag_system_status", "diag_service_status", "diag_network", "diag_queue_status", "diag_tail_logs", "diag_sensor_read", "diag_clock"] },
+    "collected_at": { "$ref": "urn:spazia:schema:envelope:1#/$defs/utc_timestamp" },
+    "truncated": { "type": "boolean", "description": "Verdadero si el nodo recortó el resultado para no exceder 8 KiB." },
+    "data": { "type": "object" }
+  },
+  "allOf": [
+    { "if": { "properties": { "type": { "const": "diag_system_status" } } }, "then": { "properties": { "data": { "$ref": "#/$defs/system_status" } } } },
+    { "if": { "properties": { "type": { "const": "diag_service_status" } } }, "then": { "properties": { "data": { "$ref": "#/$defs/service_status" } } } },
+    { "if": { "properties": { "type": { "const": "diag_network" } } }, "then": { "properties": { "data": { "$ref": "#/$defs/network" } } } },
+    { "if": { "properties": { "type": { "const": "diag_queue_status" } } }, "then": { "properties": { "data": { "$ref": "#/$defs/queue_status" } } } },
+    { "if": { "properties": { "type": { "const": "diag_tail_logs" } } }, "then": { "properties": { "data": { "$ref": "#/$defs/tail_logs" } } } },
+    { "if": { "properties": { "type": { "const": "diag_sensor_read" } } }, "then": { "properties": { "data": { "$ref": "#/$defs/sensor_read" } } } },
+    { "if": { "properties": { "type": { "const": "diag_clock" } } }, "then": { "properties": { "data": { "$ref": "#/$defs/clock" } } } }
+  ],
+  "$defs": {
+    "service": { "enum": ["node", "agent", "time_sync", "broker_client"], "description": "Nombres lógicos que el nodo mapea a sus servicios [SUPUESTO, SPEC-030 §2.3]." },
+    "pct": { "type": ["number", "null"], "minimum": 0, "maximum": 100 },
+    "system_status": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["uptime_s", "load_1m", "memory_used_pct", "disk_used_pct", "cpu_temp_c", "agent_version", "model_version"],
+      "properties": {
+        "uptime_s": { "type": "integer", "minimum": 0 },
+        "load_1m": { "type": ["number", "null"], "minimum": 0 },
+        "memory_used_pct": { "$ref": "#/$defs/pct" },
+        "disk_used_pct": { "$ref": "#/$defs/pct" },
+        "cpu_temp_c": { "type": ["number", "null"], "minimum": -40, "maximum": 125 },
+        "agent_version": { "$ref": "urn:spazia:schema:envelope:1#/$defs/semver" },
+        "model_version": { "type": ["string", "null"], "pattern": "^[a-z0-9_-]+@[0-9]+\\.[0-9]+\\.[0-9]+$", "description": "Modelo activo; nulo si el nodo no tiene visión." }
+      }
+    },
+    "service_status": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["service", "state", "since_s", "restarts_24h"],
+      "properties": {
+        "service": { "$ref": "#/$defs/service" },
+        "state": { "enum": ["active", "inactive", "failed", "restarting", "unknown"] },
+        "since_s": { "type": ["integer", "null"], "minimum": 0, "description": "Segundos en el estado actual; nulo si no se conoce." },
+        "restarts_24h": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "network": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Sin direcciones IP ni MAC: el tipo no las admite (FE-62).",
+      "required": ["link_type", "signal_dbm", "broker_latency_ms", "bytes_last_hour"],
+      "properties": {
+        "link_type": { "enum": ["wifi", "ethernet", "cellular", "unknown"] },
+        "signal_dbm": { "type": ["integer", "null"], "minimum": -120, "maximum": 0, "description": "Intensidad de señal; nula en enlace cableado." },
+        "broker_latency_ms": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": { "type": ["number", "null"], "minimum": 0 },
+          "description": "Tres pruebas de latencia al broker; nula la que no respondió."
+        },
+        "bytes_last_hour": { "type": ["integer", "null"], "minimum": 0 }
+      }
+    },
+    "queue_status": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["queued", "oldest_at", "last_sent_ok_at"],
+      "properties": {
+        "queued": { "type": "integer", "minimum": 0 },
+        "oldest_at": { "anyOf": [{ "type": "null" }, { "$ref": "urn:spazia:schema:envelope:1#/$defs/utc_timestamp" }] },
+        "last_sent_ok_at": { "anyOf": [{ "type": "null" }, { "$ref": "urn:spazia:schema:envelope:1#/$defs/utc_timestamp" }] }
+      }
+    },
+    "tail_logs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["service", "level", "lines"],
+      "properties": {
+        "service": { "$ref": "#/$defs/service" },
+        "level": { "enum": ["warning", "error"], "description": "Nivel mínimo pedido." },
+        "lines": {
+          "type": "array",
+          "maxItems": 100,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["ts", "level", "message"],
+            "properties": {
+              "ts": { "$ref": "urn:spazia:schema:envelope:1#/$defs/utc_timestamp" },
+              "level": { "enum": ["warning", "error", "critical"] },
+              "message": { "type": "string", "maxLength": 240, "description": "Línea con secretos enmascarados por los patrones del nodo." }
+            }
+          }
+        }
+      }
+    },
+    "sensor_read": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Lectura ambiental instantánea; la cámara está excluida (INV-07).",
+      "required": ["variable", "value", "quality", "read_at"],
+      "properties": {
+        "variable": { "$ref": "urn:spazia:schema:envelope:1#/$defs/variable_code" },
+        "value": { "type": ["number", "null"], "description": "Nulo si el sensor no respondió (nulos en lugar de cero)." },
+        "quality": { "enum": ["ok", "suspect", "fault", "unavailable"] },
+        "read_at": { "$ref": "urn:spazia:schema:envelope:1#/$defs/utc_timestamp" }
+      }
+    },
+    "clock": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["offset_ms", "source", "last_sync_at"],
+      "properties": {
+        "offset_ms": { "type": ["number", "null"], "description": "Desfase frente al servidor de hora; nulo sin sincronización." },
+        "source": { "enum": ["ntp", "rtc", "none"] },
+        "last_sync_at": { "anyOf": [{ "type": "null" }, { "$ref": "urn:spazia:schema:envelope:1#/$defs/utc_timestamp" }] }
+      }
+    }
+  }
+}

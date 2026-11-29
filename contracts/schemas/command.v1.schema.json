@@ -2,14 +2,14 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:spazia:schema:command:1",
   "title": "Orden al nodo v1",
-  "description": "Mensaje núcleo → nodo por tesis-spazia/<entorno>/v1/{node_id}/commands (03 D-07, DLT-016). expires_at = issued_at + vigencia de la clase (60 s interactiva, 300 s mantenimiento; ver command-catalog.v1.json). Los reenvíos (hasta 3) repiten command_id con attempt + 1. El nodo descarta y responde expired si recibe la orden después de expires_at (INV-08), y no repite una orden ya atendida (guarda los command_id 7 días). params.ttl_s es la duración del aviso en pantalla, no la vigencia.",
+  "description": "Mensaje núcleo → nodo por tesis-spazia/<entorno>/v1/{node_id}/commands (03 D-07, DLT-016). expires_at = issued_at + vigencia de la clase (60 s interactiva, 300 s mantenimiento; ver command-catalog.v1.json). Los reenvíos (hasta 3) repiten command_id con attempt + 1. El nodo descarta y responde expired si recibe la orden después de expires_at (INV-08), y no repite una orden ya atendida (guarda los command_id 7 días). params.ttl_s es la duración del aviso en pantalla, no la vigencia. La clase diagnostic (ADR-0025, SPEC-030 §2.3) es una lista cerrada con parámetros tipados y additionalProperties false: no existe orden de consola, argumento de línea de órdenes ni ruta de archivo; exige session_id y session_expires_at, y restart_service, sync_time y flush_queue los admiten cuando viajan dentro de una sesión. set_mode (SPEC-027) aplica un modo del nodo.",
   "type": "object",
   "required": ["v", "command_id", "type", "issued_at", "expires_at", "attempt", "params"],
   "properties": {
     "v": { "const": 1 },
     "command_id": { "$ref": "urn:spazia:schema:envelope:1#/$defs/uuidv7" },
     "type": {
-      "enum": ["display_message", "play_sound", "clear_display", "capture_snapshot", "capture_config_image", "run_validation_capture", "restart_service", "sync_time", "flush_queue", "update_config"]
+      "enum": ["display_message", "play_sound", "clear_display", "capture_snapshot", "capture_config_image", "run_validation_capture", "restart_service", "sync_time", "flush_queue", "update_config", "set_mode", "diag_system_status", "diag_service_status", "diag_network", "diag_queue_status", "diag_tail_logs", "diag_sensor_read", "diag_clock"]
     },
     "issued_at": { "$ref": "urn:spazia:schema:envelope:1#/$defs/utc_timestamp" },
     "expires_at": { "$ref": "urn:spazia:schema:envelope:1#/$defs/utc_timestamp" },
@@ -69,7 +69,12 @@
       "then": { "properties": { "params": {
         "type": "object",
         "required": ["service"],
-        "properties": { "service": { "enum": ["agent", "vision", "display"] } }
+        "dependentRequired": { "session_id": ["session_expires_at"], "session_expires_at": ["session_id"] },
+        "properties": {
+          "service": { "enum": ["agent", "vision", "display"] },
+          "session_id": { "$ref": "#/$defs/session/properties/session_id" },
+          "session_expires_at": { "$ref": "#/$defs/session/properties/session_expires_at" }
+        }
       } } }
     },
     {
@@ -82,8 +87,86 @@
       } } }
     },
     {
-      "if": { "properties": { "type": { "enum": ["clear_display", "sync_time", "flush_queue"] } } },
+      "if": { "properties": { "type": { "const": "clear_display" } } },
       "then": { "properties": { "params": { "type": "object", "maxProperties": 0 } } }
+    },
+    {
+      "if": { "properties": { "type": { "enum": ["sync_time", "flush_queue"] } } },
+      "then": { "properties": { "params": {
+        "description": "Sin parámetros fuera de una sesión; dentro de una sesión de mantenimiento, solo los dos campos de la sesión (ADR-0025).",
+        "anyOf": [
+          { "type": "object", "maxProperties": 0 },
+          { "$ref": "#/$defs/session" }
+        ]
+      } } }
+    },
+    {
+      "if": { "properties": { "type": { "const": "set_mode" } } },
+      "then": { "properties": { "params": {
+        "type": "object",
+        "required": ["mode"],
+        "additionalProperties": false,
+        "properties": { "mode": { "$ref": "#/$defs/mode" } }
+      } } }
+    },
+    {
+      "if": { "properties": { "type": { "enum": ["diag_system_status", "diag_network", "diag_queue_status", "diag_clock"] } } },
+      "then": { "properties": { "params": { "$ref": "#/$defs/session" } } }
+    },
+    {
+      "if": { "properties": { "type": { "const": "diag_service_status" } } },
+      "then": { "properties": { "params": {
+        "type": "object",
+        "required": ["session_id", "session_expires_at", "service"],
+        "additionalProperties": false,
+        "properties": {
+          "session_id": { "$ref": "#/$defs/session/properties/session_id" },
+          "session_expires_at": { "$ref": "#/$defs/session/properties/session_expires_at" },
+          "service": { "$ref": "#/$defs/diag_service" }
+        }
+      } } }
+    },
+    {
+      "if": { "properties": { "type": { "const": "diag_tail_logs" } } },
+      "then": { "properties": { "params": {
+        "type": "object",
+        "required": ["session_id", "session_expires_at", "service", "lines", "level"],
+        "additionalProperties": false,
+        "properties": {
+          "session_id": { "$ref": "#/$defs/session/properties/session_id" },
+          "session_expires_at": { "$ref": "#/$defs/session/properties/session_expires_at" },
+          "service": { "$ref": "#/$defs/diag_service" },
+          "lines": { "type": "integer", "minimum": 1, "maximum": 100 },
+          "level": { "enum": ["warning", "error"] }
+        }
+      } } }
+    },
+    {
+      "if": { "properties": { "type": { "const": "diag_sensor_read" } } },
+      "then": { "properties": { "params": {
+        "type": "object",
+        "required": ["session_id", "session_expires_at", "variable"],
+        "additionalProperties": false,
+        "properties": {
+          "session_id": { "$ref": "#/$defs/session/properties/session_id" },
+          "session_expires_at": { "$ref": "#/$defs/session/properties/session_expires_at" },
+          "variable": { "$ref": "urn:spazia:schema:envelope:1#/$defs/variable_code", "description": "Variable ambiental; la cámara no es una variable (INV-07)." }
+        }
+      } } }
     }
-  ]
+  ],
+  "$defs": {
+    "session": {
+      "type": "object",
+      "description": "Sesión de mantenimiento que autoriza la orden (ADR-0025). El nodo responde session_invalid si falta o venció según su reloj con tolerancia de 60 s, y wrong_target si no es el destino.",
+      "required": ["session_id", "session_expires_at"],
+      "additionalProperties": false,
+      "properties": {
+        "session_id": { "$ref": "urn:spazia:schema:envelope:1#/$defs/uuid" },
+        "session_expires_at": { "$ref": "urn:spazia:schema:envelope:1#/$defs/utc_timestamp" }
+      }
+    },
+    "diag_service": { "enum": ["node", "agent", "time_sync", "broker_client"], "description": "Nombres lógicos de servicio [SUPUESTO, SPEC-030 §2.3]." },
+    "mode": { "enum": ["normal", "event", "maintenance"], "description": "Modo del nodo (SPEC-027)." }
+  }
 }

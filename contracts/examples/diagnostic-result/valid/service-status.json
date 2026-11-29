@@ -1,0 +1,11 @@
+{
+  "type": "diag_service_status",
+  "collected_at": "2026-11-29T15:00:01Z",
+  "truncated": false,
+  "data": {
+    "service": "broker_client",
+    "state": "active",
+    "since_s": 3600,
+    "restarts_24h": 1
+  }
+}

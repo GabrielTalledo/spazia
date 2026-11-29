@@ -1,0 +1,12 @@
+{
+  "schema": "node-config/2",
+  "version": 8,
+  "mode": "event",
+  "mode_profile": {
+    "version": 1,
+    "reading_interval_s": 30,
+    "heartbeat_interval_s": 900,
+    "capture_interval_s": 60,
+    "display_template": "event"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:spazia:schema:cert-rotation-job:1",
+  "title": "Documento de Job de rotación de certificado v1",
+  "description": "Documento del Job que pide al nodo rotar su certificado X.509 (ADR-0028 paso 1, SPEC-027 R5). Se separa de job-document v1 porque aquel exige artifact. El nodo genera el par de claves en su directorio de certificados (permisos 0600) y publica cert-csr v1; la clave privada nunca sale del nodo (RG-07). Sin URL ni material de clave.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["v", "operation", "rotation_id", "key_algorithm", "subject_cn"],
+  "properties": {
+    "v": { "const": 1 },
+    "operation": { "const": "rotate_certificate" },
+    "rotation_id": { "$ref": "urn:spazia:schema:envelope:1#/$defs/uuid", "description": "Identificador de certificate_rotation; correlaciona CSR, emisión y evento certificate_rotated." },
+    "key_algorithm": { "const": "ec_p256", "description": "Curva elíptica P-256 (ADR-0028); el núcleo rechaza otra en la CSR (csr_invalid)." },
+    "subject_cn": { "$ref": "urn:spazia:schema:envelope:1#/$defs/uuid", "description": "CN exigido en la CSR: el node_id, igual al nombre del Thing (INV-06)." }
+  }
+}
