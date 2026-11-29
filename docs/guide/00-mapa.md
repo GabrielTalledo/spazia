@@ -85,3 +85,11 @@ Completa a mano las columnas SPEC y ADR del módulo `devices` para este lote; el
 | 04 Flota: baja, rotación de certificados, despliegue por etapas, salud, modos y cuarentena | SPEC-027 · ADR-0028 | [`devices`](modules/devices.md) (`internal/{fleet,certs,health,modes,quarantine}`, despliegue en `internal/models`, límite DLT-028), [`edge`](edge.md) (`certs/`, `modes.py`, `deploy/`) | `devices/V202611291430`, `shared/V202611292130` | `NodeDecommissionTest`, `CertificateRotationTest`, `AgentStagedDeploymentTest`, `FleetHealthTest`, `NodeModeTest`, `QuarantineLedgerTest`, `FleetWriteLimitTest`; `edge/tests/test_cert_rotation.py`, `test_deploy_agent_rollback.py`, `test_modes.py`; `frontend/e2e/fleet-f5.spec.ts` |
 
 La fila indica dónde vive cada funcionalidad de flota; las rutas, eventos y preguntas de defensa están en la página del módulo.
+
+## F5 · Tablero e incidencias (LOTE-F5-06)
+
+| Lote | SPEC · decisiones | Módulos (guía) | Migraciones y tablas | Pruebas principales | Vistas |
+|---|---|---|---|---|---|
+| 06 Tablero, incidencias, listas, plan preventivo, enlace con alertas y escalamiento | SPEC-029 · DPR-075, DPR-081, DPR-096, DPR-098 | [`operations`](modules/operations.md), [`notification`](modules/notification.md) (§11), [`scheduling`](modules/scheduling.md) (§8) | `operations/V202611291050` (`incident`, `work_item_comment`, `work_item_event`, `work_item_check`; LOTE-F5-01), `operations/V202611292210` (tarea `work_item_escalation`) | `BoardFlowIT`, `MaintenancePlanHandlerIT`, `MaintenancePlanApiIT`, `ModuleBoundariesTest` | `frontend/src/features/board/`, `frontend/src/features/incidents/`, `frontend/src/features/alerts/AlertTask.tsx` |
+
+La fila resume el alcance: `operations` concentra las reglas del trabajo del equipo; los otros dos módulos solo avisan y programan. Contrato OpenAPI 1.16.0.
