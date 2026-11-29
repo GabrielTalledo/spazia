@@ -19,6 +19,7 @@ from cryptography.x509.oid import NameOID
 from sim import START, SimulationEnd, StopClock, validators
 
 from spazia_node import service
+from spazia_node.certs.store import CertStore
 from spazia_node.config import NodeConfig
 from spazia_node.transport import Credentials, FakeTransport
 
@@ -204,3 +205,10 @@ def test_the_private_key_is_written_with_owner_only_permissions(tmp_path, monkey
     assert requested["chmod"] and all(mode == 0o600 for mode in requested["chmod"])
     if os.name == "posix":
         assert stat.S_IMODE(key_path.stat().st_mode) == 0o600
+
+
+def test_the_rotation_key_is_saved_in_sec1(tmp_path):
+    store = CertStore(tmp_path, THING, None)
+    store.csr_pem("r-1")
+    header = (store.root / "r-1.key.pem").read_bytes().splitlines()[0]
+    assert b"EC PRIVATE" in header  # SEC1; la cabecera de PKCS#8 no nombra el algoritmo
