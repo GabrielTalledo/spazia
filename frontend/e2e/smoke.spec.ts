@@ -5,9 +5,10 @@ import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { t } from "../src/i18n";
-import { ROUTES, menuFor } from "../src/app/routes";
+import { menuIn } from "../src/app/routeList";
 import { PRESETS, STORAGE_KEY } from "../src/theme/prefs";
 import { conPanel, conSesion, type Rol } from "./apoyo";
+import { rutasDeLaInterfaz } from "./rutas";
 
 const ROLES: Rol[] = ["user", "operator", "admin"];
 
@@ -75,8 +76,10 @@ for (const rol of ROLES) {
       await page.goto("/panel");
       await abrirMenu(page);
       const nav = page.getByRole("navigation");
-      for (const r of ROUTES) {
-        const visible = menuFor(rol).some((m) => m.path === r.path);
+      const todas = await rutasDeLaInterfaz();
+      const menu = menuIn(rol, todas);
+      for (const r of todas) {
+        const visible = menu.some((m) => m.path === r.path);
         await expect(nav.getByRole("link", { name: t(r.label), exact: true })).toHaveCount(visible ? 1 : 0);
       }
       await page.keyboard.press("Escape");
@@ -107,7 +110,7 @@ test("toda sección del menú tiene su vista y ninguna queda en el estado vacío
   );
   await conSesion(page, "admin");
   await conPanel(page);
-  const rutas = menuFor("admin");
+  const rutas = menuIn("admin", await rutasDeLaInterfaz());
   expect(rutas.length).toBeGreaterThan(0);
   const sinVista: string[] = [];
   const graves: string[] = [];
