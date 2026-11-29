@@ -129,7 +129,7 @@ class BookingStore {
     }
 
     void markReleased(UUID reservationId) {
-        jdbc.sql("UPDATE reservation SET status = 'released' WHERE reservation_id = ?").param(reservationId).update();
+        jdbc.sql("UPDATE reservation SET status = 'released', released_at = now(), release_reason = 'closure' WHERE reservation_id = ?").param(reservationId).update();
     }
 
     /** Página de reservas por persona (AP-13) o por espacio (AP-12); orden {@code (starts_at, id)} descendente con cursor. */
