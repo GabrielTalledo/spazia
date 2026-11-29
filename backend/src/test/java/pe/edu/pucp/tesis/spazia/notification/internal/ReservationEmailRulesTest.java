@@ -131,10 +131,12 @@ class ReservationEmailRulesTest {
                 .param(slot).param(space).param(NotificationStore.utc(start)).param(NotificationStore.utc(start.plusSeconds(3600)))
                 .param("confirmed".equals(status) ? "active" : "released").update();
         UUID id = UUID.randomUUID();
+        boolean released = "released".equals(status);
         jdbc.sql("INSERT INTO reservation (reservation_id, space_id, calendar_slot_id, app_user_id, status, starts_at, ends_at, "
-                        + "party_size) VALUES (?, ?, ?, ?, ?, ?, ?, 2)")
+                        + "party_size, released_at, release_reason) VALUES (?, ?, ?, ?, ?, ?, ?, 2, ?, ?)")
                 .param(id).param(space).param(slot).param(person).param(status).param(NotificationStore.utc(start))
-                .param(NotificationStore.utc(start.plusSeconds(3600))).update();
+                .param(NotificationStore.utc(start.plusSeconds(3600))).param(released ? NotificationStore.utc(start) : null)
+                .param(released ? "closure" : null).update();
         return id;
     }
 }

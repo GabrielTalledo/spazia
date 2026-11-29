@@ -100,7 +100,7 @@ class EventService {
                 throw new BookingException(409, "already_registered", "Ya estás inscrito en este evento.");
             }
             publisher.publishEvent(new EventRegistrationChanged(UUID.randomUUID(), id, spaceId, eventId, userId,
-                    EventRegistrationChanged.Change.REGISTERED, now));
+                    EventRegistrationChanged.Change.REGISTERED, e.title(), e.startsAt(), now));
             return events.registration(id).orElseThrow();
         }));
         meters.counter("booking.event.registrations", "result", "registered").increment();
@@ -123,7 +123,7 @@ class EventService {
             events.cancelRegistration(registrationId, now);
             events.freeSeat(spaceId, eventId);
             publisher.publishEvent(new EventRegistrationChanged(UUID.randomUUID(), registrationId, spaceId, eventId, userId,
-                    EventRegistrationChanged.Change.CANCELLED, now));
+                    EventRegistrationChanged.Change.CANCELLED, e.title(), e.startsAt(), now));
             return events.registration(registrationId).orElseThrow();
         });
     }

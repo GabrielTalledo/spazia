@@ -199,10 +199,11 @@ class NotificationDeliveryTest {
                 .update();
         UUID id = UUID.randomUUID();
         jdbc.sql("""
-                INSERT INTO reservation (reservation_id, space_id, calendar_slot_id, app_user_id, status, starts_at, ends_at, party_size)
-                VALUES (?, ?, ?, ?, 'released', ?, ?, 1)
+                INSERT INTO reservation (reservation_id, space_id, calendar_slot_id, app_user_id, status, starts_at, ends_at, party_size,
+                                         released_at, release_reason)
+                VALUES (?, ?, ?, ?, 'released', ?, ?, 1, ?, 'closure')
                 """).param(id).param(space).param(slot).param(person).param(NotificationStore.utc(start))
-                .param(NotificationStore.utc(start.plusSeconds(3600))).update();
+                .param(NotificationStore.utc(start.plusSeconds(3600))).param(NotificationStore.utc(start)).update();
         return id;
     }
 
