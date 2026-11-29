@@ -114,3 +114,6 @@ La tabla muestra que cada migración vive en la carpeta del módulo dueño de la
 5. **¿La liberación por ausencia castiga a la persona?** No: no registra sanción ni cuenta para las cuotas, y sin medición válida no se libera (INV-03, RS-08). Ver [`NoShowReleaseTest`](../../../backend/src/test/java/pe/edu/pucp/tesis/spazia/booking/internal/noshow/NoShowReleaseTest.java).
 
 Código: `backend/src/main/java/pe/edu/pucp/tesis/spazia/booking/`.
+
+## F5 · Política desde plantilla (LOTE-F5-07, SPEC-030 R6, FE-81)
+[`TemplatePolicyCopier`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/booking/internal/TemplatePolicyCopier.java) escucha `space.SpaceCreatedFromTemplate` en la transacción del alta, valida la política del perfil con `Policy.issues()` y la guarda como política propia del espacio (auditoría `booking_policy.set` con `source=template`). Una política inválida revierte el alta. Prueba: `SpaceTemplateFlowTest` (en `space`).
