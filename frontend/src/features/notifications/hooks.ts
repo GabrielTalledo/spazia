@@ -25,7 +25,7 @@ import {
   type NotificationSettingsWrite,
   type RecipientRule,
 } from "./api";
-import { withRead } from "./model";
+import { withRead } from "./unread";
 
 export const nkeys = {
   inbox: ["notifications", "inbox"] as const,

@@ -15,6 +15,8 @@ import type {
   TargetRole,
 } from "./api";
 
+export { unreadCount, withRead } from "./unread";
+
 export interface Message {
   key: Key;
   params?: Params;
@@ -125,17 +127,6 @@ export function groupByDay(items: readonly Notification[], now: number): DayGrou
     grupos.get(k)?.items.push(n);
   }
   return [...grupos.values()];
-}
-
-export const unreadCount = (items: readonly Notification[]) => items.filter((n) => !n.read_at).length;
-
-/** Marca como leídas en memoria (respuesta inmediata); `ids` vacío marca todas las creadas hasta `before`. */
-export function withRead(items: readonly Notification[], at: string, ids?: ReadonlySet<string>): Notification[] {
-  return items.map((n) =>
-    n.read_at || (ids ? !ids.has(n.notification_id) : Date.parse(n.created_at) > Date.parse(at))
-      ? n
-      : { ...n, read_at: at },
-  );
 }
 
 /** Decisión vigente de correo: la más reciente; sin decisión, el correo no se usa (FE-30, DLT-015). */
