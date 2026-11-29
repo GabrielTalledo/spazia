@@ -110,7 +110,9 @@ test("FE-62 · R9, R12, INV-06 · la orden viaja con la sesión, el resultado vu
   await send(rig.queueUrl, [ackMsg(rule(), id, "received", { msgId: uuidv7() }), ackMsg(rule(), id, "executing", { msgId: uuidv7() })]);
   await pause(2000);
   const done = { ...ackMsg(rule(), id, "succeeded", { msgId: uuidv7() }), result };
-  assert.equal(schemaErrors("urn:spazia:schema:ack:1", done), 0, "el acuse de apoyo cumple ack.v1");
+  // Lo que emite el nodo, sin los campos que añade la regla de IoT (node_id, kind, received_at; prohibidos por envelope.v1).
+  const { node_id: _n, kind: _k, received_at: _r, ...emitted } = done;
+  assert.equal(schemaErrors("urn:spazia:schema:ack:1", emitted), 0, "el acuse de apoyo cumple ack.v1");
   await send(rig.queueUrl, [done]);
   const got = await waitFor("el resultado del diagnóstico", async () => (await api(rig.core, "GET", `/api/v1/maintenance-sessions/${sid}/commands`, adm)).body,
     (l: any) => Array.isArray(l) && l.some((c) => c.command_id === id && c.state === "succeeded" && c.result), 60_000);
