@@ -634,6 +634,46 @@
   }
  },
  {
+  "id": "T-17",
+  "name": "find_anomalies",
+  "roles": [
+   "operator",
+   "admin"
+  ],
+  "description": "Valores atípicos de una variable en un rango de hasta 31 días, hallados por reglas fijas: valor fuera del rango medible, salto brusco entre dos minutos y desvío fuerte de la mediana habitual de esa hora de la semana (28 días previos). Cada episodio trae hora, valor, referencia, regla y explicación. Úsala para «¿hubo valores raros de humedad esta semana?». Si la lista llega vacía, di que las reglas no hallaron nada y respeta el aviso note.",
+  "input_schema": {
+   "type": "object",
+   "required": [
+    "variable",
+    "from",
+    "to"
+   ],
+   "properties": {
+    "space_id": {
+     "type": "string",
+     "format": "uuid",
+     "description": "Opcional; omítelo. Por defecto es el espacio seleccionado en la conversación. Solo úsalo con un identificador que haya aparecido en un resultado de herramienta de esta conversación; nunca lo inventes ni lo copies de la pregunta."
+    },
+    "variable": {
+     "type": "string",
+     "pattern": "^[a-z][a-z0-9_]{1,39}$",
+     "description": "Código de la variable: temperature (°C), relative_humidity (%), uv_index (índice UV, adimensional, 0 a 16) u occupancy (personas). Otros códigos solo si el espacio los tiene habilitados; si no, el resultado llega sin unidad ni datos."
+    },
+    "from": {
+     "type": "string",
+     "format": "date",
+     "description": "Primer día del rango, inclusive, en formato AAAA-MM-DD y hora de Lima. Resuelve «ayer» u «hoy» con la fecha del turno."
+    },
+    "to": {
+     "type": "string",
+     "format": "date",
+     "description": "Último día del rango, inclusive, en formato AAAA-MM-DD; no anterior a from."
+    }
+   },
+   "additionalProperties": false
+  }
+ },
+ {
   "id": "T-18",
   "name": "relate_variables",
   "roles": [
@@ -714,6 +754,45 @@
       "heatmap"
      ],
      "description": "line, bar, area, scatter o heatmap."
+    }
+   },
+   "additionalProperties": false
+  }
+ },
+ {
+  "id": "T-20",
+  "name": "draft_announcement",
+  "roles": [
+   "operator",
+   "admin"
+  ],
+  "description": "Prepara el borrador de un aviso del espacio (título, texto y público) a partir de su tipo y del motivo. No lo publica, no lo envía ni lo guarda: preséntalo como borrador para que la persona lo revise. Úsala para «redacta un aviso de cierre por calor para mañana de 12 a 15 h».",
+  "input_schema": {
+   "type": "object",
+   "required": [
+    "kind",
+    "topic"
+   ],
+   "properties": {
+    "space_id": {
+     "type": "string",
+     "format": "uuid",
+     "description": "Opcional; omítelo. Por defecto es el espacio seleccionado en la conversación. Solo úsalo con un identificador que haya aparecido en un resultado de herramienta de esta conversación; nunca lo inventes ni lo copies de la pregunta."
+    },
+    "kind": {
+     "type": "string",
+     "enum": [
+      "info",
+      "closure",
+      "maintenance",
+      "event"
+     ],
+     "description": "Tipo de aviso: info (informativo), closure (cierre), maintenance (mantenimiento) o event (actividad)."
+    },
+    "topic": {
+     "type": "string",
+     "maxLength": 300,
+     "description": "Motivo y datos del aviso en español, tal como deben leerse (por ejemplo, la fecha, las horas y la causa). Sin nombres ni datos de personas."
     }
    },
    "additionalProperties": false

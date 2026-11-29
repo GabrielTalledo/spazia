@@ -32,13 +32,22 @@ const TITLE: Record<string, MessageKey> = {
 
 export const toolTitle = (tool: string): MessageKey => TITLE[tool] ?? "assistant.tool.other";
 
+/** El núcleo delimita el texto libre para el modelo (`<dato_no_confiable>`); la persona lo lee sin esas marcas. */
+function unwrap(value: unknown): unknown {
+  if (typeof value === "string") return value.replace(/<\/?dato_no_confiable>/g, "");
+  if (Array.isArray(value)) return value.map(unwrap);
+  if (value && typeof value === "object")
+    return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, unwrap(item)]));
+  return value;
+}
+
 /** Devuelve `null` si el resultado no tiene la forma esperada: se avisa en vez de mostrar datos a medias. */
 export function describeResult(result: ToolResult, lookup: Lookup): ResultModel | null {
   const presenters = { ...visitPresenters, ...opsPresenters };
   const present = Object.hasOwn(presenters, result.tool) ? presenters[result.tool] : undefined;
   if (!present) return null;
   try {
-    return present(result.data as never, lookup);
+    return present(unwrap(result.data) as never, lookup);
   } catch {
     return null;
   }

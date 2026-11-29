@@ -9,6 +9,8 @@ export const useVariables = (spaceId: string) =>
   useQuery({
     queryKey: keys.variables(spaceId),
     queryFn: ({ signal }) => listVariables(spaceId, { signal }),
+    // Sin espacio elegido no hay catálogo que pedir (el asistente se abre así).
+    enabled: Boolean(spaceId),
     ...catalogClass,
   });
 

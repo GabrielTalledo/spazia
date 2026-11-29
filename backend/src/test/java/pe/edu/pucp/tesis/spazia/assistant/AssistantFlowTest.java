@@ -3,6 +3,7 @@ package pe.edu.pucp.tesis.spazia.assistant;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 import java.math.BigDecimal;
@@ -65,6 +66,17 @@ class AssistantFlowTest {
         assertThat(sixth.getStatus()).isEqualTo(429);
         assertThat(sixth.getContentAsString()).contains("quota_exhausted");
         assertThat(sixth.getHeader("Retry-After")).isNotNull();
+        assertThat(mvc.perform(auth(get("/api/v1/assistant/quota"), user, "user")).andReturn().getResponse().getContentAsString())
+                .contains("\"mode\":\"no_ai\"", "\"reason\":\"quota_exhausted\"", "\"questions_remaining\":0");
+    }
+
+    @Test
+    void foreignContentTypeIsAProblemAndNotAServerFailure() throws Exception {
+        MockHttpServletResponse response = mvc.perform(auth(post("/api/v1/assistant/conversations"), person("user"), "user")
+                .contentType(MediaType.TEXT_PLAIN).content("hola")).andReturn().getResponse();
+
+        assertThat(response.getStatus()).isEqualTo(415);
+        assertThat(response.getContentType()).startsWith("application/problem+json");
     }
 
     @Test

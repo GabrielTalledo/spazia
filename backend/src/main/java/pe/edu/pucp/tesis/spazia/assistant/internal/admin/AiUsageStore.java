@@ -20,8 +20,8 @@ import org.springframework.stereotype.Component;
 class AiUsageStore {
 
     static final List<String> LAYERS = List.of("prefilter", "intent", "authorization", "output");
-    private static final Map<String, String> ROLE_LABELS = Map.of("user", "Usuario", "operator", "Operador", "admin", "Administrador");
-    private static final Map<String, String> FEATURE_LABELS =
+    static final Map<String, String> ROLE_LABELS = Map.of("user", "Usuario", "operator", "Operador", "admin", "Administrador");
+    static final Map<String, String> FEATURE_LABELS =
             Map.of("assistant", "Asistente", "report_summary", "Resumen de reportes", "daily_ops", "Parte diario");
 
     /** Acumulado de un grupo; los campos coinciden con {@code AiUsageBucket}. */

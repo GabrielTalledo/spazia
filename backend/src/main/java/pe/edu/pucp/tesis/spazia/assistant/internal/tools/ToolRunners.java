@@ -1,5 +1,6 @@
 package pe.edu.pucp.tesis.spazia.assistant.internal.tools;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -12,7 +13,7 @@ import org.springframework.stereotype.Component;
 import pe.edu.pucp.tesis.spazia.booking.api.query.BookingQuery;
 import pe.edu.pucp.tesis.spazia.telemetry.ReadingsView.Minute;
 
-/** Implementación de T-01 a T-16 y T-18 sobre los servicios de cada módulo (FE-74, SPEC-019 R2). */
+/** Implementación de T-01 a T-18 y T-20 sobre los servicios de cada módulo (FE-74, SPEC-019 R2). */
 @Component
 class ToolRunners {
 
@@ -125,9 +126,36 @@ class ToolRunners {
                 out.put("variables", List.of(x, y));
                 out.putAll(SeriesTools.spearman(minutes(space, x, r), minutes(space, y, r)));
             }
+            case "find_anomalies" -> anomalies(out, space, in, zone);
+            case "draft_announcement" -> {
+                // El borrador no es un dato del espacio: la salida lleva solo el texto y que no se envió.
+                out.clear();
+                out.putAll(AnnouncementDraft.of((String) in.get("kind"), (String) in.get("topic"), q.spaces().name(space)));
+            }
             default -> throw new IllegalArgumentException("herramienta sin implementación");
         }
         return out;
+    }
+
+    private void anomalies(Map<String, Object> out, UUID space, Map<String, Object> in, ZoneId zone) {
+        String code = (String) in.get("variable");
+        var enabled = q.spaces().enabledVariables(space).get(code);
+        if (enabled == null) {
+            throw new IllegalArgumentException("variable no habilitada en el espacio");
+        }
+        Range r = range(in, zone, MAX_DAYS);
+        String unit = q.spaces().variableUnit(enabled.variableId());
+        List<Minute> series = minutes(space, code, r);
+        Range before = new Range(r.from().minus(Duration.ofDays(AnomalyRules.BASELINE_DAYS)), r.from());
+        AnomalyRules.Report report = AnomalyRules.find(series, minutes(space, code, before),
+                new AnomalyRules.Variable(code, unit, enabled.validMin(), enabled.validMax()), zone);
+        out.put("variable", code);
+        out.put("unit", unit);
+        out.put("n", series.size());
+        out.put("total", report.total());
+        out.put("note", series.isEmpty() ? "No hay lecturas en el periodo."
+                : report.compared() ? null : "Sin historial suficiente: no se comparó con la mediana de cada hora.");
+        out.put("anomalies", report.items());
     }
 
     /** Nombre y unidad del indicador para el gráfico (T-12, T-14) y la zona con que se ubican sus días. */

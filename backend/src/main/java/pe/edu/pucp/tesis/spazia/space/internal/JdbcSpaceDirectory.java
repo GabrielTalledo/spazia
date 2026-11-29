@@ -57,6 +57,11 @@ class JdbcSpaceDirectory implements SpaceDirectory {
     }
 
     @Override
+    public String name(UUID spaceId) {
+        return jdbc.sql("SELECT name FROM space WHERE space_id = ?").param(spaceId).query(String.class).single();
+    }
+
+    @Override
     public Optional<SpaceProfile> profile(UUID spaceId) {
         return jdbc.sql("SELECT capacity, occupancy_low, occupancy_high, occupancy_hysteresis, timezone, opening_hours::text "
                         + "FROM space WHERE space_id = ?")

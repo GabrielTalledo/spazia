@@ -16,7 +16,7 @@ import org.yaml.snakeyaml.Yaml;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
-/** tools.v1.json coincide con los esquemas Tool* del contrato y ofrece por rol solo lo de F4 (SPEC-019 R1, §2.1). */
+/** tools.v1.json coincide con los esquemas Tool* del contrato y ofrece por rol solo lo suyo (SPEC-019 R1, §2.1). */
 class ToolCatalogContractTest {
 
     private static final JsonMapper MAPPER = JsonMapper.builder().build();
@@ -53,13 +53,13 @@ class ToolCatalogContractTest {
     }
 
     @Test
-    void eachRoleGetsOnlyItsF4Tools() {
+    void eachRoleGetsOnlyItsTools() {
         ToolCatalog catalog = new ToolCatalog(MAPPER);
 
         assertThat(catalog.forRole("user").stream().map(ToolCatalog.Tool::id).collect(Collectors.toSet())).isEqualTo(USER_TOOLS);
         for (String role : List.of("operator", "admin")) {
             Set<String> ids = catalog.forRole(role).stream().map(ToolCatalog.Tool::id).collect(Collectors.toSet());
-            assertThat(ids).hasSize(18).doesNotContain("T-17", "T-20", "T-21");
+            assertThat(ids).hasSize(20).contains("T-17", "T-20").doesNotContain("T-21");
         }
     }
 }

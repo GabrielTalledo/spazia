@@ -88,8 +88,10 @@ class AssistantSettingsController {
         BigDecimal[] daily = used(user, "day", day);
         int limit = s.dailyQuestions(role);
         int used = daily[0].intValue();
+        // Sin preguntas restantes tampoco se puede preguntar (R6, CP-33): mismo código que el 429 del envío.
         String reason = !switches.isEnabled(FeatureSwitch.AI_ASSISTANT) ? "ai_disabled"
-                : !gateway.available() ? "provider_unavailable" : null;
+                : !gateway.available() ? "provider_unavailable"
+                : used < limit ? null : role.equals("user") ? "quota_exhausted" : "budget_exhausted";
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("mode", reason == null ? "ai" : "no_ai");
         out.put("reason", reason);

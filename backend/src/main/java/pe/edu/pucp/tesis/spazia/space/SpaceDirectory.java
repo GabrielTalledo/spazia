@@ -20,6 +20,9 @@ public interface SpaceDirectory {
     /** Si la zona de conteo pertenece al espacio (cualquier versión). */
     boolean zoneBelongs(UUID spaceId, UUID zoneId);
 
+    /** Nombre visible del espacio, para redactar textos sobre él. */
+    String name(UUID spaceId);
+
     /** Perfil del espacio; vacío si no existe. */
     Optional<SpaceProfile> profile(UUID spaceId);
 

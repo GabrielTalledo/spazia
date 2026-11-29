@@ -1,6 +1,7 @@
 package pe.edu.pucp.tesis.spazia.assistant.internal.admin;
 
 import jakarta.servlet.http.HttpServletRequest;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -12,9 +13,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import pe.edu.pucp.tesis.spazia.assistant.internal.model.ModelGateway;
@@ -32,6 +37,7 @@ class AiAdminController {
 
     private static final ZoneId LIMA = ZoneId.of("America/Lima");
     private static final int MAX_DAYS = 92;
+    private static final int MAX_CSV_ROWS = 10_000;
     private static final Set<String> GROUPS = Set.of("day", "space", "role", "feature");
     private static final Set<String> FEATURES = Set.of("assistant", "report_summary", "daily_ops");
     private static final Set<String> STATUSES = Set.of("reserved", "answered", "refused", "failed", "released");
@@ -90,7 +96,9 @@ class AiAdminController {
                             @RequestParam(name = "feature", required = false) String feature,
                             @RequestParam(name = "status", required = false) String status,
                             @RequestParam(name = "cursor", required = false) String cursor,
-                            @RequestParam(name = "limit", defaultValue = "50") int limit, Authentication auth, HttpServletRequest request) {
+                            @RequestParam(name = "limit", defaultValue = "50") int limit,
+                            @RequestHeader(name = HttpHeaders.ACCEPT, required = false) String accept, Authentication auth,
+                            HttpServletRequest request) {
         if (!admin(auth)) {
             return problems.response(request, 403, null);
         }
@@ -106,9 +114,26 @@ class AiAdminController {
         }
         List<Instant> stamps = new ArrayList<>();
         List<UUID> ids = new ArrayList<>();
+        if (accept != null && accept.contains("text/csv")) {
+            return csv(store.calls(f, t, space, feature, status, null, null, MAX_CSV_ROWS + 1, stamps, ids), request);
+        }
         List<Map<String, Object>> rows = store.calls(f, t, space, feature, status, c == null ? null : c.ts(), c == null ? null : c.id(),
                 limit + 1, stamps, ids);
         return ResponseEntity.ok(page(rows, stamps, ids, limit));
+    }
+
+    /** El archivo lleva todas las filas filtradas; si no caben, se pide acotar en vez de entregar un corte silencioso. */
+    private ResponseEntity<?> csv(List<Map<String, Object>> rows, HttpServletRequest request) {
+        if (rows.size() > MAX_CSV_ROWS) {
+            return problems.response(request, 422, "too_many_rows",
+                    List.of(new FieldIssue("from", "Hay más de 10 000 llamadas; acota el periodo o los filtros.")));
+        }
+        String name = "consumo-asistente-" + LocalDate.now(LIMA) + ".csv";
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename(name).build().toString())
+                .header(HttpHeaders.CACHE_CONTROL, "no-store")
+                .contentType(new MediaType("text", "csv", StandardCharsets.UTF_8))
+                .body(AiCallsCsv.write(rows).getBytes(StandardCharsets.UTF_8));
     }
 
     @GetMapping("/api/v1/assistant/blocks")

@@ -239,6 +239,7 @@ export const assistantMessages = {
   "assistant.data.ind18": "Inscritos frente a ocupación en eventos",
   "assistant.data.indOther": "Indicador",
   "assistant.data.draftNote": "Es un borrador: no se ha enviado.",
+  "assistant.data.noAnomalies": "Las reglas no hallaron valores atípicos.",
   "assistant.data.proposalNote": "Requiere tu confirmación en la sección correspondiente antes de aplicarse.",
   "assistant.chart.x": "Eje",
   "assistant.chart.plot": "Gráfico: {title}",

@@ -159,11 +159,16 @@ function node(data: S["ToolOutNodeStatus"]): ResultModel {
   };
 }
 
-const anomalies = (data: S["ToolOutFindAnomalies"], lookup: Lookup) =>
-  tableOf(
+const anomalies = (data: S["ToolOutFindAnomalies"], lookup: Lookup): ResultModel => {
+  const empty = data.anomalies.length === 0;
+  const notes = [empty && data.n !== 0 ? t("assistant.data.noAnomalies") : "", data.note ?? ""].filter(Boolean);
+  if (empty) return { notes };
+  const table = tableOf(
     ["assistant.data.when", "assistant.data.value", "assistant.data.explanation"],
     data.anomalies.map((a) => [moment(a.ts), measure(a.value, lookup(data.variable)), a.explanation]),
   );
+  return notes.length > 0 ? { ...table, notes } : table;
+};
 
 const relation = (data: S["ToolOutRelateVariables"]): ResultModel => ({
   facts: [
