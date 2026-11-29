@@ -41,4 +41,6 @@ export const proposalMessages = {
   "assistant.inbox.emptyAll": "Todavía no hay propuestas",
   "assistant.inbox.emptyHint": "Pídele al asistente, por ejemplo, que reserve un horario.",
   "assistant.inbox.more": "Ver más",
+  "assistant.inbox.loadError": "No se pudieron cargar las propuestas",
+  "assistant.inbox.loadErrorHint": "Revisa tu conexión e inténtalo de nuevo.",
 } as const;

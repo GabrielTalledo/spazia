@@ -3,24 +3,20 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Sparkles } from "lucide-react";
 import { useRef, useState } from "react";
-import { ApiError, sendJson } from "../../api/http";
+import { sendJson } from "../../api/http";
 import type { components } from "../../api/schema";
 import { Badge } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
-import { registerMessages, t, type Key } from "../../i18n";
+import { registerMessages, t } from "../../i18n";
 import { Dialog } from "../identity/Dialog";
 import { DraftFields, emptyRequest, requestOf, type DraftRequest } from "./AssistantDraftFields";
 import { assistantDraftMessages } from "./AssistantDraftMessages";
+import { draftFailure, draftProblems } from "./draftProblems";
 
 registerMessages(assistantDraftMessages);
 
 type Schemas = components["schemas"];
 type Kind = Schemas["AssistantDraftRequest"]["kind"];
-
-const failure = (error: unknown): Key => {
-  if (error instanceof ApiError && error.status === 403) return "assistant.draft.denied";
-  return error instanceof ApiError && error.status === 429 ? "assistant.draft.rate" : "assistant.draft.error";
-};
 
 function Preview({ draft }: { draft: Schemas["NoticeDraft"] }) {
   return (
@@ -88,11 +84,20 @@ function DraftDialog({ spaceId, kind, onDone, onClose }: Props & { onClose: () =
       {write.data ? (
         <Preview draft={write.data} />
       ) : (
-        <DraftFields value={request} checked={checked} onChange={setRequest} />
+        <DraftFields
+          value={request}
+          checked={checked}
+          problems={draftProblems(write.error)}
+          onChange={(next) => {
+            setRequest(next);
+            // Al corregir, el motivo del intento anterior deja de valer.
+            if (write.error) write.reset();
+          }}
+        />
       )}
       {write.error ? (
         <p role="alert" className="text-sm text-critical-fg">
-          {t(failure(write.error))}
+          {t(draftFailure(write.error))}
         </p>
       ) : null}
     </Dialog>

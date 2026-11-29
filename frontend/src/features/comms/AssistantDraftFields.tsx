@@ -4,6 +4,7 @@ import type { components } from "../../api/schema";
 import { Field } from "../../components/ui/Field";
 import { Textarea } from "../../components/ui/Textarea";
 import { t } from "../../i18n";
+import type { DraftProblems } from "./draftProblems";
 import { NativeSelect } from "../spaces/NativeSelect";
 import { fromLocalInput, validRange } from "./model";
 import { ONE_LINE } from "./parts";
@@ -30,36 +31,45 @@ export function requestOf(kind: Request["kind"], value: DraftRequest): Request |
 interface Props {
   value: DraftRequest;
   checked: boolean;
+  /** Motivos que el servidor dio por campo en el último intento. */
+  problems?: DraftProblems;
   onChange: (value: DraftRequest) => void;
 }
 
-export function DraftFields({ value, checked, onChange }: Props) {
+export function DraftFields({ value, checked, problems = {}, onChange }: Props) {
   const ids = useId();
   const set = (change: Partial<DraftRequest>) => onChange({ ...value, ...change });
   const needsRange = value.audience === "reservation_range" || Boolean(value.from || value.to);
-  const rangeError = checked && needsRange && !validRange(value.from, value.to);
-  const summaryError = checked && !value.summary.trim();
+  const rangeError =
+    checked && needsRange && !validRange(value.from, value.to) ? "assistant.draft.rangeError" : problems.range;
+  const summaryError = checked && !value.summary.trim() ? "assistant.draft.summaryError" : problems.summary;
   return (
     <div className="grid gap-3">
       <Field
         id={`${ids}-sum`}
         label={t("assistant.draft.summary")}
         hint={t("assistant.draft.summaryHint")}
-        error={summaryError ? t("assistant.draft.summaryError") : undefined}
+        error={summaryError ? t(summaryError) : undefined}
       >
         <Textarea
           id={`${ids}-sum`}
           maxLength={300}
           required
           value={value.summary}
-          aria-invalid={summaryError}
+          aria-invalid={Boolean(summaryError)}
           aria-describedby={`${ids}-sum-hint ${ids}-sum-err`}
           onChange={(e) => set({ summary: e.target.value })}
         />
       </Field>
-      <Field id={`${ids}-aud`} label={t("assistant.draft.audience")}>
+      <Field
+        id={`${ids}-aud`}
+        label={t("assistant.draft.audience")}
+        error={problems.audience ? t(problems.audience) : undefined}
+      >
         <NativeSelect
           id={`${ids}-aud`}
+          aria-invalid={Boolean(problems.audience)}
+          aria-describedby={`${ids}-aud-err`}
           value={value.audience}
           onChange={(e) => set({ audience: e.target.value as Request["audience"] })}
         >
@@ -73,14 +83,14 @@ export function DraftFields({ value, checked, onChange }: Props) {
             key={edge}
             id={`${ids}-${edge}`}
             label={t(`assistant.draft.${edge}`)}
-            error={edge === "to" && rangeError ? t("assistant.draft.rangeError") : undefined}
+            error={edge === "to" && rangeError ? t(rangeError) : undefined}
           >
             <input
               id={`${ids}-${edge}`}
               type="datetime-local"
               className={ONE_LINE}
               value={value[edge]}
-              aria-invalid={rangeError}
+              aria-invalid={Boolean(rangeError)}
               aria-describedby={`${ids}-to-err`}
               onChange={(e) => set({ [edge]: e.target.value })}
             />
