@@ -1,6 +1,6 @@
 # Módulo `scheduling`
 
-**Estado.** F3: planificador implementado (SPEC-014, LOTE-F3-02). Desde LOTE-F4-07 publica `TaskRunFinished`.
+**Estado.** F3: planificador implementado (SPEC-014, LOTE-F3-02). Desde LOTE-F4-07 publica `TaskRunFinished`. En LOTE-F5-02, `scheduling/V202611292022__scheduling_booking_tasks.sql` siembra las tareas globales de `booking`: `waitlist_offers` (cada minuto), `no_show_release` y `reservation_series` (diaria); sus manejadores viven en `booking` y se registran por `scheduling.api` (DPR-088 b, SPEC-025 §2.2).
 
 ## 1. Responsabilidad
 Programa tareas periódicas o de fecha fija por espacio o globales y las ejecuta una sola vez por ventana aunque haya varias réplicas. Fuente: 06 §3, D-16, SD-09, FE-118. Qué no hace: no implementa las tareas. Cada módulo dueño aporta su `ScheduledTaskHandler`: REPORT, BULLETIN, RECALC y DAILY_OPS_REPORT (`reporting`), NOTICE (`notification`), COMMAND y CERT_EXPIRY (`devices`), y PURGE, PARTITION_MAINTENANCE, MAINTENANCE_PLAN y DUMP (`operations`). Un tipo sin manejador queda omitido, sin error ni reintento (`TaskEngine`).
