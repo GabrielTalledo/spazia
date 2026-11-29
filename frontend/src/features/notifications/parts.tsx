@@ -5,13 +5,22 @@ import {
   BellRing,
   CalendarClock,
   CalendarCheck,
+  CalendarMinus,
+  CalendarRange,
   CalendarX2,
   ClipboardList,
   FileText,
+  Hourglass,
   Info,
+  Mail,
   Megaphone,
+  MessageSquareText,
   Newspaper,
+  Send,
+  Siren,
+  Ticket,
   TriangleAlert,
+  Wrench,
   type LucideIcon,
 } from "lucide-react";
 import { useId, type ReactNode } from "react";
@@ -29,6 +38,15 @@ export const KIND_ICON: Record<SourceKind, LucideIcon> = {
   daily_ops: ClipboardList,
   reminder: AlarmClock,
   reservation_event: CalendarClock,
+  waitlist_offer: Hourglass,
+  reservation_released: CalendarMinus,
+  series_conflict: CalendarRange,
+  event_registration: Ticket,
+  newsletter: Mail,
+  send_approval: Send,
+  survey: MessageSquareText,
+  incident: Siren,
+  work_item: Wrench,
 };
 export const FallbackIcon = BellRing;
 

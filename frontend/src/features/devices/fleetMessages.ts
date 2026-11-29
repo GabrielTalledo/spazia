@@ -54,4 +54,5 @@ export const fleetMessages = {
   "fleet.jobs.state.succeeded": "Completada",
   "fleet.jobs.state.aborted": "Detenida",
   "fleet.jobs.state.failed": "Con fallos",
+  "fleet.jobs.state.awaiting_promotion": "Esperando confirmación para continuar",
 } as const;

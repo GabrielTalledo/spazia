@@ -17,6 +17,7 @@ import { notificationsViews } from "../features/notifications/routes";
 import { auditViews } from "../features/audit/routes";
 import { opsViews } from "../features/ops/routes";
 import { F4_VIEWS } from "./f4Routes";
+import { F5_VIEWS } from "./f5Routes";
 import { PanelView } from "../routes/PanelView";
 import { NotFound, RouteGate } from "./RouteGate";
 import { SpaceGate } from "./SpaceGate";
@@ -45,6 +46,7 @@ const DIFERIDAS: Partial<Record<string, ReactNode>> = Object.fromEntries(
     ...auditViews,
     ...opsViews,
     ...F4_VIEWS,
+    ...F5_VIEWS,
   }).flatMap(([ruta, cargar]) => {
     if (!cargar) return [];
     const Vista = lazy(cargar);

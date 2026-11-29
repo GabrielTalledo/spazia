@@ -21,12 +21,18 @@ export const VARIABLES: VariableName[] = [
 const camel = (s: string) => s.replace(/_([a-z])/g, (_, c: string) => c.toUpperCase());
 export const variableLabel = (v: string): Key => `comms.var.${camel(v)}` as Key;
 
-export type NoticeState = "draft" | "active" | "expired" | "archived";
+export type NoticeState = "draft" | "pending_approval" | "active" | "expired" | "archived";
 export function noticeState(n: Pick<Notice, "status" | "expires_at">, now: number): NoticeState {
   if (n.status !== "published") return n.status;
   return n.expires_at && Date.parse(n.expires_at) <= now ? "expired" : "active";
 }
-export const STATE_TONE = { draft: "outline", active: "ok", expired: "nodata", archived: "nodata" } as const;
+export const STATE_TONE = {
+  draft: "outline",
+  pending_approval: "warn",
+  active: "ok",
+  expired: "nodata",
+  archived: "nodata",
+} as const;
 
 // Perú no usa horario de verano: la hora de Lima es siempre UTC-5.
 const OFFSET = "-05:00";

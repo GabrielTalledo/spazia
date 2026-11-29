@@ -108,6 +108,13 @@ export const tasksMessages = {
   "tasks.kind.cert_expiry": "Revisión de certificados", // permitido-termino: clave de catálogo
   "tasks.kind.partition_maintenance": "Mantenimiento del almacenamiento", // permitido-termino: clave de catálogo
   "tasks.kind.daily_ops_report": "Resumen diario de operación", // permitido-termino: clave de catálogo
+  "tasks.kind.waitlist_offers": "Ofertas de la lista de espera", // permitido-termino: clave de catálogo
+  "tasks.kind.no_show_release": "Liberación por inasistencia", // permitido-termino: clave de catálogo
+  "tasks.kind.reservation_series": "Reservas periódicas", // permitido-termino: clave de catálogo
+  "tasks.kind.newsletter": "Boletín informativo",
+  "tasks.kind.telegram_poll": "Lectura de mensajes de Telegram", // permitido-termino: clave de catálogo
+  "tasks.kind.anomaly_scan": "Búsqueda de lecturas inusuales", // permitido-termino: clave de catálogo
+  "tasks.kind.work_item_escalation": "Escalamiento de tareas pendientes", // permitido-termino: clave de catálogo
 
   "tasks.runs.title": "Historial de «{name}»",
   "tasks.runs.close": "Cerrar historial",

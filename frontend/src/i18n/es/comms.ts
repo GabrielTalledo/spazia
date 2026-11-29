@@ -14,6 +14,7 @@ export const commsMessages = {
   "comms.kind.maintenance": "Mantenimiento",
   "comms.kind.event": "Evento",
   "comms.state.draft": "Borrador",
+  "comms.state.pending_approval": "Por aprobar", // permitido-termino: clave de catálogo
   "comms.state.active": "Vigente",
   "comms.state.expired": "Vencido",
   "comms.state.archived": "Archivado",
