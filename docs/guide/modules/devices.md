@@ -1,6 +1,6 @@
 # Módulo `devices`
 
-**Estado.** Implementado (LOTE-F1-04 y LOTE-F1-06; SPEC-006 R11 a R18, R25 a R28 y R45 a R47): ingesta, nodos y asignación, configuración por *Shadow*, órdenes, enlace y corte manual. En F3, reenvío de órdenes, mensajes de pantalla, alta guiada y alarma local (SPEC-017). En F4, modelos firmados (SPEC-023), consulta publicada para la API pública (SPEC-022) y conteo: vista instantánea, publicación de zonas y entrada de resultados de validación (SPEC-024).
+**Estado.** Implementado (LOTE-F1-04 y LOTE-F1-06; SPEC-006 R11 a R18, R25 a R28 y R45 a R47): ingesta, nodos y asignación, configuración por *Shadow*, órdenes, enlace y corte manual. En F3, reenvío de órdenes, mensajes de pantalla, alta guiada y alarma local (SPEC-017). En F4, modelos firmados (SPEC-023), consulta publicada para la API pública (SPEC-022) y conteo: vista instantánea, publicación de zonas y entrada de resultados de validación (SPEC-024). En F5, la flota (SPEC-027, ADR-0028): baja y reasignación, rotación de certificados, despliegue del agente por etapas, salud, modos y cuarentena auditada (sección F5 al final).
 
 ## 1. Responsabilidad
 Nodos, configuración, órdenes, eventos, vistas de la cámara, modelos y despliegues; concentra las tres vías hacia el nodo y la cuarentena de un nodo desbocado. Fuente: 06 §3, D-05, D-07, D-27. Qué no hace: no guarda lecturas ni conteos (los entrega a `telemetry` y `occupancy` por el puerto `NodeMessageHandler`), no lee tablas de otro módulo ni usa clases de `internal` ajenas.
@@ -131,3 +131,85 @@ sequenceDiagram
 
 ## F4 · Lista de nodos a 1366 px (LOTE-F4-08)
 En la interfaz ([`DevicesList.tsx`](../../../frontend/src/features/devices/DevicesList.tsx)) las columnas de la lista de nodos se ocultan según el ancho de la tarjeta (consultas de contenedor `@container`, `@lg`, `@2xl`, `@3xl`) y no según el de la ventana: en la vista de flota la lista comparte fila con otros módulos y a 1366 px no cabían las siete columnas (hallazgo bloqueante de la crítica de F4). Cuando se ocultan, el espacio y la insignia «Nodo emulado» (solo `admin`) pasan bajo el nombre; en la lista compacta junto a la ficha, «Última conexión» cede su ancho al nombre. Los encabezados y nombres no se parten en dos líneas. Sin cambios en el *backend* ni en el contrato.
+
+## F5 · Flota: baja, certificados, despliegue por etapas, salud, modos y cuarentena (LOTE-F5-04, SPEC-027, ADR-0028)
+**Qué agrega.** La administración de la flota a lo largo de su vida: dar de baja y reasignar nodos (FE-53), vigilar la vigencia de los certificados y rotarlos sin corte (FE-54), actualizar el agente del nodo por etapas con promoción y aborto (FE-57), resumir la salud de la flota (FE-60), cambiar el modo de operación por nodo o por espacio (FE-59) y completar los huecos de la cuarentena (CP-39). **Por qué:** una flota de nodos sin acceso físico frecuente debe poder renovarse, actualizarse y retirarse a distancia sin que ningún paso deje al nodo sin publicar (INV-12) ni con credenciales vigentes que ya no le corresponden (RG-07).
+
+| Funcionalidad | Paquete (`devices/internal/`) | Rutas (`/api/v1/`) | Requisitos |
+|---|---|---|---|
+| Baja y reasignación | `fleet/` (`NodeDecommissionService`, `NodeCertificateRevocation`), `NodeDecommissionController` | `POST nodes/{node_id}/decommission` (TOTP) | R1 a R3 |
+| Vigencia y rotación | `certs/` (`RotationService`, `CsrMessageHandler`, `CsrValidator`, `CertificateRetirement`, `RotationWatch`, `CertExpiryHandler`) | `GET fleet/certificates`, `GET nodes/{node_id}/certificate(s)`, `POST nodes/{node_id}/certificate/rotate`, `GET nodes/{node_id}/certificate-rotations/{rotation_id}` | R4 a R7 |
+| Despliegue del agente por etapas | `models/` (`AgentDeploymentService`, `AgentDeploymentProgress`, `AgentDeploymentController`, `JobsGateway`) | `POST agent-deployments`, `GET agent-deployments/{id}`, `POST …/{id}/promote`, `POST …/{id}/abort` | R8 a R12 |
+| Salud de la flota | `health/` (`FleetHealthQuery`, `FleetHealthController`) | `GET fleet/health` | R13 |
+| Modos y perfiles | `modes/` (`ModeService`, `ModeProfiles`, `ModeShadow`, `ModeController`), `NodeCommandIssuer` | `PUT nodes/{node_id}/mode`, `PUT spaces/{space_id}/mode`, `GET node-mode-profiles`, `PUT node-mode-profiles/{mode}` | R14 a R16 |
+| Cuarentena auditada | `quarantine/QuarantineLedger`, `QuarantineController` | `POST nodes/{node_id}/quarantine`, `POST …/quarantine/release` | R17, CP-39 |
+
+La tabla muestra que cada funcionalidad vive en un subpaquete interno propio y solo expone rutas HTTP y eventos, de modo que los demás módulos no dependen de su implementación.
+
+**Eventos nuevos** (paquete raíz, registro de eventos de Modulith): `NodeDecommissioned`, `CertificateRotated`, `CertificateRotationFailed`, `AgentDeploymentAborted`, `NodeModeChanged` y `NodeQuarantineChanged`. **Tablas que usa:** `node`, `node_assignment`, `node_certificate`, `certificate_rotation`, `agent_release`, `agent_deployment`, `agent_deployment_stage`, `agent_deployment_node` y `node_mode_profile` (creadas en `devices/V202611291030__devices_f5`). **Migraciones del lote:** `devices/V202611291430__devices_fleet` (fecha de baja exigida en ambos sentidos, DPR-082; motivo de baja de hasta 300 caracteres; retiro del estado `deploying`; versión de perfil ≥ 1) y `shared/V202611292130__shared_fleet_write_scope` (alcance `fleet_write` del límite de escrituras).
+
+### Baja y reasignación (FE-53)
+La baja es una intención expresa del `admin`, con confirmación y TOTP, y por eso revoca de inmediato: el núcleo pasa todos los certificados no revocados a `REVOKED` con `UpdateCertificate`, pide al aprovisionador la acción `detach` (separar política y principal de la cosa, ADR-0028), cierra la asignación vigente y cancela los Jobs abiertos del nodo. El nodo queda `retired`, sale del cálculo de salud y sus mensajes posteriores se descartan con el motivo `retired` (R2). Reasignar un nodo activo cierra la asignación anterior con su `valid_to`, de modo que las lecturas antiguas siguen perteneciendo al espacio anterior (INV-06); reasignar uno retirado responde 409 `node_retired`.
+
+### Vigencia y rotación de certificados (FE-54, ADR-0028)
+```mermaid
+sequenceDiagram
+  participant A as admin o tarea cert_expiry
+  participant N as núcleo (certs)
+  participant P as aprovisionador
+  participant E as nodo
+  A->>N: rotar (TOTP o 14 días o menos)
+  N->>E: Job cert-rotation-job.v1
+  E->>E: genera par de claves y CSR (CN = node_id)
+  E->>N: mensaje csr
+  N->>P: rotate_issue (CreateCertificateFromCsr)
+  P-->>N: certificado y not_after
+  N->>E: cert/issued
+  E->>E: conecta con el nuevo (plazo 60 s)
+  E->>N: certificate_rotated
+  N->>N: revoca el anterior (rotated)
+```
+La tarea `cert_expiry` avisa a los `admin` a 30, 7 y 1 días, una sola vez por certificado y umbral (`notice_days_sent`); tras rotar, los umbrales se cuentan para el certificado nuevo (R4). La rotación se crea a pedido (TOTP) o sola con 14 días o menos [SUPUESTO de SPEC-027]. El invariante central es el orden: **el certificado anterior se revoca solo después de que el nodo informa que conectó con el nuevo** (R5). Si el nodo no logra conectar en el plazo, vuelve al anterior, sigue publicando y el Job queda fallido con `connect_failed`; el núcleo revoca el nuevo y marca la rotación `failed` (R6). La clave privada nunca sale del nodo (R7, INV-12): el nodo envía solo el CSR, el aprovisionador firma y el núcleo solo usa `iot:UpdateCertificate` y lecturas (mínimo privilegio, ADR-0028). El lado del nodo se describe en [`edge.md`](../edge.md) §11.
+
+### Despliegue del agente por etapas (FE-57, D-07)
+```mermaid
+stateDiagram-v2
+  [*] --> etapa1: crear (TOTP)
+  etapa1 --> etapa2: termina bien y promoción automática
+  etapa1 --> awaiting_promotion: promoción manual
+  awaiting_promotion --> etapa2: promote
+  etapa2 --> completed
+  etapa1 --> aborted: fallas de 10 % o más, o abort
+  awaiting_promotion --> aborted: abort
+  etapa2 --> aborted: fallas de 10 % o más, o abort
+```
+La etapa 1 va al grupo de prueba (`canary`); la siguiente se promueve solo si la anterior terminó sin superar el umbral (R8). El aborto es doble: `abortConfig` de AWS IoT Jobs con `thresholdPercentage = 10` y una comprobación propia del núcleo (fallas × 100 ≥ umbral × total), que cuenta como falla `failed`, `rejected`, `expired` y `rolled_back`; al abortar cancela los Jobs abiertos y publica `AgentDeploymentAborted` (R9). Con promoción `manual`, el despliegue espera en `awaiting_promotion`; un `admin` puede abortar en cualquier momento con motivo `manual` (R11; también si un Job se cancela fuera de la plataforma, DPR-092). Los estados de Jobs se traducen al vocabulario de D-07: `QUEUED` → `sent`, `IN_PROGRESS` → `executing`, `TIMED_OUT` → `expired`, entre otros (R12). La base conserva `rolled_back`, pero la API lo muestra como `failed` porque el enumerado del contrato no lo incluye (DPR-086). Al abortar, las etapas que aún no empezaron se cierran sin fingir una fecha de inicio (DPR-093); esa corrección y sus pruebas del aborto en la etapa 1 están en curso [NO VERIFICADO]. En el nodo, dos directorios de versión permiten volver a la anterior con `deploy_failed` (R10, [`edge.md`](../edge.md) §11).
+
+### Salud de la flota (FE-60)
+`FleetHealthQuery` devuelve conteos exactos de nodos en línea, fuera de línea, con alarma (`degraded`: alarma local sin despejar, DPR-090), con versión del agente desactualizada, con certificado por vencer y en cuarentena; los nodos retirados no cuentan. Un `operator` ve solo sus espacios (INV-05).
+
+### Modos y perfiles (FE-59, D-28, D-06)
+Los modos son `NORMAL`, `EVENT` y `MAINTENANCE` (`devices.api.NodeModes`; se retiró `ENERGY_SAVING`, que divergía de la especificación y de `ck_node_mode`, DPR-090). Cada modo tiene un perfil versionado en `node_mode_profile` (intervalos de lectura, latido y pantalla). Cambiar el modo escribe `mode` y `mode_profile` en la *Shadow* `config` (`node-config.v2`, campo `desired`), emite la orden interactiva `set_mode` (60 s, por `NodeCommandIssuer`) y publica `NodeModeChanged` (R14). El cambio por espacio alcanza a todos sus nodos activos salvo los que tienen un modo propio fijado después (R16). Responde 409 con `node_retired`, `node_quarantined` o `version_conflict` (concurrencia optimista del perfil).
+
+### Cuarentena auditada (CP-39, INV-15)
+`QuarantineLedger` registra en `audit` la entrada y la salida de cuarentena con actor (sistema o `admin`) y motivo, publica `NodeQuarantineChanged` y alimenta la métrica `devices.quarantine.active`, que dispara la alarma de CloudWatch (R17). La alarma real se verifica en la nube en LOTE-F5-08 [NO VERIFICADO].
+
+### Límite de escrituras (DLT-028)
+Las escrituras de flota admiten 30 por minuto por persona: `WriteRateLimit` usa `RateBuckets` (alcance `fleet_write`), como `CommandController`, y responde 429 `application/problem+json` con `Retry-After`. Se aplica después de la autorización en modos, perfiles, `promote` y `abort` (DPR-092) y, por DPR-093, también en la baja, la rotación y la creación del despliegue [NO VERIFICADO hasta cerrar la corrección en curso].
+
+### Decisiones
+- La baja revoca de inmediato y la rotación nunca antes de la confirmación del nodo: la primera es intención expresa con TOTP; la segunda no puede dejar al nodo sin credencial válida. Alternativa descartada: revocar el anterior al emitir el nuevo.
+- CSR en el nodo y firma en el aprovisionador (ADR-0028), en lugar de generar la clave en la nube o con `CreateKeysAndCertificate`: la clave privada no viaja y el núcleo no necesita permisos de creación.
+- Aborto doble (AWS y núcleo): `abortConfig` no ve `rolled_back` ni los rechazos de esquema; la comprobación propia sí.
+
+### Pruebas
+Núcleo: [`NodeDecommissionTest`](../../../backend/src/test/java/pe/edu/pucp/tesis/spazia/devices/internal/NodeDecommissionTest.java), [`CertificateRotationTest`](../../../backend/src/test/java/pe/edu/pucp/tesis/spazia/devices/internal/certs/CertificateRotationTest.java), [`AgentStagedDeploymentTest`](../../../backend/src/test/java/pe/edu/pucp/tesis/spazia/devices/internal/models/AgentStagedDeploymentTest.java), [`FleetHealthTest`](../../../backend/src/test/java/pe/edu/pucp/tesis/spazia/devices/internal/health/FleetHealthTest.java), [`NodeModeTest`](../../../backend/src/test/java/pe/edu/pucp/tesis/spazia/devices/internal/modes/NodeModeTest.java), [`QuarantineLedgerTest`](../../../backend/src/test/java/pe/edu/pucp/tesis/spazia/devices/internal/QuarantineLedgerTest.java) y [`FleetWriteLimitTest`](../../../backend/src/test/java/pe/edu/pucp/tesis/spazia/devices/internal/FleetWriteLimitTest.java), con los dobles `IngestDouble` y `JobsDouble`. Nodo: `edge/tests/test_cert_rotation.py`, `test_deploy_agent_rollback.py` y `test_modes.py`. Web: `frontend/e2e/fleet-f5.spec.ts` y `src/features/devices/fleetF5.test.ts`. Los escenarios protegidos de FE-53, FE-54 y FE-57 forman parte de la aceptación del lote. Aceptación del 2026-11-29 (MEDIDO): núcleo con 447 pruebas sin fallas; nodo con 295 aprobadas y 1 omitida (permisos 0600, solo POSIX); web con 325 pruebas; FE-53 en verde; FE-57 con una falla del aborto manual antes de la etapa 2 (DPR-093, en corrección); FE-54 sin verificar de punta a punta por datos del arnés. La nube (Jobs reales, rotación real, alarma de CloudWatch) queda para LOTE-F5-08 [NO VERIFICADO].
+
+**Web.** `/admin/fleet` (salud, vigencias y rotación con segundo factor, modos por espacio y nodo con perfiles) y `/admin/nodes` (baja y reasignación con confirmación, despliegue por etapas con avance, paso manual y detención) en `frontend/src/features/devices/` (`FleetHealthPanel`, `CertificatesPanel`, `RotationProgress`, `DeploymentDetail`, `ModesBoard`, `ModeProfiles`, `NodeMode`); `ApplyBanner`, `useApplyTracker`, `profileModel` y `ModesBoard` se adaptaron del frontend del prototipo y constan en el registro de importados.
+
+## Preguntas de defensa · F5-04
+1. **¿Cómo se garantiza que una rotación no deja al nodo sin conexión?** El certificado anterior se revoca solo cuando el nodo informa `certificate_rotated` tras conectar con el nuevo; si falla, el nodo vuelve al anterior y el núcleo revoca el nuevo. Ver [`RotationService`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/devices/internal/certs/RotationService.java) y [`CertificateRotationTest`](../../../backend/src/test/java/pe/edu/pucp/tesis/spazia/devices/internal/certs/CertificateRotationTest.java).
+2. **¿Por qué la clave privada no puede filtrarse por la plataforma?** Nunca existe fuera del nodo: este genera el par y envía solo el CSR, que el núcleo valida (CN igual al `node_id`) antes de pedir la firma. Ver [`CsrValidator`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/devices/internal/certs/CsrValidator.java) y `edge/tests/test_cert_rotation.py`.
+3. **¿Qué pasa si la nueva versión del agente falla en una parte de la flota?** Con 10 % o más de fallas en una etapa, el despliegue se aborta, se cancelan los Jobs abiertos y no se promueve; cada nodo afectado vuelve a su versión anterior. Ver [`AgentDeploymentProgress`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/devices/internal/models/AgentDeploymentProgress.java) y [`AgentStagedDeploymentTest`](../../../backend/src/test/java/pe/edu/pucp/tesis/spazia/devices/internal/models/AgentStagedDeploymentTest.java).
+4. **¿Un nodo dado de baja puede seguir enviando datos?** No: sus certificados quedan `REVOKED`, se separa de su política y la ingesta descarta lo que aún llegue con el motivo `retired`. Ver [`NodeDecommissionService`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/devices/internal/fleet/NodeDecommissionService.java) y [`NodeDecommissionTest`](../../../backend/src/test/java/pe/edu/pucp/tesis/spazia/devices/internal/NodeDecommissionTest.java).
+5. **¿Cómo cambia de modo un nodo que no está conectado en ese momento?** El modo y su perfil quedan en la *Shadow* deseada; al reconectar, el nodo los lee, aplica solo lo de sus propios temas e informa el modo en la *Shadow* reportada. Ver [`ModeService`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/devices/internal/modes/ModeService.java) y [`NodeModeTest`](../../../backend/src/test/java/pe/edu/pucp/tesis/spazia/devices/internal/modes/NodeModeTest.java).

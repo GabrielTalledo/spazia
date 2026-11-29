@@ -105,6 +105,25 @@ flowchart LR
   O[Orden de captura] --> C[Cuadro en memoria] --> R[Reducir, desenfocar y tapar] --> J[JPEG hasta 100 KB] --> P[Publicar y descartar]
 ```
 
+## 11. Flota: rotación de certificados, reversión del agente y modos (LOTE-F5-04, SPEC-027)
+El lado del núcleo está en [`modules/devices.md`](modules/devices.md) § F5.
+
+- **Rotación de certificados** (`certs/rotation.py`, `certs/store.py`; FE-54, ADR-0028). Al recibir el Job `cert-rotation-job.v1`, el nodo genera un par de claves nuevo y publica un CSR (`envelope.py`, tipo `csr`) cuyo CN es su `node_id`. Cuando llega el certificado firmado por `.../cert/issued`, comprueba que corresponda a su clave, a su tema y al `subject_cn` del Job, y prueba conectar con él (`Link.try_credentials`, plazo de 60 s). Si conecta, publica `certificate_rotated` antes de marcar el Job como terminado y queda con el certificado nuevo. Si no, vuelve al anterior, sigue publicando lecturas y deja el Job fallido con `connect_failed` (INV-12). El par vigente vive en `certs/active.json` (escritura atómica) y el avance en `rotation.json`, que se retoma tras un reinicio; el par de aprovisionamiento nunca se borra. Ningún mensaje lleva la clave privada, que se guarda con permisos 0600.
+- **Reversión del agente** (`deploy/`; FE-57, R10). Dos directorios de versión: si el agente nuevo no arranca o no publica, el nodo vuelve a la ranura anterior, sigue publicando y deja el Job fallido con `rolled_back` y el evento `deploy_failed`.
+- **Modos** (`modes.py`, `shadow.py`, `node_config.py`, `commands.py`, `dispatch.py`; FE-59, D-28). El nodo lee `mode` y `mode_profile` de la *Shadow* `config`; un perfil que llega en un delta reemplaza entero al anterior y sus campos numéricos se validan. `reading_interval_s` fija el periodo de lecturas en horario activo, y el modo se informa en la *Shadow* reportada con `profile_version` (0 si llegó sin perfil). La orden `set_mode` solo pide releer la *Shadow*, de modo que el nodo acepta cambios únicamente de sus propios temas (INV-06).
+
+```mermaid
+stateDiagram-v2
+  [*] --> csr_enviado: Job de rotación
+  csr_enviado --> probando: certificado recibido y validado
+  probando --> rotado: conecta en 60 s o menos
+  probando --> anterior: no conecta (connect_failed)
+  rotado --> [*]: certificate_rotated
+  anterior --> [*]: sigue con el certificado anterior
+```
+
+Pruebas: [`test_cert_rotation.py`](../../edge/tests/test_cert_rotation.py), [`test_deploy_agent_rollback.py`](../../edge/tests/test_deploy_agent_rollback.py) y [`test_modes.py`](../../edge/tests/test_modes.py). La prueba de permisos 0600 se omite en Windows; la política de IoT de la nube para los temas `csr` y `cert/issued` se verifica en LOTE-F5-08 [NO VERIFICADO].
+
 ## Preguntas de defensa
 1. **¿Qué pasa si se corta la red?** Los mensajes ya están en la cola; salen en orden al volver, marcados como
    reposición, y solo se borran con el acuse.
@@ -119,3 +138,8 @@ flowchart LR
    «Degradado: reloj» hasta sincronizar.
 6. **¿Por qué el mismo agente para real y emulado?** La lógica probada con el emulador es la que corre en campo; solo
    cambian los controladores (D-06).
+7. **¿Qué pasa si el certificado nuevo no sirve?** El nodo no suelta el anterior hasta conectar con el nuevo; si
+   falla, vuelve a él y sigue publicando. Ver [`rotation.py`](../../edge/spazia_node/certs/rotation.py) y
+   [`test_cert_rotation.py`](../../edge/tests/test_cert_rotation.py).
+8. **¿Y si la versión nueva del agente no arranca?** Vuelve sola a la ranura anterior e informa `deploy_failed`; ver
+   [`test_deploy_agent_rollback.py`](../../edge/tests/test_deploy_agent_rollback.py).

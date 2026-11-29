@@ -76,3 +76,12 @@ La fila resume el alcance del lote: la aprobación de envíos y la supresión de
 | 02 Eventos con cupo, series, lista de espera, liberación por ausencia y calendario | SPEC-025 · ADR-0001 (D-16, D-17) · DPR-082, DPR-084, DPR-088, DPR-091 | [`booking`](modules/booking.md) (§F5), [`occupancy`](modules/occupancy.md) (`spaceCountsPerMinute`), [`scheduling`](modules/scheduling.md) (tres tareas sembradas), [`shared`](modules/shared.md) (alcance `booking_user`) | `booking/V202611292021` (`ck_reservation_released` en ambos sentidos, `ix_reservation_no_show`, `ix_event_registration_event`), `scheduling/V202611292022` (`waitlist_offers`, `no_show_release`, `reservation_series`), `shared/V202611292023` (`rate_bucket`); tablas de `booking/V202611291000` (LOTE-F5-01): `event_registration`, `reservation_series`, `reservation_series_occurrence`, `waitlist_entry` | `EventRegistrationApiTest`, `ReservationSeriesApiTest`, `EventWaitlistApiTest`, `WaitlistOfferFlowTest`, `NoShowReleaseTest`, `SuggestionServiceTest`, `CalendarExportApiTest`, `ModuleBoundariesTest` | `frontend/src/features/events/`, `frontend/src/features/bookings/` |
 
 La fila resume el lote: toda reserva nueva, sea de una serie o de una oferta aceptada, pasa por la misma inserción y la misma exclusión. Los avisos de estos hechos (DPR-091 a) se documentan en la guía de `notification` al integrarse.
+
+## F5 · Flota (LOTE-F5-04)
+Completa a mano las columnas SPEC y ADR del módulo `devices` para este lote; el nodo se documenta en [`edge.md`](edge.md) §11.
+
+| Lote | SPEC · ADR | Módulos (guía) | Migraciones | Pruebas principales |
+|---|---|---|---|---|
+| 04 Flota: baja, rotación de certificados, despliegue por etapas, salud, modos y cuarentena | SPEC-027 · ADR-0028 | [`devices`](modules/devices.md) (`internal/{fleet,certs,health,modes,quarantine}`, despliegue en `internal/models`, límite DLT-028), [`edge`](edge.md) (`certs/`, `modes.py`, `deploy/`) | `devices/V202611291430`, `shared/V202611292130` | `NodeDecommissionTest`, `CertificateRotationTest`, `AgentStagedDeploymentTest`, `FleetHealthTest`, `NodeModeTest`, `QuarantineLedgerTest`, `FleetWriteLimitTest`; `edge/tests/test_cert_rotation.py`, `test_deploy_agent_rollback.py`, `test_modes.py`; `frontend/e2e/fleet-f5.spec.ts` |
+
+La fila indica dónde vive cada funcionalidad de flota; las rutas, eventos y preguntas de defensa están en la página del módulo.

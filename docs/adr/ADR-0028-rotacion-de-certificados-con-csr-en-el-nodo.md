@@ -28,6 +28,17 @@ FE-54 pide avisar 30 días antes del vencimiento y §13.3 prevé la rotación pr
 
 Opción A. Secuencia: (1) el núcleo crea `certificate_rotation` y un Job con `cert-rotation-job.v1`; (2) el nodo genera la clave en su directorio de certificados (permisos 0600) y publica `cert-csr.v1` con `subject_cn = node_id`; (3) el núcleo valida firma, algoritmo y CN (INV-06) e invoca al aprovisionador con la acción nueva `rotate_issue` (firma con `setAsActive = true`, `AttachPolicy` a `tesis-spazia-<entorno>-node` y `AttachThingPrincipal` a la cosa con ese UUID); (4) el núcleo publica `cert-issued.v1`; (5) el nodo abre una conexión nueva con el certificado nuevo y, ya conectado, publica el evento `certificate_rotated`; si no conecta, vuelve al anterior y sigue publicando (INV-12) y reporta el Job `FAILED`; (6) solo tras `certificate_rotated` el núcleo revoca el anterior con `UpdateCertificate` (`REVOKED`) e invoca la acción nueva `detach` (`DetachThingPrincipal` y `DetachPolicy`); en fallo o vencimiento del Job (30 min [SUPUESTO]) revoca y separa el nuevo. La baja (FE-53) usa los mismos pasos (6) sobre todos los certificados del nodo. Criterio ganador: RG-07 y ADR-0014 se cumplen a la vez con el menor cambio de IAM.
 
+### 3.1 Formas de la invocación al aprovisionador
+
+Invocación síncrona de la función; una respuesta con `functionError`, un estado distinto de 200 o sin los campos de la tabla es una falla.
+
+| Acción | Entrada | Respuesta |
+|---|---|---|
+| `rotate_issue` | `{"action":"rotate_issue","nodeId":<uuid>,"csr":<PEM>}` | `{"certificateId":<64 hexadecimales>,"certificatePem":<PEM>}`; el certificado ya queda activo y adjunto a la política y a la cosa |
+| `detach` | `{"action":"detach","nodeId":<uuid>,"certificateId":<64 hexadecimales>}` | `{"detached":true}` |
+
+La respuesta no lleva la vigencia: el núcleo lee `not_before` y `not_after` del `certificatePem` (X.509 público). Se prefiere a añadir campos porque el certificado es la fuente de esas fechas. El núcleo revoca con `UpdateCertificate` antes de pedir `detach`; si `detach` falla, la operación se deshace y se reintenta, así que ambas llamadas deben admitir repetirse [NO VERIFICADO en la cuenta; se comprueba en LOTE-F5-08].
+
 ## 4. Consecuencias
 
 - **Buenas.** La clave privada nunca existe fuera del nodo; el núcleo sigue sin emitir ni adjuntar; la revocación ocurre solo con prueba de conexión del nuevo, así que un fallo nunca deja al nodo sin certificado válido.
