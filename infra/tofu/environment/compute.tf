@@ -135,7 +135,7 @@ resource "aws_autoscaling_group" "core" {
   vpc_zone_identifier = aws_subnet.public[*].id
 
   # La salud la marca la sonda externa (R9); el grupo reemplaza lo no sano (INV-16).
-  health_check_type         = "EC2"
+  health_check_type = "EC2"
   # Un arranque completo (instancia, imagen y núcleo) puede pasar de 5 minutos.
   health_check_grace_period = 600
 
