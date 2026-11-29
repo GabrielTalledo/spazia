@@ -168,6 +168,10 @@ async function conReportes(page: Page) {
       actual = resumen("published");
       return ruta.fulfill({ json: actual });
     }
+    if (camino.endsWith("/insights")) {
+      const punto = { text: "La ocupación quedó por debajo de la meta.", basis: ["Ocupación"] };
+      return ruta.fulfill({ json: { findings: [punto], conclusions: [], recommendations: [], omitted_count: 0 } });
+    }
     if (camino.endsWith("/summary")) {
       if (metodo === "POST") {
         reg.generados.push(ruta.request().postDataJSON());
@@ -192,6 +196,7 @@ for (const medida of MEDIDAS) {
     await abrir.focus();
     await page.keyboard.press("Enter");
     const generar = page.getByRole("button", { name: t("reports.summary.generate") });
+    await expect(page.getByText(t("reports.summary.insights.rules"))).toBeVisible();
     await generar.focus();
     await page.keyboard.press("Enter");
 
