@@ -1,12 +1,12 @@
 # Módulo `operations`
 
-**Estado.** Manejadores del planificador: `PARTITION_MAINTENANCE` y `PURGE` (LOTE-F3-06), `MAINTENANCE_PLAN` y `DUMP` (LOTE-F4-07); rutas del plan de mantenimiento y del costo de nube. Tablero, incidencias, listas de verificación, enlace con alertas y escalamiento (LOTE-F5-06, SPEC-029). El estado de respaldos y los ensayos de restauración viven en `shared/metrics/backup`.
+**Estado.** Manejadores del planificador: `PARTITION_MAINTENANCE` y `PURGE` (LOTE-F3-06), `MAINTENANCE_PLAN` y `DUMP` (LOTE-F4-07); rutas del plan de mantenimiento y del costo de nube. Tablero, incidencias, listas de verificación, enlace con alertas y escalamiento (LOTE-F5-06, SPEC-029). Activos y sesión de mantenimiento (LOTE-F5-07, SPEC-030). El estado de respaldos y los ensayos de restauración viven en `shared/metrics/backup`.
 
 ## 1. Responsabilidad
 Tablero de tareas de operadores e incidencias. Fuente: 06 §3, D-24. Qué no hace: no lee tablas de otro módulo ni usa clases de `internal` ajenas.
 
 ## 2. API
-Publica el puerto `operations.api.WorkItems` (lo implementa `internal/board`) y los eventos de §4; `operations.api.Assets` está declarado para SPEC-030. `operations/internal/` contiene el tablero y las incidencias (F5), los manejadores del planificador, el plan de mantenimiento (`maintenance/`), la copia lógica (`dump/`) y el costo de nube (`costs/`). Rutas REST: `GET /api/v1/costs`, las del plan de mantenimiento (sección F4) y las del tablero y las incidencias (sección F5). Dependencias permitidas, declaradas con `@ApplicationModule(allowedDependencies = …)`: `shared`, `shared :: web`, `space`, `audit`, `identity`, `alerting`, `devices`, `scheduling`, `assistant` y, desde LOTE-F5-05, `assistant :: api`, para implementar el ejecutor de tareas confirmadas `ProposedActionHandler` (`WorkItemActionHandler`). La prueba de módulos (CP-03) falla ante una dependencia fuera de esa lista, un ciclo o un acceso a `internal` ajeno.
+Publica el puerto `operations.api.WorkItems` (lo implementa `internal/board`) y los eventos de §4; `operations.api.Assets` lo implementa `internal/assets` (SPEC-030). `operations/internal/` contiene el tablero y las incidencias (F5), los manejadores del planificador, el plan de mantenimiento (`maintenance/`), la copia lógica (`dump/`) y el costo de nube (`costs/`). Rutas REST: `GET /api/v1/costs`, las del plan de mantenimiento (sección F4) y las del tablero y las incidencias (sección F5). Dependencias permitidas, declaradas con `@ApplicationModule(allowedDependencies = …)`: `shared`, `shared :: web`, `space`, `audit`, `identity`, `alerting`, `devices`, `devices :: api`, `scheduling`, `assistant` y, desde LOTE-F5-05, `assistant :: api`, para implementar el ejecutor de tareas confirmadas `ProposedActionHandler` (`WorkItemActionHandler`). La prueba de módulos (CP-03) falla ante una dependencia fuera de esa lista, un ciclo o un acceso a `internal` ajeno.
 
 ## 3. Tablas
 `work_item` (tablero de tres columnas con prioridad, `V1_12`), las tablas de F5 (`work_item_comment`, `work_item_event`, `work_item_check`, `incident`) y `backup_drill` (ensayos de restauración, `V202611261350`; su código reside en `shared/metrics/backup` porque `operations` no admite `shared :: web`). Los manejadores de purga y particiones no poseen tablas: borran en las de otros módulos y llaman a `maintain_log_partitions()`.
@@ -112,3 +112,33 @@ El diagrama muestra los tres orígenes de una tarea y que los avisos salen por e
 10. **¿Por qué hay un historial propio si existe `audit_log`?** El operador necesita ver quién cambió qué sin acceder a la traza de seguridad: `work_item_event` es la vista de trabajo y `audit_log`, la de auditoría. Ver [`WorkItemStore`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/operations/internal/board/WorkItemStore.java).
 11. **¿Cómo se impide cerrar una tarea mientras otra persona cambia su lista?** Ambas operaciones bloquean la fila de la tarea antes de comprobar. Ver [`ChecklistService`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/operations/internal/board/ChecklistService.java) y [`BoardFlowIT`](../../../backend/src/test/java/pe/edu/pucp/tesis/spazia/operations/internal/board/BoardFlowIT.java).
 12. **¿Cómo se evita repetir el aviso de vencimiento?** Cada etapa deja su marca de tiempo en la tarea y las filas se toman con `SKIP LOCKED`; el escalamiento exige 24 h [SUPUESTO] desde el primer aviso. Ver [`EscalationHandler`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/operations/internal/escalation/EscalationHandler.java).
+
+## F5 · Activos y sesión de mantenimiento (LOTE-F5-07, SPEC-030, ADR-0025)
+**Qué hace y por qué.** Registra los activos del espacio (bancas, luminarias, el nodo) para saber qué se reparó y cuándo (FE-26), y abre sobre un nodo una sesión de mantenimiento acotada por comandos de diagnóstico, sin consola, SSH ni túnel (FE-62, ADR-0025).
+
+| Paquete | Responsabilidad |
+|---|---|
+| [`assets`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/operations/internal/assets/AssetService.java) | Alta, edición y ficha de activos (`asset`); implementa el puerto `operations.api.Assets` ([`JdbcAssets`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/operations/internal/assets/JdbcAssets.java)) |
+| [`session`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/operations/internal/session/MaintenanceSessionService.java) | Apertura, comandos, cierre y vencimiento de `maintenance_session`; los comandos salen por `devices.api.MaintenanceCommands` |
+
+La tabla muestra que ambos viven en `operations` porque son trabajo de mantenimiento; el envío al nodo sigue siendo de `devices`, que valida la lista cerrada.
+
+**Rutas** (bajo `/api/v1`): `spaces/{space_id}/assets[/{asset_id}]` (GET, POST, PATCH; `operator` y `admin` del espacio); `nodes/{node_id}/maintenance-sessions` (GET, POST), `maintenance-sessions/{session_id}` con `close` y `commands` (solo `admin`).
+
+**Reglas que protege.**
+- INV-05 (R2, R4): el tablero acepta en una tarea solo un activo del mismo espacio y no retirado (`Assets.usable`); si no, 422 `asset_invalid` y la tarea no cambia. Pedido por la ruta de otro espacio, el activo responde 404. Los activos no se borran: se retiran.
+- R3: la ficha (`AssetDetail`) lista las tareas del activo por creación descendente, con `closed_at` opcional en `WorkItemLink` (DPR-100, A13).
+- Nombre único por espacio (409). Alta y cambio quedan en `audit_log` (`operations.asset.created`, `operations.asset.updated`).
+- R8 a R12 (INV-06, SD-14): solo `admin`; motivo de 10 a 200 caracteres; una sesión abierta por nodo (409); vence a los 30 min [SUPUESTO] sin prórroga; hasta 30 comandos (`MaintenanceSessionStore.MAX_COMMANDS`). Un tipo fuera de la lista, texto libre o parámetro extra responde 400 sin fila en `command`; con la sesión vencida o cerrada, 409; con el nodo retirado o sin conexión, 409 con mensaje humano (DPR-100, A11).
+- El barrido [`MaintenanceSessionSweep`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/operations/internal/session/MaintenanceSessionSweep.java) corre cada 30 s y marca `expired` (R12: en 1 min o menos). Apertura, cada comando, cierre y vencimiento dejan su fila en `audit_log` (`operations.maintenance_session.{opened,command_sent,closed,expired}`).
+- Métricas: `spazia_maintenance_sessions_total{outcome}` y `spazia_maintenance_commands_total{type,state}`.
+
+Decisión: el vencimiento se hace con un `@Scheduled` del módulo cada 30 s y no con una fila del planificador, porque basta un barrido idempotente (DPR-100, A5); alternativa descartada: una tarea en `scheduling`, que exigiría semilla y migración.
+Decisión: la validación 422 del activo vive en el tablero (`WorkItemService`), que consulta `operations.api.Assets`; así el puerto lo usan igual la web y el plan preventivo (DPR-100, A3).
+
+**Pruebas.** [`AssetFlowIT`](../../../backend/src/test/java/pe/edu/pucp/tesis/spazia/operations/internal/assets/AssetFlowIT.java) (activo de otro espacio o retirado → 422 y la tarea igual; la ficha lista sus tareas; 2 filas de auditoría) y [`MaintenanceSessionIT`](../../../backend/src/test/java/pe/edu/pucp/tesis/spazia/operations/internal/session/MaintenanceSessionIT.java) (operador 403; `shell`, parámetro extra u ocupación 400 sin orden; vencida 409 con `expired` y auditoría completa).
+
+**Preguntas de defensa de F5-07.**
+
+13. **¿Por qué no hay un túnel de mantenimiento?** Un túnel o SSH abre una superficie de ataque entrante (SD-14); la sesión solo admite diagnósticos de una lista cerrada, con vigencia corta y auditados (ADR-0025). Ver [`MaintenanceSessionService`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/operations/internal/session/MaintenanceSessionService.java).
+14. **¿Cómo se impide enlazar un activo de otro espacio?** El tablero valida con `Assets.usable(spaceId, assetId)`, que filtra por el espacio de la tarea. Ver [`AssetFlowIT`](../../../backend/src/test/java/pe/edu/pucp/tesis/spazia/operations/internal/assets/AssetFlowIT.java).

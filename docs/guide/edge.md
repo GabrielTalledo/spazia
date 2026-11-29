@@ -124,6 +124,26 @@ stateDiagram-v2
 
 Pruebas: [`test_cert_rotation.py`](../../edge/tests/test_cert_rotation.py), [`test_deploy_agent_rollback.py`](../../edge/tests/test_deploy_agent_rollback.py) y [`test_modes.py`](../../edge/tests/test_modes.py). La prueba de permisos 0600 se omite en Windows; la política de IoT de la nube para los temas `csr` y `cert/issued` se verifica en LOTE-F5-08 [NO VERIFICADO].
 
+## 12. Sesión de mantenimiento por comandos (LOTE-F5-07, SPEC-030)
+FE-62 se resuelve sin túnel, SSH ni puerto de entrada ([ADR-0025](../adr/ADR-0025-mantenimiento-por-sesion-de-comandos.md)): son órdenes de la lista cerrada que llegan por el tema propio del nodo (INV-06).
+
+- **Compuerta** (`commands.py`). Un diagnóstico exige `session_id` y `session_expires_at` vigentes (60 s de tolerancia) y una vigencia de 60 s como máximo; si la sesión falta o venció, el acuse es `failed` con `session_invalid` y nada se ejecuta. `restart_service`, `sync_time` y `flush_queue` aceptan la sesión de forma opcional y, si viaja, la comprueban. Un parámetro de más o un valor fuera de los enumerados se rechaza con `invalid_command`.
+- **Ejecutores** (`maintenance.py`, registrados en `dispatch.py`). Siete lecturas del propio agente, sin subprocesos; el resultado va en `ack.result` ([`diagnostic-result.v1`](../../contracts/schemas/diagnostic-result.v1.schema.json)), pesa 8 KiB como máximo y se guarda junto al acuse, de modo que un reenvío lo repite sin ejecutar de nuevo. Lo que el nodo no mide va nulo (INV-03) y la cámara no es una variable (INV-07).
+- **Registros**. El origen es `agent.log_source`; por omisión, los avisos y errores del proceso que quedan en memoria (no lee `journalctl`). Antes de salir se ocultan contraseñas, tokens, cabeceras de autorización, identificadores de clave AWS, bloques de clave privada e IPv4 privadas, entre otros.
+- **Límites conocidos** [SUPUESTO]. El registro en memoria se pierde al reiniciar y, con varios nodos emulados en un proceso, es compartido. No se miden el desfase del reloj ni los bytes por hora, y los reinicios se cuentan solo para el agente y su cliente del *broker*. Las lecturas del equipo físico están [NO VERIFICADO].
+
+| Orden | Devuelve |
+|---|---|
+| `diag_system_status` | tiempo encendido, carga, memoria, disco, temperatura y versiones |
+| `diag_service_status` | estado, antigüedad y reinicios en 24 h de un nombre lógico de servicio |
+| `diag_network` | tipo de enlace, señal y tres sondeos de salida al *broker* |
+| `diag_queue_status` | datos pendientes, el más antiguo y el último envío con acuse |
+| `diag_tail_logs` | hasta 100 líneas de aviso o error, enmascaradas |
+| `diag_sensor_read` | una lectura ambiental instantánea que no entra en la agregación |
+| `diag_clock` | origen de la hora y última sincronización |
+
+Pruebas: [`test_maintenance.py`](../../edge/tests/test_maintenance.py) y [`test_maintenance_logs.py`](../../edge/tests/test_maintenance_logs.py).
+
 ## Preguntas de defensa
 1. **¿Qué pasa si se corta la red?** Los mensajes ya están en la cola; salen en orden al volver, marcados como
    reposición, y solo se borran con el acuse.
@@ -143,3 +163,6 @@ Pruebas: [`test_cert_rotation.py`](../../edge/tests/test_cert_rotation.py), [`te
    [`test_cert_rotation.py`](../../edge/tests/test_cert_rotation.py).
 8. **¿Y si la versión nueva del agente no arranca?** Vuelve sola a la ranura anterior e informa `deploy_failed`; ver
    [`test_deploy_agent_rollback.py`](../../edge/tests/test_deploy_agent_rollback.py).
+9. **¿El mantenimiento remoto abre una puerta de entrada al nodo?** No: son siete órdenes cerradas de lectura, válidas
+   solo dentro de una sesión vigente; ver [`maintenance.py`](../../edge/spazia_node/maintenance.py) y
+   [`test_maintenance.py`](../../edge/tests/test_maintenance.py).

@@ -1,6 +1,6 @@
 # Módulo `space`
 
-**Estado.** Catálogo, polígono, capas del mapa y fotos en dos pasos (LOTE-F2-04); esquema y variables (F1); consulta publicada para la API pública (LOTE-F4-05) y zonas de conteo versionadas (LOTE-F4-07).
+**Estado.** Catálogo, polígono, capas del mapa y fotos en dos pasos (LOTE-F2-04); esquema y variables (F1); consulta publicada para la API pública (LOTE-F4-05) y zonas de conteo versionadas (LOTE-F4-07); plantillas por tipo de espacio (LOTE-F5-07, SPEC-030).
 
 ## 1. Responsabilidad
 Espacios, zonas, variables habilitadas, geografía y fotos. Fuente: 06 §3, D-22. Qué no hace: no lee tablas de otro módulo ni usa clases de `internal` ajenas.
@@ -70,3 +70,27 @@ flowchart LR
 3. **¿Cómo comprueba `space` el nodo sin depender de `devices`?** Declara el puerto `ZoneTargets` y `devices` lo implementa; la dependencia sigue yendo de `devices` a `space`. Ver [`ZoneTargets`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/space/ZoneTargets.java).
 4. **¿Qué datos del espacio salen por la API pública?** Solo la ficha de [`PublicSpaceQuery`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/space/PublicSpaceQuery.java), sin personas ni dispositivos.
 5. **¿Cómo obtiene el asistente el nombre de un espacio?** Por el método `name` de la interfaz publicada [`SpaceDirectory`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/space/SpaceDirectory.java); `space` sigue siendo el único dueño de su tabla.
+
+## F5 · Plantillas por tipo de espacio (LOTE-F5-07, SPEC-030 R5 a R7, FE-81, RF-27, NE-11)
+**Qué hace y por qué.** Replica la plataforma en otro espacio sin rehacer la configuración (NE-11): el `admin` crea plantillas y, al crear un espacio con `template_id`, el espacio recibe una copia del perfil.
+
+| Pieza | Qué hace |
+|---|---|
+| [`TemplateController`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/space/internal/templates/TemplateController.java) | `GET|POST /api/v1/space-templates`, `GET|PATCH …/{template_id}`; solo `admin`; 409 nombre repetido; archivar en lugar de borrar |
+| [`TemplateProfileRules`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/space/internal/templates/TemplateProfileRules.java) | Valida `SpaceTemplateProfile` (variables del catálogo, reglas, política); inválido → 422 |
+| [`TemplateStore`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/space/internal/templates/TemplateStore.java) | Tabla `space_template`; cada edición sube `version` en el mismo `UPDATE` |
+| [`TemplateWriteLimit`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/space/internal/templates/TemplateWriteLimit.java) | 30 escrituras por minuto y persona (DLT-028, ámbito `template_write` de `rate_bucket`) |
+| `JdbcSpaceTemplates` | Implementa el puerto `space.api.SpaceTemplates` (lectura) |
+
+**Cómo fluye.** `SpaceController` crea el espacio, habilita las variables del perfil, guarda `template_id` y `template_version` y publica `space.SpaceCreatedFromTemplate` con la copia del perfil, en la misma transacción. `booking` (`TemplatePolicyCopier`) copia la política y `alerting` (`TemplateRuleCopier`) las reglas con `@EventListener` síncrono: si una copia falla, el alta entera se revierte (R6).
+
+**Reglas que protege.** Editar el espacio no cambia la plantilla y editar la plantilla no cambia espacios ya creados, porque cada espacio guardó su copia y la versión usada. Cinco plantillas iniciales (R5); la migración `V202611292331__space_template_event_name.sql` corrige el nombre «Espacio de eventos» (A15). Alta y edición se auditan (`space.template_*`).
+
+Decisión: en la creación manda el cuerpo de la solicitud y el perfil de la plantilla aporta reglas, política y variables (DPR-100, A14); alternativa descartada: que el perfil pise el cuerpo, que sorprendería a quien llenó el formulario.
+Decisión: la copia viaja en un evento síncrono y no en `@ApplicationModuleListener`, para que espacio, política y reglas nazcan o fallen juntos; `space` no depende de `booking` ni de `alerting`.
+
+**Pruebas.** [`SpaceTemplateFlowTest`](../../../backend/src/test/java/pe/edu/pucp/tesis/spazia/space/internal/templates/SpaceTemplateFlowTest.java): perfil con variable inexistente → 422; operador → 403; el espacio copia variables, regla y política; editar la plantilla sube la versión y no cambia el espacio; editar el aforo del espacio no cambia la plantilla.
+
+**Pregunta de defensa.** **¿Por qué copiar y no referenciar la plantilla?** Una referencia viva haría que un cambio de la plantilla alterara espacios en operación sin que su operador lo decida; la copia más la versión dejan trazado el origen sin acoplarlos (R6).
+
+**Consulta publicada para SensorThings (LOTE-F5-07).** `PublicSpaceQuery` suma `publicDataSpaces` (espacios activos con datos públicos del ámbito de la clave) y `variableCatalog`, que usa la fachada de `integration` sin leer tablas de `space`.
