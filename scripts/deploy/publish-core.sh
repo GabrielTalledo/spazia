@@ -40,7 +40,7 @@ state=$(aws ssm get-parameter --name "${prefix}/environment/state" --query Param
 if [ "$(echo "${state}" | jq -r '.power_on // false')" = "true" ]; then
   asg=$(echo "${state}" | jq -r '.asg_name')
   aws autoscaling start-instance-refresh --auto-scaling-group-name "${asg}" \
-    --preferences '{"MinHealthyPercentage":0,"InstanceWarmup":300}'
+    --preferences '{"MinHealthyPercentage":0,"InstanceWarmup":600}'
 else
   echo "Entorno apagado: la imagen se usara al abrir la ventana."
 fi

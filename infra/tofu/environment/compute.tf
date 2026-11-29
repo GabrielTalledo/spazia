@@ -136,7 +136,8 @@ resource "aws_autoscaling_group" "core" {
 
   # La salud la marca la sonda externa (R9); el grupo reemplaza lo no sano (INV-16).
   health_check_type         = "EC2"
-  health_check_grace_period = 300
+  # Un arranque completo (instancia, imagen y núcleo) puede pasar de 5 minutos.
+  health_check_grace_period = 600
 
   # La política del rol (incluido el permiso sobre el secreto del administrador) debe existir
   # antes de que arranque la instancia: la unidad de arranque lo usa de inmediato (R39).
