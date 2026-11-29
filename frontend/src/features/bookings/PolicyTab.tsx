@@ -1,8 +1,9 @@
 // Política de reservas por espacio (FE-08): franja, duraciones, anticipación, cupos y plazo de cancelación, con
-// validación en línea alineada al servidor. Base: PolicyForm de ReservasConfig del MVP, adaptado a los tokens de Spazia.
+// validación en línea alineada al servidor, y lista de espera y liberación (FE-05, FE-06). Base: PolicyForm de ReservasConfig del MVP, adaptado a los tokens de Spazia.
 import { Save } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Button } from "../../components/ui/Button";
+import { Switch } from "../../components/ui/Switch";
 import { t, type Key } from "../../i18n";
 import { cn } from "../../lib/cn";
 import { Module } from "../../routes/panel/Module";
@@ -24,7 +25,30 @@ const CAMPOS: { k: PolicyField; key: Key; unit: Key; hint?: Key; optional?: bool
     unit: "bookings.policy.unit.min",
     hint: "bookings.policy.cancelHint",
   },
+  {
+    k: "no_show_release_minutes",
+    key: "bookings.policy.release",
+    unit: "bookings.policy.unit.min",
+    hint: "bookings.policy.releaseHint",
+  },
+  {
+    k: "waitlist_offer_minutes",
+    key: "bookings.policy.offer",
+    unit: "bookings.policy.unit.min",
+    hint: "bookings.policy.offerHint",
+    optional: true,
+  },
 ];
+
+const INTERRUPTORES: { k: "waitlist_enabled" | "check_in_required"; key: Key; hint: Key }[] = [
+  { k: "waitlist_enabled", key: "bookings.policy.waitlist", hint: "bookings.policy.waitlistHint" },
+  { k: "check_in_required", key: "bookings.policy.checkIn", hint: "bookings.policy.checkInHint" },
+];
+
+const aMarcas = (p: BookingPolicy) => ({
+  waitlist_enabled: p.waitlist_enabled,
+  check_in_required: p.check_in_required ?? false,
+});
 
 type Draft = Record<PolicyField, string>;
 const aBorrador = (p: BookingPolicy): Draft =>
@@ -45,9 +69,12 @@ export function PolicyTab({ spaceId, policy }: { spaceId: string; policy: Bookin
   const [borrador, setBorrador] = useState<Draft>(() => aBorrador(policy));
   const [aviso, setAviso] = useState<{ kind: "ok" | "error"; message: Message } | null>(null);
   const [servidor, setServidor] = useState<Set<string>>(new Set());
+  const [marcas, setMarcas] = useState(() => aMarcas(policy));
   const original = aBorrador(policy);
-  const cambiado = CAMPOS.some((c) => borrador[c.k] !== original[c.k]);
-  const propuesta = aPolitica(policy, borrador);
+  const cambiado =
+    CAMPOS.some((c) => borrador[c.k] !== original[c.k]) ||
+    INTERRUPTORES.some((i) => marcas[i.k] !== aMarcas(policy)[i.k]);
+  const propuesta = { ...aPolitica(policy, borrador), ...marcas };
   const errores = validatePolicy(propuesta);
   const hayErrores = Object.keys(errores).length > 0;
 
@@ -120,6 +147,29 @@ export function PolicyTab({ spaceId, policy }: { spaceId: string; policy: Bookin
             );
           })}
         </div>
+        <div className="flex flex-col divide-y divide-border border-y border-border">
+          {INTERRUPTORES.map((i) => (
+            <div key={i.k} className="flex items-start justify-between gap-3 py-2">
+              <div className="min-w-0">
+                <label htmlFor={`pol-${i.k}`} className="text-sm font-medium text-fg">
+                  {t(i.key)}
+                </label>
+                <p id={`pol-${i.k}-h`} className="text-xs text-fg-3">
+                  {t(i.hint)}
+                </p>
+              </div>
+              <Switch
+                id={`pol-${i.k}`}
+                checked={marcas[i.k]}
+                aria-describedby={`pol-${i.k}-h`}
+                onCheckedChange={(v) => {
+                  setMarcas((m) => ({ ...m, [i.k]: v }));
+                  setAviso(null);
+                }}
+              />
+            </div>
+          ))}
+        </div>
         {aviso ? <Notice kind={aviso.kind} message={aviso.message} /> : null}
         <div className="flex flex-wrap gap-2">
           <Button type="submit" disabled={guardar.isPending || !cambiado || hayErrores}>
@@ -132,6 +182,7 @@ export function PolicyTab({ spaceId, policy }: { spaceId: string; policy: Bookin
             disabled={!cambiado || guardar.isPending}
             onClick={() => {
               setBorrador(original);
+              setMarcas(aMarcas(policy));
               setServidor(new Set());
               setAviso(null);
             }}

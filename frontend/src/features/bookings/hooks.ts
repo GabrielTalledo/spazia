@@ -8,6 +8,7 @@ import { SPACE_PARAM, useSpaces } from "../../app/useSpaces";
 import {
   cancelClosure,
   cancelReservation,
+  checkIn,
   createClosure,
   createReservation,
   getAvailability,
@@ -151,6 +152,15 @@ export function useCancelReservation() {
         qc.invalidateQueries({ queryKey: bkeys.all(v.spaceId) }),
         qc.invalidateQueries({ queryKey: bkeys.mine }),
       ]),
+  });
+}
+
+export function useCheckIn() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ spaceId, reservationId }: { spaceId: string; reservationId: string }) =>
+      checkIn(spaceId, reservationId),
+    onSettled: (_d, _e, v) => qc.invalidateQueries({ queryKey: bkeys.all(v.spaceId) }),
   });
 }
 

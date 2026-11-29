@@ -1,5 +1,6 @@
 // Reservar (FE-01, FE-02, FE-22): días que permite la política, franjas del día con su estado y condición esperada,
-// y un resumen lateral donde se elige duración y personas antes de confirmar. Base: BookingWizard del MVP, adaptado.
+// y un resumen lateral donde se elige duración y personas antes de confirmar, se repite cada semana (FE-07) o, si la
+// franja está ocupada, se pide aviso (FE-05). Base: BookingWizard del MVP, adaptado.
 import { RefreshCw } from "lucide-react";
 import { useState } from "react";
 import { Button } from "../../components/ui/Button";
@@ -13,7 +14,10 @@ import { useAvailability, useClosures, useCreateReservation, useMine } from "./h
 import { addDays, bookableDays, describeError, durationOptions, formatDay, formatTime, type Message } from "./model";
 import { Proximas, Reglas, Resumen } from "./BookSide";
 import { Notice } from "./parts";
+import { SeriesForm, SeriesOutcome } from "./SeriesForm";
+import type { SeriesResult } from "./series";
 import { Legend, SlotGrid, SlotGridSkeleton, viewOf } from "./SlotGrid";
+import { WaitCard } from "./WaitCard";
 
 interface Props {
   space: SpaceSummary;
@@ -41,6 +45,9 @@ export function BookTab({ space, tz, capacity, policy, today, day, now, onDay, o
   const [personas, setPersonas] = useState(1);
   const [error, setError] = useState<Message | null>(null);
   const [hecho, setHecho] = useState<{ day: string; from: string; to: string } | null>(null);
+  const [repetir, setRepetir] = useState(false);
+  const [serie, setSerie] = useState<SeriesResult | null>(null);
+  const [espera, setEspera] = useState<number | null>(null);
 
   const mias = (mine.data ?? []).filter((r) => r.space_id === space.space_id && r.status === "confirmed");
   const franjas = (disponibilidad.data?.slots ?? []).filter((s) => s.status !== "outside_hours");
@@ -52,11 +59,14 @@ export function BookTab({ space, tz, capacity, policy, today, day, now, onDay, o
   const limpiar = () => {
     setInicio(null);
     setCantidad(0);
+    setRepetir(false);
+    setEspera(null);
   };
   const elegirDia = (fecha: string) => {
     limpiar();
     setError(null);
     setHecho(null);
+    setSerie(null);
     onDay(fecha);
   };
   const elegir = (i: number) => {
@@ -65,6 +75,15 @@ export function BookTab({ space, tz, capacity, policy, today, day, now, onDay, o
     setCantidad(ops[0] ?? 0);
     setError(null);
     setHecho(null);
+    setSerie(null);
+    setEspera(null);
+  };
+  const esperar = (i: number) => {
+    limpiar();
+    setError(null);
+    setHecho(null);
+    setSerie(null);
+    setEspera(i);
   };
   const confirmar = () => {
     if (inicio === null || !cantidad) return;
@@ -112,7 +131,18 @@ export function BookTab({ space, tz, capacity, policy, today, day, now, onDay, o
   else if (franjas.length === 0)
     rejilla = <ModuleNote title={t("bookings.slots.closedDay")} hint={t("bookings.slots.closedDayHint")} />;
   else
-    rejilla = <SlotGrid slots={franjas} views={vistas} start={inicio} count={cantidad} hora={hora} onPick={elegir} />;
+    rejilla = (
+      <SlotGrid
+        slots={franjas}
+        views={vistas}
+        start={inicio}
+        count={cantidad}
+        hora={hora}
+        onPick={elegir}
+        onWait={policy.waitlist_enabled ? esperar : undefined}
+        waiting={espera}
+      />
+    );
 
   return (
     <div className="grid gap-(--gap) lg:grid-cols-[minmax(0,1fr)_20rem]">
@@ -178,7 +208,18 @@ export function BookTab({ space, tz, capacity, policy, today, day, now, onDay, o
 
       <aside className="flex min-w-0 flex-col gap-(--gap)">
         <Module title={t("bookings.summary.title")} className="lg:sticky lg:top-0">
-          {hecho ? (
+          {serie ? (
+            <SeriesOutcome result={serie} tz={tz} hour12={hour12} onDone={() => setSerie(null)} onMine={onMine} />
+          ) : espera !== null && franjas[espera] ? (
+            <WaitCard
+              key={franjas[espera].starts_at}
+              spaceId={space.space_id}
+              slot={franjas[espera]}
+              day={day}
+              hora={hora}
+              onClose={() => setEspera(null)}
+            />
+          ) : hecho ? (
             <div className="flex flex-col gap-2">
               <Notice
                 kind="ok"
@@ -219,6 +260,25 @@ export function BookTab({ space, tz, capacity, policy, today, day, now, onDay, o
                 limpiar();
                 setError(null);
               }}
+              repeat={repetir}
+              onRepeat={setRepetir}
+              series={(minutos, personasMal) => (
+                <SeriesForm
+                  key={franjas[inicio].starts_at}
+                  spaceId={space.space_id}
+                  day={day}
+                  tz={tz}
+                  startsAt={franjas[inicio].starts_at}
+                  minutes={minutos}
+                  party={personas}
+                  partyInvalid={personasMal}
+                  onResult={(r) => {
+                    limpiar();
+                    setSerie(r);
+                  }}
+                  onClear={limpiar}
+                />
+              )}
             />
           )}
         </Module>

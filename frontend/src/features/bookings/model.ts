@@ -191,6 +191,27 @@ const POR_CODIGO: Record<string, Key> = {
   party_size_invalid: "bookings.error.partySize",
   cancel_deadline_passed: "bookings.error.cancelDeadline",
   reservation_not_active: "bookings.error.notActive",
+  // F5: lista de espera, series e inscripciones (SPEC-025).
+  waitlist_offer_pending: "bookings.error.offerPending",
+  slot_available: "bookings.error.slotAvailable",
+  seats_available: "bookings.error.seatsAvailable",
+  already_waiting: "bookings.error.alreadyWaiting",
+  waitlist_disabled: "bookings.error.waitlistDisabled",
+  slot_started: "bookings.error.slotStarted",
+  waitlist_offer_expired: "bookings.error.offerExpired",
+  waitlist_not_offered: "bookings.error.notOffered",
+  waitlist_closed: "bookings.error.waitlistClosed",
+  series_too_long: "bookings.error.seriesTooLong",
+  series_rule_invalid: "bookings.error.seriesRule",
+  series_no_occurrence: "bookings.error.seriesNone",
+  series_not_active: "bookings.error.seriesNotActive",
+  check_in_not_allowed: "bookings.error.checkInNotAllowed",
+  event_full: "bookings.error.eventFull",
+  already_registered: "bookings.error.alreadyRegistered",
+  registration_closed: "bookings.error.registrationClosed",
+  event_started: "bookings.error.eventStarted",
+  already_cancelled: "bookings.error.alreadyCancelled",
+  event_not_finished: "bookings.error.eventNotFinished",
 };
 
 /** Traduce cualquier rechazo a un texto del catálogo que dice qué hacer; nunca muestra el texto crudo del servidor. */
@@ -225,7 +246,7 @@ export function fieldIssues(e: unknown): Set<string> {
 
 // ---------- Validación en línea (el servidor sigue siendo la autoridad) ----------
 
-export type PolicyField = Exclude<keyof BookingPolicy, "waitlist_enabled" | "no_show_release_minutes">;
+export type PolicyField = Exclude<keyof BookingPolicy, "waitlist_enabled" | "check_in_required">;
 
 export function validatePolicy(p: BookingPolicy): Partial<Record<PolicyField, Message>> {
   const e: Partial<Record<PolicyField, Message>> = {};
@@ -241,6 +262,8 @@ export function validatePolicy(p: BookingPolicy): Partial<Record<PolicyField, Me
   rango("max_active_per_user", p.max_active_per_user, 1, 1000);
   if (p.max_per_day_per_user !== undefined) rango("max_per_day_per_user", p.max_per_day_per_user, 1, 1000);
   rango("cancel_deadline_minutes", p.cancel_deadline_minutes, 0, 32767);
+  rango("no_show_release_minutes", p.no_show_release_minutes, 0, 32767);
+  if (p.waitlist_offer_minutes !== undefined) rango("waitlist_offer_minutes", p.waitlist_offer_minutes, 5, 1440);
   if (!e.min_minutes && !e.slot_minutes && p.min_minutes % p.slot_minutes !== 0)
     e.min_minutes = { key: "bookings.policy.multiple", params: { n: p.slot_minutes } };
   if (!e.max_minutes && !e.slot_minutes && p.max_minutes % p.slot_minutes !== 0)

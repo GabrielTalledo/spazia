@@ -27,19 +27,19 @@ export class BookingError extends ApiError {
 }
 
 /** Escritura con sesión y `X-CSRF-Token` (sendJson); el rechazo llega como BookingError con su problema. */
-function send<T>(method: "POST" | "PUT" | "PATCH" | "DELETE", url: string, body?: unknown): Promise<T> {
+export function send<T>(method: "POST" | "PUT" | "PATCH" | "DELETE", url: string, body?: unknown): Promise<T> {
   return sendJson<T>(method, url, body, (status, problem) => new BookingError(status, problem as Partial<Problem>));
 }
 
-const base = (spaceId: string) => `/api/v1/spaces/${encodeURIComponent(spaceId)}`;
-type Page = { items: Reservation[]; next_cursor: string | null };
+export const base = (spaceId: string) => `/api/v1/spaces/${encodeURIComponent(spaceId)}`;
+export type Page<T> = { items: T[]; next_cursor?: string | null };
 
 /** Sigue el cursor hasta `tope` elementos; las listas de reservas son cortas por persona y por día. */
-async function allPages(url: string, params: Record<string, string | undefined>, o?: GetOptions, tope = 300) {
-  const todos: Reservation[] = [];
+export async function allPages<T>(url: string, params: Record<string, string | undefined>, o?: GetOptions, tope = 300) {
+  const todos: T[] = [];
   let cursor: string | undefined;
   do {
-    const pagina = await getJson<Page>(withQuery(url, { ...params, limit: 100, cursor }), o);
+    const pagina = await getJson<Page<T>>(withQuery(url, { ...params, limit: 100, cursor }), o);
     todos.push(...pagina.items);
     cursor = pagina.next_cursor ?? undefined;
   } while (cursor && todos.length < tope);
@@ -53,9 +53,9 @@ export const getAvailability = (spaceId: string, date: string, o?: GetOptions) =
   getJson<Availability>(withQuery(`${base(spaceId)}/availability`, { date }), o);
 export const listClosures = (spaceId: string, from: string, to: string, o?: GetOptions) =>
   getJson<Closure[]>(withQuery(`${base(spaceId)}/closures`, { from, to }), o);
-export const listMine = (from: string, o?: GetOptions) => allPages("/api/v1/me/reservations", { from }, o);
+export const listMine = (from: string, o?: GetOptions) => allPages<Reservation>("/api/v1/me/reservations", { from }, o);
 export const listSpaceReservations = (spaceId: string, from: string, to: string, o?: GetOptions) =>
-  allPages(`${base(spaceId)}/reservations`, { from, to }, o);
+  allPages<Reservation>(`${base(spaceId)}/reservations`, { from, to }, o);
 
 export const createReservation = (spaceId: string, body: ReservationCreate) =>
   send<Reservation>("POST", `${base(spaceId)}/reservations`, body);
@@ -67,3 +67,7 @@ export const createClosure = (spaceId: string, body: Closure) =>
   send<Closure>("POST", `${base(spaceId)}/closures`, body);
 export const cancelClosure = (spaceId: string, closureId: string) =>
   send<void>("DELETE", `${base(spaceId)}/closures/${encodeURIComponent(closureId)}`);
+export const checkIn = (spaceId: string, reservationId: string) =>
+  send<Reservation>("POST", `${base(spaceId)}/reservations/${encodeURIComponent(reservationId)}/check-in`);
+/** Descarga de «mis reservas» en iCalendar (FE-11): enlace directo con la cookie de sesión. */
+export const MY_RESERVATIONS_ICS = "/api/v1/me/reservations.ics";
