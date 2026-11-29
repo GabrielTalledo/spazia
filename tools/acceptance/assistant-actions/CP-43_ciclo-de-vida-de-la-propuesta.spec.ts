@@ -16,9 +16,10 @@ before(async () => { if (enabled("CP-43")) { model = await startModel(); core = 
 after(() => { core?.stop(); model?.close(); });
 const opts = { skip: skipOf("CP-43"), timeout: 240_000 };
 
+const hhmm = (hour: number) => `${String(hour).padStart(2, "0")}:00`; // el esquema de T-22 exige HH:MM
 const book = (spaceId: string, hour: number) => ({
   tool: "propose_reservation",
-  input: { space_id: spaceId, date: dayAhead(1), start_time: `${hour}:00`, end_time: `${hour + 1}:00` },
+  input: { space_id: spaceId, date: dayAhead(1), start_time: hhmm(hour), end_time: hhmm(hour + 1) },
 });
 async function propose(who: ReturnType<typeof actor>, spaceId: string, step: { tool: string; input: Record<string, unknown> }, text: string): Promise<any> {
   model!.plan(step);
