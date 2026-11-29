@@ -12,6 +12,8 @@ public final class FreeText {
     public static final int MAX_CHARS = 200;
     public static final String OPEN = "<dato_no_confiable>";
     public static final String CLOSE = "</dato_no_confiable>";
+    public static final String QUESTION_OPEN = "<pregunta_usuario>";
+    public static final String QUESTION_CLOSE = "</pregunta_usuario>";
     private static final Set<String> FREE_FIELDS =
             Set.of("title", "description", "reason", "name", "space_name", "display_name", "message", "notes");
     private static final Pattern EMAIL = Pattern.compile("[\\p{L}0-9._%+-]+@[\\p{L}0-9.-]+\\.[\\p{L}]{2,}");
@@ -27,6 +29,21 @@ public final class FreeText {
 
     public static boolean containsPersonalData(String text) {
         return EMAIL.matcher(text).find() || NUMBER.matcher(text).find();
+    }
+
+    /** Pregunta de la persona entre etiquetas propias; sus ángulos se neutralizan para que no pueda cerrarlas ni abrir otras. */
+    public static String question(String text) {
+        return QUESTION_OPEN + mask(neutralize(text)) + QUESTION_CLOSE;
+    }
+
+    /** Sin ángulos: un texto de terceros no puede abrir ni cerrar las etiquetas del turno. */
+    public static String neutralize(String text) {
+        return text.replace('<', '‹').replace('>', '›').replace('＜', '‹').replace('＞', '›');
+    }
+
+    /** Pregunta normalizada (sin tildes, signos, invisibles ni mayúsculas) para la clave de la caché de respuestas. */
+    public static String normalized(String text) {
+        return TextNormalizer.plain(text).replaceAll("[^\\p{L}\\p{N}.,:%]+", " ").replaceAll("[.,:](?!\\d)", "").strip();
     }
 
     public static String wrap(String text) {

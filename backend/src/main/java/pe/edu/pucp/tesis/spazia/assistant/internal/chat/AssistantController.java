@@ -173,16 +173,17 @@ class AssistantController {
         if (!prefilter.allow(user, request.getRemoteAddr())) {
             return tooMany(request, "rate_limited", 60);
         }
-        if (prefilter.suspicious(question)) {
+        var screened = prefilter.screen(question);
+        if (screened.isPresent()) {
             // Primera barrera: sin modelo y sin descontar cuota (R3).
-            log.block("prefilter", "injection_pattern", role, user, space, null);
+            log.block("prefilter", screened.get(), role, user, space, null, question);
             open(response);
             Map<String, Object> done = new LinkedHashMap<>();
             done.put("message_id", UUID.randomUUID().toString());
             done.put("result_ids", List.of());
             done.put("refusal", "unsafe");
             done.put("omitted_figures", 0);
-            send(response, "message.delta", Map.of("text", "No puedo ayudarte con esa petición."));
+            send(response, "message.delta", Map.of("text", AnswerScreen.UNSAFE));
             send(response, "message.done", done);
             return null;
         }

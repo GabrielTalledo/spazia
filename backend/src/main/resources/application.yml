@@ -49,7 +49,30 @@ spazia:
       failures: 3
       window: 60s
       open-for: 60s
+    # Caché de prompt sobre herramientas, sistema e historial; el modelo exige 512 tokens de prefijo (CAMBIO-008).
     prompt-cache: true
+    # Versión de instrucciones, herramientas y patrones; sin el recurso de esa versión rige v1.
+    prompt-version: v2
+    injection-patterns-version: v2
+    # Interacciones completas en el contexto; las anteriores van resumidas.
+    history-turns: 3
+    # Caché de respuestas del chat; 0 la desactiva.
+    response-cache:
+      ttl: 5m
+    # Clasificador de intención previo al bucle; falla cerrado.
+    intent:
+      enabled: true
+      prompt: assistant/prompts/guard.v1.md
+    retry:
+      max-attempts: 3
+      max-retry-after: 15s
+      deadline: 45s
+    # Sin llamar al proveedor tras una clave rechazada (401 o 403).
+    credential-cooldown: 5m
+    # Razonamiento del chat: disabled o adaptive; effort vacío no se envía (disabled admite hasta high en claude-haiku-5-5).
+    model:
+      thinking: disabled
+      effort: ""
     # USD por millón de tokens.
     pricing:
       input-per-mtok: 0.10

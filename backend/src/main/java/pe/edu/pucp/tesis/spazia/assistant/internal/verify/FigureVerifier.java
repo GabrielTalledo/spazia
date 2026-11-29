@@ -62,6 +62,25 @@ public final class FigureVerifier {
         }
     }
 
+    /**
+     * Admite las cifras de una respuesta anterior ya verificada (CAMBIO-008), con su valor exacto; se excluyen las que solo repetían
+     * la pregunta de aquel turno, que nunca tuvieron respaldo en datos.
+     */
+    public void admitPrior(String answer, String question) {
+        Set<BigDecimal> asked = new HashSet<>();
+        Matcher q = NUMBER.matcher(question);
+        while (q.find()) {
+            asked.add(key(new BigDecimal(q.group().replace(',', '.'))));
+        }
+        Matcher m = NUMBER.matcher(answer);
+        while (m.find()) {
+            BigDecimal d = key(new BigDecimal(m.group().replace(',', '.')));
+            if (!asked.contains(d)) {
+                allowed.add(d);
+            }
+        }
+    }
+
     private void admitInstant(Instant instant) {
         ZonedDateTime t = instant.atZone(LIMA);
         for (int v : new int[] {t.getYear(), t.getMonthValue(), t.getDayOfMonth(), t.getHour(), t.getMinute()}) {
