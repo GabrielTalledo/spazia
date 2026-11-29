@@ -4170,7 +4170,7 @@ export interface components {
             role: "user" | "operator" | "admin";
             /** @enum {string} */
             status?: "active" | "disabled" | "pending";
-            /** @description Cuenta operativa creada por la orden de SD-11 (ADR-0011); no puede ingresar por Google. */
+            /** @description Cuenta de prueba creada por la orden operativa de SD-11 (ADR-0011); no puede ingresar por Google. */
             readonly is_test_account?: boolean;
         };
         SpaceAssignments: {

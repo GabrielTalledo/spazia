@@ -10511,7 +10511,7 @@ components:
         is_test_account:
           type: boolean
           readOnly: true
-          description: Cuenta operativa creada por la orden de SD-11 (ADR-0011); no puede ingresar por Google.
+          description: Cuenta de prueba creada por la orden operativa de SD-11 (ADR-0011); no puede ingresar por Google.
     SpaceAssignments:
       type: object
       required:
