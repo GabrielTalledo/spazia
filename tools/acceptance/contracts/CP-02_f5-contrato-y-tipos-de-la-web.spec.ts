@@ -51,6 +51,13 @@ print(json.dumps({"version": d["info"]["version"], "ops": ops}))
       for (const c of Object.keys(o.responses).filter((c) => c.startsWith("2"))) if (!n.responses[c]) bad.push(`${id}: pierde ${c}`);
     }
     assert.deepEqual(bad, [], `${file} no es aditivo respecto de main ${before.version}`);
+    // La subida de versión solo se exige si el contrato cambió respecto de la base (fin de línea normalizado).
+    const lf = (s: string): string => s.replace(/\r\n/g, "\n");
+    const current = readFileSync(join(ROOT, "contracts", "openapi", file), "utf-8");
+    if (lf(current) === lf(old)) {
+      assert.equal(now.version, before.version, `${file}: sin cambios respecto de main, pero la versión difiere`);
+      return;
+    }
     const [a, b] = [before.version, now.version].map((v) => v.split(".").map(Number));
     assert.ok(a[0] === b[0] && (b[1] > a[1] || (b[1] === a[1] && b[2] > a[2])), `${file}: ${before.version} → ${now.version}`);
   } finally {
