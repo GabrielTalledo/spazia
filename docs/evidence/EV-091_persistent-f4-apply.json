@@ -1,0 +1,41 @@
+{
+ "id": "EV-091",
+ "lote": "LOTE-F4-08",
+ "what": "tofu apply de infra/tofu/persistent en prod con el cambio de F4-07 (77f6411, 4325336): Shadow con nombre zones e ingesta validation",
+ "when": "2026-11-28 21:38:32-21:38:38 -0500",
+ "commit": "4afd194",
+ "tool": "OpenTofu v1.13.9, AWS_PROFILE=spazia-login, -var=environment=prod -var-file=prod.secret.tfvars",
+ "plan": {
+  "summary": "0 to add, 3 to change, 1 to destroy",
+  "changes": [
+   "~ aws_iot_policy.node (nueva versión de política)",
+   "~ aws_iot_topic_rule.ingest (SQL filtra topic(3) contra los 6 tipos, incluye validation)",
+   "~ aws_iam_role_policy.node_provisioner (recalculada por depender del ARN de la política; sin cambio efectivo)",
+   "- aws_iot_policy.snapshot_viewer (política sin datos, retirada en F4-07)"
+  ],
+  "data_destroyed": false,
+  "iam_outside_prefix": false
+ },
+ "apply": "Apply complete! Resources: 0 added, 2 changed, 1 destroyed.",
+ "policy_node": {
+  "name": "tesis-spazia-prod-node",
+  "versions": [
+   {"id": "1", "default": false, "created": "2026-11-25T12:51:11-05:00"},
+   {"id": "2", "default": true, "created": "2026-11-28T21:38:38-05:00"}
+  ],
+  "zones_grants": [
+   "Publish topic/$aws/things/${iot:Connection.Thing.ThingName}/shadow/name/zones/update",
+   "Publish topic/$aws/things/${iot:Connection.Thing.ThingName}/shadow/name/zones/get",
+   "Subscribe,Receive topicfilter|topic/$aws/things/${iot:Connection.Thing.ThingName}/shadow/name/zones/*"
+  ],
+  "ingest_grant": "Publish topic/$aws/rules/tesis_spazia_prod_ingest/v1/${iot:Connection.Thing.ThingName}/*"
+ },
+ "rule_ingest": {
+  "name": "tesis_spazia_prod_ingest",
+  "disabled": false,
+  "sql": "SELECT *, topic(2) AS node_id, topic(3) AS kind, timestamp() AS received_at FROM 'v1/+/+' WHERE clientid() = topic(2) AND (topic(3) = 'readings' OR topic(3) = 'occupancy' OR topic(3) = 'heartbeat' OR topic(3) = 'event' OR topic(3) = 'ack' OR topic(3) = 'validation')"
+ },
+ "snapshot_viewer_after": "GetPolicy -> ResourceNotFoundException",
+ "plan_after": "No changes. exit=0 (-detailed-exitcode)",
+ "status": "MEDIDO"
+}

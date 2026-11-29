@@ -26,7 +26,7 @@ D-02 (monolito modular), RNF-22 (fronteras verificadas); D-18. Dibujo de las dep
 > Lote 06 (ac08fdb): `AuditTrail` suma `user(...)`, que registra acciones de una persona (`actor_kind = user`, con su `actor_id`), por ejemplo la cuarentena manual de un nodo (DLT-028). `system(...)` conserva su comportamiento.
 
 ## F2 · Registro por evento
-`AuditRequestListener` escribe cada `AuditRequested` publicado desde `shared`, de forma síncrona y dentro de la transacción del publicador (DLT-019): si la operación se revierte, la auditoría también. Lo usan, entre otros, `space` (`SpaceAudit`) e `identity`.
+`AuditRequestListener` escribe cada `AuditRequested` publicado desde `shared`, de forma síncrona y dentro de la transacción del publicador (DLT-019): si la operación se revierte, la auditoría también. Lo usan, entre otros, `space` (`SpaceAudit`) e `identity`. Si el evento no trae actor (`actorId` nulo, por ejemplo una acción de un proceso programado de `operations`), se registra como acción del sistema (`trail.system`) y no como acción de usuario (LOTE-F4-07).
 
 Pregunta de defensa: **¿qué garantiza que no se pierda una auditoría?** Se escribe en la misma transacción que el cambio y la tabla solo admite inserciones.
 

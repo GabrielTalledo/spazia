@@ -1,0 +1,56 @@
+{
+ "defecto4_7_csv": {
+  "d4_content_type_ajeno": {
+   "http": 415,
+   "code": null
+  },
+  "d7_quota_user": {
+   "http": 200,
+   "mode": "no_ai",
+   "reason": "quota_exhausted",
+   "questions_used": 10,
+   "questions_limit": 10,
+   "questions_remaining": 0
+  },
+  "csv_calls": {
+   "http": 200,
+   "content_type": "text/csv;charset=UTF-8",
+   "disposition": "attachment; filename=\"consumo-asistente-2026-11-28.csv\"",
+   "header": [
+    "Fecha y hora (Lima)",
+    "Función",
+    "Espacio",
+    "Rol",
+    "Estado",
+    "Pasos",
+    "Consultas",
+    "Tokens de entrada",
+    "Tokens de salida",
+    "Tokens leídos de caché",
+    "Costo (USD)",
+    "Latencia (ms)",
+    "Capa de bloqueo",
+    "Cifras omitidas"
+   ],
+   "rows": 198,
+   "cells_uuid_like": 0
+  },
+  "csv_calls_operator": 403
+ },
+ "defecto5_ui": [
+  {
+   "rol": "user",
+   "url_final": "/assistant",
+   "api_4xx_5xx": [],
+   "rutas_con_segmento_vacio": [],
+   "errores_consola": 0
+  },
+  {
+   "rol": "operator",
+   "url_final": "/assistant",
+   "api_4xx_5xx": [],
+   "rutas_con_segmento_vacio": [],
+   "errores_consola": 0
+  }
+ ]
+}

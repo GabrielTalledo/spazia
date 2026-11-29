@@ -35,10 +35,16 @@ D-02 (monolito modular), RNF-22 (fronteras verificadas); 03 §6. Dibujo de las d
 **Por qué.** El oyente vive en `alerting` porque `alerting` ya depende de `devices`; ponerlo en `devices` crearía un ciclo. La idempotencia por episodio la garantiza `devices` (`uq_command_system_origin`), así que la reentrega del evento no duplica órdenes.
 **Prueba.** `LocalAlarmListenerTest`.
 
+## F4 · Reglas de destinatarios completas (LOTE-F4-08, FE-108, RF-13)
+**Qué cambió.** La API de reglas de destinatarios lee y guarda las dos columnas que `recipient_rule` ya tenía (`V202611261300`) y no se usaban: `target_user_id` (aviso a una persona concreta con ese rol) y `quiet_enabled` (silencio nocturno activable). Al crear una regla sin horario silencioso, `RuleController` aplica 22:00 a 07:00, porque las columnas son `NOT NULL` y un nulo explícito no toma el valor por omisión de la base (DLT-015). `RuleValidator` exige `HH:MM` en ambos extremos y un UUID válido en la persona.
+**Elegibilidad.** `RuleStore.eligiblePerson` comprueba que la persona tenga ese rol, no esté deshabilitada y tenga acceso al espacio (o sea `admin`), con el mismo criterio con que `notification` la resuelve; si no, responde 400 sobre `target_user_id`. Solo se comprueba al crear o al cambiar la persona o el rol, para que siga siendo posible apagar una regla cuya persona ya perdió el acceso. Lee `app_user` y `space_assignment` en solo consulta (deuda declarada en SPEC-016 §5).
+**Prueba.** [`RecipientRuleApiIT`](../../../backend/src/test/java/pe/edu/pucp/tesis/spazia/alerting/internal/RecipientRuleApiIT.java): horario silencioso opcional y regla dirigida a una persona.
+
 ## Preguntas de defensa
 1. **¿Cómo se evita una alerta por cada lectura?** Un episodio abierto por regla (índice único parcial) y permanencia de entrada y de salida; ver `AlertLifecycle`.
 2. **¿Qué pasa si el nodo deja de enviar datos con la alerta abierta?** El reloj cierra la alerta tras la permanencia de salida; no depende de que lleguen lecturas.
 3. **¿Por qué un `backfill` no abre alertas?** `ThresholdCrossed` solo se publica con envío en vivo (R15).
 4. **¿Por qué el asistente no lee la tabla `alert`?** Porque `alerting` publica `AlertQuery` como interfaz con nombre; `assistant` solo puede depender de `alerting :: query` y CP-03 rechaza cualquier acceso a `internal`.
+5. **¿Por qué no se revalida la persona al apagar una regla?** Porque pudo perder el acceso después de crearla; exigir que siga siendo elegible impediría desactivar la regla. Solo se valida cuando cambia la persona o el rol. Ver [`RuleController`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/alerting/internal/RuleController.java).
 
 Código: `backend/src/main/java/pe/edu/pucp/tesis/spazia/alerting/`.

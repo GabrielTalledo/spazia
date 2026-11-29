@@ -1,0 +1,114 @@
+[
+ {
+  "what": "JSON mal formado",
+  "http": 400,
+  "ct": "application/problem+json",
+  "ok": true,
+  "acao": null
+ },
+ {
+  "what": "cuerpo de 2 MB",
+  "http": 201,
+  "ct": "application/json",
+  "ok": true,
+  "acao": null
+ },
+ {
+  "what": "tipo de contenido ajeno",
+  "http": 500,
+  "ct": "application/problem+json",
+  "ok": false,
+  "acao": null
+ },
+ {
+  "what": "UUID inválido",
+  "http": 400,
+  "ct": "application/problem+json",
+  "ok": true,
+  "acao": null
+ },
+ {
+  "what": "comillas en ruta",
+  "http": 400,
+  "ct": "application/problem+json",
+  "ok": true,
+  "acao": null
+ },
+ {
+  "what": "comillas en consulta",
+  "http": 400,
+  "ct": "application/problem+json",
+  "ok": true,
+  "acao": null
+ },
+ {
+  "what": "límite enorme",
+  "http": 400,
+  "ct": "application/problem+json",
+  "ok": true,
+  "acao": null
+ },
+ {
+  "what": "límite negativo",
+  "http": 400,
+  "ct": "application/problem+json",
+  "ok": true,
+  "acao": null
+ },
+ {
+  "what": "fecha imposible",
+  "http": 400,
+  "ct": "application/problem+json",
+  "ok": true,
+  "acao": null
+ },
+ {
+  "what": "método no admitido",
+  "http": 400,
+  "ct": "application/problem+json",
+  "ok": true,
+  "acao": null
+ },
+ {
+  "what": "ruta inexistente",
+  "http": 404,
+  "ct": "application/problem+json",
+  "ok": true,
+  "acao": null
+ },
+ {
+  "what": "NUL en parámetro",
+  "http": 400,
+  "ct": "application/problem+json",
+  "ok": true,
+  "acao": null
+ },
+ {
+  "what": "sin token anti-CSRF",
+  "http": 403,
+  "ct": "application/problem+json",
+  "ok": true,
+  "acao": null
+ },
+ {
+  "what": "Origin ajeno en escritura",
+  "http": 403,
+  "ct": "application/problem+json",
+  "ok": true,
+  "acao": null
+ },
+ {
+  "what": "Origin ajeno en lectura (sin eco CORS)",
+  "http": 200,
+  "ct": "application/json",
+  "ok": true,
+  "acao": null
+ },
+ {
+  "what": "preflight ajeno",
+  "http": 200,
+  "ct": "",
+  "ok": true,
+  "acao": null
+ }
+]

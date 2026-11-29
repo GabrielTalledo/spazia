@@ -1,0 +1,176 @@
+[
+ {
+  "fe": "prep",
+  "what": "operador de prueba asignado a b001",
+  "ok": true,
+  "det": ""
+ },
+ {
+  "fe": "FE-87",
+  "what": "admin crea clave con TOTP (201) y la recibe una vez",
+  "ok": true,
+  "det": "(201, 'sin_otpauth', ['api_client_id', 'api_key', 'created_at', 'key_prefix', 'last_used_at', 'name', 'quota_per_minute', 'revoked_at', 'scopes', 'space_ids', 'status'])"
+ },
+ {
+  "fe": "CP-23",
+  "what": "la clave no se vuelve a devolver en el listado",
+  "ok": true,
+  "det": ""
+ },
+ {
+  "fe": "CP-23",
+  "what": "sin clave 401",
+  "ok": true,
+  "det": ""
+ },
+ {
+  "fe": "CP-23",
+  "what": "clave inventada 401",
+  "ok": true,
+  "det": ""
+ },
+ {
+  "fe": "CP-23",
+  "what": "con clave 200 y solo espacios del alcance",
+  "ok": true,
+  "det": "(200, b'{\"items\":[{\"space_id\":\"00000000-0000-4000-8000-00000000b001\",\"name\":\"Cancha 1\",\"category\":\"court\",\"timezone\":\"America/Li')"
+ },
+ {
+  "fe": "CP-23",
+  "what": "espacio fuera de alcance 404",
+  "ok": true,
+  "det": ""
+ },
+ {
+  "fe": "CP-23",
+  "what": "clave en la consulta rechazada (401/400)",
+  "ok": true,
+  "det": "400"
+ },
+ {
+  "fe": "CP-23",
+  "what": "cuota 10/min agotada → 429 con cabeceras (XFF falsificado no la evade)",
+  "ok": true,
+  "det": "([200, 200, 200, 200, 200, 200, 200, 200, 429, 429, 429, 429, 429, 429], {'RateLimit-Limit': '10', 'RateLimit-Remaining': '0', 'RateLimit-Reset': '20', 'Retry-After': '20'})"
+ },
+ {
+  "fe": "FE-87",
+  "what": "uso por cliente legible (200)",
+  "ok": true,
+  "det": "200"
+ },
+ {
+  "fe": "CP-23",
+  "what": "clave revocada 401",
+  "ok": true,
+  "det": ""
+ },
+ {
+  "fe": "CP-23",
+  "what": "operator no crea claves (403)",
+  "ok": true,
+  "det": ""
+ },
+ {
+  "fe": "CP-12",
+  "what": "SSRF: destino http://example.com/h rechazado (400)",
+  "ok": true,
+  "det": "(400, None)"
+ },
+ {
+  "fe": "CP-12",
+  "what": "SSRF: destino https://169.254.169.254/latest rechazado (400)",
+  "ok": true,
+  "det": "(400, None)"
+ },
+ {
+  "fe": "CP-12",
+  "what": "SSRF: destino https://10.0.0.5/h rechazado (400)",
+  "ok": true,
+  "det": "(400, None)"
+ },
+ {
+  "fe": "CP-12",
+  "what": "SSRF: destino https://127.0.0.1/h rechazado (400)",
+  "ok": true,
+  "det": "(400, None)"
+ },
+ {
+  "fe": "CP-12",
+  "what": "SSRF: destino https://[::1]/h rechazado (400)",
+  "ok": true,
+  "det": "(400, None)"
+ },
+ {
+  "fe": "CP-12",
+  "what": "SSRF: destino https://localhost/h rechazado (400)",
+  "ok": true,
+  "det": "(400, None)"
+ },
+ {
+  "fe": "CP-12",
+  "what": "SSRF: destino ftp://example.com/h rechazado (400)",
+  "ok": true,
+  "det": "(400, None)"
+ },
+ {
+  "fe": "CP-12",
+  "what": "SSRF: destino https://0x7f000001/h rechazado (400)",
+  "ok": true,
+  "det": "(400, None)"
+ },
+ {
+  "fe": "FE-64",
+  "what": "admin registra versión candidata (201)",
+  "ok": false,
+  "det": "(400, None)"
+ },
+ {
+  "fe": "FE-65",
+  "what": "operator ve despliegues de su espacio (200)",
+  "ok": false,
+  "det": ""
+ },
+ {
+  "fe": "FE-66",
+  "what": "versiones de zonas (admin 200, user 403)",
+  "ok": true,
+  "det": ""
+ },
+ {
+  "fe": "FE-70",
+  "what": "calidad del conteo (operator 200)",
+  "ok": true,
+  "det": "(200, '{\"items\": []}')"
+ },
+ {
+  "fe": "FE-69",
+  "what": "campañas de validación (operator 200, user 403)",
+  "ok": true,
+  "det": ""
+ },
+ {
+  "fe": "FE-103",
+  "what": "cuota de vista instantánea 6/h y 20/día",
+  "ok": true,
+  "det": "{'hour_used': 0, 'hour_limit': 6, 'day_used': 0, 'day_limit': 20, 'resets_at': '2026-11-29T05:00:00Z'}"
+ },
+ {
+  "fe": "FE-103",
+  "what": "user no pide vista instantánea (403/404)",
+  "ok": true,
+  "det": "403"
+ },
+ {
+  "fe": "FE-66",
+  "what": "imagen de configuración solo admin (operator 403)",
+  "ok": true,
+  "det": "403"
+ },
+ {
+  "fe": "FE-67",
+  "what": "plan de mantenimiento/parámetros: listado 200",
+  "ok": true,
+  "det": ""
+ }
+]

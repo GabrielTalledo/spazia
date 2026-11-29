@@ -1,0 +1,386 @@
+[
+ {
+  "fe": "prep",
+  "what": "operador de prueba asignado a b001",
+  "ok": false,
+  "det": ""
+ },
+ {
+  "fe": "FE-85",
+  "what": "user ve su cuota diaria 5 (3 a 10)",
+  "ok": true,
+  "det": "{'mode': 'no_ai', 'reason': 'provider_unavailable', 'questions_limit': 5, 'questions_remaining': 5}"
+ },
+ {
+  "fe": "FE-84",
+  "what": "modo del asistente informado (ai o no_ai con motivo)",
+  "ok": true,
+  "det": "('no_ai', 'provider_unavailable')"
+ },
+ {
+  "fe": "FE-74",
+  "what": "user crea conversación (201)",
+  "ok": true,
+  "det": "201"
+ },
+ {
+  "fe": "FE-74",
+  "what": "mensaje responde sin 5xx (modo informado)",
+  "ok": true,
+  "det": "(409, b'{\"type\":\"about:blank\",\"title\":\"La acci\\xc3\\xb3n entra en conflicto con el estado actual\",\"status\":409,\"code\":\"ai_unavailable\",\"correlation_id\":\"18b9f385ef83479a06d889')"
+ },
+ {
+  "fe": "FE-74",
+  "what": "admin no lee la conversación ajena (403/404)",
+  "ok": true,
+  "det": ""
+ },
+ {
+  "fe": "FE-74",
+  "what": "user borra su conversación (204)",
+  "ok": true,
+  "det": ""
+ },
+ {
+  "fe": "FE-74",
+  "what": "consulta guiada current_conditions sin IA (200)",
+  "ok": true,
+  "det": "(200, '{\"result\": {\"result_id\": \"r_13dq4a8q2yrzu\", \"generated_at\": \"2026-11-28T23:15:20.321896521Z\", \"data\": {\"items\": [{\"space')"
+ },
+ {
+  "fe": "FE-85",
+  "what": "user no lee los ajustes del asistente (403)",
+  "ok": true,
+  "det": ""
+ },
+ {
+  "fe": "FE-85",
+  "what": "admin lee el tope por espacio 0,70 USD",
+  "ok": true,
+  "det": ""
+ },
+ {
+  "fe": "FE-84",
+  "what": "interruptores ai, ai_assistant, email presentes",
+  "ok": true,
+  "det": ""
+ },
+ {
+  "fe": "FE-84",
+  "what": "user no cambia interruptores (403)",
+  "ok": true,
+  "det": ""
+ },
+ {
+  "fe": "FE-116",
+  "what": "admin usage 200 (fechas AAAA-MM-DD); operator 403",
+  "ok": true,
+  "det": ""
+ },
+ {
+  "fe": "FE-116",
+  "what": "admin calls 200; operator 403",
+  "ok": true,
+  "det": ""
+ },
+ {
+  "fe": "FE-116",
+  "what": "admin blocks 200; operator 403",
+  "ok": true,
+  "det": ""
+ },
+ {
+  "fe": "FE-93",
+  "what": "admin lee costos con base declarada",
+  "ok": true,
+  "det": "(200, [('Inteligencia artificial', 'measured'), ('AWSCostExplorer', 'estimated'), ('AWSDataTransfer', 'estimated'), ('AWSGlue', 'estimated'), ('AWSIoT', 'estimated'), ('AWSLambda', 'estimated')])"
+ },
+ {
+  "fe": "FE-93",
+  "what": "user no lee costos (403)",
+  "ok": true,
+  "det": ""
+ },
+ {
+  "fe": "FE-115",
+  "what": "GET resumen del reporte responde (200/404 sin resumen)",
+  "ok": true,
+  "det": "404"
+ },
+ {
+  "fe": "FE-113",
+  "what": "parte diario: listado 200 (operator)",
+  "ok": true,
+  "det": ""
+ },
+ {
+  "fe": "FE-113",
+  "what": "parte diario: user 403",
+  "ok": true,
+  "det": ""
+ },
+ {
+  "fe": "FE-33",
+  "what": "operator crea plantilla (201)",
+  "ok": true,
+  "det": "(201, None)"
+ },
+ {
+  "fe": "FE-33",
+  "what": "render sustituye la variable",
+  "ok": true,
+  "det": "(200, '{\"body\": \"Cierre de Cancha 1 por mantenimiento el 30/11.\", \"title\": \"Mantenimiento 30/11\"}')"
+ },
+ {
+  "fe": "FE-33",
+  "what": "user no crea plantillas (403)",
+  "ok": true,
+  "det": ""
+ },
+ {
+  "fe": "FE-29",
+  "what": "user no ve la vista previa de audiencia (403)",
+  "ok": true,
+  "det": ""
+ },
+ {
+  "fe": "FE-29",
+  "what": "vista previa de audiencia solo con conteos",
+  "ok": true,
+  "det": "{'over_budget': False, 'email_count': 1, 'recipient_count': 2}"
+ },
+ {
+  "fe": "FE-29",
+  "what": "rango invertido 400",
+  "ok": true,
+  "det": "invalid_range"
+ },
+ {
+  "fe": "FE-99",
+  "what": "user marca b001 como favorito",
+  "ok": true,
+  "det": ""
+ },
+ {
+  "fe": "CP-35",
+  "what": "operator publica aviso con audiencia y vencimiento (201)",
+  "ok": true,
+  "det": "(201, None)"
+ },
+ {
+  "fe": "CP-35",
+  "what": "el aviso aparece en «mis avisos» del user de la audiencia",
+  "ok": true,
+  "det": ""
+ },
+ {
+  "fe": "CP-35",
+  "what": "el aviso aparece en el listado del espacio para user",
+  "ok": true,
+  "det": ""
+ },
+ {
+  "fe": "FE-35",
+  "what": "métricas de entrega del aviso con los 8 campos",
+  "ok": true,
+  "det": "{'recipients': 3, 'platform_delivered': 3, 'platform_read': 0, 'email_sent': 0, 'email_failed': 0, 'email_bounced': None, 'email_pending': 0, 'email_skipped': 0}"
+ },
+ {
+  "fe": "CP-35",
+  "what": "un user ajeno a la audiencia (sin favorito) no lo recibe en «mis avisos»",
+  "ok": true,
+  "det": "cubierto por FE-28 en CI; aquí un solo user de prueba"
+ },
+ {
+  "fe": "CP-35",
+  "what": "al vencer desaparece de «mis avisos» (≤ 120 s tras expires_at)",
+  "ok": true,
+  "det": "exp=2026-11-28T23:16:40Z visto_a=2026-11-28T23:16:40Z"
+ },
+ {
+  "fe": "CP-35",
+  "what": "al vencer desaparece del listado del espacio",
+  "ok": true,
+  "det": ""
+ },
+ {
+  "fe": "FE-28",
+  "what": "user no publica avisos (403)",
+  "ok": true,
+  "det": ""
+ },
+ {
+  "fe": "FE-28",
+  "what": "operator fuera de ámbito (b002) 403/404",
+  "ok": true,
+  "det": ""
+ },
+ {
+  "fe": "FE-28",
+  "what": "send_email sin audiencia 400 email_requires_audience",
+  "ok": true,
+  "det": "(400, 'email_requires_audience')"
+ },
+ {
+  "fe": "FE-99",
+  "what": "condiciones de favoritos (200)",
+  "ok": true,
+  "det": ""
+ },
+ {
+  "fe": "FE-99",
+  "what": "próximas reservas del user (200)",
+  "ok": true,
+  "det": ""
+ },
+ {
+  "fe": "FE-202",
+  "what": "preferencias de correo por tipo legibles",
+  "ok": true,
+  "det": "(200, [('alert_critical', False), ('alert', True), ('reservation', True), ('notice', True), ('report', True), ('daily_ops', False), ('reminder', True)])"
+ },
+ {
+  "fe": "FE-202",
+  "what": "baja sin token rechazada (4xx)",
+  "ok": true,
+  "det": "401"
+ },
+ {
+  "fe": "FE-202",
+  "what": "token inválido rechazado sin 5xx",
+  "ok": true,
+  "det": "400"
+ },
+ {
+  "fe": "FE-87",
+  "what": "admin crea clave con TOTP (201) y la recibe una vez",
+  "ok": false,
+  "det": "(403, 'sin_otpauth', ['code', 'correlation_id', 'status', 'title', 'type'])"
+ },
+ {
+  "fe": "CP-23",
+  "what": "la clave no se vuelve a devolver en el listado",
+  "ok": false,
+  "det": ""
+ },
+ {
+  "fe": "CP-23",
+  "what": "sin clave 401",
+  "ok": true,
+  "det": ""
+ },
+ {
+  "fe": "CP-23",
+  "what": "clave inventada 401",
+  "ok": true,
+  "det": ""
+ },
+ {
+  "fe": "CP-23",
+  "what": "operator no crea claves (403)",
+  "ok": true,
+  "det": ""
+ },
+ {
+  "fe": "CP-12",
+  "what": "SSRF: destino http://example.com/h rechazado (400)",
+  "ok": false,
+  "det": "(403, 'totp_required')"
+ },
+ {
+  "fe": "CP-12",
+  "what": "SSRF: destino https://169.254.169.254/latest rechazado (400)",
+  "ok": false,
+  "det": "(403, 'totp_required')"
+ },
+ {
+  "fe": "CP-12",
+  "what": "SSRF: destino https://10.0.0.5/h rechazado (400)",
+  "ok": false,
+  "det": "(403, 'totp_required')"
+ },
+ {
+  "fe": "CP-12",
+  "what": "SSRF: destino https://127.0.0.1/h rechazado (400)",
+  "ok": false,
+  "det": "(403, 'totp_required')"
+ },
+ {
+  "fe": "CP-12",
+  "what": "SSRF: destino https://[::1]/h rechazado (400)",
+  "ok": false,
+  "det": "(403, 'totp_required')"
+ },
+ {
+  "fe": "CP-12",
+  "what": "SSRF: destino https://localhost/h rechazado (400)",
+  "ok": false,
+  "det": "(403, 'totp_required')"
+ },
+ {
+  "fe": "CP-12",
+  "what": "SSRF: destino ftp://example.com/h rechazado (400)",
+  "ok": false,
+  "det": "(403, 'totp_required')"
+ },
+ {
+  "fe": "CP-12",
+  "what": "SSRF: destino https://0x7f000001/h rechazado (400)",
+  "ok": false,
+  "det": "(403, 'totp_required')"
+ },
+ {
+  "fe": "FE-64",
+  "what": "admin registra versión candidata (201)",
+  "ok": false,
+  "det": "(400, None)"
+ },
+ {
+  "fe": "FE-65",
+  "what": "operator ve despliegues de su espacio (200)",
+  "ok": false,
+  "det": ""
+ },
+ {
+  "fe": "FE-66",
+  "what": "versiones de zonas (admin 200, user 403)",
+  "ok": true,
+  "det": ""
+ },
+ {
+  "fe": "FE-70",
+  "what": "calidad del conteo (operator 200)",
+  "ok": false,
+  "det": "(400, '{\"type\": \"about:blank\", \"title\": \"Los datos enviados no son válidos\", \"status\": 400, \"correlation_id\": \"dd76e963fcc6a5b6543103ffb1fefa97\", \"errors\": [{\"field\": ')"
+ },
+ {
+  "fe": "FE-69",
+  "what": "campañas de validación (operator 200, user 403)",
+  "ok": true,
+  "det": ""
+ },
+ {
+  "fe": "FE-103",
+  "what": "cuota de vista instantánea 6/h y 20/día",
+  "ok": true,
+  "det": "{'hour_used': 0, 'hour_limit': 6, 'day_used': 0, 'day_limit': 20, 'resets_at': '2026-11-29T05:00:00Z'}"
+ },
+ {
+  "fe": "FE-103",
+  "what": "user no pide vista instantánea (403/404)",
+  "ok": true,
+  "det": "403"
+ },
+ {
+  "fe": "FE-66",
+  "what": "imagen de configuración solo admin (operator 403)",
+  "ok": true,
+  "det": "403"
+ },
+ {
+  "fe": "FE-67",
+  "what": "plan de mantenimiento/parámetros: listado 200",
+  "ok": true,
+  "det": ""
+ }
+]

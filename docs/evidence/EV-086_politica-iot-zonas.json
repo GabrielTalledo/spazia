@@ -1,0 +1,21 @@
+{
+ "when": "2026-11-28 21:10-21:13 Lima",
+ "policy": {
+  "name": "tesis-spazia-prod-node",
+  "defaultVersionId": "1",
+  "lastModified": "2026-11-25T12:51:11-05:00",
+  "zones_topics_granted": false,
+  "validation_ingest_granted": false
+ },
+ "zones_get_rejected_puback135": 335,
+ "seconds_observed": 105,
+ "outbox_total": 6,
+ "outbox_acked": 0,
+ "node_online": false,
+ "other_lines": [
+  "21:10:54 conectado puerto 8883",
+  "21:10:58 pub ok $aws/things/T/jobs/start-next 2B",
+  "21:11:00 pub ok $aws/things/T/shadow/name/config/get 2B",
+  "21:11:00 pub ok $aws/things/T/shadow/name/config/update 547B"
+ ]
+}

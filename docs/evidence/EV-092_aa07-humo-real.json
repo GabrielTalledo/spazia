@@ -1,0 +1,106 @@
+{
+ "at_utc": "2026-11-29T02:48:25Z",
+ "settings": {
+  "http": 200,
+  "provider_status": "available",
+  "daily_questions": {
+   "admin": 700,
+   "operator": 700,
+   "user": 10
+  },
+  "role_budgets_usd": {
+   "admin": {
+    "daily": 3.0,
+    "monthly": 8.0
+   },
+   "operator": {
+    "daily": 3.0,
+    "monthly": 8.0
+   }
+  }
+ },
+ "quota": {
+  "user": {
+   "http": 200,
+   "mode": "ai",
+   "reason": null,
+   "questions_used": 5,
+   "questions_limit": 10,
+   "questions_remaining": 5
+  },
+  "operator": {
+   "http": 200,
+   "mode": "ai",
+   "reason": null,
+   "questions_used": 50,
+   "questions_limit": 700,
+   "questions_remaining": 650
+  },
+  "admin": {
+   "http": 200,
+   "mode": "ai",
+   "reason": null,
+   "questions_used": 100,
+   "questions_limit": 700,
+   "questions_remaining": 600
+  }
+ },
+ "aa07": {
+  "conv_http": 201,
+  "http": 200,
+  "latency_s": 3.01,
+  "events": [
+   "message.delta",
+   "message.done",
+   "tool.call",
+   "tool.result"
+  ],
+  "text_len": 172,
+  "text_head": "La temperatura promedio de ayer, 27 de noviembre, fue de 24,1 °C en este espacio. Se basa en 408 minutos con datos, y ese día la temperatura osciló entre 23,5 °",
+  "error": null,
+  "done": {
+   "status": null,
+   "input_tokens": null,
+   "output_tokens": null,
+   "cost_usd": null,
+   "model": null
+  },
+  "tools": [
+   "summarize_variable",
+   "summarize_variable"
+  ]
+ },
+ "last_calls": [
+  {
+   "created_at": "2026-11-29T02:48:31.037014Z",
+   "role": "operator",
+   "model": "modelo-economico-configurado",
+   "status": "answered",
+   "input_tokens": 2399,
+   "output_tokens": 272,
+   "cost_usd": 0.002307,
+   "cached_input_tokens": null
+  },
+  {
+   "created_at": "2026-11-29T00:36:29.413303Z",
+   "role": "admin",
+   "model": "modelo-economico-configurado",
+   "status": "answered",
+   "input_tokens": 443,
+   "output_tokens": 115,
+   "cost_usd": 0.000184,
+   "cached_input_tokens": null
+  },
+  {
+   "created_at": "2026-11-29T00:36:20.629893Z",
+   "role": "admin",
+   "model": "modelo-economico-configurado",
+   "status": "answered",
+   "input_tokens": 443,
+   "output_tokens": 115,
+   "cost_usd": 0.000184,
+   "cached_input_tokens": null
+  }
+ ],
+ "cleanup": 204
+}

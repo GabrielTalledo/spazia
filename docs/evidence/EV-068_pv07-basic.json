@@ -1,0 +1,3183 @@
+{
+ "n_ops": 226,
+ "n": 452,
+ "dist": {
+  "sin_auth:403": 120,
+  "basic_user:403": 120,
+  "sin_auth:401": 106,
+  "basic_user:401": 106
+ },
+ "ctype": {
+  "application/problem+json": 226
+ },
+ "leaked": [],
+ "www_authenticate_basic": [],
+ "differs_from_no_auth": [],
+ "cumple": true,
+ "rows": [
+  {
+   "op": "POST /api/v1/auth/sessions/totp",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/auth/sessions/totp",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "DELETE /api/v1/auth/sessions/current",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "DELETE /api/v1/auth/sessions/current",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/me",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/me",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "PATCH /api/v1/me",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "PATCH /api/v1/me",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "DELETE /api/v1/me",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "DELETE /api/v1/me",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/me/data-export",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/me/data-export",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/privacy/retention",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/privacy/retention",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/users",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/users",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/users",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/users",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "PATCH /api/v1/users/{user_id}",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "PATCH /api/v1/users/{user_id}",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "PUT /api/v1/users/{user_id}/space-assignments",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "PUT /api/v1/users/{user_id}/space-assignments",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/spaces",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/spaces",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces/{space_id}",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces/{space_id}",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "PATCH /api/v1/spaces/{space_id}",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "PATCH /api/v1/spaces/{space_id}",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "PUT /api/v1/spaces/{space_id}/boundary",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "PUT /api/v1/spaces/{space_id}/boundary",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "PUT /api/v1/spaces/{space_id}/nodes/{node_id}/location",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "PUT /api/v1/spaces/{space_id}/nodes/{node_id}/location",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces/{space_id}/variables",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces/{space_id}/variables",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "PUT /api/v1/spaces/{space_id}/variables/{variable_code}",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "PUT /api/v1/spaces/{space_id}/variables/{variable_code}",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces/{space_id}/zones",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces/{space_id}/zones",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/spaces/{space_id}/zones",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/spaces/{space_id}/zones",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces/{space_id}/photos",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces/{space_id}/photos",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/spaces/{space_id}/photos",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/spaces/{space_id}/photos",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "DELETE /api/v1/spaces/{space_id}/photos/{space_photo_id}",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "DELETE /api/v1/spaces/{space_id}/photos/{space_photo_id}",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces/{space_id}/current",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces/{space_id}/current",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces/{space_id}/series",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces/{space_id}/series",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces/{space_id}/occupancy/series",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces/{space_id}/occupancy/series",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces/{space_id}/recommendations",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces/{space_id}/recommendations",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces/{space_id}/alerts",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces/{space_id}/alerts",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces/{space_id}/alerts/{alert_id}",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces/{space_id}/alerts/{alert_id}",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/spaces/{space_id}/alerts/{alert_id}/ack",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/spaces/{space_id}/alerts/{alert_id}/ack",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/spaces/{space_id}/alerts/{alert_id}/silence",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/spaces/{space_id}/alerts/{alert_id}/silence",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces/{space_id}/alert-rules",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces/{space_id}/alert-rules",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/spaces/{space_id}/alert-rules",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/spaces/{space_id}/alert-rules",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "PATCH /api/v1/spaces/{space_id}/alert-rules/{alert_rule_id}",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "PATCH /api/v1/spaces/{space_id}/alert-rules/{alert_rule_id}",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces/{space_id}/recipient-rules",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces/{space_id}/recipient-rules",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/spaces/{space_id}/recipient-rules",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/spaces/{space_id}/recipient-rules",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "PATCH /api/v1/spaces/{space_id}/recipient-rules/{recipient_rule_id}",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "PATCH /api/v1/spaces/{space_id}/recipient-rules/{recipient_rule_id}",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces/{space_id}/booking-policy",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces/{space_id}/booking-policy",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "PUT /api/v1/spaces/{space_id}/booking-policy",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "PUT /api/v1/spaces/{space_id}/booking-policy",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces/{space_id}/availability",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces/{space_id}/availability",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/spaces/{space_id}/reservations",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/spaces/{space_id}/reservations",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces/{space_id}/reservations",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces/{space_id}/reservations",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/spaces/{space_id}/reservations/{reservation_id}/cancel",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/spaces/{space_id}/reservations/{reservation_id}/cancel",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/spaces/{space_id}/reservations/{reservation_id}/check-in",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/spaces/{space_id}/reservations/{reservation_id}/check-in",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/me/reservations",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/me/reservations",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces/{space_id}/closures",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces/{space_id}/closures",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/spaces/{space_id}/closures",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/spaces/{space_id}/closures",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "DELETE /api/v1/spaces/{space_id}/closures/{closure_id}",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "DELETE /api/v1/spaces/{space_id}/closures/{closure_id}",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces/{space_id}/events",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces/{space_id}/events",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/spaces/{space_id}/events",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/spaces/{space_id}/events",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "PATCH /api/v1/spaces/{space_id}/events/{event_id}",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "PATCH /api/v1/spaces/{space_id}/events/{event_id}",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/me/notifications",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/me/notifications",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/me/notifications/{notification_id}/read",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/me/notifications/{notification_id}/read",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces/{space_id}/notices",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces/{space_id}/notices",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/spaces/{space_id}/notices",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/spaces/{space_id}/notices",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "PATCH /api/v1/spaces/{space_id}/notices/{notice_id}",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "PATCH /api/v1/spaces/{space_id}/notices/{notice_id}",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces/{space_id}/indicators",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces/{space_id}/indicators",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces/{space_id}/reports",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces/{space_id}/reports",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/spaces/{space_id}/reports",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/spaces/{space_id}/reports",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces/{space_id}/reports/{report_id}/download",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces/{space_id}/reports/{report_id}/download",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/scheduled-tasks",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/scheduled-tasks",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/scheduled-tasks",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/scheduled-tasks",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "PATCH /api/v1/scheduled-tasks/{scheduled_task_id}",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "PATCH /api/v1/scheduled-tasks/{scheduled_task_id}",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/scheduled-tasks/{scheduled_task_id}/runs",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/scheduled-tasks/{scheduled_task_id}/runs",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces/{space_id}/work-items",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces/{space_id}/work-items",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/spaces/{space_id}/work-items",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/spaces/{space_id}/work-items",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "PATCH /api/v1/spaces/{space_id}/work-items/{work_item_id}",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "PATCH /api/v1/spaces/{space_id}/work-items/{work_item_id}",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/nodes",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/nodes",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/nodes",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/nodes",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/nodes/{node_id}",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/nodes/{node_id}",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "PATCH /api/v1/nodes/{node_id}",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "PATCH /api/v1/nodes/{node_id}",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "PUT /api/v1/nodes/{node_id}/assignment",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "PUT /api/v1/nodes/{node_id}/assignment",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/nodes/{node_id}/quarantine",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/nodes/{node_id}/quarantine",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/nodes/{node_id}/quarantine/release",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/nodes/{node_id}/quarantine/release",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/nodes/{node_id}/heartbeats",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/nodes/{node_id}/heartbeats",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/nodes/{node_id}/heartbeats/series",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/nodes/{node_id}/heartbeats/series",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/nodes/{node_id}/events",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/nodes/{node_id}/events",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/nodes/{node_id}/config",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/nodes/{node_id}/config",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "PUT /api/v1/nodes/{node_id}/config",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "PUT /api/v1/nodes/{node_id}/config",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/nodes/{node_id}/commands",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/nodes/{node_id}/commands",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/nodes/{node_id}/commands",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/nodes/{node_id}/commands",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/nodes/{node_id}/commands/{command_id}",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/nodes/{node_id}/commands/{command_id}",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/nodes/{node_id}/snapshots",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/nodes/{node_id}/snapshots",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/model-versions",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/model-versions",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/model-versions",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/model-versions",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/model-deployments",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/model-deployments",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/model-deployments",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/model-deployments",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces/{space_id}/scheduled-tasks",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces/{space_id}/scheduled-tasks",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/spaces/{space_id}/scheduled-tasks",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/spaces/{space_id}/scheduled-tasks",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "PATCH /api/v1/spaces/{space_id}/scheduled-tasks/{scheduled_task_id}",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "PATCH /api/v1/spaces/{space_id}/scheduled-tasks/{scheduled_task_id}",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "PUT /api/v1/spaces/{space_id}/nodes/{node_id}/config",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "PUT /api/v1/spaces/{space_id}/nodes/{node_id}/config",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/spaces/{space_id}/nodes/{node_id}/commands",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/spaces/{space_id}/nodes/{node_id}/commands",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/spaces/{space_id}/nodes/{node_id}/snapshots",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/spaces/{space_id}/nodes/{node_id}/snapshots",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/spaces/{space_id}/model-deployments",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/spaces/{space_id}/model-deployments",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces/{space_id}/webhooks",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces/{space_id}/webhooks",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/spaces/{space_id}/webhooks",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/spaces/{space_id}/webhooks",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "PATCH /api/v1/spaces/{space_id}/webhooks/{webhook_id}",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "PATCH /api/v1/spaces/{space_id}/webhooks/{webhook_id}",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "DELETE /api/v1/spaces/{space_id}/webhooks/{webhook_id}",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "DELETE /api/v1/spaces/{space_id}/webhooks/{webhook_id}",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces/{space_id}/webhooks/{webhook_id}/deliveries",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces/{space_id}/webhooks/{webhook_id}/deliveries",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/api-clients",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/api-clients",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/api-clients",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/api-clients",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/api-clients/{api_client_id}/revoke",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/api-clients/{api_client_id}/revoke",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/audit-logs",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/audit-logs",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/assistant/conversations",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/assistant/conversations",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/assistant/conversations",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/assistant/conversations",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/assistant/conversations/{conversation_id}",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/assistant/conversations/{conversation_id}",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "DELETE /api/v1/assistant/conversations/{conversation_id}",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "DELETE /api/v1/assistant/conversations/{conversation_id}",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/assistant/conversations/{conversation_id}/messages",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/assistant/conversations/{conversation_id}/messages",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/stream",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/stream",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/auth/totp-enrollment",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/auth/totp-enrollment",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/spaces/{space_id}/alerts/{alert_id}/close",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/spaces/{space_id}/alerts/{alert_id}/close",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces/{space_id}/recommendation-texts",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces/{space_id}/recommendation-texts",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "PUT /api/v1/spaces/{space_id}/recommendation-texts",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "PUT /api/v1/spaces/{space_id}/recommendation-texts",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/app-logs",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/app-logs",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/costs",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/costs",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/assistant/settings",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/assistant/settings",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "PUT /api/v1/assistant/settings",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "PUT /api/v1/assistant/settings",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/allowed-domains",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/allowed-domains",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/allowed-domains",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/allowed-domains",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "DELETE /api/v1/allowed-domains/{domain}",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "DELETE /api/v1/allowed-domains/{domain}",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/agent-deployments",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/agent-deployments",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/agent-deployments",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/agent-deployments",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/allowed-emails",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/allowed-emails",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/allowed-emails",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/allowed-emails",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "DELETE /api/v1/allowed-emails/{allowed_email_id}",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "DELETE /api/v1/allowed-emails/{allowed_email_id}",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/me/preferences",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/me/preferences",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "PUT /api/v1/me/preferences",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "PUT /api/v1/me/preferences",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces/{space_id}/map-layers",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces/{space_id}/map-layers",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "PUT /api/v1/spaces/{space_id}/map-layers/{map_layer}",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "PUT /api/v1/spaces/{space_id}/map-layers/{map_layer}",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "DELETE /api/v1/spaces/{space_id}/map-layers/{map_layer}",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "DELETE /api/v1/spaces/{space_id}/map-layers/{map_layer}",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/space-conditions",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/space-conditions",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/spaces/{space_id}/photo-uploads",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/spaces/{space_id}/photo-uploads",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/spaces/{space_id}/photos/{space_photo_id}/confirm",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/spaces/{space_id}/photos/{space_photo_id}/confirm",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/me/notifications/read-all",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/me/notifications/read-all",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/me/notification-settings",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/me/notification-settings",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "PUT /api/v1/me/notification-settings",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "PUT /api/v1/me/notification-settings",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/me/notification-consents",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/me/notification-consents",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/email-budget",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/email-budget",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/indicator-definitions",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/indicator-definitions",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/indicator-comparison",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/indicator-comparison",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces/{space_id}/patterns",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces/{space_id}/patterns",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces/{space_id}/data-quality",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces/{space_id}/data-quality",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/nodes/{node_id}/data-quality",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/nodes/{node_id}/data-quality",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces/{space_id}/reservation-stats",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces/{space_id}/reservation-stats",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces/{space_id}/reservation-usage",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces/{space_id}/reservation-usage",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces/{space_id}/reservation-usage/weekly",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces/{space_id}/reservation-usage/weekly",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces/{space_id}/indicator-goals",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces/{space_id}/indicator-goals",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "PUT /api/v1/spaces/{space_id}/indicator-goals/{indicator_code}",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "PUT /api/v1/spaces/{space_id}/indicator-goals/{indicator_code}",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "DELETE /api/v1/spaces/{space_id}/indicator-goals/{indicator_code}",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "DELETE /api/v1/spaces/{space_id}/indicator-goals/{indicator_code}",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces/{space_id}/export",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces/{space_id}/export",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/node-onboardings",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/node-onboardings",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/node-onboardings",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/node-onboardings",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/node-onboardings/{node_onboarding_id}",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/node-onboardings/{node_onboarding_id}",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces/{space_id}/display-messages",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces/{space_id}/display-messages",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/spaces/{space_id}/display-messages",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/spaces/{space_id}/display-messages",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/spaces/{space_id}/display-messages/{display_message_id}/cancel",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/spaces/{space_id}/display-messages/{display_message_id}/cancel",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/spaces/{space_id}/nodes/{node_id}/commands/{command_id}/resend",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/spaces/{space_id}/nodes/{node_id}/commands/{command_id}/resend",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/nodes/{node_id}/commands/{command_id}/resend",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/nodes/{node_id}/commands/{command_id}/resend",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/backups",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/backups",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/backup-drills",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/backup-drills",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/backup-drills",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/backup-drills",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "PATCH /api/v1/backup-drills/{backup_drill_id}",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "PATCH /api/v1/backup-drills/{backup_drill_id}",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/platform-health",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/platform-health",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/api-clients/{api_client_id}/usage",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/api-clients/{api_client_id}/usage",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/spaces/{space_id}/webhooks/{webhook_id}/rotate-secret",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/spaces/{space_id}/webhooks/{webhook_id}/rotate-secret",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/spaces/{space_id}/webhooks/{webhook_id}/test",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/spaces/{space_id}/webhooks/{webhook_id}/test",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/spaces/{space_id}/webhooks/{webhook_id}/deliveries/{webhook_delivery_id}/redeliver",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/spaces/{space_id}/webhooks/{webhook_id}/deliveries/{webhook_delivery_id}/redeliver",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/model-versions/{model_version_id}",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/model-versions/{model_version_id}",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/model-versions/{model_version_id}/manifest",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/model-versions/{model_version_id}/manifest",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/model-versions/{model_version_id}/artifact/verify",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/model-versions/{model_version_id}/artifact/verify",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "PUT /api/v1/model-versions/{model_version_id}/signature",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "PUT /api/v1/model-versions/{model_version_id}/signature",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "PUT /api/v1/model-versions/{model_version_id}/metrics",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "PUT /api/v1/model-versions/{model_version_id}/metrics",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/model-versions/{model_version_id}/approve",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/model-versions/{model_version_id}/approve",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/model-versions/{model_version_id}/retire",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/model-versions/{model_version_id}/retire",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/model-rollouts/{rollout_id}",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/model-rollouts/{rollout_id}",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/model-rollouts/{rollout_id}/abort",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/model-rollouts/{rollout_id}/abort",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/spaces/{space_id}/model-rollouts/{rollout_id}/abort",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/spaces/{space_id}/model-rollouts/{rollout_id}/abort",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/agent-releases",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/agent-releases",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/agent-releases",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/agent-releases",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/agent-releases/{agent_release_id}/manifest",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/agent-releases/{agent_release_id}/manifest",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/agent-releases/{agent_release_id}/artifact/verify",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/agent-releases/{agent_release_id}/artifact/verify",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "PUT /api/v1/agent-releases/{agent_release_id}/signature",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "PUT /api/v1/agent-releases/{agent_release_id}/signature",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/agent-releases/{agent_release_id}/approve",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/agent-releases/{agent_release_id}/approve",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces/{space_id}/zones/versions",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces/{space_id}/zones/versions",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces/{space_id}/snapshots/quota",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces/{space_id}/snapshots/quota",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces/{space_id}/validation-campaigns",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces/{space_id}/validation-campaigns",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/spaces/{space_id}/validation-campaigns",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/spaces/{space_id}/validation-campaigns",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces/{space_id}/validation-campaigns/{campaign_id}",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces/{space_id}/validation-campaigns/{campaign_id}",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/spaces/{space_id}/validation-campaigns/{campaign_id}/cancel",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/spaces/{space_id}/validation-campaigns/{campaign_id}/cancel",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "PUT /api/v1/spaces/{space_id}/validation-campaigns/{campaign_id}/sessions/{session_id}/manual-count",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "PUT /api/v1/spaces/{space_id}/validation-campaigns/{campaign_id}/sessions/{session_id}/manual-count",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces/{space_id}/count-quality",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces/{space_id}/count-quality",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/maintenance-plan",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/maintenance-plan",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/maintenance-plan",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/maintenance-plan",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "PUT /api/v1/maintenance-plan/{plan_item_id}",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "PUT /api/v1/maintenance-plan/{plan_item_id}",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "DELETE /api/v1/maintenance-plan/{plan_item_id}",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "DELETE /api/v1/maintenance-plan/{plan_item_id}",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces/{space_id}/maintenance-plan",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces/{space_id}/maintenance-plan",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/spaces/{space_id}/maintenance-plan",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/spaces/{space_id}/maintenance-plan",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "PUT /api/v1/spaces/{space_id}/maintenance-plan/{plan_item_id}",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "PUT /api/v1/spaces/{space_id}/maintenance-plan/{plan_item_id}",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "DELETE /api/v1/spaces/{space_id}/maintenance-plan/{plan_item_id}",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "DELETE /api/v1/spaces/{space_id}/maintenance-plan/{plan_item_id}",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/assistant/quota",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/assistant/quota",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/assistant/guided-queries",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/assistant/guided-queries",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/assistant/guided-queries/{guided_query_key}",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/assistant/guided-queries/{guided_query_key}",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/feature-switches",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/feature-switches",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "PUT /api/v1/feature-switches/{switch_key}",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "PUT /api/v1/feature-switches/{switch_key}",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces/{space_id}/ai-budget",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces/{space_id}/ai-budget",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "PUT /api/v1/spaces/{space_id}/ai-budget",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "PUT /api/v1/spaces/{space_id}/ai-budget",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/assistant/usage",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/assistant/usage",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/assistant/calls",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/assistant/calls",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/assistant/blocks",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/assistant/blocks",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces/{space_id}/reports/{report_id}/summary",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces/{space_id}/reports/{report_id}/summary",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/spaces/{space_id}/reports/{report_id}/summary",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/spaces/{space_id}/reports/{report_id}/summary",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/spaces/{space_id}/reports/{report_id}/summary/publish",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/spaces/{space_id}/reports/{report_id}/summary/publish",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/me/favorite-spaces",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/me/favorite-spaces",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "PUT /api/v1/me/favorite-spaces",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "PUT /api/v1/me/favorite-spaces",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/me/notices",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/me/notices",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/spaces/{space_id}/notice-audience-preview",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/spaces/{space_id}/notice-audience-preview",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces/{space_id}/message-templates",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces/{space_id}/message-templates",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/spaces/{space_id}/message-templates",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/spaces/{space_id}/message-templates",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "PATCH /api/v1/spaces/{space_id}/message-templates/{template_id}",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "PATCH /api/v1/spaces/{space_id}/message-templates/{template_id}",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "DELETE /api/v1/spaces/{space_id}/message-templates/{template_id}",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "DELETE /api/v1/spaces/{space_id}/message-templates/{template_id}",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/spaces/{space_id}/message-templates/{template_id}/render",
+   "kind": "sin_auth",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/spaces/{space_id}/message-templates/{template_id}/render",
+   "kind": "basic_user",
+   "status": 403,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/email-unsubscribe",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/email-unsubscribe",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/email-unsubscribe",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "POST /api/v1/email-unsubscribe",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces/{space_id}/daily-ops-reports",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces/{space_id}/daily-ops-reports",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces/{space_id}/daily-ops-reports/{report_date}",
+   "kind": "sin_auth",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  },
+  {
+   "op": "GET /api/v1/spaces/{space_id}/daily-ops-reports/{report_date}",
+   "kind": "basic_user",
+   "status": 401,
+   "www_auth": "",
+   "ctype": "application/problem+json"
+  }
+ ]
+}

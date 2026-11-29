@@ -1,0 +1,266 @@
+[
+ {
+  "fe": "prep",
+  "what": "operador de prueba asignado a b001",
+  "ok": true,
+  "det": ""
+ },
+ {
+  "fe": "FE-85",
+  "what": "user ve su cuota diaria 5 (3 a 10)",
+  "ok": true,
+  "det": "{'mode': 'no_ai', 'reason': 'provider_unavailable', 'questions_limit': 5, 'questions_remaining': 5}"
+ },
+ {
+  "fe": "FE-84",
+  "what": "modo del asistente informado (ai o no_ai con motivo)",
+  "ok": true,
+  "det": "('no_ai', 'provider_unavailable')"
+ },
+ {
+  "fe": "FE-74",
+  "what": "user crea conversación (201)",
+  "ok": true,
+  "det": "201"
+ },
+ {
+  "fe": "FE-74",
+  "what": "mensaje responde sin 5xx (modo informado)",
+  "ok": true,
+  "det": "(409, b'{\"type\":\"about:blank\",\"title\":\"La acci\\xc3\\xb3n entra en conflicto con el estado actual\",\"status\":409,\"code\":\"ai_unavailable\",\"correlation_id\":\"c11e64e93a6e18001a3e76')"
+ },
+ {
+  "fe": "FE-74",
+  "what": "admin no lee la conversación ajena (403/404)",
+  "ok": true,
+  "det": ""
+ },
+ {
+  "fe": "FE-74",
+  "what": "user borra su conversación (204)",
+  "ok": true,
+  "det": ""
+ },
+ {
+  "fe": "FE-74",
+  "what": "consulta guiada current_conditions sin IA (200)",
+  "ok": true,
+  "det": "(200, '{\"result\": {\"result_id\": \"r_1rf7hic4ehxkb\", \"generated_at\": \"2026-11-28T23:09:07.115107407Z\", \"data\": {\"items\": [{\"space')"
+ },
+ {
+  "fe": "FE-85",
+  "what": "user no lee los ajustes del asistente (403)",
+  "ok": true,
+  "det": ""
+ },
+ {
+  "fe": "FE-85",
+  "what": "admin lee el tope por espacio 0,70 USD",
+  "ok": true,
+  "det": ""
+ },
+ {
+  "fe": "FE-84",
+  "what": "interruptores ai, ai_assistant, email presentes",
+  "ok": true,
+  "det": ""
+ },
+ {
+  "fe": "FE-84",
+  "what": "user no cambia interruptores (403)",
+  "ok": true,
+  "det": ""
+ },
+ {
+  "fe": "FE-116",
+  "what": "admin usage 200 (fechas AAAA-MM-DD); operator 403",
+  "ok": true,
+  "det": ""
+ },
+ {
+  "fe": "FE-116",
+  "what": "admin calls 200; operator 403",
+  "ok": true,
+  "det": ""
+ },
+ {
+  "fe": "FE-116",
+  "what": "admin blocks 200; operator 403",
+  "ok": true,
+  "det": ""
+ },
+ {
+  "fe": "FE-93",
+  "what": "admin lee costos con base declarada",
+  "ok": true,
+  "det": "(200, [('Inteligencia artificial', 'measured'), ('AWSCostExplorer', 'estimated'), ('AWSDataTransfer', 'estimated'), ('AWSGlue', 'estimated'), ('AWSIoT', 'estimated'), ('AWSLambda', 'estimated')])"
+ },
+ {
+  "fe": "FE-93",
+  "what": "user no lee costos (403)",
+  "ok": true,
+  "det": ""
+ },
+ {
+  "fe": "FE-115",
+  "what": "GET resumen del reporte responde (200/404 sin resumen)",
+  "ok": true,
+  "det": "404"
+ },
+ {
+  "fe": "FE-113",
+  "what": "parte diario: listado 200 (operator)",
+  "ok": true,
+  "det": ""
+ },
+ {
+  "fe": "FE-113",
+  "what": "parte diario: user 403",
+  "ok": true,
+  "det": ""
+ },
+ {
+  "fe": "FE-33",
+  "what": "operator crea plantilla (201)",
+  "ok": true,
+  "det": "(201, None)"
+ },
+ {
+  "fe": "FE-33",
+  "what": "render sustituye la variable",
+  "ok": false,
+  "det": "(400, '{\"type\": \"about:blank\", \"title\": \"Los datos enviados no son válidos\", \"status\": 400, \"code\": \"missing_variable\", \"correl')"
+ },
+ {
+  "fe": "FE-33",
+  "what": "user no crea plantillas (403)",
+  "ok": true,
+  "det": ""
+ },
+ {
+  "fe": "FE-29",
+  "what": "user no ve la vista previa de audiencia (403)",
+  "ok": true,
+  "det": ""
+ },
+ {
+  "fe": "FE-29",
+  "what": "vista previa de audiencia solo con conteos",
+  "ok": true,
+  "det": "{'over_budget': False, 'email_count': 1, 'recipient_count': 2}"
+ },
+ {
+  "fe": "FE-29",
+  "what": "rango invertido 400",
+  "ok": true,
+  "det": "invalid_range"
+ },
+ {
+  "fe": "FE-99",
+  "what": "user marca b001 como favorito",
+  "ok": true,
+  "det": ""
+ },
+ {
+  "fe": "CP-35",
+  "what": "operator publica aviso con audiencia y vencimiento (201)",
+  "ok": true,
+  "det": "(201, None)"
+ },
+ {
+  "fe": "CP-35",
+  "what": "el aviso aparece en «mis avisos» del user de la audiencia",
+  "ok": true,
+  "det": ""
+ },
+ {
+  "fe": "CP-35",
+  "what": "el aviso aparece en el listado del espacio para user",
+  "ok": true,
+  "det": ""
+ },
+ {
+  "fe": "FE-35",
+  "what": "métricas de entrega del aviso con los 8 campos",
+  "ok": false,
+  "det": "(404, None)"
+ },
+ {
+  "fe": "CP-35",
+  "what": "un user ajeno a la audiencia (sin favorito) no lo recibe en «mis avisos»",
+  "ok": true,
+  "det": "cubierto por FE-28 en CI; aquí un solo user de prueba"
+ },
+ {
+  "fe": "CP-35",
+  "what": "al vencer desaparece de «mis avisos» (≤ 120 s tras expires_at)",
+  "ok": true,
+  "det": "exp=2026-11-28T23:10:27Z visto_a=2026-11-28T23:10:26Z"
+ },
+ {
+  "fe": "CP-35",
+  "what": "al vencer desaparece del listado del espacio",
+  "ok": true,
+  "det": ""
+ },
+ {
+  "fe": "FE-28",
+  "what": "user no publica avisos (403)",
+  "ok": true,
+  "det": ""
+ },
+ {
+  "fe": "FE-28",
+  "what": "operator fuera de ámbito (b002) 403/404",
+  "ok": true,
+  "det": ""
+ },
+ {
+  "fe": "FE-28",
+  "what": "send_email sin audiencia 400 email_requires_audience",
+  "ok": true,
+  "det": "(400, 'email_requires_audience')"
+ },
+ {
+  "fe": "FE-99",
+  "what": "condiciones de favoritos (200)",
+  "ok": true,
+  "det": ""
+ },
+ {
+  "fe": "FE-99",
+  "what": "próximas reservas del user (200)",
+  "ok": true,
+  "det": ""
+ },
+ {
+  "fe": "FE-202",
+  "what": "preferencias de correo por tipo legibles",
+  "ok": false,
+  "det": "(404, '{\"type\": \"about:blank\", \"title\": \"No encontramos lo que buscas\", \"status\": 404, \"correlation_id\": \"28efe66c0cf9ac8aceac1a140997d1bc\"}')"
+ },
+ {
+  "fe": "FE-202",
+  "what": "baja sin token rechazada (4xx)",
+  "ok": true,
+  "det": "401"
+ },
+ {
+  "fe": "FE-202",
+  "what": "token inválido rechazado sin 5xx",
+  "ok": true,
+  "det": "400"
+ },
+ {
+  "fe": "FE-200",
+  "what": "aviso con correo publicado (201)",
+  "ok": true,
+  "det": "(201, None, '2026-11-28T23:10:29Z')"
+ },
+ {
+  "fe": "FE-200",
+  "what": "entrega: email_sent ≥ 1 y 0 fallidos",
+  "ok": false,
+  "det": "{'delivery': {}, 'budget_used': (0, 1), 'sent_at': '2026-11-28T23:10:29Z'}"
+ }
+]

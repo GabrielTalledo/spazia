@@ -1,0 +1,4085 @@
+{
+ "base": "https://d1g2zzruwt6jg.cloudfront.net",
+ "ops": 229,
+ "ts": "2026-11-28T18:12:17-0500",
+ "anon": {
+  "n": 452,
+  "dist": {
+   "sin_sesion:403": 120,
+   "cookie_inventada:403": 121,
+   "sin_sesion:401": 106,
+   "cookie_inventada:401": 105
+  },
+  "leaked": [],
+  "rows": [
+   {
+    "op": "POST /api/v1/auth/sessions/totp",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 275
+   },
+   {
+    "op": "POST /api/v1/auth/sessions/totp",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 235
+   },
+   {
+    "op": "DELETE /api/v1/auth/sessions/current",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 239
+   },
+   {
+    "op": "DELETE /api/v1/auth/sessions/current",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 237
+   },
+   {
+    "op": "GET /api/v1/me",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 295
+   },
+   {
+    "op": "GET /api/v1/me",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 241
+   },
+   {
+    "op": "PATCH /api/v1/me",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 243
+   },
+   {
+    "op": "PATCH /api/v1/me",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 230
+   },
+   {
+    "op": "DELETE /api/v1/me",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 271
+   },
+   {
+    "op": "DELETE /api/v1/me",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 227
+   },
+   {
+    "op": "GET /api/v1/me/data-export",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 233
+   },
+   {
+    "op": "GET /api/v1/me/data-export",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 234
+   },
+   {
+    "op": "GET /api/v1/privacy/retention",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 237
+   },
+   {
+    "op": "GET /api/v1/privacy/retention",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 258
+   },
+   {
+    "op": "GET /api/v1/users",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 227
+   },
+   {
+    "op": "GET /api/v1/users",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 237
+   },
+   {
+    "op": "POST /api/v1/users",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 226
+   },
+   {
+    "op": "POST /api/v1/users",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 261
+   },
+   {
+    "op": "PATCH /api/v1/users/{user_id}",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 227
+   },
+   {
+    "op": "PATCH /api/v1/users/{user_id}",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 226
+   },
+   {
+    "op": "PUT /api/v1/users/{user_id}/space-assignments",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 237
+   },
+   {
+    "op": "PUT /api/v1/users/{user_id}/space-assignments",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 369
+   },
+   {
+    "op": "GET /api/v1/spaces",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 238
+   },
+   {
+    "op": "GET /api/v1/spaces",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 229
+   },
+   {
+    "op": "POST /api/v1/spaces",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 238
+   },
+   {
+    "op": "POST /api/v1/spaces",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 225
+   },
+   {
+    "op": "GET /api/v1/spaces/{space_id}",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 280
+   },
+   {
+    "op": "GET /api/v1/spaces/{space_id}",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 239
+   },
+   {
+    "op": "PATCH /api/v1/spaces/{space_id}",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 239
+   },
+   {
+    "op": "PATCH /api/v1/spaces/{space_id}",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 232
+   },
+   {
+    "op": "PUT /api/v1/spaces/{space_id}/boundary",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 266
+   },
+   {
+    "op": "PUT /api/v1/spaces/{space_id}/boundary",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 233
+   },
+   {
+    "op": "PUT /api/v1/spaces/{space_id}/nodes/{node_id}/location",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 225
+   },
+   {
+    "op": "PUT /api/v1/spaces/{space_id}/nodes/{node_id}/location",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 244
+   },
+   {
+    "op": "GET /api/v1/spaces/{space_id}/variables",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 299
+   },
+   {
+    "op": "GET /api/v1/spaces/{space_id}/variables",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 233
+   },
+   {
+    "op": "PUT /api/v1/spaces/{space_id}/variables/{variable_code}",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 233
+   },
+   {
+    "op": "PUT /api/v1/spaces/{space_id}/variables/{variable_code}",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 239
+   },
+   {
+    "op": "GET /api/v1/spaces/{space_id}/zones",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 235
+   },
+   {
+    "op": "GET /api/v1/spaces/{space_id}/zones",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 253
+   },
+   {
+    "op": "POST /api/v1/spaces/{space_id}/zones",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 236
+   },
+   {
+    "op": "POST /api/v1/spaces/{space_id}/zones",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 236
+   },
+   {
+    "op": "GET /api/v1/spaces/{space_id}/photos",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 242
+   },
+   {
+    "op": "GET /api/v1/spaces/{space_id}/photos",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 312
+   },
+   {
+    "op": "POST /api/v1/spaces/{space_id}/photos",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 227
+   },
+   {
+    "op": "POST /api/v1/spaces/{space_id}/photos",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 240
+   },
+   {
+    "op": "DELETE /api/v1/spaces/{space_id}/photos/{space_photo_id}",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 237
+   },
+   {
+    "op": "DELETE /api/v1/spaces/{space_id}/photos/{space_photo_id}",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 277
+   },
+   {
+    "op": "GET /api/v1/spaces/{space_id}/current",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 251
+   },
+   {
+    "op": "GET /api/v1/spaces/{space_id}/current",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 250
+   },
+   {
+    "op": "GET /api/v1/spaces/{space_id}/series",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 237
+   },
+   {
+    "op": "GET /api/v1/spaces/{space_id}/series",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 228
+   },
+   {
+    "op": "GET /api/v1/spaces/{space_id}/occupancy/series",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 228
+   },
+   {
+    "op": "GET /api/v1/spaces/{space_id}/occupancy/series",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 233
+   },
+   {
+    "op": "GET /api/v1/spaces/{space_id}/recommendations",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 230
+   },
+   {
+    "op": "GET /api/v1/spaces/{space_id}/recommendations",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 245
+   },
+   {
+    "op": "GET /api/v1/spaces/{space_id}/alerts",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 290
+   },
+   {
+    "op": "GET /api/v1/spaces/{space_id}/alerts",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 244
+   },
+   {
+    "op": "GET /api/v1/spaces/{space_id}/alerts/{alert_id}",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 228
+   },
+   {
+    "op": "GET /api/v1/spaces/{space_id}/alerts/{alert_id}",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 246
+   },
+   {
+    "op": "POST /api/v1/spaces/{space_id}/alerts/{alert_id}/ack",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 270
+   },
+   {
+    "op": "POST /api/v1/spaces/{space_id}/alerts/{alert_id}/ack",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 236
+   },
+   {
+    "op": "POST /api/v1/spaces/{space_id}/alerts/{alert_id}/silence",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 227
+   },
+   {
+    "op": "POST /api/v1/spaces/{space_id}/alerts/{alert_id}/silence",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 237
+   },
+   {
+    "op": "GET /api/v1/spaces/{space_id}/alert-rules",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 249
+   },
+   {
+    "op": "GET /api/v1/spaces/{space_id}/alert-rules",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 286
+   },
+   {
+    "op": "POST /api/v1/spaces/{space_id}/alert-rules",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 233
+   },
+   {
+    "op": "POST /api/v1/spaces/{space_id}/alert-rules",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 225
+   },
+   {
+    "op": "PATCH /api/v1/spaces/{space_id}/alert-rules/{alert_rule_id}",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 227
+   },
+   {
+    "op": "PATCH /api/v1/spaces/{space_id}/alert-rules/{alert_rule_id}",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 281
+   },
+   {
+    "op": "GET /api/v1/spaces/{space_id}/recipient-rules",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 226
+   },
+   {
+    "op": "GET /api/v1/spaces/{space_id}/recipient-rules",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 227
+   },
+   {
+    "op": "POST /api/v1/spaces/{space_id}/recipient-rules",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 227
+   },
+   {
+    "op": "POST /api/v1/spaces/{space_id}/recipient-rules",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 238
+   },
+   {
+    "op": "PATCH /api/v1/spaces/{space_id}/recipient-rules/{recipient_rule_id}",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 226
+   },
+   {
+    "op": "PATCH /api/v1/spaces/{space_id}/recipient-rules/{recipient_rule_id}",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 240
+   },
+   {
+    "op": "GET /api/v1/spaces/{space_id}/booking-policy",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 234
+   },
+   {
+    "op": "GET /api/v1/spaces/{space_id}/booking-policy",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 251
+   },
+   {
+    "op": "PUT /api/v1/spaces/{space_id}/booking-policy",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 244
+   },
+   {
+    "op": "PUT /api/v1/spaces/{space_id}/booking-policy",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 225
+   },
+   {
+    "op": "GET /api/v1/spaces/{space_id}/availability",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 240
+   },
+   {
+    "op": "GET /api/v1/spaces/{space_id}/availability",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 231
+   },
+   {
+    "op": "POST /api/v1/spaces/{space_id}/reservations",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 297
+   },
+   {
+    "op": "POST /api/v1/spaces/{space_id}/reservations",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 234
+   },
+   {
+    "op": "GET /api/v1/spaces/{space_id}/reservations",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 238
+   },
+   {
+    "op": "GET /api/v1/spaces/{space_id}/reservations",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 268
+   },
+   {
+    "op": "POST /api/v1/spaces/{space_id}/reservations/{reservation_id}/cancel",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 224
+   },
+   {
+    "op": "POST /api/v1/spaces/{space_id}/reservations/{reservation_id}/cancel",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 269
+   },
+   {
+    "op": "POST /api/v1/spaces/{space_id}/reservations/{reservation_id}/check-in",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 229
+   },
+   {
+    "op": "POST /api/v1/spaces/{space_id}/reservations/{reservation_id}/check-in",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 231
+   },
+   {
+    "op": "GET /api/v1/me/reservations",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 232
+   },
+   {
+    "op": "GET /api/v1/me/reservations",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 294
+   },
+   {
+    "op": "GET /api/v1/spaces/{space_id}/closures",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 241
+   },
+   {
+    "op": "GET /api/v1/spaces/{space_id}/closures",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 227
+   },
+   {
+    "op": "POST /api/v1/spaces/{space_id}/closures",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 230
+   },
+   {
+    "op": "POST /api/v1/spaces/{space_id}/closures",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 283
+   },
+   {
+    "op": "DELETE /api/v1/spaces/{space_id}/closures/{closure_id}",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 246
+   },
+   {
+    "op": "DELETE /api/v1/spaces/{space_id}/closures/{closure_id}",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 240
+   },
+   {
+    "op": "GET /api/v1/spaces/{space_id}/events",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 236
+   },
+   {
+    "op": "GET /api/v1/spaces/{space_id}/events",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 237
+   },
+   {
+    "op": "POST /api/v1/spaces/{space_id}/events",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 257
+   },
+   {
+    "op": "POST /api/v1/spaces/{space_id}/events",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 226
+   },
+   {
+    "op": "PATCH /api/v1/spaces/{space_id}/events/{event_id}",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 236
+   },
+   {
+    "op": "PATCH /api/v1/spaces/{space_id}/events/{event_id}",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 224
+   },
+   {
+    "op": "GET /api/v1/me/notifications",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 243
+   },
+   {
+    "op": "GET /api/v1/me/notifications",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 247
+   },
+   {
+    "op": "POST /api/v1/me/notifications/{notification_id}/read",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 227
+   },
+   {
+    "op": "POST /api/v1/me/notifications/{notification_id}/read",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 253
+   },
+   {
+    "op": "GET /api/v1/spaces/{space_id}/notices",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 324
+   },
+   {
+    "op": "GET /api/v1/spaces/{space_id}/notices",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 242
+   },
+   {
+    "op": "POST /api/v1/spaces/{space_id}/notices",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 230
+   },
+   {
+    "op": "POST /api/v1/spaces/{space_id}/notices",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 226
+   },
+   {
+    "op": "PATCH /api/v1/spaces/{space_id}/notices/{notice_id}",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 238
+   },
+   {
+    "op": "PATCH /api/v1/spaces/{space_id}/notices/{notice_id}",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 271
+   },
+   {
+    "op": "GET /api/v1/spaces/{space_id}/indicators",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 234
+   },
+   {
+    "op": "GET /api/v1/spaces/{space_id}/indicators",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 243
+   },
+   {
+    "op": "GET /api/v1/spaces/{space_id}/reports",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 236
+   },
+   {
+    "op": "GET /api/v1/spaces/{space_id}/reports",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 270
+   },
+   {
+    "op": "POST /api/v1/spaces/{space_id}/reports",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 239
+   },
+   {
+    "op": "POST /api/v1/spaces/{space_id}/reports",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 236
+   },
+   {
+    "op": "GET /api/v1/spaces/{space_id}/reports/{report_id}/download",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 233
+   },
+   {
+    "op": "GET /api/v1/spaces/{space_id}/reports/{report_id}/download",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 286
+   },
+   {
+    "op": "GET /api/v1/scheduled-tasks",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 231
+   },
+   {
+    "op": "GET /api/v1/scheduled-tasks",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 228
+   },
+   {
+    "op": "POST /api/v1/scheduled-tasks",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 229
+   },
+   {
+    "op": "POST /api/v1/scheduled-tasks",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 240
+   },
+   {
+    "op": "PATCH /api/v1/scheduled-tasks/{scheduled_task_id}",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 263
+   },
+   {
+    "op": "PATCH /api/v1/scheduled-tasks/{scheduled_task_id}",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 300
+   },
+   {
+    "op": "GET /api/v1/scheduled-tasks/{scheduled_task_id}/runs",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 232
+   },
+   {
+    "op": "GET /api/v1/scheduled-tasks/{scheduled_task_id}/runs",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 240
+   },
+   {
+    "op": "GET /api/v1/spaces/{space_id}/work-items",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 305
+   },
+   {
+    "op": "GET /api/v1/spaces/{space_id}/work-items",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 239
+   },
+   {
+    "op": "POST /api/v1/spaces/{space_id}/work-items",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 231
+   },
+   {
+    "op": "POST /api/v1/spaces/{space_id}/work-items",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 239
+   },
+   {
+    "op": "PATCH /api/v1/spaces/{space_id}/work-items/{work_item_id}",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 295
+   },
+   {
+    "op": "PATCH /api/v1/spaces/{space_id}/work-items/{work_item_id}",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 251
+   },
+   {
+    "op": "GET /api/v1/nodes",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 242
+   },
+   {
+    "op": "GET /api/v1/nodes",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 238
+   },
+   {
+    "op": "POST /api/v1/nodes",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 254
+   },
+   {
+    "op": "POST /api/v1/nodes",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 239
+   },
+   {
+    "op": "GET /api/v1/nodes/{node_id}",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 237
+   },
+   {
+    "op": "GET /api/v1/nodes/{node_id}",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 238
+   },
+   {
+    "op": "PATCH /api/v1/nodes/{node_id}",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 227
+   },
+   {
+    "op": "PATCH /api/v1/nodes/{node_id}",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 259
+   },
+   {
+    "op": "PUT /api/v1/nodes/{node_id}/assignment",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 239
+   },
+   {
+    "op": "PUT /api/v1/nodes/{node_id}/assignment",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 226
+   },
+   {
+    "op": "POST /api/v1/nodes/{node_id}/quarantine",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 235
+   },
+   {
+    "op": "POST /api/v1/nodes/{node_id}/quarantine",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 295
+   },
+   {
+    "op": "POST /api/v1/nodes/{node_id}/quarantine/release",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 238
+   },
+   {
+    "op": "POST /api/v1/nodes/{node_id}/quarantine/release",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 238
+   },
+   {
+    "op": "GET /api/v1/nodes/{node_id}/heartbeats",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 228
+   },
+   {
+    "op": "GET /api/v1/nodes/{node_id}/heartbeats",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 279
+   },
+   {
+    "op": "GET /api/v1/nodes/{node_id}/heartbeats/series",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 245
+   },
+   {
+    "op": "GET /api/v1/nodes/{node_id}/heartbeats/series",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 236
+   },
+   {
+    "op": "GET /api/v1/nodes/{node_id}/events",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 228
+   },
+   {
+    "op": "GET /api/v1/nodes/{node_id}/events",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 233
+   },
+   {
+    "op": "GET /api/v1/nodes/{node_id}/config",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 259
+   },
+   {
+    "op": "GET /api/v1/nodes/{node_id}/config",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 240
+   },
+   {
+    "op": "PUT /api/v1/nodes/{node_id}/config",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 242
+   },
+   {
+    "op": "PUT /api/v1/nodes/{node_id}/config",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 235
+   },
+   {
+    "op": "POST /api/v1/nodes/{node_id}/commands",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 294
+   },
+   {
+    "op": "POST /api/v1/nodes/{node_id}/commands",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 244
+   },
+   {
+    "op": "GET /api/v1/nodes/{node_id}/commands",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 235
+   },
+   {
+    "op": "GET /api/v1/nodes/{node_id}/commands",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 239
+   },
+   {
+    "op": "GET /api/v1/nodes/{node_id}/commands/{command_id}",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 271
+   },
+   {
+    "op": "GET /api/v1/nodes/{node_id}/commands/{command_id}",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 235
+   },
+   {
+    "op": "POST /api/v1/nodes/{node_id}/snapshots",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 226
+   },
+   {
+    "op": "POST /api/v1/nodes/{node_id}/snapshots",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 228
+   },
+   {
+    "op": "GET /api/v1/model-versions",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 225
+   },
+   {
+    "op": "GET /api/v1/model-versions",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 284
+   },
+   {
+    "op": "POST /api/v1/model-versions",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 227
+   },
+   {
+    "op": "POST /api/v1/model-versions",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 255
+   },
+   {
+    "op": "POST /api/v1/model-deployments",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 232
+   },
+   {
+    "op": "POST /api/v1/model-deployments",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 282
+   },
+   {
+    "op": "GET /api/v1/model-deployments",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 282
+   },
+   {
+    "op": "GET /api/v1/model-deployments",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 237
+   },
+   {
+    "op": "GET /api/v1/spaces/{space_id}/scheduled-tasks",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 226
+   },
+   {
+    "op": "GET /api/v1/spaces/{space_id}/scheduled-tasks",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 238
+   },
+   {
+    "op": "POST /api/v1/spaces/{space_id}/scheduled-tasks",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 252
+   },
+   {
+    "op": "POST /api/v1/spaces/{space_id}/scheduled-tasks",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 248
+   },
+   {
+    "op": "PATCH /api/v1/spaces/{space_id}/scheduled-tasks/{scheduled_task_id}",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 242
+   },
+   {
+    "op": "PATCH /api/v1/spaces/{space_id}/scheduled-tasks/{scheduled_task_id}",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 236
+   },
+   {
+    "op": "PUT /api/v1/spaces/{space_id}/nodes/{node_id}/config",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 226
+   },
+   {
+    "op": "PUT /api/v1/spaces/{space_id}/nodes/{node_id}/config",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 255
+   },
+   {
+    "op": "POST /api/v1/spaces/{space_id}/nodes/{node_id}/commands",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 244
+   },
+   {
+    "op": "POST /api/v1/spaces/{space_id}/nodes/{node_id}/commands",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 228
+   },
+   {
+    "op": "POST /api/v1/spaces/{space_id}/nodes/{node_id}/snapshots",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 304
+   },
+   {
+    "op": "POST /api/v1/spaces/{space_id}/nodes/{node_id}/snapshots",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 259
+   },
+   {
+    "op": "POST /api/v1/spaces/{space_id}/model-deployments",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 245
+   },
+   {
+    "op": "POST /api/v1/spaces/{space_id}/model-deployments",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 245
+   },
+   {
+    "op": "GET /api/v1/spaces/{space_id}/webhooks",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 341
+   },
+   {
+    "op": "GET /api/v1/spaces/{space_id}/webhooks",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 238
+   },
+   {
+    "op": "POST /api/v1/spaces/{space_id}/webhooks",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 231
+   },
+   {
+    "op": "POST /api/v1/spaces/{space_id}/webhooks",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 229
+   },
+   {
+    "op": "PATCH /api/v1/spaces/{space_id}/webhooks/{webhook_id}",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 301
+   },
+   {
+    "op": "PATCH /api/v1/spaces/{space_id}/webhooks/{webhook_id}",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 237
+   },
+   {
+    "op": "DELETE /api/v1/spaces/{space_id}/webhooks/{webhook_id}",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 225
+   },
+   {
+    "op": "DELETE /api/v1/spaces/{space_id}/webhooks/{webhook_id}",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 231
+   },
+   {
+    "op": "GET /api/v1/spaces/{space_id}/webhooks/{webhook_id}/deliveries",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 297
+   },
+   {
+    "op": "GET /api/v1/spaces/{space_id}/webhooks/{webhook_id}/deliveries",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 234
+   },
+   {
+    "op": "GET /api/v1/api-clients",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 253
+   },
+   {
+    "op": "GET /api/v1/api-clients",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 227
+   },
+   {
+    "op": "POST /api/v1/api-clients",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 234
+   },
+   {
+    "op": "POST /api/v1/api-clients",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 266
+   },
+   {
+    "op": "POST /api/v1/api-clients/{api_client_id}/revoke",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 232
+   },
+   {
+    "op": "POST /api/v1/api-clients/{api_client_id}/revoke",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 246
+   },
+   {
+    "op": "GET /api/v1/audit-logs",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 260
+   },
+   {
+    "op": "GET /api/v1/audit-logs",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 340
+   },
+   {
+    "op": "POST /api/v1/assistant/conversations",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 243
+   },
+   {
+    "op": "POST /api/v1/assistant/conversations",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 244
+   },
+   {
+    "op": "GET /api/v1/assistant/conversations",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 226
+   },
+   {
+    "op": "GET /api/v1/assistant/conversations",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 259
+   },
+   {
+    "op": "GET /api/v1/assistant/conversations/{conversation_id}",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 230
+   },
+   {
+    "op": "GET /api/v1/assistant/conversations/{conversation_id}",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 236
+   },
+   {
+    "op": "DELETE /api/v1/assistant/conversations/{conversation_id}",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 237
+   },
+   {
+    "op": "DELETE /api/v1/assistant/conversations/{conversation_id}",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 276
+   },
+   {
+    "op": "POST /api/v1/assistant/conversations/{conversation_id}/messages",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 243
+   },
+   {
+    "op": "POST /api/v1/assistant/conversations/{conversation_id}/messages",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 225
+   },
+   {
+    "op": "GET /api/v1/stream",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 237
+   },
+   {
+    "op": "GET /api/v1/stream",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 239
+   },
+   {
+    "op": "POST /api/v1/auth/totp-enrollment",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 247
+   },
+   {
+    "op": "POST /api/v1/auth/totp-enrollment",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 240
+   },
+   {
+    "op": "POST /api/v1/spaces/{space_id}/alerts/{alert_id}/close",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 233
+   },
+   {
+    "op": "POST /api/v1/spaces/{space_id}/alerts/{alert_id}/close",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 238
+   },
+   {
+    "op": "GET /api/v1/spaces/{space_id}/recommendation-texts",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 325
+   },
+   {
+    "op": "GET /api/v1/spaces/{space_id}/recommendation-texts",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 239
+   },
+   {
+    "op": "PUT /api/v1/spaces/{space_id}/recommendation-texts",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 229
+   },
+   {
+    "op": "PUT /api/v1/spaces/{space_id}/recommendation-texts",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 226
+   },
+   {
+    "op": "GET /api/v1/app-logs",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 276
+   },
+   {
+    "op": "GET /api/v1/app-logs",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 228
+   },
+   {
+    "op": "GET /api/v1/costs",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 226
+   },
+   {
+    "op": "GET /api/v1/costs",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 234
+   },
+   {
+    "op": "GET /api/v1/assistant/settings",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 234
+   },
+   {
+    "op": "GET /api/v1/assistant/settings",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 269
+   },
+   {
+    "op": "PUT /api/v1/assistant/settings",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 226
+   },
+   {
+    "op": "PUT /api/v1/assistant/settings",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 232
+   },
+   {
+    "op": "GET /api/v1/allowed-domains",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 238
+   },
+   {
+    "op": "GET /api/v1/allowed-domains",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 233
+   },
+   {
+    "op": "POST /api/v1/allowed-domains",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 228
+   },
+   {
+    "op": "POST /api/v1/allowed-domains",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 235
+   },
+   {
+    "op": "DELETE /api/v1/allowed-domains/{domain}",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 226
+   },
+   {
+    "op": "DELETE /api/v1/allowed-domains/{domain}",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 231
+   },
+   {
+    "op": "GET /api/v1/agent-deployments",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 277
+   },
+   {
+    "op": "GET /api/v1/agent-deployments",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 227
+   },
+   {
+    "op": "POST /api/v1/agent-deployments",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 230
+   },
+   {
+    "op": "POST /api/v1/agent-deployments",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 226
+   },
+   {
+    "op": "GET /api/v1/allowed-emails",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 240
+   },
+   {
+    "op": "GET /api/v1/allowed-emails",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 229
+   },
+   {
+    "op": "POST /api/v1/allowed-emails",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 227
+   },
+   {
+    "op": "POST /api/v1/allowed-emails",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 261
+   },
+   {
+    "op": "DELETE /api/v1/allowed-emails/{allowed_email_id}",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 236
+   },
+   {
+    "op": "DELETE /api/v1/allowed-emails/{allowed_email_id}",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 236
+   },
+   {
+    "op": "GET /api/v1/me/preferences",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 228
+   },
+   {
+    "op": "GET /api/v1/me/preferences",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 248
+   },
+   {
+    "op": "PUT /api/v1/me/preferences",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 229
+   },
+   {
+    "op": "PUT /api/v1/me/preferences",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 289
+   },
+   {
+    "op": "GET /api/v1/spaces/{space_id}/map-layers",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 228
+   },
+   {
+    "op": "GET /api/v1/spaces/{space_id}/map-layers",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 241
+   },
+   {
+    "op": "PUT /api/v1/spaces/{space_id}/map-layers/{map_layer}",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 229
+   },
+   {
+    "op": "PUT /api/v1/spaces/{space_id}/map-layers/{map_layer}",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 230
+   },
+   {
+    "op": "DELETE /api/v1/spaces/{space_id}/map-layers/{map_layer}",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 243
+   },
+   {
+    "op": "DELETE /api/v1/spaces/{space_id}/map-layers/{map_layer}",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 245
+   },
+   {
+    "op": "GET /api/v1/space-conditions",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 228
+   },
+   {
+    "op": "GET /api/v1/space-conditions",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 230
+   },
+   {
+    "op": "POST /api/v1/spaces/{space_id}/photo-uploads",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 260
+   },
+   {
+    "op": "POST /api/v1/spaces/{space_id}/photo-uploads",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 240
+   },
+   {
+    "op": "POST /api/v1/spaces/{space_id}/photos/{space_photo_id}/confirm",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 228
+   },
+   {
+    "op": "POST /api/v1/spaces/{space_id}/photos/{space_photo_id}/confirm",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 228
+   },
+   {
+    "op": "POST /api/v1/me/notifications/read-all",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 288
+   },
+   {
+    "op": "POST /api/v1/me/notifications/read-all",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 271
+   },
+   {
+    "op": "GET /api/v1/me/notification-settings",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 236
+   },
+   {
+    "op": "GET /api/v1/me/notification-settings",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 244
+   },
+   {
+    "op": "PUT /api/v1/me/notification-settings",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 304
+   },
+   {
+    "op": "PUT /api/v1/me/notification-settings",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 243
+   },
+   {
+    "op": "GET /api/v1/me/notification-consents",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 235
+   },
+   {
+    "op": "GET /api/v1/me/notification-consents",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 232
+   },
+   {
+    "op": "GET /api/v1/email-budget",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 224
+   },
+   {
+    "op": "GET /api/v1/email-budget",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 267
+   },
+   {
+    "op": "GET /api/v1/indicator-definitions",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 226
+   },
+   {
+    "op": "GET /api/v1/indicator-definitions",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 236
+   },
+   {
+    "op": "GET /api/v1/indicator-comparison",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 235
+   },
+   {
+    "op": "GET /api/v1/indicator-comparison",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 306
+   },
+   {
+    "op": "GET /api/v1/spaces/{space_id}/patterns",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 236
+   },
+   {
+    "op": "GET /api/v1/spaces/{space_id}/patterns",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 244
+   },
+   {
+    "op": "GET /api/v1/spaces/{space_id}/data-quality",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 243
+   },
+   {
+    "op": "GET /api/v1/spaces/{space_id}/data-quality",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 271
+   },
+   {
+    "op": "GET /api/v1/nodes/{node_id}/data-quality",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 226
+   },
+   {
+    "op": "GET /api/v1/nodes/{node_id}/data-quality",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 227
+   },
+   {
+    "op": "GET /api/v1/spaces/{space_id}/reservation-stats",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 246
+   },
+   {
+    "op": "GET /api/v1/spaces/{space_id}/reservation-stats",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 229
+   },
+   {
+    "op": "GET /api/v1/spaces/{space_id}/reservation-usage",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 272
+   },
+   {
+    "op": "GET /api/v1/spaces/{space_id}/reservation-usage",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 227
+   },
+   {
+    "op": "GET /api/v1/spaces/{space_id}/reservation-usage/weekly",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 246
+   },
+   {
+    "op": "GET /api/v1/spaces/{space_id}/reservation-usage/weekly",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 227
+   },
+   {
+    "op": "GET /api/v1/spaces/{space_id}/indicator-goals",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 292
+   },
+   {
+    "op": "GET /api/v1/spaces/{space_id}/indicator-goals",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 233
+   },
+   {
+    "op": "PUT /api/v1/spaces/{space_id}/indicator-goals/{indicator_code}",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 226
+   },
+   {
+    "op": "PUT /api/v1/spaces/{space_id}/indicator-goals/{indicator_code}",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 248
+   },
+   {
+    "op": "DELETE /api/v1/spaces/{space_id}/indicator-goals/{indicator_code}",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 309
+   },
+   {
+    "op": "DELETE /api/v1/spaces/{space_id}/indicator-goals/{indicator_code}",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 229
+   },
+   {
+    "op": "GET /api/v1/spaces/{space_id}/export",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 253
+   },
+   {
+    "op": "GET /api/v1/spaces/{space_id}/export",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 227
+   },
+   {
+    "op": "GET /api/v1/node-onboardings",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 247
+   },
+   {
+    "op": "GET /api/v1/node-onboardings",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 224
+   },
+   {
+    "op": "POST /api/v1/node-onboardings",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 227
+   },
+   {
+    "op": "POST /api/v1/node-onboardings",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 229
+   },
+   {
+    "op": "GET /api/v1/node-onboardings/{node_onboarding_id}",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 243
+   },
+   {
+    "op": "GET /api/v1/node-onboardings/{node_onboarding_id}",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 285
+   },
+   {
+    "op": "GET /api/v1/spaces/{space_id}/display-messages",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 248
+   },
+   {
+    "op": "GET /api/v1/spaces/{space_id}/display-messages",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 227
+   },
+   {
+    "op": "POST /api/v1/spaces/{space_id}/display-messages",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 244
+   },
+   {
+    "op": "POST /api/v1/spaces/{space_id}/display-messages",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 275
+   },
+   {
+    "op": "POST /api/v1/spaces/{space_id}/display-messages/{display_message_id}/cancel",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 225
+   },
+   {
+    "op": "POST /api/v1/spaces/{space_id}/display-messages/{display_message_id}/cancel",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 227
+   },
+   {
+    "op": "POST /api/v1/spaces/{space_id}/nodes/{node_id}/commands/{command_id}/resend",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 228
+   },
+   {
+    "op": "POST /api/v1/spaces/{space_id}/nodes/{node_id}/commands/{command_id}/resend",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 255
+   },
+   {
+    "op": "POST /api/v1/nodes/{node_id}/commands/{command_id}/resend",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 276
+   },
+   {
+    "op": "POST /api/v1/nodes/{node_id}/commands/{command_id}/resend",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 226
+   },
+   {
+    "op": "GET /api/v1/backups",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 250
+   },
+   {
+    "op": "GET /api/v1/backups",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 226
+   },
+   {
+    "op": "GET /api/v1/backup-drills",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 228
+   },
+   {
+    "op": "GET /api/v1/backup-drills",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 229
+   },
+   {
+    "op": "POST /api/v1/backup-drills",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 230
+   },
+   {
+    "op": "POST /api/v1/backup-drills",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 247
+   },
+   {
+    "op": "PATCH /api/v1/backup-drills/{backup_drill_id}",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 236
+   },
+   {
+    "op": "PATCH /api/v1/backup-drills/{backup_drill_id}",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 279
+   },
+   {
+    "op": "GET /api/v1/platform-health",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 232
+   },
+   {
+    "op": "GET /api/v1/platform-health",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 250
+   },
+   {
+    "op": "GET /api/v1/api-clients/{api_client_id}/usage",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 243
+   },
+   {
+    "op": "GET /api/v1/api-clients/{api_client_id}/usage",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 276
+   },
+   {
+    "op": "POST /api/v1/spaces/{space_id}/webhooks/{webhook_id}/rotate-secret",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 225
+   },
+   {
+    "op": "POST /api/v1/spaces/{space_id}/webhooks/{webhook_id}/rotate-secret",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 244
+   },
+   {
+    "op": "POST /api/v1/spaces/{space_id}/webhooks/{webhook_id}/test",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 227
+   },
+   {
+    "op": "POST /api/v1/spaces/{space_id}/webhooks/{webhook_id}/test",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 318
+   },
+   {
+    "op": "POST /api/v1/spaces/{space_id}/webhooks/{webhook_id}/deliveries/{webhook_delivery_id}/redeliver",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 238
+   },
+   {
+    "op": "POST /api/v1/spaces/{space_id}/webhooks/{webhook_id}/deliveries/{webhook_delivery_id}/redeliver",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 226
+   },
+   {
+    "op": "GET /api/v1/model-versions/{model_version_id}",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 240
+   },
+   {
+    "op": "GET /api/v1/model-versions/{model_version_id}",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 297
+   },
+   {
+    "op": "GET /api/v1/model-versions/{model_version_id}/manifest",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 229
+   },
+   {
+    "op": "GET /api/v1/model-versions/{model_version_id}/manifest",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 247
+   },
+   {
+    "op": "POST /api/v1/model-versions/{model_version_id}/artifact/verify",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 244
+   },
+   {
+    "op": "POST /api/v1/model-versions/{model_version_id}/artifact/verify",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 234
+   },
+   {
+    "op": "PUT /api/v1/model-versions/{model_version_id}/signature",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 247
+   },
+   {
+    "op": "PUT /api/v1/model-versions/{model_version_id}/signature",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 250
+   },
+   {
+    "op": "PUT /api/v1/model-versions/{model_version_id}/metrics",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 252
+   },
+   {
+    "op": "PUT /api/v1/model-versions/{model_version_id}/metrics",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 241
+   },
+   {
+    "op": "POST /api/v1/model-versions/{model_version_id}/approve",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 261
+   },
+   {
+    "op": "POST /api/v1/model-versions/{model_version_id}/approve",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 228
+   },
+   {
+    "op": "POST /api/v1/model-versions/{model_version_id}/retire",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 253
+   },
+   {
+    "op": "POST /api/v1/model-versions/{model_version_id}/retire",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 241
+   },
+   {
+    "op": "GET /api/v1/model-rollouts/{rollout_id}",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 253
+   },
+   {
+    "op": "GET /api/v1/model-rollouts/{rollout_id}",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 264
+   },
+   {
+    "op": "POST /api/v1/model-rollouts/{rollout_id}/abort",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 260
+   },
+   {
+    "op": "POST /api/v1/model-rollouts/{rollout_id}/abort",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 242
+   },
+   {
+    "op": "POST /api/v1/spaces/{space_id}/model-rollouts/{rollout_id}/abort",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 312
+   },
+   {
+    "op": "POST /api/v1/spaces/{space_id}/model-rollouts/{rollout_id}/abort",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 253
+   },
+   {
+    "op": "GET /api/v1/agent-releases",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 227
+   },
+   {
+    "op": "GET /api/v1/agent-releases",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 229
+   },
+   {
+    "op": "POST /api/v1/agent-releases",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 248
+   },
+   {
+    "op": "POST /api/v1/agent-releases",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 252
+   },
+   {
+    "op": "GET /api/v1/agent-releases/{agent_release_id}/manifest",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 242
+   },
+   {
+    "op": "GET /api/v1/agent-releases/{agent_release_id}/manifest",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 229
+   },
+   {
+    "op": "POST /api/v1/agent-releases/{agent_release_id}/artifact/verify",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 225
+   },
+   {
+    "op": "POST /api/v1/agent-releases/{agent_release_id}/artifact/verify",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 296
+   },
+   {
+    "op": "PUT /api/v1/agent-releases/{agent_release_id}/signature",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 240
+   },
+   {
+    "op": "PUT /api/v1/agent-releases/{agent_release_id}/signature",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 236
+   },
+   {
+    "op": "POST /api/v1/agent-releases/{agent_release_id}/approve",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 239
+   },
+   {
+    "op": "POST /api/v1/agent-releases/{agent_release_id}/approve",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 294
+   },
+   {
+    "op": "GET /api/v1/spaces/{space_id}/zones/versions",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 250
+   },
+   {
+    "op": "GET /api/v1/spaces/{space_id}/zones/versions",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 298
+   },
+   {
+    "op": "GET /api/v1/spaces/{space_id}/snapshots/quota",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 226
+   },
+   {
+    "op": "GET /api/v1/spaces/{space_id}/snapshots/quota",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 287
+   },
+   {
+    "op": "GET /api/v1/spaces/{space_id}/validation-campaigns",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 252
+   },
+   {
+    "op": "GET /api/v1/spaces/{space_id}/validation-campaigns",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 264
+   },
+   {
+    "op": "POST /api/v1/spaces/{space_id}/validation-campaigns",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 251
+   },
+   {
+    "op": "POST /api/v1/spaces/{space_id}/validation-campaigns",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 287
+   },
+   {
+    "op": "GET /api/v1/spaces/{space_id}/validation-campaigns/{campaign_id}",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 225
+   },
+   {
+    "op": "GET /api/v1/spaces/{space_id}/validation-campaigns/{campaign_id}",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 251
+   },
+   {
+    "op": "POST /api/v1/spaces/{space_id}/validation-campaigns/{campaign_id}/cancel",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 246
+   },
+   {
+    "op": "POST /api/v1/spaces/{space_id}/validation-campaigns/{campaign_id}/cancel",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 261
+   },
+   {
+    "op": "PUT /api/v1/spaces/{space_id}/validation-campaigns/{campaign_id}/sessions/{session_id}/manual-count",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 263
+   },
+   {
+    "op": "PUT /api/v1/spaces/{space_id}/validation-campaigns/{campaign_id}/sessions/{session_id}/manual-count",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 238
+   },
+   {
+    "op": "GET /api/v1/spaces/{space_id}/count-quality",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 226
+   },
+   {
+    "op": "GET /api/v1/spaces/{space_id}/count-quality",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 243
+   },
+   {
+    "op": "GET /api/v1/maintenance-plan",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 235
+   },
+   {
+    "op": "GET /api/v1/maintenance-plan",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 225
+   },
+   {
+    "op": "POST /api/v1/maintenance-plan",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 247
+   },
+   {
+    "op": "POST /api/v1/maintenance-plan",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 226
+   },
+   {
+    "op": "PUT /api/v1/maintenance-plan/{plan_item_id}",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 229
+   },
+   {
+    "op": "PUT /api/v1/maintenance-plan/{plan_item_id}",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 251
+   },
+   {
+    "op": "DELETE /api/v1/maintenance-plan/{plan_item_id}",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 226
+   },
+   {
+    "op": "DELETE /api/v1/maintenance-plan/{plan_item_id}",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 227
+   },
+   {
+    "op": "GET /api/v1/spaces/{space_id}/maintenance-plan",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 270
+   },
+   {
+    "op": "GET /api/v1/spaces/{space_id}/maintenance-plan",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 268
+   },
+   {
+    "op": "POST /api/v1/spaces/{space_id}/maintenance-plan",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 265
+   },
+   {
+    "op": "POST /api/v1/spaces/{space_id}/maintenance-plan",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 226
+   },
+   {
+    "op": "PUT /api/v1/spaces/{space_id}/maintenance-plan/{plan_item_id}",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 230
+   },
+   {
+    "op": "PUT /api/v1/spaces/{space_id}/maintenance-plan/{plan_item_id}",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 242
+   },
+   {
+    "op": "DELETE /api/v1/spaces/{space_id}/maintenance-plan/{plan_item_id}",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 244
+   },
+   {
+    "op": "DELETE /api/v1/spaces/{space_id}/maintenance-plan/{plan_item_id}",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 228
+   },
+   {
+    "op": "GET /api/v1/assistant/quota",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 245
+   },
+   {
+    "op": "GET /api/v1/assistant/quota",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 247
+   },
+   {
+    "op": "GET /api/v1/assistant/guided-queries",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 247
+   },
+   {
+    "op": "GET /api/v1/assistant/guided-queries",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 254
+   },
+   {
+    "op": "POST /api/v1/assistant/guided-queries/{guided_query_key}",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 227
+   },
+   {
+    "op": "POST /api/v1/assistant/guided-queries/{guided_query_key}",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 225
+   },
+   {
+    "op": "GET /api/v1/feature-switches",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 278
+   },
+   {
+    "op": "GET /api/v1/feature-switches",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 232
+   },
+   {
+    "op": "PUT /api/v1/feature-switches/{switch_key}",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 249
+   },
+   {
+    "op": "PUT /api/v1/feature-switches/{switch_key}",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 254
+   },
+   {
+    "op": "GET /api/v1/spaces/{space_id}/ai-budget",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 247
+   },
+   {
+    "op": "GET /api/v1/spaces/{space_id}/ai-budget",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 262
+   },
+   {
+    "op": "PUT /api/v1/spaces/{space_id}/ai-budget",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 245
+   },
+   {
+    "op": "PUT /api/v1/spaces/{space_id}/ai-budget",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 234
+   },
+   {
+    "op": "GET /api/v1/assistant/usage",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 247
+   },
+   {
+    "op": "GET /api/v1/assistant/usage",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 231
+   },
+   {
+    "op": "GET /api/v1/assistant/calls",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 226
+   },
+   {
+    "op": "GET /api/v1/assistant/calls",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 249
+   },
+   {
+    "op": "GET /api/v1/assistant/blocks",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 261
+   },
+   {
+    "op": "GET /api/v1/assistant/blocks",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 255
+   },
+   {
+    "op": "GET /api/v1/spaces/{space_id}/reports/{report_id}/summary",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 245
+   },
+   {
+    "op": "GET /api/v1/spaces/{space_id}/reports/{report_id}/summary",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 267
+   },
+   {
+    "op": "POST /api/v1/spaces/{space_id}/reports/{report_id}/summary",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 239
+   },
+   {
+    "op": "POST /api/v1/spaces/{space_id}/reports/{report_id}/summary",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 249
+   },
+   {
+    "op": "POST /api/v1/spaces/{space_id}/reports/{report_id}/summary/publish",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 245
+   },
+   {
+    "op": "POST /api/v1/spaces/{space_id}/reports/{report_id}/summary/publish",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 226
+   },
+   {
+    "op": "GET /api/v1/me/favorite-spaces",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 237
+   },
+   {
+    "op": "GET /api/v1/me/favorite-spaces",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 227
+   },
+   {
+    "op": "PUT /api/v1/me/favorite-spaces",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 266
+   },
+   {
+    "op": "PUT /api/v1/me/favorite-spaces",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 266
+   },
+   {
+    "op": "GET /api/v1/me/notices",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 240
+   },
+   {
+    "op": "GET /api/v1/me/notices",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 230
+   },
+   {
+    "op": "POST /api/v1/spaces/{space_id}/notice-audience-preview",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 247
+   },
+   {
+    "op": "POST /api/v1/spaces/{space_id}/notice-audience-preview",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 254
+   },
+   {
+    "op": "GET /api/v1/spaces/{space_id}/message-templates",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 269
+   },
+   {
+    "op": "GET /api/v1/spaces/{space_id}/message-templates",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 261
+   },
+   {
+    "op": "POST /api/v1/spaces/{space_id}/message-templates",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 290
+   },
+   {
+    "op": "POST /api/v1/spaces/{space_id}/message-templates",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 225
+   },
+   {
+    "op": "PATCH /api/v1/spaces/{space_id}/message-templates/{template_id}",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 224
+   },
+   {
+    "op": "PATCH /api/v1/spaces/{space_id}/message-templates/{template_id}",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 262
+   },
+   {
+    "op": "DELETE /api/v1/spaces/{space_id}/message-templates/{template_id}",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 267
+   },
+   {
+    "op": "DELETE /api/v1/spaces/{space_id}/message-templates/{template_id}",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 242
+   },
+   {
+    "op": "POST /api/v1/spaces/{space_id}/message-templates/{template_id}/render",
+    "kind": "sin_sesion",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 226
+   },
+   {
+    "op": "POST /api/v1/spaces/{space_id}/message-templates/{template_id}/render",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 238
+   },
+   {
+    "op": "GET /api/v1/email-unsubscribe",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 224
+   },
+   {
+    "op": "GET /api/v1/email-unsubscribe",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 273
+   },
+   {
+    "op": "POST /api/v1/email-unsubscribe",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 225
+   },
+   {
+    "op": "POST /api/v1/email-unsubscribe",
+    "kind": "cookie_inventada",
+    "status": 403,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 236
+   },
+   {
+    "op": "GET /api/v1/spaces/{space_id}/daily-ops-reports",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 226
+   },
+   {
+    "op": "GET /api/v1/spaces/{space_id}/daily-ops-reports",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 302
+   },
+   {
+    "op": "GET /api/v1/spaces/{space_id}/daily-ops-reports/{report_date}",
+    "kind": "sin_sesion",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 225
+   },
+   {
+    "op": "GET /api/v1/spaces/{space_id}/daily-ops-reports/{report_date}",
+    "kind": "cookie_inventada",
+    "status": 401,
+    "ctype": "application/problem+json",
+    "cache": "no-store",
+    "xcache": "Error from cloudfront",
+    "ms": 236
+   }
+  ]
+ }
+}

@@ -1,0 +1,117 @@
+[
+ {
+  "what": "admin pide subida (201)",
+  "ok": true,
+  "det": 201
+ },
+ {
+  "what": "vigencia en minutos (≤ 900 s)",
+  "ok": true,
+  "det": 300
+ },
+ {
+  "what": "user no obtiene URL de subida (403)",
+  "ok": true,
+  "det": 403
+ },
+ {
+  "what": "sin firma 403",
+  "ok": true,
+  "det": 400
+ },
+ {
+  "what": "firma alterada 403",
+  "ok": true,
+  "det": 403
+ },
+ {
+  "what": "clave de objeto alterada 403",
+  "ok": true,
+  "det": 403
+ },
+ {
+  "what": "tipo distinto del firmado 403",
+  "ok": true,
+  "det": 403
+ },
+ {
+  "what": "tamaño distinto del declarado 403",
+  "ok": false,
+  "det": 200
+ },
+ {
+  "what": "URL de PUT no sirve para GET (403)",
+  "ok": true,
+  "det": 403
+ },
+ {
+  "what": "subida legítima 200",
+  "ok": true,
+  "det": 200
+ },
+ {
+  "what": "reutilización antes de vencer (registro)",
+  "det": 200
+ },
+ {
+  "what": "sin confirmar, la foto no aparece en la ficha del espacio",
+  "ok": true,
+  "det": 200
+ },
+ {
+  "what": "confirmar un objeto de tamaño distinto al declarado se rechaza (4xx)",
+  "ok": true,
+  "det": [
+   422,
+   null
+  ]
+ },
+ {
+  "what": "content-length entre las cabeceras firmadas",
+  "det": true
+ },
+ {
+  "what": "descarga de reporte",
+  "det": {
+   "http": 200,
+   "prefirmada": true
+  }
+ },
+ {
+  "what": "reporte: URL vence en ≤ 900 s",
+  "ok": true,
+  "det": 900
+ },
+ {
+  "what": "reporte: URL vigente 200",
+  "ok": true,
+  "det": 200
+ },
+ {
+  "what": "reporte: firma alterada 403",
+  "ok": true,
+  "det": 403
+ },
+ {
+  "what": "reporte: sin firma 403",
+  "ok": true,
+  "det": 400
+ },
+ {
+  "what": "user no descarga el reporte (403)",
+  "ok": true,
+  "det": 403
+ },
+ {
+  "what": "URL de subida vencida 403",
+  "ok": true,
+  "det": {
+   "http": 403,
+   "tras_s": 315
+  }
+ },
+ {
+  "what": "limpieza foto pendiente",
+  "det": 404
+ }
+]

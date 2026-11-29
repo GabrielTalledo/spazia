@@ -1,0 +1,50 @@
+[
+ {
+  "k": "K1",
+  "what": "3 fallas reales del proveedor",
+  "ok": true,
+  "det": "[(200, 'provider_unavailable'), (200, 'provider_unavailable'), (200, 'provider_unavailable')]"
+ },
+ {
+  "k": "K1",
+  "what": "circuito abierto: provider_status unavailable",
+  "ok": true,
+  "det": "unavailable"
+ },
+ {
+  "k": "K1",
+  "what": "quota: mode no_ai, reason provider_unavailable",
+  "ok": true,
+  "det": "{'mode': 'no_ai', 'reason': 'provider_unavailable'}"
+ },
+ {
+  "k": "K2",
+  "what": "pregunta con circuito abierto no llega al proveedor (409 ai_unavailable)",
+  "ok": true,
+  "det": "(409, 'ai_unavailable')"
+ },
+ {
+  "k": "K3",
+  "what": "las fallas no consumen la cuota del user",
+  "ok": true,
+  "det": "(0, 0)"
+ },
+ {
+  "k": "K4",
+  "what": "consultas guiadas y lecturas por módulo 200 con el circuito abierto",
+  "ok": true,
+  "det": "[('user', '/api/v1/assistant/guided-queries/current_conditions', 200), ('user', '/api/v1/spaces', 200), ('user', '/api/v1/spaces/00000000-0000-4000-8000-00000000b001/current', 200), ('user', '/api/v1/spaces/00000000-0000-4000-8000-00000000b001/notices', 200), ('user', '/api/v1/me/reservations?limit=5', 200), ('user', '/api/v1/space-conditions', 200), ('operator', '/api/v1/spaces/00000000-0000-4000"
+ },
+ {
+  "k": "K5",
+  "what": "el circuito vuelve a available sin reinicio (≤ 60 s + margen)",
+  "ok": true,
+  "det": "63.3"
+ },
+ {
+  "k": "K3",
+  "what": "las llamadas fallidas cuestan 0 USD",
+  "ok": true,
+  "det": "[('failed', 0.0), ('failed', 0.0), ('failed', 0.0)]"
+ }
+]

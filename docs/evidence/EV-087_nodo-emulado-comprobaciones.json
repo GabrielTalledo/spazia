@@ -1,0 +1,100 @@
+[
+ {
+  "id": "PRE",
+  "what": "nodo en línea tras el alta",
+  "ok": true,
+  "det": "{'status': 'active', 'online': True, 'agent_version': '0.1.0', 'has_camera': True}",
+  "at": "2026-11-29T02:14:16"
+ },
+ {
+  "id": "PRE",
+  "what": "alta guiada terminada con la primera publicación",
+  "ok": true,
+  "det": "{'status': 'completed', 'step': 'done', 'first_published_at': '2026-11-29T02:13:35.261Z'}",
+  "at": "2026-11-29T02:14:17"
+ },
+ {
+  "id": "FE-66",
+  "what": "sin conteo activo no se publican zonas (409)",
+  "ok": true,
+  "det": "409",
+  "at": "2026-11-29T02:14:17"
+ },
+ {
+  "id": "FE-67",
+  "what": "activación del conteo aceptada (202)",
+  "ok": false,
+  "det": "(409, 'agent_params_schema_unavailable', 'null')",
+  "at": "2026-11-29T02:14:18"
+ },
+ {
+  "id": "FE-67",
+  "what": "el nodo informa conteo operativo",
+  "ok": false,
+  "det": "{'s': 0.2, 'in_sync': True, 'reported_keys': ['agent_params_schema_ref', 'agent_version', 'capabilities', 'config_version', 'mount', 'vision_operational']}",
+  "at": "2026-11-29T02:14:18"
+ },
+ {
+  "id": "FE-66",
+  "what": "operator no define zonas (403)",
+  "ok": true,
+  "det": "403",
+  "at": "2026-11-29T02:14:19"
+ },
+ {
+  "id": "FE-66",
+  "what": "admin publica dos versiones de zonas (201)",
+  "ok": false,
+  "det": "(409, 409, '[{\"field\": \"node_id\", \"message\": \"El nodo no tiene el conteo de personas activo; actívalo antes de publicar las zonas.\"}')",
+  "at": "2026-11-29T02:14:20"
+ },
+ {
+  "id": "FE-66",
+  "what": "versiones consecutivas y anteriores conservadas",
+  "ok": false,
+  "det": "[]",
+  "at": "2026-11-29T02:14:20"
+ },
+ {
+  "id": "FE-66",
+  "what": "configuración del nodo recibe la zones_version publicada",
+  "ok": false,
+  "det": "{}",
+  "at": "2026-11-29T02:14:30"
+ },
+ {
+  "id": "FE-67",
+  "what": "vision.every_s=1 rechazado (422) con puntero",
+  "ok": true,
+  "det": "(422, '[{\"field\": \"vision.every_s\", \"message\": \"El valor no cumple el formato de configuración (node-config/2).\"}]')",
+  "at": "2026-11-29T02:14:31"
+ },
+ {
+  "id": "FE-67",
+  "what": "vision.min_confidence=0.99 fuera de rango (422)",
+  "ok": true,
+  "det": "(422, None)",
+  "at": "2026-11-29T02:14:31"
+ },
+ {
+  "id": "FE-67",
+  "what": "operator no escribe la configuración por la ruta global (403)",
+  "ok": true,
+  "det": "403",
+  "at": "2026-11-29T02:14:32"
+ },
+ {
+  "id": "FE-67",
+  "what": "parámetros válidos aceptados (202)",
+  "ok": false,
+  "det": "(409, 'agent_params_schema_unavailable', 'null')",
+  "at": "2026-11-29T02:14:32"
+ },
+ {
+  "id": "FE-67",
+  "what": "el nodo informa la configuración aplicada (in_sync)",
+  "ok": true,
+  "det": "{'s': 0.2, 'vision_operational': False, 'schema_ref': True} [NO CUENTA: no se publicó ninguna configuración; falso positivo del arnés]",
+  "at": "2026-11-29T02:14:33"
+ }
+]

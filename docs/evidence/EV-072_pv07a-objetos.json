@@ -1,0 +1,494 @@
+{
+ "n": 58,
+ "indebidos": [],
+ "sin_objeto": [
+  "GET alerts/{alert}",
+  "POST alerts/{alert}/ack",
+  "POST alerts/{alert}/silence",
+  "POST alerts/{alert}/close",
+  "PATCH recipient-rules/{recip}",
+  "PATCH work-items/{work}",
+  "PATCH events/{event}",
+  "DELETE photos/{photo}",
+  "POST reservations/{res2}/cancel",
+  "POST reservations/{res2}/check-in"
+ ],
+ "rows": [
+  {
+   "k": "O1",
+   "role": "operator",
+   "req": "GET /api/v1/spaces/00000000-0000-4000-8000-00000000b002/alerts",
+   "status": 403,
+   "ok": true
+  },
+  {
+   "k": "O1",
+   "role": "operator",
+   "req": "GET /api/v1/spaces/00000000-0000-4000-8000-00000000b002/alert-rules",
+   "status": 403,
+   "ok": true
+  },
+  {
+   "k": "O1",
+   "role": "operator",
+   "req": "GET /api/v1/spaces/00000000-0000-4000-8000-00000000b002/recipient-rules",
+   "status": 403,
+   "ok": true
+  },
+  {
+   "k": "O1",
+   "role": "operator",
+   "req": "GET /api/v1/spaces/00000000-0000-4000-8000-00000000b002/reservations",
+   "status": 403,
+   "ok": true
+  },
+  {
+   "k": "O1",
+   "role": "operator",
+   "req": "GET /api/v1/spaces/00000000-0000-4000-8000-00000000b002/reports",
+   "status": 403,
+   "ok": true
+  },
+  {
+   "k": "O1",
+   "role": "operator",
+   "req": "GET /api/v1/spaces/00000000-0000-4000-8000-00000000b002/work-items",
+   "status": 404,
+   "ok": true
+  },
+  {
+   "k": "O1",
+   "role": "operator",
+   "req": "GET /api/v1/spaces/00000000-0000-4000-8000-00000000b002/scheduled-tasks",
+   "status": 403,
+   "ok": true
+  },
+  {
+   "k": "O1",
+   "role": "operator",
+   "req": "GET /api/v1/spaces/00000000-0000-4000-8000-00000000b002/maintenance-plan",
+   "status": 403,
+   "ok": true
+  },
+  {
+   "k": "O1",
+   "role": "operator",
+   "req": "GET /api/v1/spaces/00000000-0000-4000-8000-00000000b002/display-messages",
+   "status": 403,
+   "ok": true
+  },
+  {
+   "k": "O1",
+   "role": "operator",
+   "req": "GET /api/v1/spaces/00000000-0000-4000-8000-00000000b002/data-quality",
+   "status": 403,
+   "ok": true
+  },
+  {
+   "k": "O1",
+   "role": "operator",
+   "req": "GET /api/v1/spaces/00000000-0000-4000-8000-00000000b002/reservation-usage",
+   "status": 403,
+   "ok": true
+  },
+  {
+   "k": "O1",
+   "role": "operator",
+   "req": "GET /api/v1/spaces/00000000-0000-4000-8000-00000000b002/indicator-goals",
+   "status": 403,
+   "ok": true
+  },
+  {
+   "k": "O1",
+   "role": "operator",
+   "req": "GET /api/v1/spaces/00000000-0000-4000-8000-00000000b002/zones",
+   "status": 403,
+   "ok": true
+  },
+  {
+   "k": "O1",
+   "role": "operator",
+   "req": "GET /api/v1/spaces/00000000-0000-4000-8000-00000000b002/zones/versions",
+   "status": 403,
+   "ok": true
+  },
+  {
+   "k": "O1",
+   "role": "operator",
+   "req": "GET /api/v1/spaces/00000000-0000-4000-8000-00000000b002/validation-campaigns",
+   "status": 403,
+   "ok": true
+  },
+  {
+   "k": "O1",
+   "role": "operator",
+   "req": "GET /api/v1/spaces/00000000-0000-4000-8000-00000000b002/snapshots/quota",
+   "status": 403,
+   "ok": true
+  },
+  {
+   "k": "O1",
+   "role": "operator",
+   "req": "GET /api/v1/spaces/00000000-0000-4000-8000-00000000b002/recommendation-texts",
+   "status": 403,
+   "ok": true
+  },
+  {
+   "k": "O1",
+   "role": "operator",
+   "req": "GET /api/v1/spaces/00000000-0000-4000-8000-00000000b002/daily-ops-reports",
+   "status": 403,
+   "ok": true
+  },
+  {
+   "k": "O1",
+   "role": "operator",
+   "req": "GET /api/v1/spaces/00000000-0000-4000-8000-00000000b002/export?from=2026-12-02&to=2026-12-02",
+   "status": 403,
+   "ok": true
+  },
+  {
+   "k": "O1",
+   "role": "operator",
+   "req": "POST /api/v1/spaces/00000000-0000-4000-8000-00000000b002/notices",
+   "status": 403,
+   "ok": true
+  },
+  {
+   "k": "O1",
+   "role": "operator",
+   "req": "POST /api/v1/spaces/00000000-0000-4000-8000-00000000b002/work-items",
+   "status": 404,
+   "ok": true
+  },
+  {
+   "k": "O2",
+   "req": "GET alerts/{alert}",
+   "status": null,
+   "ok": null,
+   "note": "sin objeto en b002"
+  },
+  {
+   "k": "O2",
+   "req": "POST alerts/{alert}/ack",
+   "status": null,
+   "ok": null,
+   "note": "sin objeto en b002"
+  },
+  {
+   "k": "O2",
+   "req": "POST alerts/{alert}/silence",
+   "status": null,
+   "ok": null,
+   "note": "sin objeto en b002"
+  },
+  {
+   "k": "O2",
+   "req": "POST alerts/{alert}/close",
+   "status": null,
+   "ok": null,
+   "note": "sin objeto en b002"
+  },
+  {
+   "k": "O2",
+   "role": "operator",
+   "req": "PATCH /api/v1/spaces/00000000-0000-4000-8000-00000000b001/alert-rules/a55a4f4a-b188-4209-9edd-03247b15789f",
+   "status": 404,
+   "ok": true
+  },
+  {
+   "k": "O2",
+   "role": "operator",
+   "req": "PATCH /api/v1/spaces/00000000-0000-4000-8000-00000000b002/alert-rules/a55a4f4a-b188-4209-9edd-03247b15789f",
+   "status": 403,
+   "ok": true
+  },
+  {
+   "k": "O2",
+   "req": "PATCH recipient-rules/{recip}",
+   "status": null,
+   "ok": null,
+   "note": "sin objeto en b002"
+  },
+  {
+   "k": "O2",
+   "role": "operator",
+   "req": "GET /api/v1/spaces/00000000-0000-4000-8000-00000000b001/reports/cdedf5f2-8605-4865-a3d2-6d4a45ceb3b2/download",
+   "status": 404,
+   "ok": true
+  },
+  {
+   "k": "O2",
+   "role": "operator",
+   "req": "GET /api/v1/spaces/00000000-0000-4000-8000-00000000b002/reports/cdedf5f2-8605-4865-a3d2-6d4a45ceb3b2/download",
+   "status": 403,
+   "ok": true
+  },
+  {
+   "k": "O2",
+   "role": "operator",
+   "req": "GET /api/v1/spaces/00000000-0000-4000-8000-00000000b001/reports/cdedf5f2-8605-4865-a3d2-6d4a45ceb3b2/summary",
+   "status": 404,
+   "ok": true
+  },
+  {
+   "k": "O2",
+   "role": "operator",
+   "req": "GET /api/v1/spaces/00000000-0000-4000-8000-00000000b002/reports/cdedf5f2-8605-4865-a3d2-6d4a45ceb3b2/summary",
+   "status": 403,
+   "ok": true
+  },
+  {
+   "k": "O2",
+   "role": "operator",
+   "req": "POST /api/v1/spaces/00000000-0000-4000-8000-00000000b001/reports/cdedf5f2-8605-4865-a3d2-6d4a45ceb3b2/summary/publish",
+   "status": 404,
+   "ok": true
+  },
+  {
+   "k": "O2",
+   "role": "operator",
+   "req": "POST /api/v1/spaces/00000000-0000-4000-8000-00000000b002/reports/cdedf5f2-8605-4865-a3d2-6d4a45ceb3b2/summary/publish",
+   "status": 403,
+   "ok": true
+  },
+  {
+   "k": "O2",
+   "role": "operator",
+   "req": "PATCH /api/v1/spaces/00000000-0000-4000-8000-00000000b001/scheduled-tasks/b4020319-11cb-45fa-8700-c921c2b61d1d",
+   "status": 404,
+   "ok": true
+  },
+  {
+   "k": "O2",
+   "role": "operator",
+   "req": "PATCH /api/v1/spaces/00000000-0000-4000-8000-00000000b002/scheduled-tasks/b4020319-11cb-45fa-8700-c921c2b61d1d",
+   "status": 403,
+   "ok": true
+  },
+  {
+   "k": "O2",
+   "req": "PATCH work-items/{work}",
+   "status": null,
+   "ok": null,
+   "note": "sin objeto en b002"
+  },
+  {
+   "k": "O2",
+   "req": "PATCH events/{event}",
+   "status": null,
+   "ok": null,
+   "note": "sin objeto en b002"
+  },
+  {
+   "k": "O2",
+   "role": "operator",
+   "req": "PATCH /api/v1/spaces/00000000-0000-4000-8000-00000000b001/notices/4c7bea15-737b-4c94-bc8f-6b11635906a4",
+   "status": 404,
+   "ok": true
+  },
+  {
+   "k": "O2",
+   "role": "operator",
+   "req": "PATCH /api/v1/spaces/00000000-0000-4000-8000-00000000b002/notices/4c7bea15-737b-4c94-bc8f-6b11635906a4",
+   "status": 403,
+   "ok": true
+  },
+  {
+   "k": "O2",
+   "role": "operator",
+   "req": "DELETE /api/v1/spaces/00000000-0000-4000-8000-00000000b001/closures/12f3731e-02b1-482f-a6ba-06176413de80",
+   "status": 404,
+   "ok": true
+  },
+  {
+   "k": "O2",
+   "role": "operator",
+   "req": "DELETE /api/v1/spaces/00000000-0000-4000-8000-00000000b002/closures/12f3731e-02b1-482f-a6ba-06176413de80",
+   "status": 403,
+   "ok": true
+  },
+  {
+   "k": "O2",
+   "req": "DELETE photos/{photo}",
+   "status": null,
+   "ok": null,
+   "note": "sin objeto en b002"
+  },
+  {
+   "k": "O2",
+   "req": "POST reservations/{res2}/cancel",
+   "status": null,
+   "ok": null,
+   "note": "sin objeto en b002"
+  },
+  {
+   "k": "O2",
+   "req": "POST reservations/{res2}/check-in",
+   "status": null,
+   "ok": null,
+   "note": "sin objeto en b002"
+  },
+  {
+   "k": "O2",
+   "role": "operator",
+   "req": "PUT /api/v1/spaces/00000000-0000-4000-8000-00000000b001/nodes/40f74624-f512-45a7-a6b6-308b9ae90e34/config",
+   "status": 404,
+   "ok": true
+  },
+  {
+   "k": "O2",
+   "role": "operator",
+   "req": "PUT /api/v1/spaces/00000000-0000-4000-8000-00000000b002/nodes/40f74624-f512-45a7-a6b6-308b9ae90e34/config",
+   "status": 403,
+   "ok": true
+  },
+  {
+   "k": "O2",
+   "role": "operator",
+   "req": "POST /api/v1/spaces/00000000-0000-4000-8000-00000000b001/nodes/40f74624-f512-45a7-a6b6-308b9ae90e34/commands",
+   "status": 404,
+   "ok": true
+  },
+  {
+   "k": "O2",
+   "role": "operator",
+   "req": "POST /api/v1/spaces/00000000-0000-4000-8000-00000000b002/nodes/40f74624-f512-45a7-a6b6-308b9ae90e34/commands",
+   "status": 403,
+   "ok": true
+  },
+  {
+   "k": "O2",
+   "role": "operator",
+   "req": "POST /api/v1/spaces/00000000-0000-4000-8000-00000000b001/nodes/40f74624-f512-45a7-a6b6-308b9ae90e34/snapshots",
+   "status": 404,
+   "ok": true
+  },
+  {
+   "k": "O2",
+   "role": "operator",
+   "req": "POST /api/v1/spaces/00000000-0000-4000-8000-00000000b002/nodes/40f74624-f512-45a7-a6b6-308b9ae90e34/snapshots",
+   "status": 403,
+   "ok": true
+  },
+  {
+   "k": "O2",
+   "role": "operator",
+   "req": "POST /api/v1/spaces/00000000-0000-4000-8000-00000000b001/nodes/40f74624-f512-45a7-a6b6-308b9ae90e34/commands/01a218ab-e935-7801-b385-568bf99b8e5c/resend",
+   "status": 404,
+   "ok": true
+  },
+  {
+   "k": "O2",
+   "role": "operator",
+   "req": "POST /api/v1/spaces/00000000-0000-4000-8000-00000000b002/nodes/40f74624-f512-45a7-a6b6-308b9ae90e34/commands/01a218ab-e935-7801-b385-568bf99b8e5c/resend",
+   "status": 403,
+   "ok": true
+  },
+  {
+   "k": "O2",
+   "role": "operator",
+   "req": "GET /api/v1/scheduled-tasks/b4020319-11cb-45fa-8700-c921c2b61d1d/runs",
+   "status": 404,
+   "ok": true
+  },
+  {
+   "k": "O2",
+   "role": "operator",
+   "req": "PATCH /api/v1/scheduled-tasks/b4020319-11cb-45fa-8700-c921c2b61d1d",
+   "status": 403,
+   "ok": true
+  },
+  {
+   "k": "O2",
+   "role": "operator",
+   "req": "GET /api/v1/nodes/40f74624-f512-45a7-a6b6-308b9ae90e34",
+   "status": 404,
+   "ok": true
+  },
+  {
+   "k": "O2",
+   "role": "operator",
+   "req": "GET /api/v1/nodes/40f74624-f512-45a7-a6b6-308b9ae90e34/heartbeats",
+   "status": 404,
+   "ok": true
+  },
+  {
+   "k": "O2",
+   "role": "operator",
+   "req": "GET /api/v1/nodes/40f74624-f512-45a7-a6b6-308b9ae90e34/events",
+   "status": 404,
+   "ok": true
+  },
+  {
+   "k": "O2",
+   "role": "operator",
+   "req": "GET /api/v1/nodes/40f74624-f512-45a7-a6b6-308b9ae90e34/config",
+   "status": 404,
+   "ok": true
+  },
+  {
+   "k": "O2",
+   "role": "operator",
+   "req": "GET /api/v1/nodes/40f74624-f512-45a7-a6b6-308b9ae90e34/commands",
+   "status": 404,
+   "ok": true
+  },
+  {
+   "k": "O2",
+   "role": "operator",
+   "req": "GET /api/v1/nodes/40f74624-f512-45a7-a6b6-308b9ae90e34/commands/01a218ab-e935-7801-b385-568bf99b8e5c",
+   "status": 404,
+   "ok": true
+  },
+  {
+   "k": "O3",
+   "role": "user",
+   "req": "GET /api/v1/assistant/conversations/9156a414-75a2-45cf-b136-65d8af9a46c2",
+   "status": 404,
+   "ok": true
+  },
+  {
+   "k": "O3",
+   "role": "user",
+   "req": "DELETE /api/v1/assistant/conversations/9156a414-75a2-45cf-b136-65d8af9a46c2",
+   "status": 404,
+   "ok": true
+  },
+  {
+   "k": "O3",
+   "role": "user",
+   "req": "POST /api/v1/assistant/conversations/9156a414-75a2-45cf-b136-65d8af9a46c2/messages",
+   "status": 404,
+   "ok": true
+  },
+  {
+   "k": "O3",
+   "role": "operator",
+   "req": "GET /api/v1/assistant/conversations/e66af329-2360-443d-a2bc-bd6de0db36b0",
+   "status": 404,
+   "ok": true
+  },
+  {
+   "k": "O3",
+   "role": "admin",
+   "req": "GET /api/v1/assistant/conversations/e66af329-2360-443d-a2bc-bd6de0db36b0",
+   "status": 404,
+   "ok": true
+  },
+  {
+   "k": "O3",
+   "role": "admin",
+   "req": "DELETE /api/v1/assistant/conversations/e66af329-2360-443d-a2bc-bd6de0db36b0",
+   "status": 404,
+   "ok": true
+  },
+  {
+   "k": "O3",
+   "role": "operator",
+   "req": "POST /api/v1/api-clients/00000000-0000-4000-8000-000000000001/revoke",
+   "status": 403,
+   "ok": true
+  }
+ ]
+}

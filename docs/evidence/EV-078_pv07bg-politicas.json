@@ -1,0 +1,17 @@
+{
+ "b": {
+  "metodo": "iot test-authorization",
+  "propias_permitidas": [
+   "connect",
+   "publish"
+  ],
+  "ajenas_denegadas": 8,
+  "ajenas_probadas": 8
+ },
+ "g": {
+  "politica": "tesis-spazia-prod-snapshot-viewer: Connect snapview-*, Subscribe/Receive */snapshots/*",
+  "http_user": 403,
+  "http_operator_config": 403
+ },
+ "nota": "resumen transcrito de salidas observadas en la sesion qa-03; sin secretos"
+}

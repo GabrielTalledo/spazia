@@ -1,0 +1,7 @@
+{
+ "provider_status_antes": "available",
+ "provider_status_despues": "available",
+ "mode": "ai",
+ "preguntas_aprox": 150,
+ "nota": "resumen transcrito de salidas observadas en la sesion qa-03; sin secretos"
+}
