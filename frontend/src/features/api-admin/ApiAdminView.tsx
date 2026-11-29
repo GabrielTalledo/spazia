@@ -22,6 +22,7 @@ import { HooksTable } from "./HooksTable";
 import { useClients, useWebhooks } from "./hooks";
 import { sortClients } from "./model";
 import { RevealDialog } from "./parts";
+import { SensorThingsPanel } from "./SensorThingsPanel";
 
 registerMessages(integrationMessages);
 
@@ -286,6 +287,8 @@ export default function ApiAdminView() {
       <div id={panelId} role="tabpanel" aria-labelledby={`${panelId}-${tab}`} className="min-w-0">
         {tab === "keys" ? claves() : avisos()}
       </div>
+      {/* La fachada SensorThings usa las mismas claves, permisos y cuota (FE-89): va bajo ellas, en la misma consola. */}
+      {tab === "keys" ? <SensorThingsPanel run={run} /> : null}
       <ClientDialog
         open={creandoClave}
         spaces={espacios}
