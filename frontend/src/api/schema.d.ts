@@ -5516,6 +5516,11 @@ export interface components {
         WorkItem: {
             /** Format: uuid */
             readonly work_item_id?: string;
+            /**
+             * Format: uuid
+             * @description Espacio de la tarea; el tablero de varios espacios lo usa para abrir la ficha.
+             */
+            readonly space_id?: string;
             title: string;
             description?: string;
             /** @enum {string} */
@@ -8667,6 +8672,33 @@ export interface components {
                  *     }
                  */
                 "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /** @description Conflicto al crear la tarea desde su origen. Con code work_item_already_open el problema trae work_item_id y la cabecera Location apunta a la tarea abierta; con incident_closed no vienen. */
+        WorkItemSourceConflict: {
+            headers: {
+                /** @description Ruta de la tarea ya abierta para el origen (solo con work_item_already_open). */
+                Location?: string;
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "type": "about:blank",
+                 *       "title": "La acción entra en conflicto con el estado actual",
+                 *       "status": 409,
+                 *       "code": "work_item_already_open",
+                 *       "correlation_id": "0f8b6c1e-2f6a-4f6d-9d43-1f1f6a3b9c10",
+                 *       "work_item_id": "6a1d2c3e-4b5f-4a6d-8e7f-9a0b1c2d3e4f"
+                 *     }
+                 */
+                "application/problem+json": components["schemas"]["Problem"] & {
+                    /**
+                     * Format: uuid
+                     * @description Tarea ya abierta para el mismo origen (solo con work_item_already_open).
+                     */
+                    work_item_id?: string;
+                };
             };
         };
         /** @description Datos con forma válida pero no aceptables (polígono con autointersección o ubicación lejos del polígono). */
@@ -18027,7 +18059,8 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
+            409: components["responses"]["WorkItemSourceConflict"];
+            422: components["responses"]["Unprocessable"];
             429: components["responses"]["TooManyRequests"];
         };
     };
@@ -18217,7 +18250,8 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
+            409: components["responses"]["WorkItemSourceConflict"];
+            422: components["responses"]["Unprocessable"];
             429: components["responses"]["TooManyRequests"];
         };
     };
