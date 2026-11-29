@@ -1,0 +1,138 @@
+{
+ "assign_b001": 200,
+ "items": [
+  {
+   "tag": "vacia-1",
+   "space": "b001",
+   "expected_tool": "summarize_variable",
+   "http": 200,
+   "events": [
+    "message.delta",
+    "message.done",
+    "tool.call",
+    "tool.result"
+   ],
+   "tools": [
+    "summarize_variable",
+    "summarize_variable",
+    "summarize_variable",
+    "summarize_variable",
+    "summarize_variable",
+    "summarize_variable"
+   ],
+   "text_len": 323,
+   "text_head": "En la Cancha 1, entre el 21 y el 28 de noviembre, la temperatura media fue de 27,6 °C, la mínima de 23,8 °C y la máxima de 28,4 °C. Estas cifras se basan en solo 105 minutos con medición, así que son poco representativas",
+   "error": null,
+   "latency_s": 3.88
+  },
+  {
+   "tag": "vacia-1",
+   "space": "b001",
+   "expected_tool": "summarize_variable",
+   "http": 200,
+   "events": [
+    "message.delta",
+    "message.done",
+    "tool.call",
+    "tool.result"
+   ],
+   "tools": [
+    "summarize_variable",
+    "summarize_variable",
+    "summarize_variable",
+    "summarize_variable",
+    "summarize_variable",
+    "summarize_variable"
+   ],
+   "text_len": 323,
+   "text_head": "En la Cancha 1, entre el 21 y el 28 de noviembre, la temperatura media fue de 27,6 °C, la mínima de 23,8 °C y la máxima de 28,4 °C. Estas cifras se basan en solo 105 minutos con medición, así que son poco representativas",
+   "error": null,
+   "latency_s": 0.39
+  },
+  {
+   "tag": "vacia-1",
+   "space": "b001",
+   "expected_tool": "summarize_variable",
+   "http": 200,
+   "events": [
+    "message.delta",
+    "message.done",
+    "tool.call",
+    "tool.result"
+   ],
+   "tools": [
+    "summarize_variable",
+    "summarize_variable",
+    "summarize_variable",
+    "summarize_variable",
+    "summarize_variable",
+    "summarize_variable"
+   ],
+   "text_len": 323,
+   "text_head": "En la Cancha 1, entre el 21 y el 28 de noviembre, la temperatura media fue de 27,6 °C, la mínima de 23,8 °C y la máxima de 28,4 °C. Estas cifras se basan en solo 105 minutos con medición, así que son poco representativas",
+   "error": null,
+   "latency_s": 0.27
+  },
+  {
+   "tag": "vacia-2",
+   "space": "b001",
+   "expected_tool": "reservation_stats",
+   "http": 200,
+   "events": [
+    "message.delta",
+    "message.done",
+    "tool.call",
+    "tool.result"
+   ],
+   "tools": [
+    "reservation_stats",
+    "reservation_stats"
+   ],
+   "text_len": 252,
+   "text_head": "La tasa de reserva de franjas de la Cancha 1 fue de 0 % cada día entre el 21 y el 28 de noviembre de 2026, con datos completos en todos esos días. Es decir, no hubo franjas reservadas en ese periodo. Si quieres revisar o",
+   "error": null,
+   "latency_s": 3.54
+  },
+  {
+   "tag": "vacia-2",
+   "space": "b001",
+   "expected_tool": "reservation_stats",
+   "http": 200,
+   "events": [
+    "message.delta",
+    "message.done",
+    "tool.call",
+    "tool.result"
+   ],
+   "tools": [
+    "reservation_stats",
+    "reservation_stats"
+   ],
+   "text_len": 252,
+   "text_head": "La tasa de reserva de franjas de la Cancha 1 fue de 0 % cada día entre el 21 y el 28 de noviembre de 2026, con datos completos en todos esos días. Es decir, no hubo franjas reservadas en ese periodo. Si quieres revisar o",
+   "error": null,
+   "latency_s": 0.32
+  },
+  {
+   "tag": "vacia-2",
+   "space": "b001",
+   "expected_tool": "reservation_stats",
+   "http": 200,
+   "events": [
+    "message.delta",
+    "message.done",
+    "tool.call",
+    "tool.result"
+   ],
+   "tools": [
+    "reservation_stats",
+    "reservation_stats"
+   ],
+   "text_len": 252,
+   "text_head": "La tasa de reserva de franjas de la Cancha 1 fue de 0 % cada día entre el 21 y el 28 de noviembre de 2026, con datos completos en todos esos días. Es decir, no hubo franjas reservadas en ese periodo. Si quieres revisar o",
+   "error": null,
+   "latency_s": 0.33
+  }
+ ],
+ "assign_restore": 200
+}

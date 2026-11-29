@@ -1,0 +1,37 @@
+{
+ "prueba": "AA-07 humo real del proveedor",
+ "fecha_lima": "2026-11-28T18:38-18:45",
+ "instancia": "i-08d04c5a0c4922ac6 (core.env con SPAZIA_ASSISTANT_PROVIDER=http)",
+ "main": "3471698",
+ "settings_provider_status": "available",
+ "quota_mode": "ai",
+ "mensaje_user": {
+  "http": 200,
+  "content_type": "text/event-stream",
+  "eventos": [
+   "event: message.delta\ndata: {\"text\":\"\"}",
+   "event: error\ndata: {\"correlation_id\":\"7eba974e-737c-485e-98e1-d9b83bb49168\",\"title\":\"El asistente no pudo responder. Inténtalo más tarde.\",\"code\":\"provider_unavailable\",\"status\":503,\"type\":\"about:blank\"}"
+  ]
+ },
+ "assistant_calls": [
+  {
+   "question_id": "7eba974e-737c-485e-98e1-d9b83bb49168",
+   "status": "failed",
+   "latency_ms": 83,
+   "cost_usd": 0.0
+  },
+  {
+   "question_id": "e003d232-e067-45f7-9111-1b7615617b03",
+   "status": "failed",
+   "latency_ms": 292,
+   "cost_usd": 0.0
+  }
+ ],
+ "diagnostico_en_instancia": {
+  "via": "SSM send-command 4e1932c0 (solo codigos HTTP; la clave nunca se imprime)",
+  "GET /v1/models": 401,
+  "GET /v1/models/<modelo de SSM>": 401,
+  "longitud_clave_>20": "yes"
+ },
+ "causa": "el proveedor rechaza la credencial de /tesis-spazia/prod/llm/api-key (401); el nucleo no registra el motivo de ModelUnavailable en sus logs"
+}

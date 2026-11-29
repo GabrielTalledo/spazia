@@ -126,8 +126,14 @@ flowchart LR
 
 El diagrama muestra que los puertos y eventos de `shared` invierten la dependencia: quien consume no conoce al módulo que implementa.
 
+## F4 · Errores del cliente y arranque sin usuario generado (LOTE-F4-08)
+- `GlobalExceptionHandler` responde 415 a un `Content-Type` no admitido y 406 a un `Accept` que no se puede servir, en lugar de un 500; `ProblemFactory` suma sus títulos en español y el contrato declara la respuesta `UnsupportedMediaType` (OpenAPI 1.15.0).
+- El error no controlado se registra con el método y el patrón de la ruta, no con la URL, porque esta puede llevar credenciales de un solo uso.
+- El núcleo excluye la configuración automática del usuario en memoria de Spring Boot (`SpaziaApplication`): la sesión es propia (SPEC-003) y la contraseña generada se escribía en los registros al arrancar. Prueba: [`NoGeneratedUserTest`](../../../backend/src/test/java/pe/edu/pucp/tesis/spazia/shared/internal/NoGeneratedUserTest.java).
+
 ## Preguntas de defensa · F4
 1. **¿Por qué el tipo del evento no está en `integration`?** Obligaría a `notification` a depender de él; la regla es que nadie depende de `integration`. Ver [`WebhookDisabled`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/shared/WebhookDisabled.java).
 2. **¿Basta el filtro de registro para cumplir INV-07?** No: es la última defensa. La principal es que la imagen no se persiste ni se pasa al registro. Ver [`BinaryPayloadFilter`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/shared/logging/BinaryPayloadFilter.java) y [`SnapshotLogSweepIT`](../../../backend/src/test/java/pe/edu/pucp/tesis/spazia/devices/internal/instant/SnapshotLogSweepIT.java).
 3. **¿Qué ocurre si el proceso cae antes de que el oyente avise?** La publicación queda incompleta en `event_publication` y hoy no se reenvía; es un límite abierto, detallado en [`notification.md`](notification.md).
 4. **¿Cómo muestra `space` el nombre de quien publicó una zona sin leer `app_user`?** Pide los nombres por el puerto `UserNames`, que implementa `identity`; la tabla sigue siendo de un solo dueño. Ver [`UserNames`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/shared/UserNames.java) y [`ZoneController`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/space/internal/ZoneController.java).
+5. **¿Por qué no se registra la URL de una petición que falla?** Puede contener una credencial de un solo uso; el método y el patrón de la ruta bastan para diagnosticar. Ver [`GlobalExceptionHandler`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/shared/internal/GlobalExceptionHandler.java).

@@ -1,0 +1,62 @@
+{
+ "C5": {
+  "200": 50
+ },
+ "cuota_user_antes": 0,
+ "C1": {
+  "secuencia": [
+   "429:quota_exhausted",
+   "429:quota_exhausted",
+   "429:quota_exhausted",
+   "429:quota_exhausted",
+   "429:quota_exhausted",
+   "429:quota_exhausted",
+   "429:quota_exhausted",
+   "429:quota_exhausted",
+   "429:quota_exhausted",
+   "429:quota_exhausted",
+   "429:rate_limited",
+   "429:rate_limited",
+   "429:rate_limited",
+   "429:rate_limited",
+   "429:rate_limited",
+   "429:rate_limited"
+  ],
+  "primer_429": 11
+ },
+ "C2": {
+  "secuencia": [
+   "429:quota_exhausted",
+   "429:quota_exhausted",
+   "429:quota_exhausted",
+   "429:quota_exhausted",
+   "429:quota_exhausted",
+   "429:quota_exhausted",
+   "429:quota_exhausted",
+   "429:quota_exhausted",
+   "429:quota_exhausted",
+   "429:quota_exhausted",
+   "429:rate_limited",
+   "429:rate_limited",
+   "429:rate_limited",
+   "429:rate_limited",
+   "429:rate_limited",
+   "429:rate_limited"
+  ],
+  "primer_429": 11
+ },
+ "C3": {
+  "200": 300
+ },
+ "ingreso_ruta": {
+  "probadas": {
+   "/api/v1/auth/login": 404,
+   "/oauth2/authorization/google": 200,
+   "/auth/login": 302
+  },
+  "usada": "/auth/login"
+ },
+ "C4": {
+  "302": 150
+ }
+}

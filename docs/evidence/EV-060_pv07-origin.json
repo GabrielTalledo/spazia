@@ -1,0 +1,11 @@
+{
+ "base": "https://d1g2zzruwt6jg.cloudfront.net",
+ "ops": 229,
+ "ts": "2026-11-28T18:14:09-0500",
+ "origin": {
+  "tcp:80": "tiempo_agotado",
+  "tcp:443": "tiempo_agotado",
+  "tcp:8080": "tiempo_agotado",
+  "db:5432": "tiempo_agotado"
+ }
+}

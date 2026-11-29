@@ -1,0 +1,44 @@
+[
+ {
+  "fe": "prep",
+  "what": "operador de prueba asignado a b001",
+  "ok": true,
+  "det": ""
+ },
+ {
+  "fe": "FE-64",
+  "what": "admin registra versión candidata (201)",
+  "ok": true,
+  "det": "(201, None)"
+ },
+ {
+  "fe": "FE-64",
+  "what": "aprobación sin firma ni métricas rechazada (409/400)",
+  "ok": true,
+  "det": "(409, None)"
+ },
+ {
+  "fe": "FE-64",
+  "what": "operator no aprueba (403)",
+  "ok": true,
+  "det": ""
+ },
+ {
+  "fe": "FE-65",
+  "what": "despliegue de versión no aprobada rechazado",
+  "ok": true,
+  "det": "(409, None)"
+ },
+ {
+  "fe": "FE-64",
+  "what": "retiro de la versión de QA",
+  "ok": true,
+  "det": "200"
+ },
+ {
+  "fe": "FE-65",
+  "what": "admin lista despliegues (200)",
+  "ok": true,
+  "det": "(200, None)"
+ }
+]

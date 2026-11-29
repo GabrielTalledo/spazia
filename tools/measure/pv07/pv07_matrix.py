@@ -67,7 +67,7 @@ def call(base: str, method: str, path: str, cookie: str | None = None, csrf: str
         headers["Content-Type"] = "application/json"
         data = b"{}"
     if cookie:
-        headers["Cookie"] = f"__Host-session={cookie}"
+        headers["Cookie"] = f"__Host-session={cookie}" + (f"; XSRF-TOKEN={csrf}" if csrf else "")
     if csrf:
         headers["X-CSRF-Token"] = csrf
     req = urllib.request.Request(base + path, data=data, method=method.upper(), headers=headers)
@@ -85,6 +85,10 @@ def call(base: str, method: str, path: str, cookie: str | None = None, csrf: str
 
 
 def session_of(role: str) -> dict | None:
+    if os.environ.get("SPAZIA_SESSIONS_SSM") == "1":  # sesiones SD-11 leídas de SSM en memoria (f2-cloud/lib.py)
+        sys.path.insert(0, str(Path(__file__).parents[1] / "f2-cloud"))
+        import lib  # noqa: PLC0415
+        return lib.token(role)
     p = os.environ.get(f"SPAZIA_SESSION_FILE_{role.upper()}")
     if not p or not Path(p).is_file():
         return None

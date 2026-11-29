@@ -1,0 +1,21 @@
+{
+ "instancia_nueva": "i-0ebb5d84cbcdd6999",
+ "nucleo_iniciado_lima": "19:15:36",
+ "generated_security_password": {
+  "instancia_nueva": 0,
+  "instancia_anterior": 2,
+  "revisado_lima": [
+   "19:16",
+   "19:32"
+  ]
+ },
+ "provider_status": "available",
+ "mode": "ai",
+ "aa07": {
+  "respondida": true,
+  "cost_usd": 0.00049,
+  "herramienta": "get_current_conditions"
+ },
+ "cdn_504_durante_reemplazo": true,
+ "nota": "resumen transcrito de salidas observadas en la sesion qa-03; sin secretos"
+}

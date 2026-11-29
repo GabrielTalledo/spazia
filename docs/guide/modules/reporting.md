@@ -57,4 +57,13 @@ Preguntas de defensa:
 5. **¿Qué ocurre si falla el parte de un espacio?** Los demás se guardan y se anuncian; la ejecución queda fallida y el reintento repite el UPSERT sin duplicar filas (`DailyOpsIsolationTest`).
 6. **¿Por qué los hechos se serializan en JSON canónico?** Para que el mismo contenido produzca siempre el mismo hash y la caché de narración no cobre dos veces lo mismo (`ReportFactsHashTest`).
 
+## F4 · Hallazgos, conclusiones y recomendaciones verificados (LOTE-F4-08, FE-115)
+- **Lectura por reglas.** `GET /api/v1/spaces/{space_id}/reports/{report_id}/insights` (`getReportInsights`, OpenAPI 1.14.0, `operator` y `admin` con alcance) devuelve un `ReportInsightSet` calculado por [`TemplateInsights`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/reporting/internal/summary/TemplateInsights.java): estado de cada meta y completitud de los datos (aviso si un indicador tiene menos del 95 % de días con dato [SUPUESTO]), sin modelo, sin costo y sin guardar; sirve con la IA apagada o caída (INV-09). No atribuye causas ni compara periodos. Responde 409 si el reporte no está listo o su tipo no admite resumen.
+- **Puntos de la narración.** `Narration` suma `Insights` (puntos con los hechos que citan y `omittedCount`). En `assistant`, `InsightParser` omite y cuenta todo punto sin cita válida, con una cifra ausente de los hechos citados o que afirme causas o tendencias. `SummaryService` guarda los puntos en `report_summary.insights` (migración `V202611281910__reporting_summary_insights`, `jsonb` con `'{}'` por omisión), cambia los identificadores de hechos por sus rótulos legibles (`basis`) y, al publicar, añade al archivo los puntos rotulados «Hallazgo», «Conclusión» y «Recomendación».
+- **Prueba.** `ReportSummaryTest.insightsAreVerifiedAndSurviveWithoutAi` (puntos verificados y lectura disponible sin IA).
+
+Preguntas de defensa:
+7. **¿Cómo se impide que una recomendación invente una causa?** El filtro de `InsightParser` descarta los puntos que afirman causas o tendencias o que citan cifras que no están en los hechos, y el conteo de omitidos queda visible. Ver [`Insights`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/reporting/Insights.java).
+8. **¿Qué interpretación hay sin IA?** La lectura por reglas de `TemplateInsights`, que solo informa el estado de las metas y la completitud de los datos.
+
 Código: `backend/src/main/java/pe/edu/pucp/tesis/spazia/reporting/`.

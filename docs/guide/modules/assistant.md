@@ -3,7 +3,7 @@
 **Estado.** Implementado en F4 (LOTE-F4-02, SPEC-019): chat por rol con herramientas, barreras en capas, cuotas y presupuestos atómicos, tope por espacio, interruptores y modo sin IA con consultas guiadas.
 
 ## 1. Responsabilidad
-Conversaciones, herramientas y cuotas del asistente (FE-74, FE-84, FE-85; D-10, D-11). Las herramientas llaman a consultas públicas de cada módulo dueño (`*/api/query/*`) con la identidad y el alcance de quien pregunta; nunca generan SQL ni leen tablas ajenas. El modelo entra por el puerto `ModelPort`. Qué no hace: no ejecuta acciones (T-17, T-20 y T-21 quedan fuera de F4) ni guarda el texto de preguntas o respuestas fuera de la conversación.
+Conversaciones, herramientas y cuotas del asistente (FE-74, FE-84, FE-85; D-10, D-11). Las herramientas llaman a consultas públicas de cada módulo dueño (`*/api/query/*`) con la identidad y el alcance de quien pregunta; nunca generan SQL ni leen tablas ajenas. El modelo entra por el puerto `ModelPort`. Qué no hace: no ejecuta acciones (T-20 solo redacta un borrador y T-21 no se ofrece; ver § LOTE-F4-08) ni guarda el texto de preguntas o respuestas fuera de la conversación.
 
 ## 2. API
 - Pública (paquete base): `AiSpendThresholdReached` (aviso del 80 % del tope de un espacio, una vez por mes) y `AiSpendQuery` (gasto del mes, SPEC-020).
@@ -37,8 +37,34 @@ D-10, D-11, D-09 (TOTP), D-25; DPR-036; DLT-037; SPEC-019. Dependencias: `docs/a
 - **Costos**: `JdbcAiBudget` implementa `AiSpendQuery` (gasto confirmado y reservado del mes, por espacio), que consume el panel de costos de `operations` (`CostService`).
 - **Modo sin IA**: `GuidedQueryController` ejecuta las mismas herramientas autorizadas sin modelo ni cuota (INV-09); `NoAiModeTest` lo ejerce.
 
+## F4 · Barreras, caché, resiliencia y herramientas T-17 y T-20 (LOTE-F4-08, CAMBIO-008)
+```mermaid
+flowchart LR
+  Q[Pregunta] --> N["1 TextNormalizer + Prefilter<br/>(patrones v2)"]
+  N --> C["2 IntentClassifier<br/>(falla cerrada)"]
+  C --> K{ResponseCache}
+  K -- acierto tras reconsultar --> S
+  K -- fallo --> L["ChatLoop: herramientas<br/>+ ToolDataGuard"]
+  L --> S["AnswerScreen: OutputValidator,<br/>enmascarado, FigureVerifier"]
+  S --> T[TurnClose: guarda, liquida, metadatos]
+```
+El diagrama muestra el orden de las barreras de un turno: nada llega a la persona sin pasar por la validación de salida y el verificador de cifras.
+
+- **Barreras** (`guard/`, SPEC-019 R3): `TextNormalizer` quita invisibles, pliega Unicode, homoglifos, tildes y *leetspeak* y decodifica tramos base64 o hexadecimales antes de los patrones (`injection-patterns.v2.txt`); `IntentClassifier` pide al modelo una clasificación corta (`in_scope`, `out_of_scope`, `unsafe`, `injection`) con `guard.v1.md` y, ante una salida fuera de esquema, no responde; `ToolDataGuard` reemplaza por un aviso neutro el texto de una herramienta que contenga instrucciones (inyección indirecta, LLM01); `OutputValidator` bloquea el código de control de `SystemPrompt` (aleatorio por arranque, revela una fuga del *prompt*), secretos, trazas y marcado ejecutable. `GuardLog` registra capa, motivo, huella SHA-256 y longitud, nunca el texto.
+- **Memoria y caché** (`chat/`): `ChatMemory` envía completas las últimas 3 interacciones y resume las anteriores sin llamar al modelo; `ResponseCache` guarda respuestas 5 min por rol, espacio, día de Lima, versión del *prompt* y pregunta normalizada, y antes de reutilizar una vuelve a ejecutar sus consultas con la autorización de quien pregunta: si los datos cambiaron, no hay acierto. `MessagesBody` marca hasta 3 puntos de caché del *prompt* (prefijo, historial y último mensaje).
+- **Resiliencia** (`ModelGateway`, `HttpModelAdapter`, SPEC-019 R10): hasta 3 intentos con espera exponencial que respeta `retry-after` (tope 15 s) dentro de 45 s; los errores del cliente no se reintentan ni abren el circuito; una credencial rechazada (401, 403) deja el proveedor no disponible 5 min; el estado semiabierto admite una sola sonda. `TokenEstimator` estima la entrada a 3,3 caracteres por *token* (ESTIMADO) y solo pide el conteo exacto cerca del tope.
+- **Costo y trazas**: `CallRecorder` registra *tokens* con caché leída y escrita, el identificador de petición del proveedor y los parámetros efectivos.
+- **Herramientas** (`tools.v2.json`, SPEC-019 R1): `operator` y `admin` disponen ahora de T-17 (`AnomalyRules`: anomalías por reglas y estadística robusta, cada una con su regla y valor de referencia; umbrales [SUPUESTO]) y T-20 (`AnnouncementDraft`: borrador de aviso por plantilla que nunca se publica ni envía, `sent = false`; toma el nombre del espacio de `SpaceDirectory.name`). T-21 no se ofrece.
+- **Cuota sin preguntas** (R9, CP-33): `GET /assistant/quota` informa `mode = no_ai` con `reason = quota_exhausted` (`user`) o `budget_exhausted` (`operator`, `admin`); el envío sigue respondiendo 429.
+- **Consumo en CSV** (FE-116, OpenAPI 1.15.0): `GET /assistant/calls` con `Accept: text/csv` entrega todas las filas filtradas (`AiCallsCsv`), en español, sin identificadores ni texto y con las celdas que empiezan por `=`, `+`, `-` o `@` neutralizadas; más de 10 000 filas responde 422.
+- **Narración de reportes**: `InsightParser` filtra sin modelo los hallazgos, conclusiones y recomendaciones que devuelve la narración (ver [`reporting.md`](reporting.md)).
+- **Tablas** (`V202611281900__assistant_guard_trace`): `ai_call` suma `provider_request_id` y `effective_params`; `ai_block_event`, `content_sha256` y `content_length`; `ai_response_cache` admite la función `assistant`. Configuración nueva en `spazia.assistant.*`: `prompt-version`, `injection-patterns-version`, `history-turns`, `response-cache.ttl`, `intent`, `retry`, `credential-cooldown` y `model`.
+- **Pruebas**: `AssistantParityTest` (caché, clasificador, validación de salida y trazas), `ChatMemoryTest`, `ModelResilienceTest`, `PromptResourcesTest`, `ToolCatalogV2Test`, `AdvisoryToolsTest` (T-17 y T-20), además de `GuardLayersTest`, `HttpModelAdapterTest` y `AiUsageNoContentTest` ampliadas.
+
 ## Preguntas de defensa
 1. **¿Cómo se impide que dos preguntas simultáneas superen un tope?** Cada reserva es una sola transacción de UPSERT condicionales sobre cuota, presupuesto del espacio y de plataforma; si alguno no cabe, no se reserva nada. Ver [`JdbcAiBudget`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/assistant/internal/budget/JdbcAiBudget.java) y `AssistantFlowTest`.
 2. **¿Puede el modelo leer datos que la persona no ve?** No: el modelo solo pide herramientas; `ToolExecutor` vuelve a autorizar cada llamada con la identidad de quien pregunta y usa las consultas públicas del módulo dueño (`AssistantScopeTest`).
 3. **¿Qué pasa si el modelo inventa una cifra?** El verificador la compara con los resultados del turno (chat) o con los hechos (narración); en la narración un párrafo con una cifra sin respaldo no se publica (`NarrationVerifierTest`, `FigureVerifierTest`).
 4. **¿Por qué la caché de narración va antes de la reserva?** Para que un resultado ya pagado no vuelva a cobrar presupuesto; la clave combina la función, el modelo, la versión del *prompt* y el hash de los hechos, así que cambiar cualquiera de ellos fuerza una narración nueva.
+5. **¿Puede la caché del chat entregar a una persona datos de otra?** No: antes de reutilizar una respuesta se vuelven a ejecutar sus consultas con la autorización de quien pregunta, y solo hay acierto si la huella de los datos coincide. Ver [`ResponseCache`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/assistant/internal/chat/ResponseCache.java) y `AssistantParityTest`.
+6. **¿Qué pasa si el clasificador de intención devuelve algo inesperado?** Falla cerrado: la pregunta no se responde. Ver [`IntentClassifier`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/assistant/internal/guard/IntentClassifier.java).

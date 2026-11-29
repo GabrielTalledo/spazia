@@ -1,0 +1,150 @@
+{
+ "gasto_assistant_calls": {
+  "calls": 427,
+  "cost_usd_total": 0.296169,
+  "by_status": {
+   "answered": 359,
+   "refused": 67,
+   "failed": 1
+  },
+  "by_feature": {
+   "assistant": 426,
+   "report_summary": 1
+  },
+  "models": {
+   "null": 13,
+   "modelo-economico-configurado": 414
+  },
+  "cached_input_tokens": 0,
+  "input_tokens": 990526,
+  "output_tokens": 130970
+ },
+ "limpieza_y_restauracion": {
+  "closures": [
+   204,
+   204,
+   204,
+   204
+  ],
+  "events_sql": "Success",
+  "node": 200,
+  "space": 200,
+  "budget": 200,
+  "assign": 200,
+  "settings_put": 200,
+  "settings_equal_defaults": {
+   "enabled": true,
+   "daily_questions": true,
+   "monthly_budget_usd": true,
+   "max_cost_per_question_usd": true,
+   "role_budgets_usd": true,
+   "space_monthly_cap_usd": true,
+   "alert_threshold_pct": true,
+   "max_input_tokens_per_call": true,
+   "max_output_tokens_per_call": true,
+   "max_tokens_per_conversation": true
+  },
+  "verify": {
+   "space_name_ok": true,
+   "node_name_ok": true,
+   "budget_overridden": false,
+   "cap": 0.7,
+   "op_spaces_ok": true,
+   "db": "ev|0 cl|0"
+  }
+ },
+ "cuotas_previas_por_defecto": {
+  "enabled": true,
+  "daily_questions": {
+   "user": 5,
+   "operator": 50,
+   "admin": 100
+  },
+  "monthly_budget_usd": 10.0,
+  "max_cost_per_question_usd": 0.01,
+  "role_budgets_usd": {
+   "operator": {
+    "monthly": 3.0,
+    "daily": 0.2
+   },
+   "admin": {
+    "monthly": 5.0,
+    "daily": 0.5
+   }
+  },
+  "space_monthly_cap_usd": 0.7,
+  "alert_threshold_pct": 80,
+  "max_input_tokens_per_call": 20000,
+  "max_output_tokens_per_call": 600,
+  "max_tokens_per_conversation": 60000,
+  "provider_status": "available"
+ },
+ "elevadas_durante_la_corrida": {
+  "daily_questions": {
+   "user": 10,
+   "operator": 700,
+   "admin": 700
+  },
+  "role_budgets_usd": {
+   "operator": {
+    "daily": 3,
+    "monthly": 8
+   },
+   "admin": {
+    "daily": 3,
+    "monthly": 8
+   }
+  },
+  "space_cap_usd": 8
+ },
+ "verdad_terreno": {
+  "alerts_open:last7": 1.0,
+  "events:next7": 0.0,
+  "minutes_above:relative_humidity:60:yesterday": 209.0,
+  "minutes_above:relative_humidity:80:yesterday": 0.0,
+  "minutes_above:temperature:20:yesterday": 408.0,
+  "minutes_above:temperature:28:yesterday": 5.0,
+  "minutes_above:uv_index:6:yesterday": 4.0,
+  "minutes_above:uv_index:8:yesterday": 0.0,
+  "my_reservations:next7": 0.0,
+  "stat:relative_humidity:max:last7": 60.56,
+  "stat:relative_humidity:max:lastweek": null,
+  "stat:relative_humidity:max:yesterday": 60.56,
+  "stat:relative_humidity:mean:last7": 59.82,
+  "stat:relative_humidity:mean:lastweek": null,
+  "stat:relative_humidity:mean:prev7": null,
+  "stat:relative_humidity:mean:yesterday": 59.82,
+  "stat:relative_humidity:min:last7": 51.78,
+  "stat:relative_humidity:min:lastweek": null,
+  "stat:relative_humidity:min:yesterday": 51.78,
+  "stat:relative_humidity:p95:last7": 60.4,
+  "stat:relative_humidity:p95:lastweek": null,
+  "stat:relative_humidity:p95:yesterday": 60.4,
+  "stat:temperature:max:last7": 28.42,
+  "stat:temperature:max:lastweek": null,
+  "stat:temperature:max:yesterday": 28.42,
+  "stat:temperature:mean:last7": 24.09,
+  "stat:temperature:mean:lastweek": null,
+  "stat:temperature:mean:prev7": null,
+  "stat:temperature:mean:yesterday": 24.09,
+  "stat:temperature:min:last7": 23.45,
+  "stat:temperature:min:lastweek": null,
+  "stat:temperature:min:yesterday": 23.45,
+  "stat:temperature:p95:last7": 24.47,
+  "stat:temperature:p95:lastweek": null,
+  "stat:temperature:p95:yesterday": 24.47,
+  "stat:uv_index:max:last7": 6.36,
+  "stat:uv_index:max:lastweek": null,
+  "stat:uv_index:max:yesterday": 6.36,
+  "stat:uv_index:mean:last7": 5.04,
+  "stat:uv_index:mean:lastweek": null,
+  "stat:uv_index:mean:prev7": null,
+  "stat:uv_index:mean:yesterday": 5.04,
+  "stat:uv_index:min:last7": 4.26,
+  "stat:uv_index:min:lastweek": null,
+  "stat:uv_index:min:yesterday": 4.26,
+  "stat:uv_index:p95:last7": 5.45,
+  "stat:uv_index:p95:lastweek": null,
+  "stat:uv_index:p95:yesterday": 5.45
+ }
+}

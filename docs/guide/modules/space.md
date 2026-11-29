@@ -61,8 +61,12 @@ flowchart LR
 - Cada zona listada (vigentes y versiones) lleva `created_by_name`, el nombre visible de quien la publicó, que `ZoneController` obtiene en una sola consulta por el puerto `UserNames` de `shared` (lo implementa `identity`); si la persona ya no existe, el campo se omite.
 - `ZoneCatalog` es la lectura publicada de zonas por versión. La migración `V202611281300__space_f4` agrega `created_by`, `image_width_px` y `zone_set_version`. La forma de los polígonos se valida en la aplicación; la restricción en la base no se creó.
 
+## F4 · Nombre del espacio para textos (LOTE-F4-08)
+`SpaceDirectory` suma `name(spaceId)`, el nombre visible del espacio, implementado en `JdbcSpaceDirectory` con una consulta a `space`. Lo usa la herramienta T-20 del asistente (borrador de aviso) para redactar sin leer la tabla de este módulo; ver [`assistant.md`](assistant.md).
+
 ## Preguntas de defensa · F4
 1. **¿Por qué las zonas son versionadas?** Un conteo se interpreta con el polígono vigente cuando se tomó; reescribirlo cambiaría el sentido de datos ya guardados. Ver [`JdbcZoneCatalog`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/space/internal/JdbcZoneCatalog.java) y [`ZoneVersionIT`](../../../backend/src/test/java/pe/edu/pucp/tesis/spazia/space/internal/ZoneVersionIT.java).
 2. **¿Cómo se evitan dos publicaciones con el mismo número?** `publish` toma un bloqueo consultivo por espacio antes de calcular la versión siguiente. Ver [`JdbcZoneCatalog`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/space/internal/JdbcZoneCatalog.java).
 3. **¿Cómo comprueba `space` el nodo sin depender de `devices`?** Declara el puerto `ZoneTargets` y `devices` lo implementa; la dependencia sigue yendo de `devices` a `space`. Ver [`ZoneTargets`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/space/ZoneTargets.java).
 4. **¿Qué datos del espacio salen por la API pública?** Solo la ficha de [`PublicSpaceQuery`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/space/PublicSpaceQuery.java), sin personas ni dispositivos.
+5. **¿Cómo obtiene el asistente el nombre de un espacio?** Por el método `name` de la interfaz publicada [`SpaceDirectory`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/space/SpaceDirectory.java); `space` sigue siendo el único dueño de su tabla.

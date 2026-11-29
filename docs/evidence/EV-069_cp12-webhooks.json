@@ -1,0 +1,178 @@
+{
+ "t0_ms": 1795909914136,
+ "webhooks": {
+  "/ok": "b53f519e-3e08-45db-a705-d30a39b886f9",
+  "/flaky": "c3aa2bc2-03c0-49df-ae5e-c2d669188d36",
+  "/fail": "6b6bed00-4d89-4621-9f3b-9a7c3abc6925"
+ },
+ "checks": [
+  {
+   "c": "prep",
+   "what": "crear webhook /ok (201, secreto una vez)",
+   "ok": true,
+   "det": "(201, None, ['consecutive_failures', 'created_at', 'description', 'event_types', 'last_delivery_at', 'status', 'url', 'webhook_id'])"
+  },
+  {
+   "c": "prep",
+   "what": "crear webhook /flaky (201, secreto una vez)",
+   "ok": true,
+   "det": "(201, None, ['consecutive_failures', 'created_at', 'description', 'event_types', 'last_delivery_at', 'status', 'url', 'webhook_id'])"
+  },
+  {
+   "c": "prep",
+   "what": "crear webhook /fail (201, secreto una vez)",
+   "ok": true,
+   "det": "(201, None, ['consecutive_failures', 'created_at', 'description', 'event_types', 'last_delivery_at', 'status', 'url', 'webhook_id'])"
+  },
+  {
+   "c": "C2",
+   "what": "el secreto no se vuelve a devolver en el listado",
+   "ok": true,
+   "det": ""
+  },
+  {
+   "c": "prep",
+   "what": "prueba /ok encolada (202)",
+   "ok": true,
+   "det": "(202, 'pending')"
+  },
+  {
+   "c": "prep",
+   "what": "prueba /flaky encolada (202)",
+   "ok": true,
+   "det": "(202, 'pending')"
+  },
+  {
+   "c": "prep",
+   "what": "prueba /fail encolada (202)",
+   "ok": true,
+   "det": "(202, 'pending')"
+  },
+  {
+   "c": "C1",
+   "what": "/ok entregado en el 1.er intento",
+   "ok": true,
+   "det": "{'webhook_delivery_id': '926531dc-73d1-443c-94c0-495b2584ba0d', 'event_id': 'a67bbbca-dc89-4e59-8a54-de56267a8c6c', 'event_type': 'webhook.ping', 'state': 'delivered', 'attempts': 1, 'last_status': 200, 'delivered_at': '2026-11-28T23:52:22.552123Z', 'next_attempt_at': None, 'last_error': None, 'created_at': '2026-11-28T23:52:22.012689Z', 'redelivery_of': None}"
+  },
+  {
+   "c": "C4",
+   "what": "/flaky: 500 y luego delivered con attempts = 2",
+   "ok": true,
+   "det": "{'webhook_delivery_id': '54262782-9944-491e-8405-87db12ccd109', 'event_id': '9dfb22f8-2ec1-4f72-94df-f5323b08cb13', 'event_type': 'webhook.ping', 'state': 'delivered', 'attempts': 2, 'last_status': 200, 'delivered_at': '2026-11-28T23:53:32.559570Z', 'next_attempt_at': None, 'last_error': None, 'created_at': '2026-11-28T23:52:22.360967Z', 'redelivery_of': None}"
+  },
+  {
+   "c": "C6",
+   "what": "/fail en retrying con next_attempt_at y last_status 503",
+   "ok": true,
+   "det": "{'webhook_delivery_id': '917ec67e-bd60-4e2e-9be3-89346842bb40', 'event_id': 'e28ab5c4-0880-49a5-b5d0-4f9a797eae00', 'event_type': 'webhook.ping', 'state': 'retrying', 'attempts': 2, 'last_status': 503, 'delivered_at': None, 'next_attempt_at': '2026-11-28T23:58:21.336322Z', 'last_error': 'http_status', 'created_at': '2026-11-28T23:52:22.596568Z', 'redelivery_of': None}"
+  },
+  {
+   "c": "C5",
+   "what": "re-entrega crea entrega nueva con el mismo event_id (202/201)",
+   "ok": true,
+   "det": "(202, True)"
+  },
+  {
+   "c": "C7",
+   "what": "rotar secreto (200, nuevo secreto una vez)",
+   "ok": true,
+   "det": "200"
+  },
+  {
+   "c": "C6",
+   "what": "borrar con entregas pendientes → 409",
+   "ok": true,
+   "det": "(409, None)"
+  },
+  {
+   "c": "C1",
+   "what": "recepciones registradas (/ok ≥ 3, /flaky = 2, /fail ≥ 1)",
+   "ok": true,
+   "det": "(3, 2, 2)"
+  },
+  {
+   "c": "C1",
+   "what": "cabeceras webhook-id/timestamp/signature con el formato del contrato",
+   "ok": true,
+   "det": "7"
+  },
+  {
+   "c": "C1",
+   "what": "cuerpo CloudEvent 1.0 (specversion, id, type, source) y content-type cloudevents",
+   "ok": true,
+   "det": "{'application/cloudevents+json; charset=utf-8'}"
+  },
+  {
+   "c": "C2",
+   "what": "firmas de /flaky y /fail verifican con su secreto (SPEC-022 §110: ts.cuerpo)",
+   "ok": true,
+   "det": ""
+  },
+  {
+   "c": "C2-contrato",
+   "what": "firmas verifican con el texto del contrato OpenAPI (id.ts.cuerpo)",
+   "ok": false,
+   "det": ""
+  },
+  {
+   "c": "C2",
+   "what": "con un byte cambiado en el cuerpo no verifica",
+   "ok": true,
+   "det": ""
+  },
+  {
+   "c": "C2",
+   "what": "ninguna firma verifica con un secreto inventado",
+   "ok": true,
+   "det": ""
+  },
+  {
+   "c": "C7",
+   "what": "antes de rotar verifican con el secreto viejo; después solo con el nuevo",
+   "ok": true,
+   "det": "([True, True, False], [False, False, True])"
+  },
+  {
+   "c": "C3",
+   "what": "timestamp a ≤ 300 s de la recepción",
+   "ok": true,
+   "det": "0.7750000953674316"
+  },
+  {
+   "c": "C5",
+   "what": "reintento de /flaky con el mismo webhook-id",
+   "ok": true,
+   "det": "2"
+  },
+  {
+   "c": "C4",
+   "what": "espera del reintento ≈ 60 s (54–76 s con jitter y sondeo)",
+   "ok": true,
+   "det": "69.93"
+  },
+  {
+   "c": "C5",
+   "what": "re-entrega de /ok con el mismo id de CloudEvent (= event_id, clave de idempotencia SPEC-022 §101)",
+   "ok": true,
+   "det": "['a67bbbca', 'a67bbbca', 'fde8a52d']"
+  },
+  {
+   "c": "C5-contrato",
+   "what": "webhook-id igual al id del CloudEvent (texto OpenAPI)",
+   "ok": false,
+   "det": "[('926531dc', 'a67bbbca'), ('fb176755', 'a67bbbca'), ('52da6063', 'fde8a52d')]"
+  },
+  {
+   "c": "C5",
+   "what": "webhook-id = webhook_delivery_id (SPEC-022 §110)",
+   "ok": true,
+   "det": ""
+  },
+  {
+   "c": "C4",
+   "what": "/flaky: el receptor vio 500 y luego 200",
+   "ok": true,
+   "det": ""
+  }
+ ]
+}
