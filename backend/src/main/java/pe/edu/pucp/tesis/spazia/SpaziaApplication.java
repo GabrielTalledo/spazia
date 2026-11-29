@@ -3,9 +3,13 @@ package pe.edu.pucp.tesis.spazia;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
+import org.springframework.boot.security.autoconfigure.UserDetailsServiceAutoConfiguration;
 
-/** Punto de entrada del núcleo: una sola aplicación sin estado con módulos verificados (D-02). */
-@SpringBootApplication
+/**
+ * Punto de entrada del núcleo: una sola aplicación sin estado con módulos verificados (D-02). Sin el
+ * usuario en memoria de Spring Boot: la sesión es propia (SPEC-003) y su contraseña generada salía en los registros.
+ */
+@SpringBootApplication(exclude = UserDetailsServiceAutoConfiguration.class)
 @ConfigurationPropertiesScan
 public class SpaziaApplication {
 
