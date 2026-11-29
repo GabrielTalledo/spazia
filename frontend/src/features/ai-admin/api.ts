@@ -1,8 +1,9 @@
 // Lecturas y escrituras del panel de IA del administrador con los tipos generados de contracts/openapi (FE-116, RF-17).
 // Solo metadatos: ninguna respuesta trae texto de preguntas, respuestas ni resultados (R9). Las escrituras piden segundo factor (D-09).
-import { getJson, withQuery, type GetOptions } from "../../api/http";
+import { ApiError, getJson, withQuery, type GetOptions } from "../../api/http";
 import type { components, operations } from "../../api/schema";
 import { sendJson } from "../identity/http";
+import { fileNameFrom } from "../stats/api";
 
 type Schemas = components["schemas"];
 export type AiUsageSummary = Schemas["AiUsageSummary"];
@@ -28,6 +29,17 @@ export const listCalls = (
   q: { from: string; to: string; feature?: CallFeature; status?: CallStatus; cursor?: string },
   o?: GetOptions,
 ) => getJson<AiCallPage>(withQuery("/api/v1/assistant/calls", { ...q, limit: PAGE }), o);
+
+/** El mismo listado como archivo CSV, completo para esos filtros; un 422 indica demasiadas filas. */
+export async function downloadCalls(q: { from: string; to: string; feature?: CallFeature; status?: CallStatus }) {
+  const res = await fetch(withQuery("/api/v1/assistant/calls", q), {
+    headers: { Accept: "text/csv" },
+    credentials: "same-origin",
+  });
+  if (!res.ok) throw new ApiError(res.status);
+  const name = fileNameFrom(res.headers.get("Content-Disposition"), "consumo-asistente.csv");
+  return { blob: await res.blob(), name };
+}
 
 export const listBlocks = (q: { from: string; to: string; layer?: BlockLayer; cursor?: string }, o?: GetOptions) =>
   getJson<AiBlockPage>(withQuery("/api/v1/assistant/blocks", { ...q, limit: PAGE }), o);

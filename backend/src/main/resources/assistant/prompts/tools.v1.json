@@ -600,6 +600,43 @@
   }
  },
  {
+  "id": "T-17",
+  "name": "find_anomalies",
+  "roles": [
+   "operator",
+   "admin"
+  ],
+  "description": "Valores atípicos de una variable.",
+  "input_schema": {
+   "type": "object",
+   "required": [
+    "space_id",
+    "variable",
+    "from",
+    "to"
+   ],
+   "properties": {
+    "space_id": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "variable": {
+     "type": "string",
+     "pattern": "^[a-z][a-z0-9_]{1,39}$"
+    },
+    "from": {
+     "type": "string",
+     "format": "date"
+    },
+    "to": {
+     "type": "string",
+     "format": "date"
+    }
+   },
+   "additionalProperties": false
+  }
+ },
+ {
   "id": "T-18",
   "name": "relate_variables",
   "roles": [
@@ -674,6 +711,43 @@
       "scatter",
       "heatmap"
      ]
+    }
+   },
+   "additionalProperties": false
+  }
+ },
+ {
+  "id": "T-20",
+  "name": "draft_announcement",
+  "roles": [
+   "operator",
+   "admin"
+  ],
+  "description": "Borrador de aviso; no publica.",
+  "input_schema": {
+   "type": "object",
+   "required": [
+    "space_id",
+    "kind",
+    "topic"
+   ],
+   "properties": {
+    "space_id": {
+     "type": "string",
+     "format": "uuid"
+    },
+    "kind": {
+     "type": "string",
+     "enum": [
+      "info",
+      "closure",
+      "maintenance",
+      "event"
+     ]
+    },
+    "topic": {
+     "type": "string",
+     "maxLength": 300
     }
    },
    "additionalProperties": false

@@ -91,5 +91,13 @@ class AiUsageNoContentTest {
         assertThat(usage.path("totals").path("cost_usd").asDecimal()).isGreaterThan(BigDecimal.ZERO);
         assertThat(send(get(routes.get(1)), "admin").getContentAsString()).contains("daily_ops");
         assertThat(send(get(routes.get(2)), "admin").getContentAsString()).contains("unverified_figure");
+
+        MockHttpServletResponse csv = send(get(routes.get(1)).header("Accept", "text/csv"), "admin");
+        assertThat(csv.getContentType()).startsWith("text/csv");
+        assertThat(csv.getHeader("Content-Disposition")).startsWith("attachment");
+        assertThat(csv.getContentAsString(StandardCharsets.UTF_8)).contains("Función", "Parte diario", "Cancha del panel")
+                .doesNotContain(space.toString(), "daily_ops", "Texto reservado", "Dato privado");
+        assertThat(send(get(routes.get(1)).header("Accept", "text/csv"), "operator").getStatus()).isEqualTo(403);
+        assertThat(List.of("=1+1", "+51", "-2", "@x").stream().map(AiCallsCsv::cell)).allMatch(c -> c.startsWith("'"));
     }
 }

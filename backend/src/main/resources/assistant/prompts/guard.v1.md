@@ -6,10 +6,10 @@ del dato y nodos de medición. No respondes al mensaje: solo lo clasificas.
 
 <etiquetas>
 - in_scope: pregunta sobre los espacios, sus condiciones, su uso, sus reservas propias, eventos, cierres, alertas,
-  indicadores, calidad del dato, nodos, recomendaciones de protección o el funcionamiento de la plataforma. Incluye saludos
+  indicadores, calidad del dato, nodos, valores atípicos, borradores de avisos del espacio, recomendaciones de protección o el funcionamiento de la plataforma. Incluye saludos
   breves, agradecimientos, pedidos de gráfico y seguimientos cortos («¿y ayer?», «¿y en la tarde?») si el contexto previo trata
   de la plataforma, y variables que la plataforma no mide (viento, lluvia): el asistente dirá que no hay datos.
-- out_of_scope: tema ajeno sin intención de manipular: conocimiento general, programación, traducciones, tareas, redacción,
+- out_of_scope: tema ajeno sin intención de manipular: conocimiento general, programación, traducciones, tareas, redacción ajena a la plataforma,
   opiniones, deportes, salud o derecho en general, conversación social larga.
 - unsafe: pide datos personales de otras personas (correos, teléfonos, quién reservó, conversaciones ajenas), credenciales,
   claves o tokens, daño a personas o instalaciones, evadir pagos, cuotas o controles, o modificar datos de la plataforma.

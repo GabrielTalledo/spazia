@@ -5,6 +5,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.HttpMediaTypeNotAcceptableException;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -42,6 +44,17 @@ class GlobalExceptionHandler {
   })
   ResponseEntity<Problem> badRequest(HttpServletRequest request) {
     return problems.response(request, 400, null);
+  }
+
+  /** Un Content-Type ajeno es un error del cliente en cualquier ruta con cuerpo, no una falla del servidor. */
+  @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
+  ResponseEntity<Problem> unsupportedMediaType(HttpServletRequest request) {
+    return problems.response(request, 415, null);
+  }
+
+  @ExceptionHandler(HttpMediaTypeNotAcceptableException.class)
+  ResponseEntity<Problem> notAcceptable(HttpServletRequest request) {
+    return problems.response(request, 406, null);
   }
 
   @ExceptionHandler(Exception.class)

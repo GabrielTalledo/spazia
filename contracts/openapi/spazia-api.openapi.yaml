@@ -2,7 +2,7 @@
 openapi: 3.1.0
 info:
   title: API de Spazia
-  version: 1.14.0
+  version: 1.15.0
   description: 'API del núcleo bajo /api/v1 (SPEC-002), más el ingreso OIDC en /auth/login y /auth/callback. Rutas en plural
     y kebab-case; errores RFC 9457 en español claro con correlation_id. x-roles indica los roles admitidos; toda ruta de datos
     exige sesión (INV-05, 03 D-09): public solo aparece en /auth/login, /auth/callback y /api/v1/health, que no devuelven
@@ -3556,6 +3556,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '429':
           $ref: '#/components/responses/TooManyRequests'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
       requestBody:
         required: false
         content:
@@ -7115,6 +7117,10 @@ paths:
       tags:
       - assistant
       summary: Llamadas a la IA (solo metadatos)
+      description: >-
+        Con `Accept: text/csv` devuelve en un archivo todas las filas que cumplen los filtros (sin cursor ni limit),
+        con encabezados y valores en español, sin identificadores ni texto de preguntas, y con las celdas que empiezan
+        con =, +, - o @ neutralizadas. Más de 10000 filas responde 422.
       x-roles:
       - admin
       parameters:
@@ -7154,6 +7160,9 @@ paths:
         '200':
           description: Hecho.
           content:
+            text/csv:
+              schema:
+                type: string
             application/json:
               schema:
                 $ref: '#/components/schemas/AiCallPage'
@@ -7165,6 +7174,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
   /api/v1/assistant/blocks:
     get:
       operationId: listAiBlocks
@@ -8361,6 +8372,17 @@ components:
             type: about:blank
             title: Los datos no son aceptables
             status: 422
+    UnsupportedMediaType:
+      description: El cuerpo llega con un Content-Type que la ruta no admite.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: about:blank
+            title: El formato del contenido enviado no es compatible
+            status: 415
+            correlation_id: 0f8b6c1e-2f6a-4f6d-9d43-1f1f6a3b9c10
     TooManyRequests:
       description: Cuota superada.
       content:
@@ -11870,6 +11892,23 @@ components:
           format: uuid
         variable:
           type: string
+        unit:
+          type:
+          - string
+          - 'null'
+        n:
+          type: integer
+          minimum: 0
+          description: Minutos con lectura revisados en el periodo.
+        total:
+          type: integer
+          minimum: 0
+          description: Episodios hallados; anomalies trae como máximo los 50 más recientes.
+        note:
+          type:
+          - string
+          - 'null'
+          description: Aviso de falta de lecturas o de historial para comparar.
         anomalies:
           type: array
           items:
@@ -11889,6 +11928,12 @@ components:
                 - 'null'
               rule:
                 type: string
+                description: Nombre en español de la regla incumplida.
+              reference:
+                type:
+                - number
+                - 'null'
+                description: Límite del rango, minuto anterior o mediana de la hora, según la regla.
               explanation:
                 type: string
     ToolOutRelateVariables:

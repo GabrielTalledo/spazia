@@ -1,14 +1,16 @@
 // Llamadas y bloqueos recientes de la IA (FE-116, R9): tablas de metadatos con filtros y paginación por cursor.
 // Base: CallsTable y SecurityPanel del panel de IA del MVP, recreadas con los tokens; ninguna columna muestra texto libre.
-import { ListChecks, ShieldAlert, TriangleAlert } from "lucide-react";
+import { Download, ListChecks, ShieldAlert, TriangleAlert } from "lucide-react";
+import { useMutation } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
+import { ApiError } from "../../api/http";
 import { t } from "../../i18n";
 import { Badge } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
 import { Skeleton } from "../../components/ui/Skeleton";
 import { Module } from "../notifications/parts";
 import { NativeSelect } from "../spaces/NativeSelect";
-import type { BlockLayer, CallFeature, CallStatus } from "./api";
+import { downloadCalls, type BlockLayer, type CallFeature, type CallStatus } from "./api";
 import { useBlocks, useCalls } from "./hooks";
 import {
   FEATURE_LABEL,
@@ -113,6 +115,37 @@ function Body({
   return empty ? <p className="text-sm text-fg-2">{children}</p> : <>{children}</>;
 }
 
+/** Descarga con enlace temporal de lo que filtra la lista; el rechazo se explica en claro. */
+function DownloadCalls({ query }: { query: Parameters<typeof downloadCalls>[0] }) {
+  const download = useMutation({
+    mutationFn: () => downloadCalls(query),
+    onSuccess: ({ blob, name }) => {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = name;
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    },
+  });
+  const tooLarge = download.error instanceof ApiError && download.error.status === 422;
+  return (
+    <>
+      <Button variant="outline" disabled={download.isPending} onClick={() => download.mutate()}>
+        <Download size={14} aria-hidden="true" />
+        {t(download.isPending ? "aiAdmin.calls.downloading" : "aiAdmin.calls.download")}
+      </Button>
+      {download.isError ? (
+        <p role="alert" className="basis-full text-sm text-critical-fg">
+          {t(tooLarge ? "aiAdmin.calls.tooLarge" : "aiAdmin.calls.downloadError")}
+        </p>
+      ) : null}
+    </>
+  );
+}
+
 export function CallsSection({ range }: { range: Range }) {
   const [feature, setFeature] = useState<CallFeature | "">("");
   const [status, setStatus] = useState<CallStatus | "">("");
@@ -137,6 +170,7 @@ export function CallsSection({ range }: { range: Range }) {
             onChange={setStatus}
             options={STATUSES.map((s) => ({ value: s, label: t(STATUS_LABEL[s].key) }))}
           />
+          <DownloadCalls query={{ ...range, feature: feature || undefined, status: status || undefined }} />
         </div>
       }
     >

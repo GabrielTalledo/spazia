@@ -3137,7 +3137,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Llamadas a la IA (solo metadatos) */
+        /**
+         * Llamadas a la IA (solo metadatos)
+         * @description Con `Accept: text/csv` devuelve en un archivo todas las filas que cumplen los filtros (sin cursor ni limit), con encabezados y valores en español, sin identificadores ni texto de preguntas, y con las celdas que empiezan con =, +, - o @ neutralizadas. Más de 10000 filas responde 422.
+         */
         get: operations["listAiCalls"];
         put?: never;
         post?: never;
@@ -4651,11 +4654,21 @@ export interface components {
             /** Format: uuid */
             space_id: string;
             variable: string;
+            unit?: string | null;
+            /** @description Minutos con lectura revisados en el periodo. */
+            n?: number;
+            /** @description Episodios hallados; anomalies trae como máximo los 50 más recientes. */
+            total?: number;
+            /** @description Aviso de falta de lecturas o de historial para comparar. */
+            note?: string | null;
             anomalies: {
                 /** Format: date-time */
                 ts: string;
                 value: number | null;
+                /** @description Nombre en español de la regla incumplida. */
                 rule: string;
+                /** @description Límite del rango, minuto anterior o mediana de la hora, según la regla. */
+                reference?: number | null;
                 explanation: string;
             }[];
         };
@@ -6009,6 +6022,23 @@ export interface components {
                  *       "type": "about:blank",
                  *       "title": "Los datos no son aceptables",
                  *       "status": 422
+                 *     }
+                 */
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /** @description El cuerpo llega con un Content-Type que la ruta no admite. */
+        UnsupportedMediaType: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "type": "about:blank",
+                 *       "title": "El formato del contenido enviado no es compatible",
+                 *       "status": 415,
+                 *       "correlation_id": "0f8b6c1e-2f6a-4f6d-9d43-1f1f6a3b9c10"
                  *     }
                  */
                 "application/problem+json": components["schemas"]["Problem"];
@@ -9410,6 +9440,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            415: components["responses"]["UnsupportedMediaType"];
             429: components["responses"]["TooManyRequests"];
         };
     };
@@ -12534,6 +12565,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    "text/csv": string;
                     "application/json": components["schemas"]["AiCallPage"];
                 };
             };
@@ -12541,6 +12573,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            422: components["responses"]["Unprocessable"];
         };
     };
     listAiBlocks: {
