@@ -53,6 +53,8 @@ FROM ${RUNTIME_IMAGE}
 ENV JAVA_HOME=/opt/jre \
     PATH=/opt/jre/bin:$PATH \
     LANG=C.UTF-8
+# Parches de seguridad que la imagen base fijada aún no trae (OpenSSL y zlib).
+RUN apk upgrade --no-cache libcrypto3 libssl3 zlib
 COPY --from=jre /opt/jre /opt/jre
 COPY --from=pgclient /pg/ /
 # Falla la construcción si falta una biblioteca o cambia la versión mayor.
