@@ -5,6 +5,7 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
+from pathlib import Path
 
 MQTT_PORT = 8883
 FALLBACK_PORT = 443
@@ -32,9 +33,21 @@ class ConnectParams:
     clean_start: bool = False
 
 
-class Transport(ABC):
-    """Cliente MQTT 5 ya autenticado con TLS mutuo; las publicaciones se dan por buenas con el PUBACK (QoS 1)."""
+@dataclass(frozen=True)
+class Credentials:
+    """Certificado X.509 y clave privada del nodo en disco (RG-07): la clave nunca viaja, solo su ruta local."""
 
+    cert_path: Path
+    key_path: Path
+
+
+class Transport(ABC):
+    """Cliente MQTT 5 ya autenticado con TLS mutuo; las publicaciones se dan por buenas con el PUBACK (QoS 1).
+
+    `credentials` se lee en cada `connect`: la rotación (SPEC-027 R5) la cambia y prueba una conexión nueva.
+    """
+
+    credentials: Credentials | None = None
     on_disconnect: Callable[[], None] | None = None
     on_message: Callable[[str, bytes], Awaitable[None] | None] | None = None
 

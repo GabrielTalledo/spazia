@@ -19,6 +19,7 @@ from .aggregator import ThresholdWatcher, rules_from_config
 from .clock_schedule import ActiveSchedule, known_tz
 from .config import NodeConfig
 from .hal.base import is_available, variables_of
+from .modes import REPLACED_KEYS, apply_mode, mode_changed_detail, mode_key
 from .node_config import validate_node_config
 from .retry import Backoff, rejection_of
 
@@ -36,7 +37,7 @@ def apply_desired(base: NodeConfig, desired: dict) -> NodeConfig:
     schedule = desired.get("schedule", {})
     alarms = desired.get("alarms", {})
     vision = desired.get("vision", {})
-    return replace(
+    config = replace(
         base,
         config_version=desired["version"],
         read_every_s=sampling.get("read_every_s", 10),
@@ -51,6 +52,7 @@ def apply_desired(base: NodeConfig, desired: dict) -> NodeConfig:
         local_sound=alarms.get("local_sound", True),
         vision_every_s=vision.get("every_s", 60),
     )
+    return apply_mode(config, desired)  # el perfil del modo manda sobre los intervalos del documento (SPEC-027)
 
 
 def check_applicable(config: NodeConfig) -> None:
@@ -71,13 +73,17 @@ def build_config(base: NodeConfig, desired: dict) -> tuple[NodeConfig | None, st
     return config, None
 
 
-def merge(target: dict, patch: dict) -> dict:
-    """Mezcla profunda de un `delta` sobre el deseado vigente; un nulo borra la clave (semántica del Shadow)."""
+def merge(target: dict, patch: dict, replaced: frozenset[str] = frozenset()) -> dict:
+    """Mezcla profunda de un `delta` sobre el deseado vigente; un nulo borra la clave (semántica del Shadow).
+
+    Las claves de `replaced` se sustituyen enteras: el delta no trae las subclaves borradas (p. ej. la captura en
+    pausa de `mode_profile`) y una mezcla conservaría el valor anterior.
+    """
     result = copy.deepcopy(target)
     for key, value in patch.items():
         if value is None:
             result.pop(key, None)
-        elif isinstance(value, dict) and isinstance(result.get(key), dict):
+        elif key not in replaced and isinstance(value, dict) and isinstance(result.get(key), dict):
             result[key] = merge(result[key], value)
         else:
             result[key] = copy.deepcopy(value)
@@ -123,7 +129,7 @@ class ShadowState:
         body = state.get("desired") if not partial else state
         if not isinstance(body, dict):
             return None
-        return merge(self.desired or {}, body) if partial else body
+        return merge(self.desired or {}, body, REPLACED_KEYS) if partial else body
 
 
 def reported_body(config: NodeConfig, capabilities: dict, error: str | None) -> dict:
@@ -133,6 +139,7 @@ def reported_body(config: NodeConfig, capabilities: dict, error: str | None) -> 
         "agent_version": __version__,
         "config_error": error[:280] if error else None,
         "capabilities": capabilities,
+        "mode": config.mode,
     }
     if config.mount:
         body["mount"] = config.mount
@@ -180,10 +187,17 @@ class ShadowSync:
                 config, self.state.error = build_config(self.agent.config, desired)
                 if config is not None:  # se persiste solo lo que se pudo construir (R34)
                     self.state.save(desired)
-                    self.agent.reconfigure(config)
+                    self._apply(config)
         if partial and desired is not None and desired == prior and self.state.error == prior_error:
             return  # delta ya aplicada: reportarla de nuevo la reenvía sin fin
         await self.report()
+
+    def _apply(self, config: NodeConfig) -> None:
+        """Reconfigura el agente y avisa `mode_changed` si cambió el modo o la versión de su perfil (SPEC-027 R15)."""
+        before = mode_key(self.agent.config)
+        self.agent.reconfigure(config)
+        if mode_key(config) != before:
+            self.agent.emit_event("mode_changed", mode_changed_detail(config))
 
     def capabilities(self) -> dict:
         """Variables y módulos operativos según los controladores presentes (D-28)."""

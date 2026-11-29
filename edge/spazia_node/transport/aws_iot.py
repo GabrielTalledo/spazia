@@ -15,7 +15,7 @@ from pathlib import Path
 from awscrt import mqtt5
 from awsiot import mqtt5_client_builder
 
-from .base import ConnectParams, PublishRejectedError, Transport
+from .base import ConnectParams, Credentials, PublishRejectedError, Transport
 
 CONNECT_TIMEOUT_S = 20
 PROBE_TIMEOUT_S = 5.0
@@ -26,7 +26,8 @@ class AwsIotTransport(Transport):
     """Un cliente del SDK por conexión; al reconectar se detiene el anterior y sus callbacks tardíos se ignoran."""
 
     def __init__(self, cert_path: Path, key_path: Path, ca_path: Path | None = None) -> None:
-        self._cert, self._key, self._ca = cert_path, key_path, ca_path
+        self.credentials = Credentials(cert_path, key_path)  # la rotación la sustituye (SPEC-027 R5)
+        self._ca = ca_path
         self._client: mqtt5.Client | None = None
         self._loop: asyncio.AbstractEventLoop | None = None
         self._gen: object | None = None  # identidad del cliente vigente; los callbacks de otro se descartan
@@ -94,8 +95,8 @@ class AwsIotTransport(Transport):
         options = {
             "endpoint": params.host,
             "port": params.port,
-            "cert_filepath": str(self._cert),
-            "pri_key_filepath": str(self._key),
+            "cert_filepath": str(self.credentials.cert_path),
+            "pri_key_filepath": str(self.credentials.key_path),
             "client_id": params.client_id,
             "connect_options": mqtt5.ConnectPacket(
                 keep_alive_interval_sec=params.keep_alive_s, session_expiry_interval_sec=params.session_expiry_s

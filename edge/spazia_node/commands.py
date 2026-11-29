@@ -34,7 +34,9 @@ REQUIRED_PARAMS = {
     "clear_display": (),
     "sync_time": (),
     "flush_queue": (),
+    "set_mode": ("mode",),
 }
+MODES = ("normal", "event", "maintenance")
 _NO_PARAMS = {"clear_display", "sync_time", "flush_queue"}
 _UUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 
@@ -73,6 +75,8 @@ def check_command(cmd: dict) -> str | None:
     missing = [name for name in REQUIRED_PARAMS[cmd["type"]] if name not in params]
     if missing or (cmd["type"] in _NO_PARAMS and params):
         return f"parámetros inválidos para {cmd['type']}"
+    if cmd["type"] == "set_mode" and (set(params) != {"mode"} or params["mode"] not in MODES):
+        return "parámetros inválidos para set_mode"
     return None
 
 
@@ -252,6 +256,14 @@ def default_handlers(agent) -> dict[str, Handler]:
         agent.restart_requested = True
         return "Reinicio programado"
 
+    async def set_mode(params: dict) -> str | None:
+        """SPEC-027 R14-R15: el modo y su perfil viajan por el Shadow `config`; la orden solo adelanta su lectura."""
+        if agent.config.mode == params["mode"]:
+            return "El modo pedido ya está aplicado"
+        if not await agent.shadow.request():
+            raise CommandError("link_down", "No se pudo pedir la configuración")
+        return "Modo pedido; se aplica con el perfil de la configuración"
+
     async def no_capture(_params: dict) -> str | None:
         raise CommandError("unsupported", "La captura no está disponible en este nodo")
 
@@ -263,6 +275,7 @@ def default_handlers(agent) -> dict[str, Handler]:
         "flush_queue": flush_queue,
         "update_config": update_config,
         "restart_service": restart_service,
+        "set_mode": set_mode,
         "capture_snapshot": no_capture,
         "capture_config_image": no_capture,
         "run_validation_capture": no_capture,

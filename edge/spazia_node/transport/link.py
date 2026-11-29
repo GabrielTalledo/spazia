@@ -11,10 +11,11 @@ import asyncio
 import json
 import random
 from collections.abc import Awaitable, Callable
+from datetime import timedelta
 
 from ..hal.base import Clock
 from ..publisher import Publisher
-from .base import ALPN_MQTT, FALLBACK_PORT, MQTT_PORT, ConnectParams, PublishRejectedError, Transport
+from .base import ALPN_MQTT, FALLBACK_PORT, MQTT_PORT, ConnectParams, Credentials, PublishRejectedError, Transport
 
 MIN_DELAY_S = 1.0
 MAX_DELAY_S = 120.0
@@ -22,6 +23,7 @@ FAILS_BEFORE_FALLBACK = 3
 MAX_IN_FLIGHT = 10
 PUBLISH_TIMEOUT_S = 30.0  # plazo del PUBACK: una publicación colgada no detiene el bucle del agente
 PROBE_EVERY_S = 5.0  # sondeo de la red durante la espera; con el CONNECT queda muy por debajo de 60 s
+TRIAL_STEP_S = 1.0  # cada cuánto se mira si la conexión con credenciales nuevas ya se estableció
 
 MessageHandler = Callable[[str, bytes], Awaitable[None]]
 
@@ -155,6 +157,21 @@ class Link(Publisher):
                 self._lost.set()
                 return False
         return True
+
+    async def try_credentials(self, credentials: Credentials, timeout_s: float) -> bool:
+        """Reconecta con `credentials` (SPEC-027 R5); si no conecta en `timeout_s`, vuelve a las anteriores y `run()`
+        reconecta con ellas: el nodo nunca queda con un certificado que no funciona (R6, INV-12)."""
+        previous = self.transport.credentials
+        self.transport.credentials = credentials
+        await self.disconnect()
+        deadline = self.clock.now() + timedelta(seconds=timeout_s)
+        while self.clock.now() < deadline:
+            await self.clock.sleep(TRIAL_STEP_S)
+            if self.connected:
+                return True
+        self.transport.credentials = previous
+        self.attempts = self.failures_on_port = 0  # el anterior funcionaba: se reintenta sin la espera acumulada
+        return False
 
     async def disconnect(self) -> None:
         """Corta el enlace; `run()` lo restablece."""

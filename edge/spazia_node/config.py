@@ -34,6 +34,11 @@ class NodeConfig:
     occupancy_levels: tuple[int, int] = (10, 25)
     # Posición del cabezal y la cámara, con la forma de `mount` de shadow-reported (D-28).
     mount: dict = field(default_factory=dict)
+    # Modo del nodo y su perfil (SPEC-027 R15): sin perfil rigen los intervalos de node-config/2.
+    mode: str = "normal"
+    mode_profile_version: int | None = None
+    display_template: str = "standard"
+    vision_paused: bool = False  # `capture_interval_s` nulo o ausente en el perfil: visión en pausa
 
     @classmethod
     def load(cls, path: Path) -> NodeConfig:
