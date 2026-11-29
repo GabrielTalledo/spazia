@@ -17,6 +17,7 @@ import pe.edu.pucp.tesis.spazia.audit.AuditTrail;
 import pe.edu.pucp.tesis.spazia.devices.DeviceGateway;
 import pe.edu.pucp.tesis.spazia.devices.NodeQuarantined;
 import pe.edu.pucp.tesis.spazia.devices.internal.NodeAccess.Caller;
+import pe.edu.pucp.tesis.spazia.devices.internal.quarantine.QuarantineLedger;
 import pe.edu.pucp.tesis.spazia.shared.web.ProblemFactory;
 
 /**
@@ -37,10 +38,12 @@ class QuarantineController {
     private final TransactionTemplate transaction;
     private final ApplicationEventPublisher events;
     private final Clock clock;
+    private final NodeDirectory directory;
+    private final QuarantineLedger ledger;
 
     QuarantineController(NodeStore nodes, NodeAccess access, TotpCheck totp, ProblemFactory problems, DeviceGateway gateway,
                          AuditTrail audit, JdbcClient jdbc, TransactionTemplate transaction, ApplicationEventPublisher events,
-                         Clock clock) {
+                         Clock clock, NodeDirectory directory, QuarantineLedger ledger) {
         this.nodes = nodes;
         this.access = access;
         this.totp = totp;
@@ -51,6 +54,8 @@ class QuarantineController {
         this.transaction = transaction;
         this.events = events;
         this.clock = clock;
+        this.directory = directory;
+        this.ledger = ledger;
     }
 
     @PostMapping("/api/v1/nodes/{node_id}/quarantine")
@@ -78,7 +83,8 @@ class QuarantineController {
             if (state == null) {
                 return 404;
             }
-            if (cut ? state.equals("cut") : state.isEmpty()) {
+            // Un nodo dado de baja tiene el certificado revocado: no admite corte ni reactivación.
+            if ((cut ? state.equals("cut") : state.isEmpty()) || directory.retired(nodeId)) {
                 return 409;
             }
             UUID space = nodes.find(nodeId).map(NodeStore.Row::spaceId).orElse(null);
@@ -89,9 +95,11 @@ class QuarantineController {
                         .param(java.time.OffsetDateTime.ofInstant(clock.instant(), java.time.ZoneOffset.UTC)).param(nodeId).update();
                 gateway.deactivateCertificate(nodeId);
                 events.publishEvent(new NodeQuarantined(nodeId, "cut", clock.instant()));
+                ledger.entered(nodeId, "cut", "manual", caller.userId());
             } else {
                 jdbc.sql("UPDATE node SET quarantine_state = NULL, quarantined_at = NULL WHERE node_id = ?").param(nodeId).update();
                 gateway.activateCertificate(nodeId);
+                ledger.left(nodeId, state, "manual", caller.userId());
             }
             audit.user(cut ? "node.quarantine" : "node.release", "node", nodeId, space, caller.userId(), detail);
             return 200;

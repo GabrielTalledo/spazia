@@ -4,8 +4,12 @@ import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 
-/** Puerto del vencimiento del certificado de un nodo (SPEC-023 R16); vacío si no hay proveedor y rige lo ya registrado. */
+/** Puerto del certificado vigente de un nodo según el proveedor (SPEC-023 R16); vacío si no lo hay y rige lo ya registrado. */
 interface CertificateExpiryReader {
 
-    Optional<Instant> notAfter(UUID nodeId);
+    /** Identificador (64 hexadecimales) y vigencia del certificado que mantiene conectado al nodo. */
+    record Current(String certificateId, Instant notBefore, Instant notAfter) {
+    }
+
+    Optional<Current> current(UUID nodeId);
 }

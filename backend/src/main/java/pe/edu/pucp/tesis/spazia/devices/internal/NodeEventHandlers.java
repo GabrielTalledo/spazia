@@ -45,8 +45,13 @@ final class NodeEventHandlers {
         @Override
         public HandlerResult handle(NodeMessage m) {
             HandlerResult result = register(jdbc, m, "event", m.body().path("code").asString(), null);
-            if (result.created() > 0 && "threshold_crossed".equals(m.body().path("code").asString())) {
+            String code = m.body().path("code").asString();
+            if (result.created() > 0 && "threshold_crossed".equals(code)) {
                 publishCrossing(m);
+            }
+            if (result.created() > 0 && ("certificate_rotated".equals(code) || "mode_changed".equals(code))) {
+                // Escuchado de forma síncrona: revocar el anterior o confirmar el modo ocurre en la misma transacción del mensaje.
+                events.publishEvent(new NodeEventReceived(m.nodeId(), code, m.body().path("detail"), m.receivedAt()));
             }
             return result;
         }

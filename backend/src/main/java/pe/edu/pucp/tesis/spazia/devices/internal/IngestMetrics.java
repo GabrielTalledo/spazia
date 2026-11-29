@@ -26,5 +26,7 @@ class IngestMetrics {
 
     void rejected(RejectReason reason) {
         registry.counter("ingest_rejected_total", "reason", reason.code()).increment();
+        // Nombre de SPEC-027 §2.5 para los tableros de la flota (rechazos de nodos dados de baja incluidos).
+        registry.counter("devices.ingest.rejected", "reason", reason.code()).increment();
     }
 }

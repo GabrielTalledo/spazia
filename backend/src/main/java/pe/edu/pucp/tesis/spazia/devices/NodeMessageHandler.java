@@ -6,7 +6,7 @@ package pe.edu.pucp.tesis.spazia.devices;
  */
 public interface NodeMessageHandler {
 
-    /** Tipo de mensaje que maneja: {@code readings}, {@code occupancy}, {@code heartbeat}, {@code event}, {@code ack} o {@code presence}. */
+    /** Tipo de mensaje que maneja: {@code readings}, {@code occupancy}, {@code heartbeat}, {@code event}, {@code ack}, {@code presence}, {@code validation} o {@code csr}. */
     String kind();
 
     /** Si el mensaje no debe reintentarse, lanza {@link RejectedMessageException}. */

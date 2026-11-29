@@ -76,6 +76,7 @@ class OnboardingService {
             fail(onboardingId, "policy_failed");
             return view(onboardingId).orElseThrow();
         }
+        register(nodeId, issued);
         transaction.executeWithoutResult(s -> {
             step(onboardingId, "assignment");
             if (spaceId != null) {
@@ -86,6 +87,25 @@ class OnboardingService {
         Map<String, Object> out = new LinkedHashMap<>(view(onboardingId).orElseThrow());
         out.put("certificate_pem", issued.certificatePem());
         return out;
+    }
+
+    /** Anota el certificado del alta con su vigencia (SPEC-027 §2.3); si no se puede leer, lo completa la tarea de vencimientos. */
+    private void register(UUID nodeId, NodeProvisioner.Issued issued) {
+        NodeProvisioner.Rotated cert;
+        try {
+            cert = provisioner.describe(issued);
+        } catch (IllegalStateException e) {
+            LOG.warn("Certificado del nodo {} sin vigencia legible", nodeId, e);
+            return;
+        }
+        transaction.executeWithoutResult(s -> {
+            jdbc.sql("""
+                    INSERT INTO node_certificate (certificate_id, node_id, status, not_before, not_after, created_at, activated_at)
+                    VALUES (:id, :node, 'active', :from, :to, :now, :now) ON CONFLICT DO NOTHING
+                    """).param("id", cert.certificateId()).param("node", nodeId).param("from", utc(cert.notBefore()))
+                    .param("to", utc(cert.notAfter())).param("now", utc(clock.instant())).update();
+            jdbc.sql("UPDATE node SET cert_not_after = ? WHERE node_id = ?").params(utc(cert.notAfter()), nodeId).update();
+        });
     }
 
     Optional<Map<String, Object>> view(UUID onboardingId) {

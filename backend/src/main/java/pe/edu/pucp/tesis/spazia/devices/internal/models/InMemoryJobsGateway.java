@@ -24,8 +24,18 @@ class InMemoryJobsGateway implements JobsGateway {
     }
 
     @Override
+    public void createPlain(String jobId, UUID nodeId, String document) {
+        create(jobId, List.of(nodeId), document);
+    }
+
+    @Override
     public void cancel(String jobId) {
         cancelled.add(jobId);
+    }
+
+    @Override
+    public void cancelExecution(String jobId, UUID nodeId) {
+        executions.put(jobId + nodeId, new Execution("CANCELED", Optional.empty(), Optional.empty()));
     }
 
     @Override

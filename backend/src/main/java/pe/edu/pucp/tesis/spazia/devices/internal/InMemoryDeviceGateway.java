@@ -29,6 +29,8 @@ public class InMemoryDeviceGateway implements DeviceGateway {
     private final List<String> published = new CopyOnWriteArrayList<>();
     private final List<UUID> shadowWrites = new CopyOnWriteArrayList<>();
     private final Map<UUID, ObjectNode> shadows = new ConcurrentHashMap<>();
+    private final List<String> revoked = new CopyOnWriteArrayList<>();
+    private final List<String> issued = new CopyOnWriteArrayList<>();
 
     @Override
     public void deactivateCertificate(UUID nodeId) {
@@ -73,6 +75,26 @@ public class InMemoryDeviceGateway implements DeviceGateway {
     @Override
     public void publishCommand(UUID nodeId, String message) {
         published.add(nodeId + "|" + message);
+    }
+
+    @Override
+    public void revokeCertificate(String certificateId) {
+        revoked.add(certificateId);
+    }
+
+    @Override
+    public void publishCertificateIssued(UUID nodeId, String message) {
+        issued.add(nodeId + "|" + message);
+    }
+
+    /** Certificados revocados ({@code UpdateCertificate(REVOKED)}), en orden de llamada. */
+    public List<String> revoked() {
+        return List.copyOf(revoked);
+    }
+
+    /** Mensajes {@code cert-issued.v1} publicados como {@code node_id|mensaje}, en orden. */
+    public List<String> issued() {
+        return List.copyOf(issued);
     }
 
     /** Simula el informe del nodo en {@code state.reported} (lo que hace el agente al aplicar la configuración). */

@@ -14,7 +14,9 @@ import org.springframework.stereotype.Component;
  */
 @Component
 @ConditionalOnExpression("'${spazia.iot.data-endpoint:}'.isBlank()")
-class InMemoryNodeProvisioner implements NodeProvisioner {
+public class InMemoryNodeProvisioner implements NodeProvisioner {
+
+    private final java.util.List<String> detached = new java.util.concurrent.CopyOnWriteArrayList<>();
 
     @Override
     public Issued issue(UUID nodeId, String csrPem) {
@@ -24,6 +26,28 @@ class InMemoryNodeProvisioner implements NodeProvisioner {
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException(e);
         }
+    }
+
+    @Override
+    public Rotated rotateIssue(UUID nodeId, String csrPem) {
+        return describe(issue(nodeId, csrPem));
+    }
+
+    /** El certificado ficticio no es legible: su vigencia es de un año desde ahora. */
+    @Override
+    public Rotated describe(Issued issued) {
+        java.time.Instant now = java.time.Instant.now().truncatedTo(java.time.temporal.ChronoUnit.SECONDS);
+        return new Rotated(issued.certificateId(), issued.certificatePem(), now, now.plus(java.time.Duration.ofDays(365)));
+    }
+
+    @Override
+    public void detach(UUID nodeId, String certificateId) {
+        detached.add(certificateId);
+    }
+
+    /** Certificados separados de su cosa (acción {@code detach}), en orden. */
+    public java.util.List<String> detached() {
+        return java.util.List.copyOf(detached);
     }
 
     @Override

@@ -25,6 +25,12 @@ class NodeDirectory {
         this.jdbc = jdbc;
     }
 
+    /** Si el nodo existe y está dado de baja: sus mensajes se descartan con motivo propio (SPEC-027 R2). */
+    boolean retired(UUID nodeId) {
+        return jdbc.sql("SELECT EXISTS (SELECT 1 FROM node WHERE node_id = ? AND status = 'retired')").param(nodeId)
+                .query(Boolean.class).single();
+    }
+
     /** Vacío si el nodo no existe o está retirado. */
     Optional<Resolved> resolve(UUID nodeId, Instant at) {
         return jdbc.sql("""

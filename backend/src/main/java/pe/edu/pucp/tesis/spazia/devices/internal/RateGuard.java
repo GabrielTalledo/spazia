@@ -18,6 +18,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import pe.edu.pucp.tesis.spazia.audit.AuditTrail;
 import pe.edu.pucp.tesis.spazia.devices.DeviceGateway;
 import pe.edu.pucp.tesis.spazia.devices.NodeQuarantined;
+import pe.edu.pucp.tesis.spazia.devices.internal.quarantine.QuarantineLedger;
 
 /**
  * Cuarentena por tasa (INV-15, SPEC-006 R46, decisión 12 del lote). El reloj es el {@code received_at} del mensaje, no el del
@@ -36,6 +37,7 @@ class RateGuard {
     private final DeviceGateway gateway;
     private final AuditTrail audit;
     private final ApplicationEventPublisher events;
+    private final QuarantineLedger ledger;
     private final RateBuckets.Limit perNode;
     private final RateBuckets.Limit burst;
     private final RateBuckets.Limit fleetCuts;
@@ -43,7 +45,7 @@ class RateGuard {
     private final Duration reorderTolerance;
 
     RateGuard(JdbcClient jdbc, TransactionTemplate transaction, DeviceGateway gateway, AuditTrail audit,
-              ApplicationEventPublisher events, MeterRegistry registry,
+              ApplicationEventPublisher events, QuarantineLedger ledger, MeterRegistry registry,
               @Value("${spazia.ingest.rate.per-node-per-second:5}") double perNodeRate,
               @Value("${spazia.ingest.rate.burst-per-second:100}") double burstRate,
               @Value("${spazia.ingest.rate.burst-seconds:10}") double burstSeconds,
@@ -55,6 +57,7 @@ class RateGuard {
         this.gateway = gateway;
         this.audit = audit;
         this.events = events;
+        this.ledger = ledger;
         // Tope de 5 mensajes por segundo de received_at, contados sin importar el orden de entrega.
         this.perNode = new RateBuckets.Limit("node_msg", perNodeRate, perNodeRate);
         // Cubo de ráfaga: se rellena a la mitad de la tasa de corte y se vacía justo con 100 msg/s durante 10 s [SUPUESTO].
@@ -93,6 +96,7 @@ class RateGuard {
         if (withinRate) {
             if (current.equals("quarantined") && buckets.idleSince(perNode, nodeId + EXCESS, at, calmBeforeRelease)) {
                 jdbc.sql("UPDATE node SET quarantine_state = NULL, quarantined_at = NULL WHERE node_id = ?").param(nodeId).update();
+                ledger.left(nodeId, "quarantined", "rate_calm", null);
             }
             return true;
         }
@@ -101,6 +105,7 @@ class RateGuard {
             jdbc.sql("UPDATE node SET quarantine_state = 'quarantined', quarantined_at = ? WHERE node_id = ?")
                     .param(utc(at)).param(nodeId).update();
             events.publishEvent(new NodeQuarantined(nodeId, "quarantined", at));
+            ledger.entered(nodeId, "quarantined", "rate_exceeded", null);
         }
         return false;
     }
@@ -114,6 +119,7 @@ class RateGuard {
         detail.put("received_at", at.toString());
         audit.system("node.cut", "node", nodeId, null, detail);
         events.publishEvent(new NodeQuarantined(nodeId, "cut", at));
+        ledger.entered(nodeId, "cut", "rate_burst", null);
     }
 
     private double quarantinedNodes() {

@@ -30,4 +30,10 @@ public interface DeviceGateway {
 
     /** Publica una orden al tópico de órdenes del nodo con QoS 1 (D-07). */
     void publishCommand(UUID nodeId, String message);
+
+    /** Revoca un certificado por su identificador ({@code UpdateCertificate} a {@code REVOKED}; baja y rotación, ADR-0028). */
+    void revokeCertificate(String certificateId);
+
+    /** Publica {@code cert-issued.v1} en {@code tesis-spazia/<entorno>/v1/<node_id>/cert/issued} con QoS 1 (ADR-0028 paso 4). */
+    void publishCertificateIssued(UUID nodeId, String message);
 }

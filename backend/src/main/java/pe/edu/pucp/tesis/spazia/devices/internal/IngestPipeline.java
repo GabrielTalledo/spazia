@@ -35,7 +35,7 @@ class IngestPipeline implements MessageProcessor {
 
     private static final Logger LOG = LoggerFactory.getLogger(IngestPipeline.class);
     private static final List<String> RULE_FIELDS = List.of("space_id", "node_id", "kind", "received_at");
-    private static final Set<String> KINDS = Set.of("readings", "occupancy", "heartbeat", "event", "ack", "presence", "validation");
+    private static final Set<String> KINDS = Set.of("readings", "occupancy", "heartbeat", "event", "ack", "presence", "validation", "csr");
     private static final String CHECK_VIOLATION = "23514";
 
     private final JsonMapper mapper;
@@ -124,16 +124,25 @@ class IngestPipeline implements MessageProcessor {
     private HandlerResult deliver(Parsed p) {
         Optional<NodeDirectory.Resolved> node = directory.resolve(p.nodeId, p.receivedAt);
         if (node.isEmpty()) {
-            throw new RejectedMessageException(RejectReason.UNKNOWN_NODE, "nodo " + p.nodeId + " inexistente o retirado");
+            if (directory.retired(p.nodeId)) {
+                throw new RejectedMessageException(RejectReason.RETIRED, "nodo " + p.nodeId + " dado de baja");
+            }
+            throw new RejectedMessageException(RejectReason.UNKNOWN_NODE, "nodo " + p.nodeId + " inexistente");
         }
         UUID space = node.get().spaceId();
         boolean presence = p.kind.equals("presence");
-        if (space == null && !presence) {
+        if (space == null && !presence && !rotation(p)) {
             throw new RejectedMessageException(RejectReason.UNASSIGNED_NODE, "nodo " + p.nodeId + " sin asignación vigente");
         }
         try (LogSpace ignored = LogSpace.open(space)) {
             return dispatch(p, space, presence);
         }
+    }
+
+    /** La rotación del certificado no depende del espacio: un nodo sin asignación también renueva el suyo (SPEC-027 R5). */
+    private static boolean rotation(Parsed p) {
+        return p.kind.equals("csr")
+                || p.kind.equals("event") && "certificate_rotated".equals(p.body.path("code").asString(""));
     }
 
     private HandlerResult dispatch(Parsed p, UUID space, boolean presence) {

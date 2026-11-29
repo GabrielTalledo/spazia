@@ -42,6 +42,10 @@ class NodeSchemaValidator {
             schema.initializeValidators();
             schemas.put(kind, schema);
         }
+        // CSR de la rotación del certificado (ADR-0028 paso 2): su tipo de mensaje es csr y su esquema, cert-csr.
+        Schema csr = registry.getSchema(SchemaLocation.of("urn:spazia:schema:cert-csr:1"));
+        csr.initializeValidators();
+        schemas.put("csr", csr);
         // Configuración deseada del Shadow (R24, D-07): validada antes de escribirlo.
         Schema config = registry.getSchema(SchemaLocation.of("urn:spazia:schema:node-config:2"));
         config.initializeValidators();

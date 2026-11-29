@@ -37,6 +37,7 @@ import tools.jackson.databind.json.JsonMapper;
 class NodeController {
 
     private static final Set<String> STATUSES = Set.of("provisioned", "active", "maintenance", "retired");
+    private static final Set<String> GROUPS = Set.of("canary", "general");
     private static final int DEFAULT_LIMIT = 50;
 
     private final NodeStore store;
@@ -139,26 +140,45 @@ class NodeController {
         }
         List<FieldIssue> issues = new ArrayList<>();
         boolean hasStatus = body.has("status");
-        if (hasStatus && (!body.path("status").isString() || !STATUSES.contains(body.get("status").asString()))
-                || !hasStatus && !body.has("display_name")) {
-            issues.add(new FieldIssue("status", "El estado debe ser provisioned, active, maintenance o retired."));
-        }
+        boolean hasGroup = body.has("fleet_group");
+        checkChanges(body, issues);
         String name = displayName(body, issues);
         if (!issues.isEmpty()) {
             return problems.response(request, 400, issues);
         }
-        if (store.find(nodeId).isEmpty()) {
+        Optional<NodeStore.Row> node = store.find(nodeId);
+        if (node.isEmpty()) {
             return problems.response(request, 404, null);
+        }
+        if (hasStatus && "retired".equals(node.get().status())) {
+            return problems.response(request, 400, List.of(new FieldIssue("status", "El nodo está dado de baja.")));
         }
         transaction.executeWithoutResult(s -> {
             if (hasStatus) {
                 store.updateStatus(nodeId, body.get("status").asString());
+            }
+            if (hasGroup) {
+                store.updateFleetGroup(nodeId, body.get("fleet_group").asString());
             }
             if (body.has("display_name")) {
                 store.updateDisplayName(nodeId, name);
             }
         });
         return ResponseEntity.ok(view(store.find(nodeId).orElseThrow(), caller));
+    }
+
+    /** Cambios admitidos por {@code updateNode}; retirar un nodo exige la baja, que revoca su certificado (SPEC-027 R1). */
+    private static void checkChanges(JsonNode body, List<FieldIssue> issues) {
+        boolean hasStatus = body.has("status");
+        if (hasStatus && (!body.path("status").isString() || !STATUSES.contains(body.get("status").asString()))
+                || !hasStatus && !body.has("display_name") && !body.has("fleet_group")) {
+            issues.add(new FieldIssue("status", "Indica un estado, un nombre o un grupo válido."));
+        } else if (hasStatus && "retired".equals(body.get("status").asString())) {
+            issues.add(new FieldIssue("status", "Para retirar el nodo usa la baja, que revoca su certificado."));
+        }
+        if (body.has("fleet_group") && (!body.path("fleet_group").isString() || !GROUPS.contains(body.get("fleet_group").asString()))) {
+            issues.add(new FieldIssue("fleet_group", "El grupo debe ser canary o general."));
+        }
     }
 
     @PutMapping("/api/v1/nodes/{node_id}/assignment")
@@ -186,7 +206,7 @@ class NodeController {
             return problems.response(request, 400, List.of(new FieldIssue("space_id", "El espacio no existe.")));
         }
         if ("retired".equals(node.get().status()) && target != null) {
-            return problems.response(request, 409, null);
+            return problems.response(request, 409, "node_retired", null);
         }
         try {
             Boolean conflict = transaction.execute(s -> reassign(nodeId, target));
@@ -252,6 +272,11 @@ class NodeController {
         m.put("queue_depth", n.queueDepth());
         m.put("quarantine_state", n.quarantineState());
         m.put("location", n.lat() == null || n.lon() == null ? null : Map.of("lat", n.lat(), "lon", n.lon()));
+        m.put("mode", n.mode());
+        m.put("mode_source", n.modeSource());
+        m.put("fleet_group", n.fleetGroup());
+        m.put("decommissioned_at", n.decommissionedAt() == null ? null : n.decommissionedAt().toString());
+        m.put("cert_not_after", n.certNotAfter() == null ? null : n.certNotAfter().toString());
         return m;
     }
 
