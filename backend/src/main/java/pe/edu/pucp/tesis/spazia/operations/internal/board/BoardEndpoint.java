@@ -61,6 +61,10 @@ public abstract class BoardEndpoint {
     ResponseEntity<?> rejected(BoardException e, HttpServletRequest request) {
         List<FieldIssue> errors = e.field() == null ? null : List.of(new FieldIssue(e.field(), e.getMessage()));
         ResponseEntity<Problem> response = problems.response(request, e.status(), e.code(), errors);
+        if (e.retryAfterSeconds() > 0) {
+            return ResponseEntity.status(e.status()).headers(response.getHeaders())
+                    .header("Retry-After", Long.toString(e.retryAfterSeconds())).body(response.getBody());
+        }
         return e.location() == null ? response
                 : ResponseEntity.status(e.status()).headers(response.getHeaders()).location(e.location())
                         .body(new ExistingWorkItem(response.getBody(), e.existingWorkItemId()));

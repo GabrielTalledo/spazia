@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import pe.edu.pucp.tesis.spazia.operations.internal.board.BoardEndpoint;
 import pe.edu.pucp.tesis.spazia.operations.internal.board.BoardException;
+import pe.edu.pucp.tesis.spazia.operations.internal.board.BoardWriteLimit;
 import pe.edu.pucp.tesis.spazia.operations.internal.board.WorkItemInput;
 import pe.edu.pucp.tesis.spazia.shared.Actor;
 import pe.edu.pucp.tesis.spazia.shared.Cursor;
@@ -40,13 +41,15 @@ class IncidentController extends BoardEndpoint {
     private final IncidentStore store;
     private final IncidentService service;
     private final UserNames names;
+    private final BoardWriteLimit limit;
 
-    IncidentController(IncidentStore store, IncidentService service, UserNames names, SpaceAccessPolicy policy,
-                       ProblemFactory problems) {
+    IncidentController(IncidentStore store, IncidentService service, UserNames names, BoardWriteLimit limit,
+                       SpaceAccessPolicy policy, ProblemFactory problems) {
         super(policy, problems);
         this.store = store;
         this.service = service;
         this.names = names;
+        this.limit = limit;
     }
 
     @PostMapping(path = "/spaces/{space_id}/incidents", consumes = MediaType.APPLICATION_JSON_VALUE)
@@ -55,6 +58,7 @@ class IncidentController extends BoardEndpoint {
         if (!store.activeSpace(spaceId)) {
             throw BoardException.notFound();
         }
+        limit.take(actor.userId());
         WorkItemInput.object(body, Set.of("category", "description"));
         String category = oneOf("category", body.path("category").asString(""), CATEGORIES);
         String description = WorkItemInput.text(body.get("description"), "description", 10, 1000);
@@ -98,6 +102,7 @@ class IncidentController extends BoardEndpoint {
     Map<String, Object> patch(@PathVariable("space_id") UUID spaceId, @PathVariable("incident_id") UUID id,
             @RequestBody JsonNode body) {
         require(spaceId, STAFF);
+        limit.take(actor().userId());
         WorkItemInput.object(body, Set.of("status", "resolution_note"));
         String status = oneOf("status", body.path("status").asString(""), STATUSES);
         JsonNode note = body.get("resolution_note");

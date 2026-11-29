@@ -40,16 +40,19 @@ class WorkItemDetailController extends BoardEndpoint {
     private final WorkItemStore items;
     private final ChecklistStore checks;
     private final ChecklistService checklist;
+    private final BoardWriteLimit limit;
     private final JdbcClient jdbc;
     private final UserNames names;
     private final Clock clock;
 
     WorkItemDetailController(WorkItemStore items, ChecklistStore checks, ChecklistService checklist, JdbcClient jdbc, UserNames names,
-                             Clock clock, SpaceAccessPolicy policy, ProblemFactory problems) {
+                             Clock clock, BoardWriteLimit limit, SpaceAccessPolicy policy,
+                             ProblemFactory problems) {
         super(policy, problems);
         this.items = items;
         this.checks = checks;
         this.checklist = checklist;
+        this.limit = limit;
         this.jdbc = jdbc;
         this.names = names;
         this.clock = clock;
@@ -70,6 +73,7 @@ class WorkItemDetailController extends BoardEndpoint {
     ResponseEntity<Map<String, Object>> addComment(@PathVariable("space_id") UUID spaceId, @PathVariable("work_item_id") UUID id,
             @RequestBody JsonNode body) {
         item(spaceId, id);
+        limit.take(actor().userId());
         WorkItemInput.object(body, Set.of("body"));
         String text = WorkItemInput.text(body.get("body"), "body", 1, 1000);
         UUID author = actor().userId();
@@ -101,6 +105,7 @@ class WorkItemDetailController extends BoardEndpoint {
     ResponseEntity<Map<String, Object>> addCheck(@PathVariable("space_id") UUID spaceId, @PathVariable("work_item_id") UUID id,
             @RequestBody JsonNode body) {
         require(spaceId, STAFF);
+        limit.take(actor().userId());
         WorkItemInput.object(body, Set.of("label"));
         ChecklistStore.Check added = checklist.add(spaceId, id, WorkItemInput.text(body.get("label"), "label", 1, 120));
         return ResponseEntity.status(HttpStatus.CREATED).body(check(added, Map.of()));
@@ -110,6 +115,7 @@ class WorkItemDetailController extends BoardEndpoint {
     Map<String, Object> changeCheck(@PathVariable("space_id") UUID spaceId, @PathVariable("work_item_id") UUID id,
             @PathVariable("check_id") UUID checkId, @RequestBody JsonNode body) {
         require(spaceId, STAFF);
+        limit.take(actor().userId());
         WorkItemInput.object(body, Set.of("label", "done"));
         if (body.isEmpty() || (body.has("done") && !body.get("done").isBoolean())) {
             throw BoardException.invalid("done", "Indica el nuevo texto o si está hecho.");
@@ -124,6 +130,7 @@ class WorkItemDetailController extends BoardEndpoint {
     ResponseEntity<Void> deleteCheck(@PathVariable("space_id") UUID spaceId, @PathVariable("work_item_id") UUID id,
             @PathVariable("check_id") UUID checkId) {
         require(spaceId, STAFF);
+        limit.take(actor().userId());
         checklist.delete(spaceId, id, checkId);
         return ResponseEntity.noContent().build();
     }

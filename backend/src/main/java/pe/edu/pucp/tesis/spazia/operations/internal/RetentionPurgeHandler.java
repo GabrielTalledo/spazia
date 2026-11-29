@@ -27,11 +27,19 @@ class RetentionPurgeHandler implements ScheduledTaskHandler {
     record Rule(String name, String table, String expired) {
     }
 
+    /** SPEC-029: las incidencias cerradas se conservan 2 años. */
+    private static final String INCIDENT_EXPIRED = "closed_at < now() - interval '2 years'";
+
+    /** Una incidencia que venza después de soltar los enlaces espera a la siguiente ejecución y no choca con su tarea. */
+    private static final String INCIDENT_UNLINKED =
+            " AND NOT EXISTS (SELECT 1 FROM work_item w WHERE w.incident_id = incident.incident_id)";
+
     static final List<Rule> RULES = List.of(
             new Rule("ai_call", "ai_call", "ts < now() - interval '90 days'"),
             new Rule("ai_conversation", "ai_conversation", "expires_at < now()"),
             new Rule("user_session", "user_session", "idle_expires_at < now() OR absolute_expires_at < now()"),
-            new Rule("reservation", "reservation", "ends_at < now() - interval '12 months'"));
+            new Rule("reservation", "reservation", "ends_at < now() - interval '12 months'"),
+            new Rule("incident", "incident", INCIDENT_EXPIRED + INCIDENT_UNLINKED));
 
     private static final Logger LOG = LoggerFactory.getLogger(RetentionPurgeHandler.class);
 
@@ -59,6 +67,10 @@ class RetentionPurgeHandler implements ScheduledTaskHandler {
     /** Aplica todas las reglas y devuelve las filas borradas por tabla. */
     Map<String, Integer> purgeAll() {
         Map<String, Integer> result = new LinkedHashMap<>();
+        // La tarea de una incidencia la sobrevive: se le quita el texto copiado del reporte (minimización de datos personales,
+        // DPR-099) y el enlace antes de borrarla (fk_work_item_incident).
+        jdbc.sql("UPDATE work_item w SET description = replace(w.description, i.description, ''), incident_id = NULL "
+                + "FROM incident i WHERE w.incident_id = i.incident_id AND i." + INCIDENT_EXPIRED).update();
         for (Rule rule : RULES) {
             result.put(rule.name(), purge(rule));
         }

@@ -54,6 +54,35 @@ class RetentionAndPartitionsTest {
     }
 
     @Test
+    @DisplayName("SPEC-029: la purga borra las incidencias cerradas hace más de 2 años, deja su tarea sin el texto copiado y conserva las demás")
+    void purgeRemovesOldClosedIncidents() throws Exception {
+        UUID space = new IngestFixture(jdbc).space(1);
+        UUID user = SessionFixture.create(jdbc, "user").id();
+        UUID old = incident(space, user, "resolved", "now() - interval '25 months'");
+        UUID recent = incident(space, user, "dismissed", "now() - interval '23 months'");
+        UUID open = incident(space, user, "open", "NULL");
+        UUID task = UUID.randomUUID();
+        jdbc.sql("INSERT INTO work_item (work_item_id, space_id, title, description, status, priority, incident_id, closed_at, created_by)"
+                + " VALUES (?, ?, 'Arreglo', 'Descripción de la incidencia', 'done', 'low', ?, now(), ?)").params(task, space, old, user).update();
+
+        handler(TaskType.PURGE).run(context());
+
+        assertThat(jdbc.sql("SELECT incident_id FROM incident WHERE space_id = ?").param(space).query(UUID.class).list())
+                .containsExactlyInAnyOrder(recent, open);
+        assertThat(jdbc.sql("SELECT count(*) FROM work_item WHERE work_item_id = ? AND incident_id IS NULL"
+                + " AND description = ''").param(task)
+                .query(Integer.class).single()).isEqualTo(1);
+    }
+
+    private UUID incident(UUID space, UUID reporter, String status, String closedAt) {
+        UUID id = UUID.randomUUID();
+        jdbc.sql("INSERT INTO incident (incident_id, space_id, reporter_id, category, description, status, closed_at)"
+                + " VALUES (?, ?, ?, 'other', 'Descripción de la incidencia', ?, " + closedAt + ")")
+                .params(id, space, reporter, status).update();
+        return id;
+    }
+
+    @Test
     @DisplayName("FE-94: cada purga programada deja una fila de auditoría del sistema con lo borrado por tabla")
     void purgeIsAudited() throws Exception {
         handler(TaskType.PURGE).run(context());

@@ -39,6 +39,7 @@ class RetentionPolicyController {
             new Entry("reservation", "Reservas y asistencia estimada", 365, "scheduled_purge"),
             new Entry("assistant_usage", "Metadatos de uso del asistente", 90, "scheduled_purge"),
             new Entry("assistant_conversation", "Contenido de las conversaciones con el asistente", 30, "scheduled_purge"),
+            new Entry("incident", "Incidencias cerradas que reportaste", 730, "scheduled_purge"),
             new Entry("session", "Sesiones vencidas", 0, "scheduled_purge"),
             new Entry("app_log", "Registros de la aplicación", 30, "partition_drop"),
             new Entry("audit_log", "Registro de auditoría", 365, "partition_drop"));

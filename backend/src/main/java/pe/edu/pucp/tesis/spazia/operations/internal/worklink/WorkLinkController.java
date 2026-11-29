@@ -17,6 +17,7 @@ import pe.edu.pucp.tesis.spazia.operations.api.WorkItems;
 import pe.edu.pucp.tesis.spazia.operations.api.WorkItems.NewWorkItem;
 import pe.edu.pucp.tesis.spazia.operations.internal.board.BoardEndpoint;
 import pe.edu.pucp.tesis.spazia.operations.internal.board.BoardException;
+import pe.edu.pucp.tesis.spazia.operations.internal.board.BoardWriteLimit;
 import pe.edu.pucp.tesis.spazia.operations.internal.board.WorkItemInput;
 import pe.edu.pucp.tesis.spazia.operations.internal.board.WorkItemQueries;
 import pe.edu.pucp.tesis.spazia.operations.internal.board.WorkItemRow;
@@ -48,14 +49,16 @@ class WorkLinkController extends BoardEndpoint {
     private final WorkItemQueries queries;
     private final JdbcClient jdbc;
     private final JsonMapper json;
+    private final BoardWriteLimit limit;
 
-    WorkLinkController(WorkItemService service, WorkItemQueries queries, JdbcClient jdbc, JsonMapper json, SpaceAccessPolicy policy,
-                       ProblemFactory problems) {
+    WorkLinkController(WorkItemService service, WorkItemQueries queries, JdbcClient jdbc, JsonMapper json, BoardWriteLimit limit,
+                       SpaceAccessPolicy policy, ProblemFactory problems) {
         super(policy, problems);
         this.service = service;
         this.queries = queries;
         this.jdbc = jdbc;
         this.json = json;
+        this.limit = limit;
     }
 
     @GetMapping("/alerts/{alert_id}/work-items")
@@ -73,6 +76,7 @@ class WorkLinkController extends BoardEndpoint {
     ResponseEntity<Map<String, Object>> fromAlert(@PathVariable("space_id") UUID spaceId, @PathVariable("alert_id") UUID alertId,
             @RequestBody(required = false) String body) {
         require(spaceId, STAFF);
+        limit.take(actor().userId());
         String title = queries.alertTitle(spaceId, alertId).orElseThrow(BoardException::notFound);
         return create(spaceId, alertId, null, new Source(title, ""), body);
     }
@@ -81,6 +85,7 @@ class WorkLinkController extends BoardEndpoint {
     ResponseEntity<Map<String, Object>> fromIncident(@PathVariable("space_id") UUID spaceId,
             @PathVariable("incident_id") UUID incidentId, @RequestBody(required = false) String body) {
         require(spaceId, STAFF);
+        limit.take(actor().userId());
         Incident incident = jdbc.sql("SELECT category, description, status FROM incident WHERE space_id = ? AND incident_id = ?")
                 .params(spaceId, incidentId)
                 .query((rs, n) -> new Incident(rs.getString(1), rs.getString(2), rs.getString(3))).optional()

@@ -134,6 +134,27 @@ class BoardFlowIT {
     }
 
     @Test
+    @DisplayName("DLT-028: la escritura 31 del minuto responde 429 con Retry-After y no deja cambios; otra persona sigue")
+    void writeRateLimit() throws Exception {
+        UUID space = new IngestFixture(jdbc).space(1);
+        SessionFixture.Person operator = SessionFixture.create(jdbc, "operator", space);
+        String items = "/api/v1/spaces/" + space + "/work-items";
+        String comments = items + "/" + read(send(post(items), operator,
+                "{\"title\":\"Barrer\",\"status\":\"todo\",\"priority\":\"low\"}")).get("work_item_id").asString() + "/comments";
+        // Cubo ya en 29 y con ventana futura: el resultado no depende de en qué segundo corra la prueba.
+        jdbc.sql("INSERT INTO rate_bucket (scope, subject_key, tokens, refilled_at) VALUES ('work_write', ?, 29,"
+                + " now() + interval '1 hour')").param(operator.id().toString()).update();
+
+        assertThat(status(send(post(comments), operator, "{\"body\":\"Uno\"}"))).isEqualTo(201);
+        MvcResult limited = send(post(comments), operator, "{\"body\":\"Dos\"}");
+        assertThat(status(limited)).isEqualTo(429);
+        assertThat(limited.getResponse().getHeader("Retry-After")).isNotBlank();
+        assertThat(read(send(get(comments), operator, null)).get("items").size()).isEqualTo(1);
+        assertThat(status(send(post(comments), SessionFixture.create(jdbc, "operator", space), "{\"body\":\"Tres\"}")))
+                .isEqualTo(201);
+    }
+
+    @Test
     @DisplayName("R7-R9: adjunto 415 sin filas, aviso solo a operadores del espacio, ajena 404 y sexto reporte 429")
     void incidents() throws Exception {
         UUID space = new IngestFixture(jdbc).space(1);
