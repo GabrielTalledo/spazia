@@ -45,7 +45,7 @@ flowchart BT
   devices --> space & audit & scheduling
   telemetry --> space & devices
   occupancy --> space & devices
-  booking --> space & audit
+  booking --> space & audit & scheduling & occupancy
   alerting --> space & audit & telemetry & occupancy & devices
   scheduling --> space & audit
   reporting --> space & telemetry & occupancy & booking & alerting & devices & scheduling
@@ -67,7 +67,7 @@ El diagrama se genera de la tabla: cada flecha es una dependencia permitida y to
 | `devices` | `shared`, `space`, `audit`, `scheduling` |
 | `telemetry` | `shared`, `space`, `devices` |
 | `occupancy` | `shared`, `space`, `devices` |
-| `booking` | `shared`, `space`, `audit` |
+| `booking` | `shared`, `space`, `audit`, `scheduling`, `occupancy` |
 | `alerting` | `shared`, `space`, `audit`, `telemetry`, `occupancy`, `devices` |
 | `scheduling` | `shared`, `space`, `audit` |
 | `reporting` | `shared`, `space`, `telemetry`, `occupancy`, `booking`, `alerting`, `devices`, `scheduling` |
@@ -76,6 +76,10 @@ El diagrama se genera de la tabla: cada flecha es una dependencia permitida y to
 | `integration` | `shared`, `space`, `audit`, `telemetry`, `occupancy`, `booking`, `alerting`, `reporting`, `scheduling`, `devices`, `identity` |
 | `recommendation` | `shared`, `space`, `telemetry`, `occupancy`, `booking` |
 | `assistant` | `shared`, `space`, `audit`, `telemetry`, `occupancy`, `booking`, `alerting`, `reporting`, `devices`, `recommendation`, `identity`, `scheduling` |
+
+`booking` suma en F5 (LOTE-F5-01, SPEC-025 §2.2, DPR-079) `scheduling`, para registrar las tareas de lista de espera, inasistencia y series, y `occupancy`, limitada a su interfaz con nombre `occupancy :: query`, para el registro de asistencia. No crea ciclos: ni `occupancy` ni `scheduling` dependen de `booking`.
+
+La tabla y el diagrama nombran módulos; el calificador `:: <interfaz>` de `allowedDependencies` (como `shared :: web` o `occupancy :: query`) acota qué subpaquete publicado se puede usar. LOTE-F5-01 publica además la interfaz con nombre `api` en `space`, `devices`, `booking`, `reporting`, `notification`, `operations` y `assistant` para los puertos de F5 (SPEC-025 a SPEC-030). Ningún módulo la declara todavía: quien use un puerto de otro módulo, o lo implemente (como los puertos invertidos de `assistant`, DPR-076), debe declarar `<módulo> :: api` en su lote.
 
 `integration` lee los agregados que expone y consume los hechos que reenvía de sus módulos dueños (SPEC-022 §2), y usa `identity` solo por `FeatureSwitches` para apagar sus funciones; no depende de `notification` ni nadie depende de él, así que su aviso de webhook deshabilitado es un evento de `shared`.
 
