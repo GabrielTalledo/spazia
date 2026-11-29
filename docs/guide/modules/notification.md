@@ -9,6 +9,7 @@ Destinatarios, canales, bandeja, consentimiento y presupuesto diario de correo; 
 - Pública: `NotificationChannel` (puerto de canal externo).
 - REST: `GET /api/v1/me/notifications`, `POST /api/v1/me/notifications/{notification_id}/read`, `POST /api/v1/me/notifications/read-all`, `GET|PUT /api/v1/me/notification-settings`, `GET /api/v1/me/notification-consents`, `GET /api/v1/email-budget` (`admin`).
 - Dependencias permitidas: `shared` (y `shared :: web`), `space`, `audit`, `identity`, `alerting`, `booking`, `reporting`, `operations`, `scheduling`, `assistant`, `devices`, `occupancy`.
+- Desde LOTE-F5-05 declara también `assistant :: api`, para implementar `NoticeDrafts` (`AssistantNoticeDrafts`) y el ejecutor de avisos confirmados `ProposedActionHandler` (`NoticeActionHandler`).
 
 ## 3. Tablas
 `notification` (cola de salida y bandeja), `notification_email_budget`, `channel_preference`, `notification_consent`, `notice`. Desde F5 suma las tablas de aprobación, boletín, encuestas y Telegram (§10). Lecturas de solo consulta de `recipient_rule`, `app_user` y `space_assignment` en `RecipientQueries` (deuda en SPEC-016 §5). Las reservas se leen por el puerto `booking.ReservationLookup` (audiencias, titulares de un cierre y la reserva que relee el recordatorio) y los favoritos por `identity.FavoriteSpaces`; `notification` no lee tablas de `booking`.
