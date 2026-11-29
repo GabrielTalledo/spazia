@@ -71,18 +71,18 @@ class NoticeAudiences {
         return store.consent(user, "email").orElse(false) && preferences.enabled(user, EmailKind.NOTICE);
     }
 
-    /** Materializa la audiencia de un aviso recién publicado; sin audiencia (tablero) devuelve 0. Idempotente. */
-    int publish(UUID space, UUID notice, Instant now) {
-        Published p = jdbc.sql("SELECT title, body, audience_kind, audience_from, audience_to, send_email FROM notice "
-                        + "WHERE space_id = ? AND notice_id = ?")
-                .param(space).param(notice)
-                .query((rs, i) -> new Published(rs.getString(1), rs.getString(2), rs.getString(3), instant(rs, 4), instant(rs, 5),
-                        rs.getBoolean(6)))
-                .single();
-        if (p.audienceKind() == null) {
+    /** Audiencia real del aviso guardado; vacía si no la tiene (solo tablero). */
+    Map<UUID, String> of(UUID space, UUID notice, Instant now) {
+        Published p = read(space, notice);
+        return p.audienceKind() == null ? Map.of() : resolve(space, new Audience(p.audienceKind(), p.from(), p.to()), now);
+    }
+
+    /** Materializa la audiencia, ya calculada, de un aviso recién publicado. Idempotente. */
+    int publish(UUID space, UUID notice, Map<UUID, String> people, Instant now) {
+        if (people.isEmpty()) {
             return 0;
         }
-        Map<UUID, String> people = resolve(space, new Audience(p.audienceKind(), p.from(), p.to()), now);
+        Published p = read(space, notice);
         String payload = payload(space, p, now);
         people.forEach((user, reason) -> {
             boolean mail = p.sendEmail() && wantsEmail(user);
@@ -95,6 +95,15 @@ class NoticeAudiences {
             }
         });
         return people.size();
+    }
+
+    private Published read(UUID space, UUID notice) {
+        return jdbc.sql("SELECT title, body, audience_kind, audience_from, audience_to, send_email FROM notice "
+                        + "WHERE space_id = ? AND notice_id = ?")
+                .param(space).param(notice)
+                .query((rs, i) -> new Published(rs.getString(1), rs.getString(2), rs.getString(3), instant(rs, 4), instant(rs, 5),
+                        rs.getBoolean(6)))
+                .single();
     }
 
     private void insert(UUID space, UUID notice, UUID user, String channel, String state, String payload, Instant now) {

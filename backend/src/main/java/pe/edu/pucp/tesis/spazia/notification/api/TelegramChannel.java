@@ -3,8 +3,9 @@ package pe.edu.pucp.tesis.spazia.notification.api;
 import java.util.UUID;
 
 /**
- * Canal Telegram (SPEC-026, FE-35): vínculo de una cuenta con un chat mediante un código de un solo uso y envío de texto
- * plano. Detrás del interruptor {@code telegram}; el token del bot vive en Secrets Manager y nunca sale del adaptador.
+ * Canal Telegram (SPEC-026, FE-37): vínculo de una cuenta con un chat mediante un código de un solo uso y envío de texto
+ * plano. Detrás del interruptor {@code telegram}; el token del bot se lee de SSM, parámetro
+ * {@code /tesis-spazia/prod/telegram/token} (SPEC-026 R17), y nunca sale del adaptador.
  */
 public interface TelegramChannel {
 

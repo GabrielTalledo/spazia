@@ -43,6 +43,7 @@ class NoticeController {
     private static final Set<String> STAFF = Set.of("operator", "admin");
     private static final Set<String> KINDS = Set.of("info", "closure", "maintenance", "event");
     private static final Set<String> STATUSES = Set.of("draft", "published", "archived");
+    private static final String HELD = "pending_approval";
     private static final Set<String> FIELDS = Set.of("kind", "title", "body", "status", "published_at", "expires_at", "notice_id",
             "audience", "send_email", "template_id", "variables");
 
@@ -51,15 +52,15 @@ class NoticeController {
     private final ProblemFactory problems;
     private final ApplicationEventPublisher events;
     private final Clock clock;
-    private final NoticeAudiences audiences;
+    private final NoticePublisher publisher;
     private final NoticeViews views;
     private final NoticeTemplates templates;
     private final TransactionTemplate tx;
     private final JsonMapper json;
 
     NoticeController(SpaceAccessPolicy policy, JdbcClient jdbc, ProblemFactory problems, ApplicationEventPublisher events, Clock clock,
-                     NoticeAudiences audiences, NoticeViews views, NoticeTemplates templates, TransactionTemplate tx, JsonMapper json) {
-        this.audiences = audiences;
+                     NoticePublisher publisher, NoticeViews views, NoticeTemplates templates, TransactionTemplate tx, JsonMapper json) {
+        this.publisher = publisher;
         this.views = views;
         this.templates = templates;
         this.tx = tx;
@@ -80,7 +81,7 @@ class NoticeController {
         if (denied.isPresent()) {
             return denied.get();
         }
-        if (status != null && !STATUSES.contains(status)) {
+        if (status != null && !STATUSES.contains(status) && !HELD.equals(status)) {
             return problems.response(request, 400, List.of(new FieldIssue("status", "Elige borrador, publicado o archivado.")));
         }
         boolean staff = policy.check(space, STAFF) == SpaceAccessPolicy.Decision.ALLOWED;
@@ -136,7 +137,8 @@ class NoticeController {
         UUID id = UUID.randomUUID();
         String status = body.path("status").asString("draft");
         Instant now = clock.instant();
-        Integer recipients = tx.execute(s -> {
+        UUID actor = InboxController.actor().map(a -> a.userId()).orElse(null);
+        NoticePublisher.Result sent = tx.execute(s -> {
             jdbc.sql("""
                     INSERT INTO notice (notice_id, space_id, kind, title, body, status, published_at, expires_at, audience_kind,
                                         audience_from, audience_to, send_email, message_template_id, variables, origin)
@@ -148,12 +150,12 @@ class NoticeController {
                             ts(audience == null ? null : audience.to()), sendEmail, template,
                             stored(draft.variables()))
                     .update();
-            return "published".equals(status) ? audiences.publish(space, id, now) : null;
+            return "published".equals(status) ? publisher.publish(space, id, actor, now) : null;
         });
-        if (recipients == null) {
+        if (sent == null) {
             audit("notice.created", space, id, Map.of("status", status, "kind", body.path("kind").asString()));
         } else {
-            audit("notice.published", space, id, Map.of("status", status, "recipient_count", recipients));
+            auditPublication(space, id, sent);
         }
         return find(space, id).orElseThrow();
     }
@@ -168,6 +170,10 @@ class NoticeController {
         Map<String, Object> current = find(space, id).orElse(null);
         if (current == null) {
             return problems.response(request, 404, null);
+        }
+        if (HELD.equals(current.get("status"))) {
+            return problems.response(request, 409, "notice_pending_approval",
+                    List.of(new FieldIssue("status", "El aviso espera aprobación y no se puede cambiar.")));
         }
         List<FieldIssue> issues = validate(body, false);
         if (!issues.isEmpty()) {
@@ -192,7 +198,8 @@ class NoticeController {
         String status = text(body, "status", current);
         boolean publishing = "published".equals(status) && !sent;
         Instant expires = body.has("expires_at") ? instant(body.path("expires_at")) : parse((String) current.get("expires_at"));
-        Integer recipients = tx.execute(s -> {
+        UUID actor = InboxController.actor().map(a -> a.userId()).orElse(null);
+        NoticePublisher.Result result = tx.execute(s -> {
             if (body.has("audience")) {
                 NoticeAudiences.Audience a = body.path("audience").isNull() ? null : NoticeInput.audience(body.path("audience"));
                 jdbc.sql("UPDATE notice SET audience_kind = ?, audience_from = ?, audience_to = ?, "
@@ -217,14 +224,19 @@ class NoticeController {
                     WHERE space_id = ? AND notice_id = ?
                     """).params(text(body, "kind", current), title, content, status,
                     ts(publishing ? clock.instant() : null), ts(expires), space, id).update();
-            return publishing ? audiences.publish(space, id, clock.instant()) : null;
+            return publishing ? publisher.publish(space, id, actor, clock.instant()) : null;
         });
-        if (recipients == null) {
+        if (result == null) {
             audit("notice.updated", space, id, Map.of("status", status));
         } else {
-            audit("notice.published", space, id, Map.of("status", status, "recipient_count", recipients));
+            auditPublication(space, id, result);
         }
         return find(space, id).orElseThrow();
+    }
+
+    private void auditPublication(UUID space, UUID id, NoticePublisher.Result result) {
+        audit(result.held() ? "notice.approval_requested" : "notice.published", space, id,
+                Map.of("status", result.held() ? HELD : "published", "recipient_count", result.recipients()));
     }
 
     private String stored(Map<String, String> variables) {
