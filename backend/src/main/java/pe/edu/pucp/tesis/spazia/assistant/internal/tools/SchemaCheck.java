@@ -23,6 +23,10 @@ public final class SchemaCheck {
             if (!(value instanceof Map<?, ?> map)) {
                 return false;
             }
+            if (!schema.containsKey("properties")) {
+                // Objeto libre (p. ej. {@code params} de T-21): su forma la valida la acción que lo traduce, no el catálogo.
+                return true;
+            }
             Map<String, Object> properties = (Map<String, Object>) schema.getOrDefault("properties", Map.of());
             if (!map.keySet().containsAll((List<?>) schema.getOrDefault("required", List.of()))) {
                 return false;

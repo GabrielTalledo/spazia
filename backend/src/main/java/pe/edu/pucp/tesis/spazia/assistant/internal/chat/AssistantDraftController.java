@@ -7,8 +7,11 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.OptionalLong;
 import java.util.Set;
 import java.util.UUID;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -22,7 +25,8 @@ import pe.edu.pucp.tesis.spazia.shared.web.ProblemFactory;
 
 /**
  * Redactar aviso con el asistente desde el formulario (createAssistantDraft; SPEC-028 R9, R10, INV-09): operator en sus espacios y
- * admin en todos; visible fuera del ámbito → 403, invisible → 404 (DLT-037). Devuelve el borrador guardado, nunca enviado.
+ * admin en todos; visible fuera del ámbito → 403, invisible → 404 (DLT-037). Devuelve el borrador guardado, nunca enviado. Admite 30
+ * escrituras por minuto y persona (DLT-028).
  */
 @RestController
 class AssistantDraftController {
@@ -36,8 +40,10 @@ class AssistantDraftController {
     private final DraftWriter writer;
     private final SpaceAccessPolicy policy;
     private final ProblemFactory problems;
+    private final DraftRateLimit limit;
 
-    AssistantDraftController(DraftWriter writer, SpaceAccessPolicy policy, ProblemFactory problems) {
+    AssistantDraftController(DraftWriter writer, SpaceAccessPolicy policy, ProblemFactory problems, DraftRateLimit limit) {
+        this.limit = limit;
         this.writer = writer;
         this.policy = policy;
         this.problems = problems;
@@ -53,6 +59,11 @@ class AssistantDraftController {
         SpaceAccessPolicy.Decision access = policy.check(spaceId, STAFF);
         if (access != SpaceAccessPolicy.Decision.ALLOWED) {
             return problems.response(request, access == SpaceAccessPolicy.Decision.NOT_VISIBLE ? 404 : 403, null);
+        }
+        OptionalLong wait = limit.take(actor.userId());
+        if (wait.isPresent()) {
+            return ResponseEntity.status(429).header(HttpHeaders.RETRY_AFTER, Long.toString(wait.getAsLong()))
+                    .contentType(MediaType.APPLICATION_PROBLEM_JSON).body(problems.build(request, 429, "rate_limited", null));
         }
         List<FieldIssue> issues = new ArrayList<>();
         DraftWriter.Request parsed = parse(body, issues);
