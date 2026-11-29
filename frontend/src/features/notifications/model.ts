@@ -93,6 +93,9 @@ export function originOf(n: Notification, role: Role, slugOf: (spaceId: string) 
   if (n.source_kind === "reservation") return { path: con("/bookings", "tab=mine"), label: "notif.origin.reservation" };
   if (n.source_kind === "closure") return { path: con("/bookings"), label: "notif.origin.closure" };
   if (n.source_kind === "report") return { path: "/ops/stats", label: "notif.origin.report" };
+  if (n.source_kind === "survey") return { path: con("/ops/surveys"), label: "notif.origin.survey" };
+  if (n.source_kind === "send_approval" && role === "admin")
+    return { path: "/admin/send-approvals", label: "notif.origin.approval" };
   return null;
 }
 

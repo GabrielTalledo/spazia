@@ -52,6 +52,7 @@ export function NoticeForm({
   const plantillas = useTemplates(spaceId).data?.items ?? [];
   const guardar = useSaveNotice(spaceId);
   const locked = notice !== null && notice.status !== "draft";
+  const waiting = notice?.status === "pending_approval";
   const plantilla = locked ? undefined : plantillas.find((p) => p.template_id === d.templateId);
   const pedidas = plantilla?.variables ?? [];
   const completas = Boolean(plantilla) && pedidas.every((v) => d.variables[v]?.trim());
@@ -70,7 +71,11 @@ export function NoticeForm({
     const base = accion === "archive" ? draftFrom(notice) : { ...d, ...(plantilla ? vista.data : undefined) };
     guardar.mutate(
       { noticeId: notice?.notice_id, body: toNotice(base, status, notice) },
-      { onSuccess: () => onDone(t(DONE[accion])), onError: (e) => setErrors(serverErrors(e)) },
+      {
+        // Con más de 200 destinatarios el servidor lo deja en espera de aprobación (FE-34).
+        onSuccess: (r) => onDone(t(r.status === "pending_approval" ? "news.notice.waiting" : DONE[accion])),
+        onError: (e) => setErrors(serverErrors(e)),
+      },
     );
   };
   const ocupado = guardar.isPending || (Boolean(plantilla) && completas && vista.isPending && !vista.isError);
@@ -82,7 +87,7 @@ export function NoticeForm({
         className="grid gap-3"
         onSubmit={(e) => {
           e.preventDefault();
-          if (revisar()) enviar(locked ? "save" : "draft");
+          if (!waiting && revisar()) enviar(locked ? "save" : "draft");
         }}
       >
         <div className="grid gap-3 sm:grid-cols-2">
@@ -148,6 +153,9 @@ export function NoticeForm({
           />
         </Field>
         <AudienceFields spaceId={spaceId} draft={d} errors={errors} locked={locked} onChange={set} />
+        {waiting ? (
+          <p className="rounded-control bg-accent-soft px-2 py-1.5 text-sm text-fg">{t("news.notice.pending")}</p>
+        ) : null}
         <Toast text={guardar.error ? t(failure(guardar.error)) : null} error collapse />
         <div className="flex flex-wrap justify-end gap-2">
           <Button type="button" variant="ghost" onClick={onClose}>
@@ -158,9 +166,11 @@ export function NoticeForm({
               {t("comms.form.archive")}
             </Button>
           ) : null}
-          <Button type="submit" variant={locked ? "default" : "outline"} disabled={ocupado}>
-            {t(locked ? "comms.form.save" : "comms.form.saveDraft")}
-          </Button>
+          {waiting ? null : (
+            <Button type="submit" variant={locked ? "default" : "outline"} disabled={ocupado}>
+              {t(locked ? "comms.form.save" : "comms.form.saveDraft")}
+            </Button>
+          )}
           {locked ? null : (
             <Button type="button" disabled={ocupado} onClick={() => revisar() && setConfirm("publish")}>
               {t("comms.form.publish")}

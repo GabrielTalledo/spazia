@@ -1,5 +1,13 @@
-// Textos de Comunicaciones: avisos, plantillas, entregas y parte diario.
+// Textos de Comunicaciones: avisos, plantillas, entregas, parte diario, boletines, aprobaciones, encuestas y datos
+// abiertos.
+import { newsletterMessages } from "../../features/comms/messagesF5";
+import { openDataMessages } from "../../features/opendata/messages";
+import { surveyMessages } from "../../features/surveys/messages";
+
 export const commsMessages = {
+  ...newsletterMessages,
+  ...surveyMessages,
+  ...openDataMessages,
   "comms.title": "Comunicaciones",
   "comms.hint": "Publica avisos, reutiliza plantillas y revisa cómo llegaron.",
   "comms.space": "Espacio",
