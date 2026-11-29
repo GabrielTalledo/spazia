@@ -10591,7 +10591,9 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
         '409':
-          $ref: '#/components/responses/Conflict'
+          $ref: '#/components/responses/WorkItemSourceConflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
         '429':
           $ref: '#/components/responses/TooManyRequests'
   /api/v1/spaces/{space_id}/incidents:
@@ -10812,7 +10814,9 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
         '409':
-          $ref: '#/components/responses/Conflict'
+          $ref: '#/components/responses/WorkItemSourceConflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
         '429':
           $ref: '#/components/responses/TooManyRequests'
   /api/v1/spaces/{space_id}/assets:
@@ -12215,6 +12219,33 @@ components:
             type: about:blank
             title: La acción entra en conflicto con el estado actual
             status: 409
+    WorkItemSourceConflict:
+      description: Conflicto al crear la tarea desde su origen. Con code work_item_already_open el problema trae work_item_id y la
+        cabecera Location apunta a la tarea abierta; con incident_closed no vienen.
+      headers:
+        Location:
+          description: Ruta de la tarea ya abierta para el origen (solo con work_item_already_open).
+          schema:
+            type: string
+            format: uri-reference
+      content:
+        application/problem+json:
+          schema:
+            allOf:
+            - $ref: '#/components/schemas/Problem'
+            - type: object
+              properties:
+                work_item_id:
+                  type: string
+                  format: uuid
+                  description: Tarea ya abierta para el mismo origen (solo con work_item_already_open).
+          example:
+            type: about:blank
+            title: La acción entra en conflicto con el estado actual
+            status: 409
+            code: work_item_already_open
+            correlation_id: 0f8b6c1e-2f6a-4f6d-9d43-1f1f6a3b9c10
+            work_item_id: 6a1d2c3e-4b5f-4a6d-8e7f-9a0b1c2d3e4f
     Unprocessable:
       description: Datos con forma válida pero no aceptables (polígono con autointersección o ubicación lejos del polígono).
       content:
@@ -13647,6 +13678,11 @@ components:
           type: string
           format: uuid
           readOnly: true
+        space_id:
+          type: string
+          format: uuid
+          readOnly: true
+          description: Espacio de la tarea; el tablero de varios espacios lo usa para abrir la ficha.
         title:
           type: string
           maxLength: 120

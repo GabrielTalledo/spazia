@@ -184,7 +184,9 @@ class MaintenancePlanController {
     private static PlanItem read(UUID id, UUID spaceId, JsonNode b) {
         return new PlanItem(id, spaceId, b.get("title").asString(), b.has("description") ? b.get("description").asString() : null,
                 b.has("asset") ? b.get("asset").asString() : null, b.get("every_days").asInt(),
-                LocalDate.parse(b.get("next_due").asString()), b.get("active").asBoolean());
+                LocalDate.parse(b.get("next_due").asString()), b.get("active").asBoolean(),
+                b.has("priority") ? b.get("priority").asString() : "medium",
+                b.has("checks") ? b.get("checks").valueStream().map(JsonNode::asString).map(String::strip).toList() : List.of());
     }
 
     private static Map<String, Object> detail(PlanItem i) {
@@ -205,6 +207,8 @@ class MaintenancePlanController {
         m.put("every_days", i.everyDays());
         m.put("next_due", i.nextDue().toString());
         m.put("active", i.active());
+        m.put("priority", i.priority());
+        m.put("checks", i.checks());
         return m;
     }
 }

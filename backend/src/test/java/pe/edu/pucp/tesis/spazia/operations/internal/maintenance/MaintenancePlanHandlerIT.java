@@ -45,6 +45,24 @@ class MaintenancePlanHandlerIT {
                 .isAfter(today);
     }
 
+    @Test
+    @DisplayName("SPEC-029 R12: la tarea nace con la prioridad y la lista del elemento, una sola por periodo")
+    void copiesPriorityAndChecklist() throws Exception {
+        UUID space = new IngestFixture(jdbc).space(1);
+        UUID plan = item(space, SessionFixture.create(jdbc, "admin").id(), LocalDate.of(2026, 1, 5), 30);
+        jdbc.sql("UPDATE maintenance_plan_item SET priority = 'high', checklist = '[\"Limpiar\",\"Probar\"]'::jsonb WHERE plan_item_id = ?")
+                .param(plan).update();
+        Instant at = Instant.parse("2026-01-05T15:00:00Z");
+        TaskContext ctx = new TaskContext(UUID.randomUUID(), UUID.randomUUID(), Optional.of(space), at, 1,
+                ZoneId.of("America/Lima"), Map.of());
+        handler.run(ctx);
+        handler.run(ctx);
+        assertThat(jdbc.sql("""
+                SELECT w.priority || ' ' || w.due_on || ' ' || count(k.check_id) FROM work_item w
+                  JOIN work_item_check k ON k.work_item_id = w.work_item_id WHERE w.plan_item_id = ? GROUP BY w.work_item_id
+                """).param(plan).query(String.class).list()).containsExactly("high 2026-01-05 2");
+    }
+
     private UUID item(UUID space, UUID by, LocalDate due, int every) {
         UUID id = UUID.randomUUID();
         jdbc.sql("""
