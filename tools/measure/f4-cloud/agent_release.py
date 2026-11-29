@@ -1,10 +1,10 @@
 """Registra en prod una versión del agente del nodo (DPR-072) con su artefacto y su `params_schema`, por la vía del producto.
 
-Uso: python -X utf8 tools/measure/f4-cloud/agent_release.py RUEDA.whl ESQUEMA.json SALIDA.json [MANIFIESTO.json]
+Uso: [AGENT_VERSION=x.y.z] python -X utf8 tools/measure/f4-cloud/agent_release.py RUEDA.whl ESQUEMA.json SALIDA.json [MANIFIESTO.json]
 Sube el artefacto con la URL prefirmada (no se imprime), pide la verificación y descarga el manifiesto para que el tesista
 lo firme (AA-08: aquí nunca se firma). La versión queda ocupada de forma irreversible.
 """
-import base64, hashlib, json, sys, urllib.request
+import base64, hashlib, json, os, sys, urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "f2-cloud"))
@@ -20,7 +20,7 @@ rep = {"artifact": whl.name, "size_bytes": len(data), "sha256": sha, "params_sch
        "params_schema_bytes": len(canon)}
 c, j, *_ = lib.call("admin", "GET", "/api/v1/agent-releases")
 rep["before"] = {"http": c, "versions": [(x.get("version"), x.get("status"), x.get("artifact_status")) for x in (j or {}).get("items", [])]}
-body = {"version": "0.1.0", "size_bytes": len(data), "sha256": sha, "min_agent_version": "0.1.0", "params_schema": schema}  # el núcleo la exige (400) aunque el contrato no la marca requerida
+body = {"version": os.environ.get("AGENT_VERSION", "0.1.0"), "size_bytes": len(data), "sha256": sha, "min_agent_version": "0.1.0", "params_schema": schema}  # el núcleo la exige (400) aunque el contrato no la marca requerida
 c, j, *_ = lib.call("admin", "POST", "/api/v1/agent-releases", body)
 up = (j or {}).pop("upload", None) if isinstance(j, dict) else None
 rep["register"] = {"http": c, "body": j}
