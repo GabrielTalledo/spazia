@@ -144,6 +144,12 @@ class CommandStore {
                 """).param("now", utc(now)).param("resend", resend).param("id", commandId).update() > 0;
     }
 
+    /** Órdenes de la sesión que el nodo aún no recibió ({@code created} o {@code sent}), bloqueadas para vencerlas. */
+    List<Row> lockPendingBySession(UUID sessionId) {
+        return jdbc.sql(SELECT + " WHERE maintenance_session_id = :session AND state IN ('created', 'sent') FOR UPDATE")
+                .param("session", sessionId).query((rs, i) -> row(rs)).list();
+    }
+
     List<Row> lockExpired(Instant now, int limit) {
         return jdbc.sql(SELECT + " WHERE expires_at <= :now AND state IN (:open) ORDER BY expires_at LIMIT :limit FOR UPDATE SKIP LOCKED")
                 .param("now", utc(now)).param("open", OPEN).param("limit", limit).query((rs, i) -> row(rs)).list();

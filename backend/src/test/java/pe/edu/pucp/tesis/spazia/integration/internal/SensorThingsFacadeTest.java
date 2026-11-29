@@ -85,6 +85,10 @@ class SensorThingsFacadeTest {
         assertThat(JSON.readTree(unsupported.getContentAsString()).path("title").asString())
                 .isEqualTo("Esta consulta no está disponible en la fachada");
         assertThat(call(HttpMethod.GET, STA + "/Things?$expand=Things/Locations", key).getStatus()).isEqualTo(400);
+        assertThat(call(HttpMethod.GET, STA + "/Things?$filter=phenomenonTime%20ge%202026-11-20T00:00:00Z", key).getStatus())
+                .isEqualTo(400);
+        assertThat(call(HttpMethod.GET, STA + "/Things?$orderby=phenomenonTime%20desc", key).getStatus()).isEqualTo(400);
+        assertThat(body.path("value").get(0).path("@iot.selfLink").asString()).matches("^https?://[^/]+/sensorthings/v1\\.1/Things\\('.+'\\)$");
     }
 
     @Test

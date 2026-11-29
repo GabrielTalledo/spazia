@@ -76,6 +76,12 @@ class JdbcSpaceDirectory implements SpaceDirectory {
         return jdbc.sql("SELECT unit FROM variable_catalog WHERE variable_id = ?").param(variableId).query(String.class).single();
     }
 
+    @Override
+    public boolean isSensorVariable(String code) {
+        return jdbc.sql("SELECT EXISTS (SELECT 1 FROM variable_catalog WHERE code = ? AND source = 'sensor')").param(code)
+                .query(Boolean.class).single();
+    }
+
     private static final String[] DAY_KEYS = {"mon", "tue", "wed", "thu", "fri", "sat", "sun"};
 
     /** {@code {"mon":[["08:00","22:00"]],…}}; un día sin clave está cerrado y {@code {}} es siempre cerrado. */

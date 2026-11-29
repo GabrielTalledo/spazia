@@ -23,8 +23,8 @@ import tools.jackson.databind.JsonNode;
 /**
  * Sesión de mantenimiento acotada por comandos (FE-62, SPEC-030 R8, R9, R12, ADR-0025, INV-06): una abierta por nodo, vence a los
  * 30 min [SUPUESTO] sin prórroga y admite hasta 30 comandos de la lista cerrada. Apertura, cada comando, cierre y vencimiento dejan
- * una fila en {@code audit_log}. El vencimiento se aplica también al usarla, así una sesión vencida nunca envía nada aunque el barrido
- * aún no haya pasado.
+ * una fila en {@code audit_log}; cerrarla o vencerla vence en la misma transacción sus órdenes aún no recibidas. El vencimiento se
+ * aplica también al usarla, así una sesión vencida nunca envía nada aunque el barrido aún no haya pasado.
  */
 @Component
 class MaintenanceSessionService {
@@ -98,8 +98,9 @@ class MaintenanceSessionService {
             if (!store.close(sessionId, actorId, now)) {
                 return false;
             }
-            audit.user("operations.maintenance_session.closed", ENTITY, sessionId, row.spaceId(), actorId,
-                    detail(row.nodeId(), "commands_used", row.commandsUsed(), "closed"));
+            Map<String, Object> d = detail(row.nodeId(), "commands_used", row.commandsUsed(), "closed");
+            d.put("commands_cancelled", commands.cancelPending(sessionId));
+            audit.user("operations.maintenance_session.closed", ENTITY, sessionId, row.spaceId(), actorId, d);
             return true;
         });
         if (!Boolean.TRUE.equals(closed)) {
@@ -110,8 +111,9 @@ class MaintenanceSessionService {
     }
 
     /**
-     * Envía un comando de la lista cerrada: reserva el cupo, envía y audita. 409 si la sesión no está abierta (también al vencer),
-     * 422 al llegar a 30; si el envío se rechaza (400 o 409), devuelve el cupo y nada sale al nodo.
+     * Envía un comando de la lista cerrada: reserva el cupo y guarda la orden con su auditoría en una sola transacción antes de
+     * publicarla (R12). 409 si la sesión no está abierta (también al vencer), 422 al llegar a 30; si el envío se rechaza (400 o 409),
+     * devuelve el cupo, audita el rechazo y nada sale al nodo.
      */
     MaintenanceCommands.CommandView run(UUID actorId, UUID sessionId, Type type, JsonNode params) {
         MaintenanceSessionStore.Row row = current(sessionId);
@@ -128,18 +130,26 @@ class MaintenanceSessionService {
         }
         UUID commandId;
         try {
-            commandId = commands.send(row.nodeId(), type, params, sessionId, row.expiresAt(), actorId);
+            commandId = commands.send(row.nodeId(), type, params, sessionId, row.expiresAt(), actorId, id -> {
+                Map<String, Object> detail = detail(row.nodeId(), "type", type.wire(), "sent");
+                detail.put("command_id", id.toString());
+                audit.user("operations.maintenance_session.command_sent", ENTITY, sessionId, row.spaceId(), actorId, detail);
+            });
         } catch (MaintenanceCommands.Rejected e) {
-            tx.executeWithoutResult(s -> store.release(sessionId));
+            tx.executeWithoutResult(s -> {
+                store.release(sessionId);
+                Map<String, Object> detail = detail(row.nodeId(), "type", type.wire(), "rejected");
+                detail.put("status", e.status());
+                if (e.code() != null) {
+                    detail.put("code", e.code());
+                }
+                audit.user("operations.maintenance_session.command_rejected", ENTITY, sessionId, row.spaceId(), actorId, detail);
+            });
             throw translate(e);
         } catch (RuntimeException e) {
             tx.executeWithoutResult(s -> store.release(sessionId));
             throw e;
         }
-        Map<String, Object> detail = detail(row.nodeId(), "type", type.wire(), "sent");
-        detail.put("command_id", commandId.toString());
-        tx.executeWithoutResult(s -> audit.user("operations.maintenance_session.command_sent", ENTITY, sessionId, row.spaceId(), actorId,
-                detail));
         meters.counter("spazia_maintenance_commands_total", "type", type.wire(), "state", "sent").increment();
         return commands.list(sessionId).stream().filter(c -> c.commandId().equals(commandId)).findFirst().orElseThrow();
     }
@@ -154,8 +164,9 @@ class MaintenanceSessionService {
         int n = 0;
         for (MaintenanceSessionStore.Row r : store.lockDue(now, nodeId, SWEEP_BATCH)) {
             if (store.expire(r.sessionId())) {
-                audit.system("operations.maintenance_session.expired", ENTITY, r.sessionId(), r.spaceId(),
-                        detail(r.nodeId(), "commands_used", r.commandsUsed(), "expired"));
+                Map<String, Object> d = detail(r.nodeId(), "commands_used", r.commandsUsed(), "expired");
+                d.put("commands_cancelled", commands.cancelPending(r.sessionId()));
+                audit.system("operations.maintenance_session.expired", ENTITY, r.sessionId(), r.spaceId(), d);
                 meters.counter("spazia_maintenance_sessions_total", "outcome", "expired").increment();
                 n++;
             }

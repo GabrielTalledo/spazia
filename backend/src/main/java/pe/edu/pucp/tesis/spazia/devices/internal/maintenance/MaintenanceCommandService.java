@@ -6,11 +6,13 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Consumer;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 import pe.edu.pucp.tesis.spazia.devices.api.MaintenanceCommands;
 import pe.edu.pucp.tesis.spazia.devices.internal.NodeCommandIssuer;
 import pe.edu.pucp.tesis.spazia.shared.web.FieldIssue;
+import pe.edu.pucp.tesis.spazia.space.SpaceDirectory;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
@@ -28,16 +30,19 @@ class MaintenanceCommandService implements MaintenanceCommands {
 
     private final NodeCommandIssuer issuer;
     private final JdbcClient jdbc;
+    private final SpaceDirectory spaces;
     private final JsonMapper json;
 
-    MaintenanceCommandService(NodeCommandIssuer issuer, JdbcClient jdbc, JsonMapper json) {
+    MaintenanceCommandService(NodeCommandIssuer issuer, JdbcClient jdbc, SpaceDirectory spaces, JsonMapper json) {
         this.issuer = issuer;
         this.jdbc = jdbc;
+        this.spaces = spaces;
         this.json = json;
     }
 
     @Override
-    public UUID send(UUID nodeId, Type type, JsonNode params, UUID sessionId, Instant sessionExpiresAt, UUID actorId) {
+    public UUID send(UUID nodeId, Type type, JsonNode params, UUID sessionId, Instant sessionExpiresAt, UUID actorId,
+                     Consumer<UUID> onInsert) {
         Target target = target(nodeId).orElseThrow(() -> new Rejected(404, null, null, "El nodo no existe."));
         ObjectNode wire = wireParams(type, params, sessionId, sessionExpiresAt);
         if ("retired".equals(target.status())) {
@@ -46,7 +51,12 @@ class MaintenanceCommandService implements MaintenanceCommands {
         if (target.offline()) {
             throw new Rejected(409, "node_offline", null, "El nodo está sin conexión; el comando no se envió. Inténtalo cuando vuelva.");
         }
-        return issuer.issueInSession(nodeId, target.spaceId(), type.wire(), wire, actorId, sessionId);
+        return issuer.issueInSession(nodeId, target.spaceId(), type.wire(), wire, actorId, sessionId, onInsert);
+    }
+
+    @Override
+    public int cancelPending(UUID sessionId) {
+        return issuer.expireSessionCommands(sessionId, "session_ended");
     }
 
     /** Parámetros del mensaje {@code command/1}: los de la API más la sesión; 400 si sobran o faltan claves o no cumplen el esquema. */
@@ -63,7 +73,7 @@ class MaintenanceCommandService implements MaintenanceCommands {
         if (type == Type.RESTART_SERVICE) {
             wire.put("service", RESTART_TARGET);
         }
-        if (type == Type.DIAG_SENSOR_READ && !environmental(given.path("variable").asString(""))) {
+        if (type == Type.DIAG_SENSOR_READ && !spaces.isSensorVariable(given.path("variable").asString(""))) {
             throw new Rejected(400, null, "params.variable", "La variable no es ambiental; la cámara no se consulta en una sesión.");
         }
         wire.put("session_id", sessionId.toString());
@@ -76,28 +86,24 @@ class MaintenanceCommandService implements MaintenanceCommands {
         return wire;
     }
 
-    /** Variable medida por un sensor del catálogo (INV-07: {@code occupancy} viene de la cámara y queda fuera). */
-    private boolean environmental(String code) {
-        return jdbc.sql("SELECT EXISTS (SELECT 1 FROM variable_catalog WHERE code = ? AND source = 'sensor')").param(code)
-                .query(Boolean.class).single();
-    }
-
     @Override
     public List<CommandView> list(UUID sessionId) {
         return issuer.sessionCommands(sessionId).stream().map(c -> new CommandView(c.commandId(), c.type(), c.state(), c.createdAt(),
                 "succeeded".equals(c.state()) || "failed".equals(c.state()) ? c.finishedAt() : null, c.result(), c.code())).toList();
     }
 
+    /** Nodo y su asignación vigente; el nombre del espacio lo da el módulo dueño ({@link SpaceDirectory}), no su tabla. */
     @Override
     public Optional<Target> target(UUID nodeId) {
         return jdbc.sql("""
-                SELECT n.node_id, n.display_name, n.status, n.link_state, a.space_id, s.name
+                SELECT n.node_id, n.display_name, n.status, n.link_state, a.space_id
                 FROM node n
                 LEFT JOIN node_assignment a ON a.node_id = n.node_id AND a.valid @> now()
-                LEFT JOIN space s ON s.space_id = a.space_id
                 WHERE n.node_id = ?
-                """).param(nodeId).query((rs, i) -> new Target(rs.getObject(1, UUID.class),
-                        rs.getString(2) == null ? "Nodo sin nombre" : rs.getString(2), rs.getString(3),
-                        "offline".equals(rs.getString(4)), rs.getObject(5, UUID.class), rs.getString(6))).optional();
+                """).param(nodeId).query((rs, i) -> {
+                    UUID spaceId = rs.getObject(5, UUID.class);
+                    return new Target(rs.getObject(1, UUID.class), rs.getString(2) == null ? "Nodo sin nombre" : rs.getString(2),
+                            rs.getString(3), "offline".equals(rs.getString(4)), spaceId, spaceId == null ? null : spaces.name(spaceId));
+                }).optional();
     }
 }

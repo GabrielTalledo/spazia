@@ -42,6 +42,12 @@ class TemplateStore {
                 .optional();
     }
 
+    /** Como {@link #find}, con la fila bloqueada hasta el fin de la transacción (edición y archivo concurrentes). */
+    Optional<Row> lock(UUID templateId) {
+        return jdbc.sql("SELECT " + COLUMNS + " FROM space_template WHERE template_id = ? FOR UPDATE").param(templateId)
+                .query(TemplateStore::map).optional();
+    }
+
     /** Plantillas por nombre; {@code status} nulo no filtra. Son pocas (globales), sin paginar. */
     List<Row> list(String status) {
         return jdbc.sql("SELECT " + COLUMNS + """
@@ -57,14 +63,14 @@ class TemplateStore {
                 .param(r.status()).param(actorId).update();
     }
 
-    /** Guarda la edición y sube la versión en 1. */
-    void update(Row r, UUID actorId) {
-        jdbc.sql("""
+    /** Guarda la edición y sube la versión en 1 solo si la plantilla sigue activa; devuelve si cambió. */
+    boolean update(Row r, UUID actorId) {
+        return jdbc.sql("""
                 UPDATE space_template SET name = ?, description = ?, profile = CAST(? AS jsonb), status = ?, version = version + 1,
                        updated_by = ?, updated_at = now()
-                WHERE template_id = ?""")
+                WHERE template_id = ? AND status = 'active'""")
                 .param(r.name()).param(r.description()).param(r.profile()).param(r.status()).param(actorId).param(r.templateId())
-                .update();
+                .update() > 0;
     }
 
     /** Códigos del catálogo técnico de variables (las únicas que un perfil puede activar). */

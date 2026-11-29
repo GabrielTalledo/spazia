@@ -72,6 +72,9 @@ public class ReservationService {
     private ReservationRow book(UUID spaceId, UUID userId, Instant from, Instant to, int party, UUID seriesId, Instant now,
                                 boolean startedAllowed) {
         SpaceProfile space = spaces.profile(spaceId).orElseThrow(() -> new BookingException(404, null, null));
+        if (!store.reservable(spaceId)) {
+            throw new BookingException(409, "space_not_reservable", "Este espacio no admite reservas.");
+        }
         Policy policy = store.policy(spaceId);
         ReservationRules.check(policy, space, from, to, party, now, startedAllowed);
         return insert(spaceId, userId, from, to, party, policy, space.timezone(), now, seriesId);
