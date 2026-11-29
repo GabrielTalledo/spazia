@@ -92,4 +92,4 @@ La fila indica dónde vive cada funcionalidad de flota; las rutas, eventos y pre
 |---|---|---|---|---|---|
 | 06 Tablero, incidencias, listas, plan preventivo, enlace con alertas y escalamiento | SPEC-029 · DPR-075, DPR-081, DPR-096, DPR-098 | [`operations`](modules/operations.md), [`notification`](modules/notification.md) (§11), [`scheduling`](modules/scheduling.md) (§8) | `operations/V202611291050` (`incident`, `work_item_comment`, `work_item_event`, `work_item_check`; LOTE-F5-01), `operations/V202611292210` (tarea `work_item_escalation`), `shared/V202611292240` (alcance `work_write`) | `BoardFlowIT`, `MaintenancePlanHandlerIT`, `MaintenancePlanApiIT`, `ModuleBoundariesTest` | `frontend/src/features/board/`, `frontend/src/features/incidents/`, `frontend/src/features/alerts/AlertTask.tsx` |
 
-La fila resume el alcance: `operations` concentra las reglas del trabajo del equipo; los otros dos módulos solo avisan y programan. Contrato OpenAPI 1.16.0.
+La fila resume el alcance: `operations` concentra las reglas del trabajo del equipo; los otros dos módulos solo avisan y programan. Contrato OpenAPI 1.17.0.
