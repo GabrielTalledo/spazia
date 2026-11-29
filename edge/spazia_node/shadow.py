@@ -235,6 +235,11 @@ class ShadowSync:
         body = reported_body(self.agent.config, self.capabilities(), self.state.error)
         return {"state": {"reported": body | self._extras_built}}
 
+    @property
+    def waiting(self) -> bool:
+        """Queda algo del `config` sin ficha o de un *Shadow* seguidor por publicar: el agente acorta su espera."""
+        return self.starved or any(getattr(f, "pending", False) for f in self.followers)
+
     async def sync(self, outbox) -> bool:
         """Paso del bucle del agente (R34): al arrancar y tras cada corte vuelve a pedir `get` y a reportar; también
         reporta cuando cambia un campo aportado por otro módulo (p. ej. `vision_operational`)."""

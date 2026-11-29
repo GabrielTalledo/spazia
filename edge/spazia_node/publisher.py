@@ -9,6 +9,7 @@ import asyncio
 import json
 from abc import ABC, abstractmethod
 from collections import deque
+from collections.abc import Awaitable, Callable
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -123,6 +124,16 @@ class OutboxSender:
         self.link_lost = False  # alguna publicación falló: el Shadow se vuelve a sincronizar al reconectar
         self.urgent: deque[tuple[int, str, dict, datetime, int]] = deque()  # acuses: salen antes que los datos
         self._lock = asyncio.Lock()
+        self._data_led = False  # el último paso empezó por la cola de datos (turnos con el control)
+
+    async def step(self, control: Callable[[OutboxSender], Awaitable[bool]]) -> None:
+        """Paso de envío: primero el control (*Shadow*), luego la cola; si en el paso anterior la cola quedó sin ficha,
+        alternan turnos para que el tráfico de control nunca la deje sin vaciar (EV-103)."""
+        self._data_led = lead = self.backlog and not self._data_led
+        if lead:
+            await self.drain()
+        if await control(self) and not lead:  # con el enlace caído no se gastan fichas en la cola
+            await self.drain()
 
     async def send(self, row: tuple[int, str, dict, datetime, int]) -> bool:
         message_id, topic, payload, created, attempts = row
