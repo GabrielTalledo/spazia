@@ -219,6 +219,8 @@ export async function conPanel(page: Page, op: OpcionesPanel = {}) {
       }
       return ruta.fulfill({ json: alerta });
     }
+    // Tareas enlazadas a una alerta (detalle de la alerta, LOTE-F5-06): sin ninguna.
+    if (camino.endsWith("/work-items")) return ruta.fulfill({ json: [] });
     const una = UNA.exec(camino);
     if (una) {
       const alerta = alertas.find((a) => a.alert_id === una[1]);

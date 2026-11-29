@@ -3,7 +3,7 @@
 // editor de reglas (FE-43, FE-100). Se mantiene al día con el evento `alert` del flujo, sin sondeo. Base: vista de alertas del MVP (lista, detalle y contadores), adaptada a los tokens,
 // al catálogo y al contrato de Spazia.
 import { BellOff, ChevronLeft, CircleCheck, SearchX, TriangleAlert, X } from "lucide-react";
-import { useId, useState, type ReactNode } from "react";
+import { lazy, Suspense, useId, useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router";
 import { Button } from "../../components/ui/Button";
 import { EmptyState } from "../../components/ui/EmptyState";
@@ -62,6 +62,8 @@ import {
   type AlertTab,
 } from "./parts";
 import { RulesPanel } from "./RulesPanel";
+
+const AlertTask = lazy(() => import("./AlertTask"));
 
 registerMessages(alertsMessages);
 
@@ -642,6 +644,15 @@ function Detalle({
           )}
         </section>
       ) : null}
+
+      <Suspense fallback={null}>
+        <AlertTask
+          key={alerta.alert_id}
+          spaceId={spaceId}
+          alertId={alerta.alert_id}
+          defaultPriority={alerta.severity}
+        />
+      </Suspense>
     </article>
   );
 }
