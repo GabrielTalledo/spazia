@@ -5053,7 +5053,7 @@ export interface components {
             instance?: string;
             /** @description Id de correlación de la petición (RNF-20). */
             correlation_id: string;
-            /** @description Motivo estable para que la interfaz muestre un mensaje claro (p. ej., slot_taken, outside_hours, policy_max_active, policy_max_daily, policy_advance, policy_duration, cancel_deadline_passed, totp_required, version_conflict, zones_not_published, agent_params_schema_unavailable). Nunca expone detalles internos. */
+            /** @description Motivo estable para que la interfaz muestre un mensaje claro (p. ej., slot_taken, outside_hours, policy_max_active, policy_max_daily, policy_advance, policy_duration, cancel_deadline_passed, totp_required, version_conflict, zones_not_published, agent_params_schema_unavailable, space_not_reservable, template_archived). Nunca expone detalles internos. */
             code?: string;
             errors?: {
                 field: string;
