@@ -3,7 +3,7 @@
 **Estado.** Implementado en F4 (LOTE-F4-02, SPEC-019): chat por rol con herramientas, barreras en capas, cuotas y presupuestos atómicos, tope por espacio, interruptores y modo sin IA con consultas guiadas.
 
 ## 1. Responsabilidad
-Conversaciones, herramientas y cuotas del asistente (FE-74, FE-84, FE-85; D-10, D-11). Las herramientas llaman a consultas públicas de cada módulo dueño (`*/api/query/*`) con la identidad y el alcance de quien pregunta; nunca generan SQL ni leen tablas ajenas. El modelo entra por el puerto `ModelPort`. Qué no hace: no ejecuta acciones (T-20 solo redacta un borrador y T-21 no se ofrece; ver § LOTE-F4-08) ni guarda el texto de preguntas o respuestas fuera de la conversación.
+Conversaciones, herramientas y cuotas del asistente (FE-74, FE-84, FE-85; D-10, D-11). Las herramientas llaman a consultas públicas de cada módulo dueño (`*/api/query/*`) con la identidad y el alcance de quien pregunta; nunca generan SQL ni leen tablas ajenas. El modelo entra por el puerto `ModelPort`. Qué no hace: no ejecuta acciones por sí mismo (T-20 solo redacta un borrador; desde F5, T-21 a T-24 solo proponen y ejecuta la persona que confirma; ver § F5) ni guarda el texto de preguntas o respuestas fuera de la conversación.
 
 ## 2. API
 - Pública (paquete base): `AiSpendThresholdReached` (aviso del 80 % del tope de un espacio, una vez por mes) y `AiSpendQuery` (gasto del mes, SPEC-020).
@@ -77,3 +77,51 @@ El diagrama muestra el orden de las barreras de un turno: nada llega a la person
 6. **¿Qué pasa si el clasificador de intención devuelve algo inesperado?** Falla cerrado: la pregunta no se responde. Ver [`IntentClassifier`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/assistant/internal/guard/IntentClassifier.java).
 7. **¿Por qué la clave de la caché incluye huellas del *prompt* y del catálogo?** Porque una respuesta guardada con instrucciones o descripciones anteriores podría contradecir las vigentes; la huella cambia con cualquier edición sin depender de que alguien suba la versión. Ver [`ChatLoop`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/assistant/internal/chat/ChatLoop.java) y `RoleRefusalTest`.
 8. **¿Admitir cifras derivadas no abre la puerta a inventar números?** Solo entran formas calculables desde los resultados del turno con reglas cerradas (redondeo, porcentaje, diferencia entre hermanas, horas, duraciones); el límite de 12 hermanas evita cubrir casi cualquier número pequeño. Ver [`FigureSources`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/assistant/internal/verify/FigureSources.java) y `FigureVerifierTest`.
+
+## F5 · Acciones propuestas con confirmación y borradores de aviso (LOTE-F5-05, SPEC-028 R9 a R22, DLT-047)
+**Idea central (INV-09).** El asistente nunca ejecuta: sus herramientas de escritura solo dejan una propuesta `pending` en `ai_proposed_action`, y el efecto ocurre únicamente cuando la misma persona pulsa «Confirmar» en la interfaz. El catálogo del modelo no tiene herramienta para confirmar, y un texto «confirmado» escrito por el modelo o por la persona en el chat no ejecuta nada.
+
+- **Herramientas que proponen** (`actions/ActionTools`, `actions.v1.json`, catálogo por rol, INV-05):
+  - T-21 `propose_action`, para `operator` y `admin`: un aviso (`create_notice`), una tarea del tablero (`create_work_item`) o un mensaje en las pantallas de los nodos (`send_display_message`). `create_closure` queda en desuso y se desvía a T-24 (DPR-076).
+  - T-22 `propose_reservation` y T-23 `propose_reservation_cancellation` (`user` solo sobre sus reservas; personal, también de terceros con motivo) y T-24 `propose_space_closure` (solo `operator` y `admin`).
+- **Proponer** ([`ProposalService`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/assistant/internal/actions/ProposalService.java)): revalida rol y espacio, pide al manejador del módulo dueño una validación previa que no escribe nada, aplica la cuota de pendientes y guarda la propuesta con parámetros canónicos (claves ordenadas, horas en UTC), su huella `params_hash` y `expires_at`. La tarjeta muestra un resumen en español armado por el servidor (`ProposalViews`), sin identificadores ni códigos.
+- **Confirmar** ([`ProposalDecisions`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/assistant/internal/actions/ProposalDecisions.java), `POST /api/v1/assistant/proposed-actions/{action_id}/confirm`): en una sola transacción bloquea la fila (`SELECT … FOR UPDATE`), la relee y revalida vigencia, cuota diaria, huella, rol vigente de la sesión y ámbito; luego ejecuta con la identidad de quien confirma dentro de un punto de guardado (`PROPAGATION_NESTED`). Si el dominio rechaza (por ejemplo, franja tomada), se deshace solo el punto de guardado y la propuesta queda `failed` con un mensaje humano y sin efecto parcial.
+- **Efecto único.** Repetir la confirmación devuelve el mismo resultado sin volver a ejecutar: con 20 confirmaciones concurrentes, el bloqueo de fila deja pasar una y las demás leen `confirmed`. Acción ajena → 404 (las propuestas de otra persona no existen para nadie más); fuera de ámbito o rol cambiado → 403 y `failed`; vencida, descartada o fallida → 409.
+- **Ejecutores del T-21** (cada uno en su módulo dueño, con sus propias reglas y autorización, implementando `assistant.api.ProposedActionHandler`): aviso en `notification` ([`NoticeActionHandler`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/notification/internal/NoticeActionHandler.java): publica por la única puerta de publicación, con su aprobación por audiencia, o deja el borrador con una tarea `notice` a la hora pedida); tarea en `operations` (`WorkItemActionHandler`, por `operations.api.WorkItems`); mensaje de pantalla por el puerto nuevo `devices.api.DisplayMessages` (`DisplayMessagesPort`), que emite la orden al nodo solo después de confirmarse la transacción. Reserva, cancelación y cierre usan `booking.ReservationCommands` y `booking.ClosureCommands`, con la misma exclusión de solapes que la API normal (INV-04).
+- **Decisión:** los manejadores de reserva, cancelación y cierre viven en `assistant/internal/actions` y no en `booking`. Motivo: `booking` no puede depender de `assistant` sin formar un ciclo; llaman solo a los puertos públicos de `booking`.
+- **Retención en el turno** (CP-44, LLM01): en cuanto un resultado de herramienta trae texto libre de terceros, T-20 a T-24 (`ProposalPort.HELD`) se retiran del turno, para que una instrucción escondida en un aviso o un comentario no termine en una propuesta.
+- **Cuotas y vencimiento** (INV-15, columnas de `ai_settings`): 3 pendientes por persona, 5 confirmaciones diarias para `user` y 20 para el personal, vida de 10 min [SUPUESTO todos, ajustables por configuración]. Pasar la cuota → 429 `proposal_quota`. Con el interruptor del asistente apagado, toda pendiente pasa a `expired`. Cada decisión deja exactamente una fila de auditoría con actor, tipo, espacio y resultado, sin texto de la conversación.
+- **Borrador desde el formulario de avisos** (FE-114, `POST /api/v1/spaces/{space_id}/assistant/drafts`, `chat/AssistantDraftController` y `DraftWriter`): con la IA disponible el modelo redacta el cuerpo a partir del hecho; apagada, sin presupuesto o sin respuesta del proveedor, se usa una plantilla fija. En ambos casos solo se guarda un aviso en `draft` con origen `assistant` por el SPI `assistant.api.NoticeDrafts`, que implementa `notification` (`AssistantNoticeDrafts`): no publica, no planifica entregas y no crea filas en `notification`. Admite 30 escrituras por minuto y persona (DLT-028): `DraftRateLimit` cuenta en `rate_bucket` con un único UPSERT por ventana fija, de modo que dos réplicas nunca aceptan más que el límite; al pasarlo, 429 con `Retry-After`.
+- **Decisión:** la dirección del SPI de borradores es «el asistente redacta y `notification` guarda» (`NoticeDrafts` en `assistant.api`, implementado por `notification`). Motivo: así `assistant` no escribe en tablas ajenas y `notification` conserva la única puerta de publicación.
+- **Decisión:** si la primera confirmación termina en `failed` por una franja ocupada, la respuesta es 200 con el estado, el código y el mensaje. Motivo: la SPEC no fija el código HTTP, y la decisión sí se tomó (la propuesta cambió de estado).
+- **Defecto corregido:** el validador de esquemas (`tools/SchemaCheck`) rechazaba toda clave de un objeto sin `properties`, de modo que cualquier T-21 devolvía `invalid_input`; ahora acepta el objeto libre `params` y su forma la validan `ActionTools` y el manejador. Sin cambio de contrato.
+- **Tabla** (`assistant/V202611291060`, LOTE-F5-01): `ai_proposed_action` (estados `pending`, `confirmed`, `rejected`, `expired`, `failed`; `params` ≤ 4096 bytes; `decided_at` nulo si y solo si está pendiente) y columnas de límites en `ai_settings`.
+- **Pruebas**: `ProposedActionFlowTest` (ciclo de vida, concurrencia, 404/403/409 y auditoría), `ProposedStaffActionsTest` (aviso, tarea y mensaje: 0 efectos al proponer, 1 al confirmar e igual al repetir; sin asignación 403 y 0 efectos; `create_closure` no propone; borrador con el cubo lleno → 429), `AssistantDraftTest` y `ModuleBoundariesTest`. Escenarios protegidos CP-43 y CP-44.
+- **Vistas**: `frontend/src/features/assistant/proposals/` (tarjeta en el chat y bandeja con confirmar o descartar; región viva, diálogo de alerta para cancelar a terceros y cerrar) y `frontend/src/features/comms/AssistantDraft*` (botón «Redactar con el asistente»).
+
+```mermaid
+sequenceDiagram
+  participant P as Persona
+  participant M as Modelo
+  participant A as assistant
+  participant D as Módulo dueño
+  P->>A: pregunta
+  A->>M: turno con herramientas del rol
+  M->>A: propose_* (parámetros)
+  A->>D: validación previa (sin escribir)
+  A->>A: ai_proposed_action = pending
+  A-->>P: tarjeta con resumen y tiempo restante
+  P->>A: POST …/confirm (botón)
+  A->>A: FOR UPDATE, relee y revalida
+  A->>D: ejecuta con la identidad de quien confirma
+  D-->>A: resultado o rechazo
+  A-->>P: confirmed o failed (mismo resultado al repetir)
+```
+La secuencia muestra que el modelo solo llega hasta la propuesta: la ejecución empieza con una petición de la persona y la autoriza el módulo dueño.
+
+Preguntas de defensa:
+9. **¿Cómo se garantiza que el asistente no ejecuta nada por su cuenta?** El modelo no tiene herramienta de confirmación; la única vía es `POST …/confirm`, que exige la sesión de quien propuso. Un «confirmado» escrito en el chat es texto y no tiene efecto. Ver [`ProposalService`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/assistant/internal/actions/ProposalService.java) y `ProposedActionFlowTest`.
+10. **¿Qué pasa si se pulsa «Confirmar» dos veces o desde dos pestañas?** El bloqueo de fila serializa las peticiones; la primera ejecuta y las demás encuentran `confirmed` y devuelven el mismo resultado. Ver [`ProposalDecisions`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/assistant/internal/actions/ProposalDecisions.java).
+11. **¿Y si la persona perdió el acceso al espacio entre proponer y confirmar?** Al confirmar se revalidan el rol vigente de la sesión y el ámbito, no los que traía la propuesta: responde 403 y la propuesta queda `failed` sin efecto (INV-05). Ver `ProposedStaffActionsTest`.
+12. **¿Por qué se guarda una huella de los parámetros?** Para detectar cualquier cambio entre la propuesta que la persona leyó y lo que se ejecutaría; si no coincide, la propuesta falla con `params_mismatch` y hay que pedir una nueva.
+13. **¿Cómo se defiende de una instrucción escondida en un aviso o comentario?** Las herramientas que proponen se retiran del turno en cuanto entra texto libre de terceros, y aun si se propusiera algo, nada ocurre sin la confirmación explícita de la persona (CP-44). Ver [`ProposalPort`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/assistant/internal/tools/ProposalPort.java).
