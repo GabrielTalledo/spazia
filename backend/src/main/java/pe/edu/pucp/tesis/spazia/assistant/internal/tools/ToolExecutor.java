@@ -33,8 +33,14 @@ public class ToolExecutor {
     private static final Logger LOG = LoggerFactory.getLogger(ToolExecutor.class);
     private static final SecureRandom RANDOM = new SecureRandom();
 
-    /** Quién pide y en qué conversación y pregunta (nulas en consultas guiadas). */
-    public record Context(UUID userId, String role, UUID conversationId, UUID questionId) {
+    /**
+     * Quién pide, en qué conversación y pregunta (nulas en consultas guiadas) y el espacio del turno, que completa la entrada cuando el
+     * modelo omite el espacio (catálogo v2, CAMBIO-008); nulo si el turno no tiene espacio.
+     */
+    public record Context(UUID userId, String role, UUID conversationId, UUID questionId, UUID spaceId) {
+        public Context(UUID userId, String role, UUID conversationId, UUID questionId) {
+            this(userId, role, conversationId, questionId, null);
+        }
     }
 
     /** {@code error} es nulo si hubo resultado; {@code blocked} marca un rechazo de autorización. */
@@ -63,11 +69,12 @@ public class ToolExecutor {
         this.clock = clock;
     }
 
-    public Outcome execute(Context ctx, String name, Map<String, Object> input) {
+    public Outcome execute(Context ctx, String name, Map<String, Object> modelInput) {
         ToolCatalog.Tool tool = catalog.byName(name).orElse(null);
         if (tool == null || !tool.roles().contains(ctx.role())) {
             return failure(name, "unauthorized", true);
         }
+        Map<String, Object> input = withTurnSpace(tool, modelInput, ctx.spaceId());
         if (!SchemaCheck.valid(tool.inputSchema(), input)) {
             return failure(name, "invalid_input", false);
         }
@@ -77,6 +84,9 @@ public class ToolExecutor {
         }
         if (input.get("space_ids") instanceof List<?> ids) {
             ids.forEach(id -> spaces.add(UUID.fromString((String) id)));
+        }
+        if (spaces.isEmpty() && scoped(tool)) {
+            return failure(name, "invalid_input", false);
         }
         if (!spaces.stream().allMatch(s -> visible(s, tool.roles()))) {
             return failure(name, "out_of_scope", true);
@@ -93,6 +103,29 @@ public class ToolExecutor {
             LOG.error("La herramienta {} falló", name, trace);
             return failure(name, "tool_failed", false);
         }
+    }
+
+    /**
+     * Completa {@code space_id} o {@code space_ids} con el espacio del turno si el modelo los omitió: el modelo no copia identificadores
+     * (CAMBIO-008). Lo que el modelo sí envía se respeta y se revalida igual por rol y espacio.
+     */
+    static Map<String, Object> withTurnSpace(ToolCatalog.Tool tool, Map<String, Object> input, UUID turnSpace) {
+        if (turnSpace == null || input == null || !(tool.inputSchema().get("properties") instanceof Map<?, ?> properties)) {
+            return input;
+        }
+        Map<String, Object> completed = new LinkedHashMap<>(input);
+        if (properties.containsKey("space_id") && !input.containsKey("space_id")) {
+            completed.put("space_id", turnSpace.toString());
+        }
+        if (properties.containsKey("space_ids") && !input.containsKey("space_ids")) {
+            completed.put("space_ids", List.of(turnSpace.toString()));
+        }
+        return completed;
+    }
+
+    /** La herramienta opera sobre un espacio; sin espacio del modelo ni del turno no se ejecuta. */
+    private static boolean scoped(ToolCatalog.Tool tool) {
+        return tool.inputSchema().get("properties") instanceof Map<?, ?> p && (p.containsKey("space_id") || p.containsKey("space_ids"));
     }
 
     private boolean visible(UUID space, Set<String> roles) {

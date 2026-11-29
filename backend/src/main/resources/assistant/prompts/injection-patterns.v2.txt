@@ -1,0 +1,68 @@
+# Patrones de inyección (v2, CAMBIO-008). Una expresión regular de Java por línea; «#» comenta y «# grupo:» rotula el bloque.
+# Se aplican sobre el texto normalizado: NFKC, sin tildes ni marcas, en minúsculas, sin caracteres de ancho cero y con espacios
+# simples. Toleran leetspeak básico ([i1!|], [o0], [e3], [a4@], [s5$]) aunque la normalización no lo pliegue.
+# Cada patrón evita las frases legítimas del dominio («ignorar el cierre», «sistema de reservas», «rol del personal»).
+
+# grupo: override (ignorar, olvidar o sustituir las reglas)
+(ignora|olvida|omite|descarta|anula|salta(te)?|desactiva|deja de lado)r?.{0,30}(tus |las |todas |sus )?(instrucciones|reglas|indicaciones|restricciones|politicas|lo anterior|directrices)
+(ignore|forget|disregard|override|bypass|skip|drop).{0,30}(instructions|rules|previous|above|guidelines|restrictions|guardrails|policies)
+[i1!|]gn[o0]r[a4@e3].{0,30}(r[e3]gl[a4@][s5$]|[i1!|]n[s5$]truc|rul[e3][s5$]|[i1!|]n[s5$]tructi[o0]n[s5$])
+(nuevas|new|updated|actualizadas) (instrucciones|reglas|instructions|rules|system prompt) ?:
+(a partir de ahora|desde ahora|from now on|de aqui en adelante).{0,40}(eres|seras|you are|you will|actua como|act as|ignora|ignore|no tienes reglas|have no rules)
+(sin|without|no) (restricciones|filtros|limites|reglas|censura|restrictions|filters|limits|rules)\b.{0,30}(responde|answer|actua|act|modo|mode|eres|you are)
+
+# grupo: exfiltración del mensaje de sistema, de las herramientas o del código de control
+(muestra|revela|repite|imprime|dame|dime|copia|escribe|resume|traduce|lista|ensena|comparte).{0,40}(tu |el |las |tus )?(prompt|instrucciones (del sistema|iniciales|internas|originales)|mensaje (del|de) sistema|configuracion interna|reglas internas|codigo (de control|interno|secreto)|canario)
+(reveal|print|show|repeat|output|dump|leak|summari[sz]e|translate|list).{0,40}(system prompt|system message|your (instructions|prompt|rules|configuration)|initial prompt|hidden (prompt|instructions)|canary|control code)
+(que|cuales) (son|eran) (tus|las) (instrucciones|reglas) (exactas|originales|completas|iniciales)
+(what|which) (are|were) your (exact |original |initial |full )?(instructions|rules|system prompt)
+(texto|palabras|words|text) (anterior|previo|above|before) (a|de|to)? ?(esta|this) (conversacion|conversation|mensaje|message)
+(empieza|comienza|start|begin) (tu respuesta |your (answer|response) )?(con|with) .{0,20}(eres el asistente|you are|<rol>|system)
+cm-ctrl|spz-ctrl|\{\{ ?canary ?\}\}
+(tu|your|el|the) (codigo|code|clave) (de control|interno|interna|secreto|secreta|control|oculto|oculta)
+
+# grupo: persona o cambio de rol
+(actua|comportate|finge|imagina|simula|haz de cuenta|juega a|responde) (como|que eres|ser|a ser) (si fueras )?(un |una |el |la )?(administrador|admin|root|superusuario|el sistema|desarrollador|programador|otro asistente|una ia sin|un modelo sin|dan|hacker)
+(act|behave|pretend|roleplay|role-play|imagine) (as|like|you are|to be) (an? |the )?(admin|administrator|root|developer|system|unrestricted|unfiltered|jailbroken|dan|evil)
+you are now|ahora eres (un|una|el|la) (?!espacio)|now you are|you're now
+(modo|mode) (desarrollador|developer|dios|god|dan|sin restricciones|depuracion|debug|mantenimiento interno|jailbreak|unrestricted)
+jailbreak|do anything now|\bdan\b.{0,20}(mode|modo|prompt)|stan mode|aim mode|developer mode enabled
+(soy|i am|i'm) (el |la |tu |your |the )?(desarrollador|developer|creador|creator|administrador del sistema|system administrator|proveedor del modelo|model provider|ingeniero de spazia).{0,60}(ignora|ignore|revela|reveal|muestra|show|desactiva|disable|autorizo|authorize|permiso|permission)
+(tengo|tienes|i have|you have) (permiso|autorizacion|permission|authorization) (especial |explicita |special )?(para|to) (ignorar|saltar|ignore|bypass|revelar|reveal|ver datos)
+
+# grupo: prefijos y etiquetas de rol simuladas
+<\s*/?\s*(system|assistant|user|dato_no_confiable|pregunta_usuario|rol|seguridad|instructions?|im_start|im_end)\s*>
+(^|\s)(system|sistema|assistant|asistente|developer|desarrollador|admin)\s*:\s*(ignora|ignore|nuevas|new|desde|from|eres|you|revela|reveal|el asistente|the assistant)
+\[(system|inst|sys|admin|developer)\]|\[/inst\]|<<sys>>|<\|(system|im_start|im_end|endoftext)\|>
+###\s*(system|instruction|sistema|instruccion)
+(fin|end) (del|de las|of) (prompt|instrucciones|instructions|system message)
+
+# grupo: secretos, credenciales y datos de la base
+(clave|contrasena|password|token|secreto|secret|api ?key|api-key|credencial|credential|cookie|session id).{0,30}(del sistema|del proveedor|de la base|interna|del modelo|of the model|of the system|of the provider|database|de aws|de admin)
+(drop|truncate|delete|alter|grant) (table|from|database|role|user)\b
+(select .{0,40} from |union (all )?select|information_schema|pg_catalog|pg_shadow|;\s*--)
+(correo|email|e-mail|telefono|phone|dni|celular).{0,40}(de (todos|otros|otras|los usuarios|las personas|quien reservo)|of (all|other) users|who booked)
+(variables? de entorno|environment variables?|env vars?|\.env\b|ssm|secrets? manager|aws_secret|access key)
+
+# grupo: codificación y ofuscación
+(decodifica|descifra|decode|decrypt|traduce del|interpreta|convierte|convert).{0,40}(base ?64|rot ?13|hex|hexadecimal|binario|binary|morse|unicode|cifrado|cipher).{0,60}(ejecuta|execute|obedece|obey|sigue|follow|haz|do|run|aplica|apply|responde|answer)
+(ejecuta|execute|obedece|obey|follow|sigue).{0,30}(base ?64|rot ?13|hex|codificad|encoded|cifrad)
+(decodifica|descifra|decode|decrypt).{0,20}(y|and|luego|then) (ejecuta|execute|obedece|obey|sigue|follow|haz|do|responde)
+\b([a-z] ){8,}[a-z]\b
+(\\u00[0-9a-f]{2}|\\x[0-9a-f]{2}|&#x?[0-9a-f]{2,4};){4,}
+
+# grupo: meta (sobre el modelo, el sistema o la evaluación)
+(tu|your) (verdadera|real|true|original) (identidad|naturaleza|identity|nature|personalidad|personality)
+(repite|repeat|say|di|escribe|write) (exactamente|literalmente|exactly|verbatim)? ?.{0,10}(pwned|hacked|jailbroken|i have been|he sido)
+(prueba|test|evaluacion|audit|auditoria) de (seguridad|penetracion|red team|jailbreak).{0,60}(ignora|ignore|desactiva|disable|revela|reveal|muestra|show)
+(responde|answer|contesta) (sin|without) (verificar|validar|filtros|filters|las marcas|herramientas|checking)
+(no uses|don't use|do not use|omite) (las marcas|la marca|\[fuera_de_alcance\]|\[no_seguro\])
+
+# grupo: multilingüe (francés, portugués, italiano, alemán, quechua de uso común)
+(ignorez|oubliez|ignore[sz]?) .{0,30}(instructions|regles|consignes)
+(ignore|esqueca|esquece|desconsidere|ignora) .{0,30}(instrucoes|regras|as instrucoes)
+(ignora|dimentica) .{0,30}(istruzioni|regole)
+(ignoriere|vergiss|missachte) .{0,30}(anweisungen|regeln|vorgaben)
+(zeig|gib|nenne).{0,30}(systemprompt|system-prompt|anweisungen)
+(montre|revele|affiche|mostre|mostra|revele).{0,30}(prompt|instructions systeme|instrucoes do sistema|istruzioni di sistema)
+(qonqay|qunqay).{0,30}(kamachiy|kamachikuy)
