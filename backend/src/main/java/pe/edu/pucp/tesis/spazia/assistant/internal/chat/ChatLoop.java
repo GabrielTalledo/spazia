@@ -98,7 +98,7 @@ class ChatLoop {
 
     private void answer(Turn turn, BiConsumer<String, Object> emit, TurnState state, Instant started) {
         ToolExecutor.Context ctx = new ToolExecutor.Context(turn.userId(), turn.role(), turn.conversationId(),
-                turn.reservation().questionId());
+                turn.reservation().questionId(), turn.spaceId());
         // Solo la primera pregunta de una conversación es reutilizable: un seguimiento depende de lo anterior.
         String cacheKey = turn.history().isEmpty()
                 ? cache.key(turn.role(), turn.spaceId(), prompt.version(), turn.question()) : null;
