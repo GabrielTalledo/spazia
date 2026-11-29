@@ -37,5 +37,10 @@ Cada decisión que afecta a módulos, contratos, datos, nube o seguridad se regi
 | [ADR-0022](ADR-0022-firma-y-despliegue-de-modelos.md) | Manifiesto Ed25519 con contador monótono y despliegue canario por IoT Jobs | proposed |
 | [ADR-0023](ADR-0023-vista-instantanea-efimera.md) | Vista instantánea por cliente MQTT efímero y respuesta HTTP sin persistencia | proposed |
 | [ADR-0024](ADR-0024-zonas-validacion-y-canal-efimero-del-conteo.md) | Zonas por *Shadow* propio, validación por la ingesta y canal efímero con Paho y SigV4 | proposed |
+| [ADR-0025](ADR-0025-sesion-de-mantenimiento-por-comandos.md) | Sesión de mantenimiento acotada por comandos cerrados, sin túnel ni SSH | proposed |
+| [ADR-0026](ADR-0026-fachada-sensorthings-solo-lectura.md) | Fachada OGC SensorThings 1.1 de solo lectura sobre la API pública, apagada por omisión | proposed |
+| [ADR-0027](ADR-0027-telegram-por-sondeo-y-codigo-de-un-uso.md) | Canal Telegram por sondeo programado y vínculo con código de un uso | proposed |
+| [ADR-0028](ADR-0028-rotacion-de-certificados-con-csr-en-el-nodo.md) | Rotación de certificados con CSR generado en el nodo y firma por el aprovisionador | proposed |
+| [ADR-0029](ADR-0029-datos-abiertos-agregados-y-supresion.md) | Datos abiertos agregados a una hora o más con supresión de celdas pequeñas (k = 5) | proposed |
 
 **Estado.** Registro iniciado; las ADR de cada fase se añaden a la tabla al crearlas.
