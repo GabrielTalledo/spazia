@@ -1,7 +1,7 @@
 // Textos de reportes: se registran con `registerMessages` al cargar la vista (catálogo único, i18n/index.ts).
 // Voz cercana y útil; sin nombres de campos ni estados internos.
 export const reportsMessages = {
-  "reports.title": "Reportes",
+  "reports.title": "Reportes programados",
   "reports.hint": "Genera un informe del espacio cuando lo necesites y descárgalo en PDF, Excel o CSV.",
   "reports.space.label": "Espacio",
   "reports.space.none": "No tienes espacios asignados",

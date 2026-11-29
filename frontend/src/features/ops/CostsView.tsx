@@ -34,11 +34,11 @@ registerMessages(costsMessages);
 function Tile({ label, value, hint }: { label: string; value: string | null; hint?: string }) {
   return (
     <li className="flex min-w-0 flex-col gap-1 rounded-card border border-border bg-surface p-(--pad-card)">
-      <span className="truncate text-xs text-fg-2">{label}</span>
-      <span className="num text-title font-semibold text-fg">
+      <span className="text-xs text-fg-2">{label}</span>
+      <span className="num text-title font-semibold break-words text-fg">
         {value ?? <span className="text-fg-3">{t("costs.tile.none")}</span>}
       </span>
-      {hint ? <span className="truncate text-xs text-fg-3">{hint}</span> : null}
+      {hint ? <span className="text-xs text-fg-3">{hint}</span> : null}
     </li>
   );
 }
@@ -79,9 +79,12 @@ function Spend({ data }: { data: CostSummary }) {
   const items = byService(data.items);
   const mayor = Math.max(0, ...items.map((i) => i.amount_usd ?? 0));
   return (
-    <div className="grid min-w-0 content-start gap-(--gap)">
+    <div className="@container grid min-w-0 content-start gap-(--gap)">
       <Module title={t("costs.spend.title")} hint={t("costs.spend.hint")} icon={Wallet}>
-        <ul aria-label={t("costs.tiles.label")} className="grid grid-cols-1 gap-(--gap) sm:grid-cols-2 lg:grid-cols-4">
+        <ul
+          aria-label={t("costs.tiles.label")}
+          className="grid grid-cols-1 gap-(--gap) @xs:grid-cols-2 @3xl:grid-cols-4"
+        >
           <Tile label={t("costs.tile.total")} value={money(data.total_usd)} />
           <Tile label={t("costs.tile.budget")} value={money(data.budget_usd)} />
           <Tile

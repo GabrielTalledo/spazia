@@ -75,7 +75,7 @@ function SortTh({
         onClick={() => onSort(id)}
         aria-label={t("devices.sort.by", { col: t(col) })}
         className={cn(
-          "inline-flex min-h-6 items-center gap-1 rounded-control px-1 transition-colors duration-(--dur-fast) hover:bg-hover hover:text-fg",
+          "inline-flex min-h-6 items-center gap-1 rounded-control px-1 whitespace-nowrap transition-colors duration-(--dur-fast) hover:bg-hover hover:text-fg",
           activo && "font-semibold text-fg",
         )}
       >
@@ -101,12 +101,16 @@ export function DevicesList({ nodes, names, spaces, selectedId, admin, compact }
     return (names.get(n.node_id) ?? "").toLowerCase().includes(texto.trim().toLowerCase());
   });
   const sinSenal = nodes.filter((n) => linkState(n).attention).length;
-  const cfg = compact ? "hidden" : "hidden md:table-cell";
+  // Columnas según el ancho de la tarjeta (consultas de contenedor), no de la ventana: en la flota la lista comparte fila
+  // con otros módulos y a 1366 px no caben las siete columnas (crítica F4, bloqueante 1).
+  const cfg = compact ? "hidden" : "hidden @lg:table-cell";
   const extra = (min: "lg" | "xl" | "2xl") =>
-    compact ? "hidden" : min === "lg" ? "hidden lg:table-cell" : "hidden xl:table-cell";
+    compact ? "hidden" : min === "lg" ? "hidden @2xl:table-cell" : "hidden @3xl:table-cell";
+  // En la lista compacta junto a la ficha, «Última conexión» cede su ancho al nombre si la columna es angosta (1366 px).
+  const ultima = compact ? "hidden @sm:table-cell" : "hidden @lg:table-cell";
 
   return (
-    <div className="flex min-w-0 flex-col gap-(--gap)">
+    <div className="@container flex min-w-0 flex-col gap-(--gap)">
       <div className="flex flex-wrap items-center gap-2">
         <label className={cn("relative min-w-40 flex-1", !compact && "sm:max-w-64")}>
           <span className="sr-only">{t("devices.search")}</span>
@@ -163,7 +167,7 @@ export function DevicesList({ nodes, names, spaces, selectedId, admin, compact }
                   col="devices.col.lastSeen"
                   sort={orden}
                   onSort={alOrdenar}
-                  className={cn("hidden md:table-cell", !compact && "md:min-w-28")}
+                  className={cn(ultima, !compact && "min-w-28")}
                 />
                 <SortTh id="queue" col="devices.col.queue" sort={orden} onSort={alOrdenar} className={extra("lg")} />
                 <SortTh id="config" col="devices.col.config" sort={orden} onSort={alOrdenar} className={cfg} />
@@ -192,34 +196,41 @@ export function DevicesList({ nodes, names, spaces, selectedId, admin, compact }
                         </span>
                       ) : null}
                     </td>
-                    <td className={cn("px-2 align-middle", compact && "w-full max-w-0 truncate")}>
+                    <td className={cn("px-2 align-middle", compact ? "w-full max-w-0 truncate" : "min-w-44 py-1")}>
                       <Link
                         title={nombre}
                         to={`/ops/devices/${encodeURIComponent(n.node_id)}${window.location.search}`}
                         aria-current={activo ? "true" : undefined}
                         className={cn(
                           "inline-flex min-h-6 max-w-full items-center gap-2 font-medium text-fg underline-offset-2 hover:underline",
-                          compact && "truncate",
+                          compact ? "truncate" : "whitespace-nowrap",
                         )}
                       >
                         <span className={compact ? "truncate" : undefined}>{nombre}</span>
-                        {admin && n.is_emulated ? <EmulatedBadge compact={compact} /> : null}
+                        {compact && admin && n.is_emulated ? <EmulatedBadge compact /> : null}
                       </Link>
-                      <span className={cn("num block text-xs text-fg-2 md:hidden", compact && "hidden")}>
+                      {!compact && (espacio || (admin && n.is_emulated)) ? (
+                        <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-fg-2">
+                          {admin && n.is_emulated ? <EmulatedBadge /> : null}
+                          {espacio ? <span className="whitespace-nowrap @3xl:hidden">{espacio}</span> : null}
+                        </span>
+                      ) : null}
+                      <span className={cn("num block text-xs text-fg-2 @lg:hidden", compact && "hidden")}>
                         {formatAge(n.last_seen_at, ahora)}
                       </span>
                     </td>
-                    <td className={cn("px-2 align-middle text-fg-2", extra("xl"))}>{espacio}</td>
+                    <td className={cn("px-2 align-middle whitespace-nowrap text-fg-2", extra("xl"))}>{espacio}</td>
                     <td className={cn("num px-2 align-middle text-fg-2", extra("xl"))}>{n.agent_version ?? "—"}</td>
                     <td
                       className={cn(
-                        "num hidden px-2 align-middle whitespace-nowrap text-fg-2 md:table-cell",
-                        compact ? "w-px" : "md:min-w-28",
+                        "num px-2 align-middle whitespace-nowrap text-fg-2",
+                        ultima,
+                        compact ? "w-px" : "min-w-28",
                       )}
                     >
                       {formatAge(n.last_seen_at, ahora)}
                     </td>
-                    <td className={cn("num px-2 align-middle text-fg-2", extra("lg"))}>
+                    <td className={cn("num px-2 align-middle whitespace-nowrap text-fg-2", extra("lg"))}>
                       {typeof n.queue_depth !== "number" ? (
                         "—"
                       ) : n.queue_depth >= QUEUE_HIGH ? (
@@ -231,7 +242,7 @@ export function DevicesList({ nodes, names, spaces, selectedId, admin, compact }
                         n.queue_depth
                       )}
                     </td>
-                    <td className={cn("px-2 align-middle", cfg)}>
+                    <td className={cn("px-2 align-middle whitespace-nowrap", cfg)}>
                       <ConfigBadge node={n} />
                     </td>
                   </tr>
