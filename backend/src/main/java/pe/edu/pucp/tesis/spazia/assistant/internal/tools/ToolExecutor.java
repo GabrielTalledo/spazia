@@ -18,6 +18,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 import pe.edu.pucp.tesis.spazia.assistant.internal.guard.FreeText;
+import pe.edu.pucp.tesis.spazia.assistant.internal.model.ModelPort;
 import pe.edu.pucp.tesis.spazia.shared.SpaceAccessPolicy;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
@@ -57,6 +58,7 @@ public class ToolExecutor {
     private final JdbcClient jdbc;
     private final JsonMapper mapper;
     private final Clock clock;
+    private ProposalPort proposals;
 
     ToolExecutor(ToolCatalog catalog, ChartCatalog charts, ToolRunners runners, SpaceAccessPolicy policy, JdbcClient jdbc, JsonMapper mapper,
             Clock clock) {
@@ -69,7 +71,32 @@ public class ToolExecutor {
         this.clock = clock;
     }
 
+    /** Herramientas que solo proponen (SPEC-028); sin el bean, no existen. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void proposals(ProposalPort proposals) {
+        this.proposals = proposals;
+    }
+
+    /**
+     * Catálogo que se ofrece al modelo en un paso: consultas del rol más las de propuesta; sin {@code withHeld}, se retiran T-20 a T-24
+     * porque el turno ya ingirió texto libre de herramientas (SPEC-028 R18).
+     */
+    public List<ModelPort.ToolDefinition> definitions(String role, boolean withHeld) {
+        List<ModelPort.ToolDefinition> all = new ArrayList<>(catalog.definitions(role));
+        if (proposals != null) {
+            all.addAll(proposals.definitions(role));
+        }
+        if (!withHeld) {
+            all.removeIf(d -> ProposalPort.HELD.contains(d.name()));
+        }
+        return all;
+    }
+
     public Outcome execute(Context ctx, String name, Map<String, Object> modelInput) {
+        if (proposals != null && proposals.handles(name)) {
+            ProposalPort.Result r = proposals.propose(ctx, name, modelInput == null ? Map.of() : modelInput);
+            return r.error() != null ? failure(name, r.error(), r.blocked()) : store(ctx, name, List.of(r.spaceId()), r.data());
+        }
         ToolCatalog.Tool tool = catalog.byName(name).orElse(null);
         if (tool == null || !tool.roles().contains(ctx.role())) {
             return failure(name, "unauthorized", true);

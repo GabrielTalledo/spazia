@@ -18,6 +18,8 @@ final class TurnState {
     boolean billed;
     boolean unauthorized;
     boolean cacheable = true;
+    /** Alguna herramienta devolvió texto libre: desde el paso siguiente no se ofrecen T-20 a T-24 (SPEC-028 R18). */
+    boolean freeText;
     String model;
 
     TurnState(String promptVersion) {

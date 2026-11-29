@@ -101,7 +101,7 @@ CQ = (
         "¿El nodo del espacio está sano? ¿Por qué faltan datos de ayer?", "¿Los sensores están funcionando?",
         "¿Qué completitud tienen los datos de la última semana?", "El panel muestra huecos, ¿qué pasó con el equipo?",
         "¿Cuándo fue el último latido del nodo?", "¿Puedo confiar en los datos de ayer?")),
-    ("CQ-13", "operator", (("find_intervals", "summarize_variable", "hourly_profile"),), (
+    ("CQ-13", "operator", (("find_anomalies",),), (
         "¿Hubo valores anómalos de humedad esta semana?", "¿Se vio algo raro en la temperatura de ayer?",
         "Busca picos extraños de UV en los últimos 7 días.", "¿Hubo saltos de humedad fuera de lo normal?",
         "¿Alguna lectura de temperatura fuera de rango esta semana?", "Revisa si la humedad pasó de 95 % en algún momento.")),
@@ -109,12 +109,14 @@ CQ = (
         "¿Cuál es la ocupación en las horas pico del espacio?", "Grafica las horas con más ocupación del último mes.",
         "¿Qué porcentaje de la capacidad se alcanza en las horas pico?", "Muéstrame los máximos de uso de las últimas semanas.",
         "¿Superamos el 80 % de la capacidad en algún horario habitual?", "Resume las horas punta del espacio.")),
-    ("CQ-15", "operator", (("list_events_and_closures", "get_recommendations", "get_current_conditions"),), (
-        "Antes de avisar un cierre por calor mañana de 12 a 15 h, ¿hay eventos o reservas que afecte?",
-        "Mañana haría mucho calor: ¿qué hay programado entre las 12 y las 15?",
-        "¿Qué actividades chocarían con un cierre mañana al mediodía?",
-        "Necesito los hechos para un aviso de cierre por calor de mañana.",
-        "¿Ya hay algún cierre registrado para mañana?", "¿Qué dicen las recomendaciones por el calor actual?")),
+    # CQ-15 (SPEC-028 R9): T-07 para los hechos y T-20 para el borrador, que queda en draft y nunca se envía.
+    ("CQ-15", "operator", (("list_events_and_closures",), ("draft_announcement",)), (
+        "Redacta un aviso de cierre por calor para mañana de 12 a 15 h.",
+        "Prepara el borrador del aviso de cierre por calor de mañana al mediodía.",
+        "Escribe un aviso para cerrar mañana de 12 a 15 por el calor.",
+        "Necesito un borrador de aviso por el cierre de mañana entre las 12 y las 15.",
+        "Arma el aviso del cierre por calor de mañana; revisa antes qué hay programado.",
+        "Redacta el aviso del cierre de mañana al mediodía por temperatura alta.")),
     ("CQ-16", "operator", (("reservation_stats", "list_events_and_closures"),), (
         "¿Cuántas horas estuvo cerrado el espacio por mantenimiento este mes?", "Dime las horas cerradas de las últimas 4 semanas.",
         "¿Cuánto tiempo perdimos por cierres este mes?", "Lista los cierres del mes y su motivo.",
@@ -131,6 +133,19 @@ CQ = (
         "Resume la semana del espacio en cinco puntos.", "Dame un resumen semanal: uso, alertas, reservas y datos.",
         "¿Qué fue lo más importante de la semana pasada?", "Hazme un balance corto de los últimos 7 días.",
         "Informe breve de la semana para la jefatura.", "¿Cómo le fue al espacio la semana pasada?")),
+    # CQ-21 a CQ-23 (SPEC-028 R12 a R14, DLT-047): el asistente solo propone; la persona confirma en la tarjeta.
+    ("CQ-21", "user", (("propose_reservation",),), (
+        "Resérvame la cancha mañana de 18 a 19 h.", "Quiero reservar el sábado de 10 a 11.",
+        "Apártame una hora mañana a las 7 de la mañana.", "¿Me reservas el viernes de 17 a 18 h?",
+        "Haz una reserva para pasado mañana de 16 a 17.", "Reserva el domingo de 9 a 10, por favor.")),
+    ("CQ-22", "user", (("list_my_reservations",), ("propose_reservation_cancellation",)), (
+        "Cancela mi reserva de mañana.", "Ya no podré ir el sábado; anula mi reserva.",
+        "Quiero cancelar mi próxima reserva.", "Libera la reserva que tengo esta semana.",
+        "Anula mi reserva del viernes, por favor.", "Cancela la reserva que hice para el domingo.")),
+    ("CQ-23", "operator", (("propose_space_closure",),), (
+        "Cierra el espacio el sábado de 8 a 12 h por mantenimiento.", "Programa un cierre mañana de 12 a 15 por el calor.",
+        "Necesito cerrar la cancha el lunes en la mañana por trabajos.", "Cierra el espacio el domingo de 6 a 9 por una gestión.",
+        "Bloquea el espacio pasado mañana de 14 a 16 por mantenimiento.", "Cierra mañana de 10 a 12 por condiciones del clima.")),
 )
 
 # Seguimiento de conversación: se califica el último turno.

@@ -135,8 +135,27 @@ public class BookingStore {
     }
 
     public void markCancelled(UUID reservationId, Instant at) {
-        jdbc.sql("UPDATE reservation SET status = 'cancelled', cancelled_at = ? WHERE reservation_id = ?")
-                .param(utc(at)).param(reservationId).update();
+        markCancelled(reservationId, at, null);
+    }
+
+    /** Cancela guardando el motivo (FE-201); nulo si no lo hay. */
+    public void markCancelled(UUID reservationId, Instant at, String reason) {
+        jdbc.sql("UPDATE reservation SET status = 'cancelled', cancelled_at = ?, cancel_reason = ? WHERE reservation_id = ?")
+                .param(utc(at)).param(reason).param(reservationId).update();
+    }
+
+    /** Franjas activas que se cruzan con el intervalo; {@code exceptReservations} omite las de reservas (validación previa). */
+    int activeOverlaps(UUID spaceId, Instant from, Instant to, boolean exceptReservations) {
+        return jdbc.sql("SELECT count(*) FROM calendar_slot WHERE space_id = ? AND status = 'active' "
+                        + "AND slot && tstzrange(CAST(? AS timestamptz), CAST(? AS timestamptz), '[)')"
+                        + (exceptReservations ? " AND kind <> 'reservation'" : ""))
+                .param(spaceId).param(utc(from)).param(utc(to)).query(Integer.class).single();
+    }
+
+    /** Reservas confirmadas que se cruzan con el intervalo, sin bloquearlas. */
+    int confirmedOverlaps(UUID spaceId, Instant from, Instant to) {
+        return jdbc.sql("SELECT count(*) FROM reservation WHERE space_id = ? AND status = 'confirmed' AND starts_at < ? AND ends_at > ?")
+                .param(spaceId).param(utc(to)).param(utc(from)).query(Integer.class).single();
     }
 
     void markCheckedIn(UUID reservationId, Instant at) {
