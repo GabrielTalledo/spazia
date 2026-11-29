@@ -8,7 +8,12 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -22,8 +27,9 @@ class DisplayMessageService {
 
     /** Máximo de {@code ttl_s} del catálogo de órdenes ({@code command.v1}); también la duración máxima de un mensaje. */
     static final Duration MAX_DURATION = Duration.ofSeconds(3600);
-    private static final int MIN_TTL_S = 5;
+    static final int MIN_TTL_S = 5;
     private static final int BATCH = 100;
+    private static final Logger LOG = LoggerFactory.getLogger(DisplayMessageService.class);
 
     private final DisplayMessageStore store;
     private final CommandService commands;
@@ -106,6 +112,35 @@ class DisplayMessageService {
         }
         UUID lastCommand = last;
         transaction.executeWithoutResult(s -> store.markActive(m.id(), lastCommand));
+    }
+
+    /**
+     * Guarda, dentro de la transacción de quien llama, un mensaje que empieza ya y lo emite solo cuando esa transacción se confirma: si se
+     * deshace, ningún nodo recibe la orden (INV-09). Si la emisión inmediata falla, la completa el barrido.
+     */
+    DisplayMessageStore.Row createOnCommit(UUID spaceId, UUID nodeId, String text, String severity, Instant endsAt, UUID actor) {
+        Instant now = clock.instant().truncatedTo(ChronoUnit.MILLIS);
+        DisplayMessageStore.Row row = new DisplayMessageStore.Row(UuidV7.next(now.toEpochMilli()), spaceId, nodeId, text, severity, now,
+                endsAt, "scheduled", "user", actor, null, now, null);
+        transaction.executeWithoutResult(s -> store.insert(row));
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                emitCommitted();
+            }
+        });
+        return row;
+    }
+
+    /** Barrido fuera de la transacción ya confirmada, para que cada orden se guarde antes de publicarse. */
+    private void emitCommitted() {
+        TransactionTemplate outside = new TransactionTemplate(transaction.getTransactionManager());
+        outside.setPropagationBehavior(TransactionDefinition.PROPAGATION_NOT_SUPPORTED);
+        try {
+            outside.executeWithoutResult(s -> sweep());
+        } catch (RuntimeException e) {
+            LOG.warn("El mensaje de pantalla quedó para el barrido: {}", e.toString());
+        }
     }
 
     private List<UUID> targets(DisplayMessageStore.Row m) {

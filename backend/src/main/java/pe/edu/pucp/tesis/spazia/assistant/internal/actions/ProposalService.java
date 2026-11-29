@@ -1,5 +1,6 @@
 package pe.edu.pucp.tesis.spazia.assistant.internal.actions;
 
+import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -31,6 +32,9 @@ import tools.jackson.databind.json.JsonMapper;
  */
 @Service
 class ProposalService implements ProposalPort {
+
+    /** Por debajo del límite de 4096 bytes de {@code ai_proposed_action.params}, con margen para el formato de jsonb. */
+    private static final int MAX_PARAMS_BYTES = 3900;
 
     private final ActionTools tools;
     private final ProposalStore store;
@@ -119,6 +123,10 @@ class ProposalService implements ProposalPort {
             return error(e.failureCode(), false);
         }
         String params = mapper.writeValueAsString(plan.params());
+        if (params.getBytes(StandardCharsets.UTF_8).length > MAX_PARAMS_BYTES) {
+            refused(ctx, space, plan, "invalid_input");
+            return error("invalid_input", false);
+        }
         Map<String, Object> summary = ProposalViews.summary(plan.kind(), spaces.name(space), plan.params(), preview);
         UUID id = UUID.randomUUID();
         Instant expires = now.plus(Duration.ofMinutes(limits.ttlMinutes()));

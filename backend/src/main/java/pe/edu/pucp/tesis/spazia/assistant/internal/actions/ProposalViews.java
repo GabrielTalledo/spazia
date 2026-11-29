@@ -51,8 +51,9 @@ final class ProposalViews {
         s.put("people", preview.affectedPeople() < 0 ? null : preview.affectedPeople());
         s.put("reason", params.get("reason") instanceof String r ? clip(reasonLabel(r), 200) : null);
         List<String> consequences = new ArrayList<>();
-        if (preview.consequences() != null && !preview.consequences().isBlank()) {
-            consequences.add(clip(preview.consequences(), 160));
+        if (preview.consequences() != null) {
+            // Un renglón por consecuencia: hasta 4 de 160 caracteres (contrato ProposedActionSummary).
+            preview.consequences().lines().filter(l -> !l.isBlank()).limit(4).forEach(l -> consequences.add(clip(l, 160)));
         }
         s.put("consequences", consequences);
         s.put("second_step", kind == ActionKind.RESERVATION_CANCEL || kind == ActionKind.SPACE_CLOSURE);
