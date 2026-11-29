@@ -3,10 +3,14 @@
 El deseado es zone-set/1; el nodo lo valida, lo guarda (`ZoneStore`) y reporta `{zones_version}` del último conjunto
 válido. Ante una `delta` pide el documento completo (`get`), como describe el contrato. Pide `get` al arrancar y al
 reconectar, y publica con el mismo cubo de fichas que el *Shadow* `config` (pico de R27).
+Como `reported` solo lleva `zones_version`, IoT Core publica una `delta` tras cada reporte aunque el nodo esté al día
+(los demás campos de zone-set/1 nunca se reportan): esa `delta` sin `zones_version` se ignora para no entrar en el
+vaivén `update` → `delta` → `get` → `update` que acaparaba el cubo y frenaba la cola de datos (EV-103).
 """
 
 from __future__ import annotations
 
+import asyncio
 import json
 
 from ..retry import Backoff, rejection_of
@@ -33,8 +37,14 @@ class ZonesShadow:
         self.bucket = bucket
         self.due: list[str] = ["get"]
         self.error: str | None = None  # motivo del último documento rechazado (solo diagnóstico local)
+        self._lock = asyncio.Lock()
         if store.latest() is not None:
             self.due.append("update")
+
+    @property
+    def pending(self) -> bool:
+        """Hay algo por publicar y ningún rechazo lo aplaza: el agente acorta su espera para enviarlo."""
+        return bool(self.due) and self.retry.ready()
 
     def for_version(self, wanted: int) -> ZoneSet | None:
         return self.store.for_version(wanted)
@@ -42,10 +52,25 @@ class ZonesShadow:
     async def on_message(self, topic: str, payload: bytes) -> None:
         """Ruta del despachador para `get/accepted` y `update/delta` del Shadow `zones`."""
         if topic == zones_topic(self.thing, "update/delta"):
-            self._want("get")
+            if (step := self._delta_step(payload)) is not None:
+                self._want(step)
         elif topic == zones_topic(self.thing, "get/accepted"):
             self._on_document(payload)
         await self.pump()
+
+    def _delta_step(self, payload: bytes) -> str | None:
+        """Qué pide una `delta`: `get` si la versión deseada no está guardada, `update` si está guardada pero el
+        reportado quedó atrás, y nada si no trae `zones_version` (reportado y deseado ya coinciden en la versión)."""
+        try:
+            state = json.loads(payload)["state"]
+        except (ValueError, KeyError, TypeError):
+            return "get"  # sin cuerpo legible: se pide el documento, como dice el contrato
+        latest = self.store.latest()
+        if not isinstance(state, dict) or latest is None:
+            return "get"
+        if "zones_version" not in state:
+            return None
+        return "update" if state["zones_version"] == latest.version else "get"
 
     def _on_document(self, payload: bytes) -> None:
         try:
@@ -54,12 +79,14 @@ class ZonesShadow:
         except (ValueError, KeyError, TypeError):
             return  # sin deseado todavía: no hay nada que aplicar
         try:
-            self.store.put(desired)
+            zone_set = self.store.put(desired)
         except ZoneSetError as error:  # un conjunto inválido no se aplica ni se guarda; sigue el anterior
             self.error = str(error)[:280]
             return
         self.error = None
-        self._want("update")
+        reported = (doc["state"].get("reported") or {}) if isinstance(doc["state"], dict) else {}
+        if not isinstance(reported, dict) or reported.get("zones_version") != zone_set.version:
+            self._want("update")  # ya reportada: repetirla solo provoca otra `delta`
 
     def _want(self, step: str) -> None:
         if step not in self.due:
@@ -71,19 +98,28 @@ class ZonesShadow:
         self.retry.reset()
 
     async def pump(self) -> bool:
-        """Publica lo pendiente mientras haya fichas; False solo si el enlace cayó (un rechazo aplaza el reintento)."""
-        while self.due and self.retry.ready() and self.bucket.try_take():
-            step = self.due[0]
-            topic = zones_topic(self.thing, step)
-            if not await self.publisher.publish(topic, self._payload(step)):
-                if (code := rejection_of(self.publisher)) is None:
-                    return False
-                self.retry.reject(topic, code)
-                return True
-            self.retry.reset()
-            if step in self.due:
-                self.due.remove(step)
-        return True
+        """Publica lo pendiente mientras haya fichas; False solo si el enlace cayó (un rechazo aplaza el reintento).
+
+        Un envío a la vez y como mucho lo que estaba pendiente al entrar: lo que agreguen las respuestas que llegan
+        durante la espera del PUBACK sale en el paso siguiente, después de la cola de datos (nunca un bucle sin fin).
+        """
+        if self._lock.locked():
+            return True
+        async with self._lock:
+            budget = len(self.due)
+            while budget and self.due and self.retry.ready() and self.bucket.try_take():
+                budget -= 1
+                step = self.due[0]
+                topic = zones_topic(self.thing, step)
+                if not await self.publisher.publish(topic, self._payload(step)):
+                    if (code := rejection_of(self.publisher)) is None:
+                        return False
+                    self.retry.reject(topic, code)
+                    return True
+                self.retry.reset()
+                if step in self.due:
+                    self.due.remove(step)
+            return True
 
     def _payload(self, step: str) -> dict:
         if step == "get":

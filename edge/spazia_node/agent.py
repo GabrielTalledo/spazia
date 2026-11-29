@@ -177,9 +177,8 @@ class Agent(DispatchMixin, LocalAlertsMixin):
         self._high_signalled = high
 
     async def pump(self) -> None:
-        """Un paso de envío sin esperas: primero *Shadow* y acuses, luego datos; todo respeta el cubo (R27)."""
-        if await self.shadow.sync(self._outbox):  # con el enlace caído no se gastan fichas en la cola
-            await self._outbox.drain()
+        """Un paso de envío sin esperas: *Shadow* y acuses, luego datos, en turnos si falta ficha (R27, EV-103)."""
+        await self._outbox.step(self.shadow.sync)
 
     def reconfigure(self, config: NodeConfig) -> None:
         """Aplica una configuración nueva: reglas, horario y agenda se recalculan (decisión 4)."""
@@ -255,7 +254,7 @@ class Agent(DispatchMixin, LocalAlertsMixin):
     def _next_delay(self) -> float:
         now = self.ctl.clock.now()
         delay = (self._next_sample_at - now).total_seconds() if self._next_sample_at else 0.0
-        if self._outbox.backlog or self.shadow.starved:
+        if self._outbox.backlog or self.shadow.waiting:
             delay = min(delay, DRAIN_STEP_S)
         return max(delay, 0.001)
 
