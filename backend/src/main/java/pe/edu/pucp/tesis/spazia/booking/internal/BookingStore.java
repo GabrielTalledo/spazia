@@ -16,16 +16,17 @@ import org.springframework.stereotype.Component;
  * NOTHING}: el {@code EXCLUDE} decide quién gana bajo concurrencia sin abortar la transacción (INV-04, AP-11).
  */
 @Component
-class BookingStore {
+public class BookingStore {
 
     /** Reserva con el nombre del espacio, tal como la devuelve la API. */
-    record ReservationRow(UUID reservationId, UUID spaceId, String spaceName, UUID userId, UUID slotId, String status, Instant startsAt,
-                          Instant endsAt, int partySize, Instant checkedInAt, Instant cancelledAt) {
+    public record ReservationRow(UUID reservationId, UUID spaceId, String spaceName, UUID userId, UUID slotId, String status,
+                                 Instant startsAt, Instant endsAt, int partySize, Instant checkedInAt, Instant cancelledAt, UUID seriesId,
+                                 Instant releasedAt, String releaseReason) {
     }
 
     private static final String RESERVATION = """
             SELECT r.reservation_id, r.space_id, s.name, r.app_user_id, r.calendar_slot_id, r.status, r.starts_at, r.ends_at,
-                   r.party_size, r.checked_in_at, r.cancelled_at
+                   r.party_size, r.checked_in_at, r.cancelled_at, r.series_id, r.released_at, r.release_reason
               FROM reservation r JOIN space s ON s.space_id = r.space_id
             """;
 
@@ -35,35 +36,38 @@ class BookingStore {
         this.jdbc = jdbc;
     }
 
-    static OffsetDateTime utc(Instant t) {
+    public static OffsetDateTime utc(Instant t) {
         return t == null ? null : OffsetDateTime.ofInstant(t, ZoneOffset.UTC);
     }
 
-    Policy policy(UUID spaceId) {
+    public Policy policy(UUID spaceId) {
         return jdbc.sql("""
                         SELECT slot_minutes, min_minutes, max_minutes, max_advance_days, max_active_per_user, cancel_deadline_minutes,
-                               no_show_release_minutes, waitlist_enabled, max_per_day_per_user
+                               no_show_release_minutes, waitlist_enabled, max_per_day_per_user, check_in_required, waitlist_offer_minutes
                           FROM booking_policy WHERE space_id = ?
                         """).param(spaceId)
                 .query((rs, i) -> new Policy(rs.getInt(1), rs.getInt(2), rs.getInt(3), rs.getInt(4), rs.getInt(5), rs.getInt(6),
-                        rs.getInt(7), rs.getBoolean(8), rs.getInt(9)))
+                        rs.getInt(7), rs.getBoolean(8), rs.getInt(9), rs.getBoolean(10), rs.getInt(11)))
                 .optional().orElse(Policy.DEFAULT);
     }
 
     void savePolicy(UUID spaceId, Policy p) {
         jdbc.sql("""
                         INSERT INTO booking_policy (space_id, slot_minutes, min_minutes, max_minutes, max_advance_days, max_active_per_user,
-                               cancel_deadline_minutes, no_show_release_minutes, waitlist_enabled, max_per_day_per_user, updated_at)
-                        VALUES (:s, :a, :b, :c, :d, :e, :f, :g, :h, :i, now())
+                               cancel_deadline_minutes, no_show_release_minutes, waitlist_enabled, max_per_day_per_user, check_in_required,
+                               waitlist_offer_minutes, updated_at)
+                        VALUES (:s, :a, :b, :c, :d, :e, :f, :g, :h, :i, :j, :k, now())
                         ON CONFLICT (space_id) DO UPDATE SET slot_minutes = excluded.slot_minutes, min_minutes = excluded.min_minutes,
                                max_minutes = excluded.max_minutes, max_advance_days = excluded.max_advance_days,
                                max_active_per_user = excluded.max_active_per_user, cancel_deadline_minutes = excluded.cancel_deadline_minutes,
                                no_show_release_minutes = excluded.no_show_release_minutes, waitlist_enabled = excluded.waitlist_enabled,
-                               max_per_day_per_user = excluded.max_per_day_per_user, updated_at = now()
+                               max_per_day_per_user = excluded.max_per_day_per_user, check_in_required = excluded.check_in_required,
+                               waitlist_offer_minutes = excluded.waitlist_offer_minutes, updated_at = now()
                         """)
                 .param("s", spaceId).param("a", p.slotMinutes()).param("b", p.minMinutes()).param("c", p.maxMinutes())
                 .param("d", p.maxAdvanceDays()).param("e", p.maxActivePerUser()).param("f", p.cancelDeadlineMinutes())
-                .param("g", p.noShowReleaseMinutes()).param("h", p.waitlistEnabled()).param("i", p.maxPerDayPerUser()).update();
+                .param("g", p.noShowReleaseMinutes()).param("h", p.waitlistEnabled()).param("i", p.maxPerDayPerUser())
+                .param("j", p.checkInRequired()).param("k", p.waitlistOfferMinutes()).update();
     }
 
     /** Serializa las reservas de una misma persona en un espacio hasta el fin de la transacción (cupos sin carreras). */
@@ -71,12 +75,29 @@ class BookingStore {
         jdbc.sql("SELECT pg_advisory_xact_lock(hashtextextended(:k, 0))").param("k", spaceId + "|" + userId).query().singleRow();
     }
 
+    /**
+     * Candado de ofertas del espacio (R11): las reservas lo toman compartido y quien emite ofertas, exclusivo. Así una oferta nunca se
+     * emite sobre una franja que otra transacción está reservando, ni una reserva ignora una oferta recién emitida.
+     */
+    public void lockOffers(UUID spaceId, boolean exclusive) {
+        jdbc.sql("SELECT " + (exclusive ? "pg_advisory_xact_lock" : "pg_advisory_xact_lock_shared") + "(hashtextextended(:k, 0))")
+                .param("k", "offers|" + spaceId).query().singleRow();
+    }
+
+    /** Hay una oferta vigente de otra persona que se superpone con el intervalo (R11). */
+    public boolean offerPending(UUID spaceId, UUID userId, Instant from, Instant to) {
+        return jdbc.sql("""
+                        SELECT EXISTS (SELECT 1 FROM waitlist_entry WHERE space_id = :s AND status = 'offered' AND app_user_id <> :u
+                                          AND slot && tstzrange(CAST(:a AS timestamptz), CAST(:b AS timestamptz), '[)'))
+                        """).param("s", spaceId).param("u", userId).param("a", utc(from)).param("b", utc(to)).query(Boolean.class).single();
+    }
+
     int countActive(UUID userId, UUID spaceId, Instant now) {
         return jdbc.sql("SELECT count(*) FROM reservation WHERE app_user_id = ? AND space_id = ? AND status = 'confirmed' AND ends_at > ?")
                 .param(userId).param(spaceId).param(utc(now)).query(Integer.class).single();
     }
 
-    int countInRange(UUID userId, UUID spaceId, Instant from, Instant to) {
+    public int countInRange(UUID userId, UUID spaceId, Instant from, Instant to) {
         return jdbc.sql("""
                         SELECT count(*) FROM reservation WHERE app_user_id = ? AND space_id = ? AND status = 'confirmed'
                            AND starts_at >= ? AND starts_at < ?
@@ -84,7 +105,7 @@ class BookingStore {
     }
 
     /** Inserta la franja activa; {@code false} si el {@code EXCLUDE} la rechaza por solape (INV-04). */
-    boolean insertSlot(UUID slotId, UUID spaceId, String kind, Instant from, Instant to) {
+    public boolean insertSlot(UUID slotId, UUID spaceId, String kind, Instant from, Instant to) {
         return jdbc.sql("""
                         INSERT INTO calendar_slot (calendar_slot_id, space_id, slot, kind, status)
                         VALUES (:id, :s, tstzrange(CAST(:a AS timestamptz), CAST(:b AS timestamptz), '[)'), :k, 'active')
@@ -93,24 +114,27 @@ class BookingStore {
                 .update() == 1;
     }
 
-    void insertReservation(UUID id, UUID spaceId, UUID slotId, UUID userId, Instant from, Instant to, int party) {
+    void insertReservation(UUID id, UUID spaceId, UUID slotId, UUID userId, Instant from, Instant to, int party, UUID seriesId,
+                           Instant at) {
         jdbc.sql("""
-                        INSERT INTO reservation (reservation_id, space_id, calendar_slot_id, app_user_id, status, starts_at, ends_at, party_size)
-                        VALUES (?, ?, ?, ?, 'confirmed', ?, ?, ?)
-                        """).param(id).param(spaceId).param(slotId).param(userId).param(utc(from)).param(utc(to)).param(party).update();
+                        INSERT INTO reservation (reservation_id, space_id, calendar_slot_id, app_user_id, status, starts_at, ends_at,
+                                                 party_size, series_id, created_at)
+                        VALUES (?, ?, ?, ?, 'confirmed', ?, ?, ?, ?, ?)
+                        """).param(id).param(spaceId).param(slotId).param(userId).param(utc(from)).param(utc(to)).param(party)
+                .param(seriesId).param(utc(at)).update();
     }
 
-    Optional<ReservationRow> find(UUID spaceId, UUID reservationId, boolean forUpdate) {
+    public Optional<ReservationRow> find(UUID spaceId, UUID reservationId, boolean forUpdate) {
         return jdbc.sql(RESERVATION + " WHERE r.reservation_id = ? AND r.space_id = ?" + (forUpdate ? " FOR UPDATE OF r" : ""))
                 .param(reservationId).param(spaceId).query(BookingStore::row).optional();
     }
 
-    void setSlotStatus(UUID spaceId, UUID slotId, String status) {
+    public void setSlotStatus(UUID spaceId, UUID slotId, String status) {
         jdbc.sql("UPDATE calendar_slot SET status = ?, updated_at = now() WHERE space_id = ? AND calendar_slot_id = ?")
                 .param(status).param(spaceId).param(slotId).update();
     }
 
-    void markCancelled(UUID reservationId, Instant at) {
+    public void markCancelled(UUID reservationId, Instant at) {
         jdbc.sql("UPDATE reservation SET status = 'cancelled', cancelled_at = ? WHERE reservation_id = ?")
                 .param(utc(at)).param(reservationId).update();
     }
@@ -129,7 +153,16 @@ class BookingStore {
     }
 
     void markReleased(UUID reservationId) {
-        jdbc.sql("UPDATE reservation SET status = 'released', released_at = now(), release_reason = 'closure' WHERE reservation_id = ?").param(reservationId).update();
+        release(reservationId, "closure", null);
+    }
+
+    /** Libera la reserva con motivo y hora (DPR-082: ck_reservation_released exige ambos); {@code at} nulo usa la hora de la base. */
+    public void release(UUID reservationId, String reason, Instant at) {
+        jdbc.sql("""
+                        UPDATE reservation SET status = 'released', released_at = COALESCE(CAST(:at AS timestamptz), now()),
+                               release_reason = :why
+                         WHERE reservation_id = :id
+                        """).param("at", utc(at)).param("why", reason).param("id", reservationId).update();
     }
 
     /** Página de reservas por persona (AP-13) o por espacio (AP-12); orden {@code (starts_at, id)} descendente con cursor. */
@@ -145,10 +178,11 @@ class BookingStore {
 
     private static ReservationRow row(ResultSet rs, int i) throws SQLException {
         return new ReservationRow(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getString(3), rs.getObject(4, UUID.class),
-                rs.getObject(5, UUID.class), rs.getString(6), instant(rs, 7), instant(rs, 8), rs.getInt(9), instant(rs, 10), instant(rs, 11));
+                rs.getObject(5, UUID.class), rs.getString(6), instant(rs, 7), instant(rs, 8), rs.getInt(9), instant(rs, 10), instant(rs, 11),
+                rs.getObject(12, UUID.class), instant(rs, 13), rs.getString(14));
     }
 
-    static Instant instant(ResultSet rs, int col) throws SQLException {
+    public static Instant instant(ResultSet rs, int col) throws SQLException {
         OffsetDateTime t = rs.getObject(col, OffsetDateTime.class);
         return t == null ? null : t.toInstant();
     }

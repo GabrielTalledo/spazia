@@ -25,7 +25,7 @@ import pe.edu.pucp.tesis.spazia.space.SpaceProfile;
  * (X-10); la cancelación libera la franja en la misma transacción.
  */
 @Service
-class ReservationService {
+public class ReservationService {
 
     private static final int MAX_ATTEMPTS = 4;
 
@@ -47,15 +47,40 @@ class ReservationService {
     }
 
     ReservationRow create(UUID spaceId, UUID userId, Instant from, Instant to, int party) {
-        SpaceProfile space = spaces.profile(spaceId).orElseThrow(() -> new BookingException(404, null, null));
-        Policy policy = store.policy(spaceId);
+        spaces.profile(spaceId).orElseThrow(() -> new BookingException(404, null, null));
         Instant now = clock.instant();
-        ReservationRules.check(policy, space, from, to, party, now);
-        return retrying(() -> tx.execute(s -> insert(spaceId, userId, from, to, party, policy, space.timezone(), now)));
+        return retrying(() -> tx.execute(s -> book(spaceId, userId, from, to, party, null, now)));
     }
 
-    private ReservationRow insert(UUID spaceId, UUID userId, Instant from, Instant to, int party, Policy policy, ZoneId zone, Instant now) {
+    /**
+     * Vía única de inserción de una reserva (política, cuotas, ofertas vigentes y {@code EXCLUDE}); la usan la reserva directa, cada
+     * ocurrencia de una serie y la aceptación de una oferta (SPEC-025 §2.3). Debe llamarse dentro de una transacción: un rechazo lanza
+     * {@link BookingException} sin haber escrito nada, de modo que quien llama puede capturarlo y seguir (series, R5).
+     */
+    public ReservationRow book(UUID spaceId, UUID userId, Instant from, Instant to, int party, UUID seriesId, Instant now) {
+        return book(spaceId, userId, from, to, party, seriesId, now, false);
+    }
+
+    /**
+     * Reserva de una oferta aceptada (R12): la misma vía, que además admite una franja ya empezada y sin terminar, porque una
+     * liberación por ausencia la ofrece después de su inicio (DPR-084).
+     */
+    public ReservationRow bookOffered(UUID spaceId, UUID userId, Instant from, Instant to, Instant now) {
+        return book(spaceId, userId, from, to, 1, null, now, true);
+    }
+
+    private ReservationRow book(UUID spaceId, UUID userId, Instant from, Instant to, int party, UUID seriesId, Instant now,
+                                boolean startedAllowed) {
+        SpaceProfile space = spaces.profile(spaceId).orElseThrow(() -> new BookingException(404, null, null));
+        Policy policy = store.policy(spaceId);
+        ReservationRules.check(policy, space, from, to, party, now, startedAllowed);
+        return insert(spaceId, userId, from, to, party, policy, space.timezone(), now, seriesId);
+    }
+
+    private ReservationRow insert(UUID spaceId, UUID userId, Instant from, Instant to, int party, Policy policy, ZoneId zone, Instant now,
+                                  UUID seriesId) {
         store.lockUser(spaceId, userId);
+        store.lockOffers(spaceId, false);
         if (store.countActive(userId, spaceId, now) >= policy.maxActivePerUser()) {
             throw new BookingException(409, "policy_max_active",
                     "Alcanzaste el máximo de reservas activas permitido en este espacio. Cancela una para reservar otra.");
@@ -65,12 +90,16 @@ class ReservationService {
                 >= policy.maxPerDayPerUser()) {
             throw new BookingException(409, "policy_max_daily", "Ya reservaste el máximo permitido para ese día.");
         }
+        if (store.offerPending(spaceId, userId, from, to)) {
+            throw new BookingException(409, "waitlist_offer_pending",
+                    "Ese horario está ofrecido a otra persona de la lista de espera. Elige otro o únete a la lista.");
+        }
         UUID slotId = UUID.randomUUID();
         if (!store.insertSlot(slotId, spaceId, "reservation", from, to)) {
             throw new BookingException(409, "slot_taken", "Ese horario ya no está disponible. Elige otro.");
         }
         UUID id = UUID.randomUUID();
-        store.insertReservation(id, spaceId, slotId, userId, from, to, party);
+        store.insertReservation(id, spaceId, slotId, userId, from, to, party, seriesId, now);
         events.publishEvent(new ReservationConfirmed(UUID.randomUUID(), id, spaceId, userId, from, to, party, now));
         return store.find(spaceId, id, false).orElseThrow();
     }
@@ -92,13 +121,21 @@ class ReservationService {
                 throw new BookingException(409, "cancel_deadline_passed",
                         "Ya pasó el plazo para cancelar esta reserva. Comunícate con el personal del espacio.");
             }
-            store.markCancelled(reservationId, now);
-            store.setSlotStatus(spaceId, r.slotId(), "cancelled");
-            events.publishEvent(new ReservationCancelled(UUID.randomUUID(), reservationId, spaceId, r.userId(), r.startsAt(), r.endsAt(),
-                    staff ? ReservationCancelled.CancelledBy.OPERATOR : ReservationCancelled.CancelledBy.USER, null, now));
+            free(r, staff ? ReservationCancelled.CancelledBy.OPERATOR : ReservationCancelled.CancelledBy.USER, now);
             audit.user("reservation.cancel", "reservation", reservationId, spaceId, actorId, detail(staff, r));
             return store.find(spaceId, reservationId, false).orElseThrow();
         }));
+    }
+
+    /**
+     * Cancela una reserva vigente ya bloqueada, libera su franja y publica el hecho; lo usan la cancelación y las series (R7).
+     * Debe llamarse dentro de una transacción.
+     */
+    public void free(ReservationRow r, ReservationCancelled.CancelledBy by, Instant now) {
+        store.markCancelled(r.reservationId(), now);
+        store.setSlotStatus(r.spaceId(), r.slotId(), "cancelled");
+        events.publishEvent(new ReservationCancelled(UUID.randomUUID(), r.reservationId(), r.spaceId(), r.userId(), r.startsAt(),
+                r.endsAt(), by, null, now));
     }
 
     /** Registra la asistencia (personal): solo una reserva vigente, una vez y antes de que termine. */
@@ -123,7 +160,7 @@ class ReservationService {
     }
 
     /** Reintenta ante interbloqueo (40P01) o fallo de serialización (40001), de forma acotada (X-10). */
-    private static <T> T retrying(java.util.function.Supplier<T> action) {
+    public static <T> T retrying(java.util.function.Supplier<T> action) {
         for (int attempt = 1; ; attempt++) {
             try {
                 return action.get();

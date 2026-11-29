@@ -14,12 +14,12 @@ import pe.edu.pucp.tesis.spazia.shared.Cursor;
 import pe.edu.pucp.tesis.spazia.shared.web.FieldIssue;
 
 /** Cuerpos JSON de las rutas de reservas, con las claves del contrato OpenAPI (snake_case, instantes en UTC) y utilidades de consulta. */
-final class BookingViews {
+public final class BookingViews {
 
     private BookingViews() {
     }
 
-    static Map<String, Object> reservation(ReservationRow r) {
+    public static Map<String, Object> reservation(ReservationRow r) {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("reservation_id", r.reservationId());
         m.put("space_id", r.spaceId());
@@ -30,6 +30,9 @@ final class BookingViews {
         m.put("party_size", r.partySize());
         m.put("checked_in_at", r.checkedInAt() == null ? null : r.checkedInAt().toString());
         m.put("cancelled_at", r.cancelledAt() == null ? null : r.cancelledAt().toString());
+        m.put("series_id", r.seriesId());
+        m.put("released_at", r.releasedAt() == null ? null : r.releasedAt().toString());
+        m.put("release_reason", "no_show".equals(r.releaseReason()) ? "no_show" : null);
         return m;
     }
 
@@ -44,6 +47,8 @@ final class BookingViews {
         m.put("no_show_release_minutes", p.noShowReleaseMinutes());
         m.put("waitlist_enabled", p.waitlistEnabled());
         m.put("max_per_day_per_user", p.maxPerDayPerUser());
+        m.put("check_in_required", p.checkInRequired());
+        m.put("waitlist_offer_minutes", p.waitlistOfferMinutes());
         return m;
     }
 
@@ -93,7 +98,7 @@ final class BookingViews {
     }
 
     /** Instante ISO 8601 con desfase; nulo si falta, y registra el campo si es inválido. */
-    static Instant instant(String text, String field, List<FieldIssue> issues) {
+    public static Instant instant(String text, String field, List<FieldIssue> issues) {
         if (text == null) {
             return null;
         }

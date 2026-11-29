@@ -71,7 +71,9 @@ class CalendarController {
                 number(body, "cancel_deadline_minutes", true, current.cancelDeadlineMinutes(), issues),
                 number(body, "no_show_release_minutes", true, current.noShowReleaseMinutes(), issues),
                 body.path("waitlist_enabled").isBoolean() ? body.path("waitlist_enabled").asBoolean() : missing("waitlist_enabled", issues),
-                number(body, "max_per_day_per_user", false, current.maxPerDayPerUser(), issues));
+                number(body, "max_per_day_per_user", false, current.maxPerDayPerUser(), issues),
+                body.path("check_in_required").isBoolean() ? body.path("check_in_required").asBoolean() : current.checkInRequired(),
+                number(body, "waitlist_offer_minutes", false, current.waitlistOfferMinutes(), issues));
         if (issues.isEmpty()) {
             issues.addAll(next.issues());
         }

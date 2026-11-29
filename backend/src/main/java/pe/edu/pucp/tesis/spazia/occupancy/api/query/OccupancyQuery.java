@@ -10,7 +10,8 @@ import org.springframework.stereotype.Component;
 
 /**
  * Horas pico de ocupación por día de la semana y hora local (T-06), sobre los agregados horarios. La ocupación de cada hora es la
- * del espacio, suma de sus zonas, como en la serie del espacio; luego se promedia entre los días con dato.
+ * del espacio, suma de sus zonas, como en la serie del espacio; luego se promedia entre los días con dato. También expone la ocupación
+ * medida por minuto para el registro de asistencia de booking (IND-18, SPEC-025 R14, DPR-088).
  */
 @Component("occupancyPublicQuery")
 public class OccupancyQuery {
@@ -33,5 +34,19 @@ public class OccupancyQuery {
                 .param(zone.getId()).param(spaceId).param(Timestamp.from(from)).param(Timestamp.from(to))
                 .query((rs, i) -> new Peak(rs.getInt(1), rs.getInt(2), Math.round(rs.getDouble(3) * 10) / 10.0, rs.getLong(4)))
                 .list();
+    }
+
+    /**
+     * Ocupación del espacio por minuto con captura válida ({@code count IS NOT NULL}, INV-03) en {@code [from, to]}, en orden temporal:
+     * dentro del minuto cuenta el máximo de cada zona y luego se suman las zonas. Vacía si no hay medición.
+     */
+    public List<Integer> spaceCountsPerMinute(UUID spaceId, Instant from, Instant to) {
+        return jdbc.sql("""
+                        SELECT sum(c)::int FROM (
+                            SELECT date_trunc('minute', ts) AS m, max(count) AS c FROM occupancy_count
+                             WHERE space_id = ? AND ts >= ? AND ts <= ? AND count IS NOT NULL
+                             GROUP BY 1, zone_id) z
+                         GROUP BY m ORDER BY m""")
+                .param(spaceId).param(Timestamp.from(from)).param(Timestamp.from(to)).query(Integer.class).list();
     }
 }

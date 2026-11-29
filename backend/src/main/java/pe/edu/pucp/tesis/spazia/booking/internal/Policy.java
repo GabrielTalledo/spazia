@@ -8,10 +8,18 @@ import pe.edu.pucp.tesis.spazia.shared.web.FieldIssue;
  * Política de reservas de un espacio (FE-08, RF-10) validada en el servidor. Sin fila guardada rige {@link #DEFAULT}
  * [SUPUESTO: los maestros no fijan las cifras; el operador las edita].
  */
-record Policy(int slotMinutes, int minMinutes, int maxMinutes, int maxAdvanceDays, int maxActivePerUser, int cancelDeadlineMinutes,
-              int noShowReleaseMinutes, boolean waitlistEnabled, int maxPerDayPerUser) {
+public record Policy(int slotMinutes, int minMinutes, int maxMinutes, int maxAdvanceDays, int maxActivePerUser, int cancelDeadlineMinutes,
+                     int noShowReleaseMinutes, boolean waitlistEnabled, int maxPerDayPerUser, boolean checkInRequired,
+                     int waitlistOfferMinutes) {
 
     static final Policy DEFAULT = new Policy(60, 60, 120, 14, 3, 60, 15, false, 1);
+
+    /** Política sin los campos de F5 (SPEC-025): sin check-in obligatorio y 30 minutos de oferta. */
+    Policy(int slotMinutes, int minMinutes, int maxMinutes, int maxAdvanceDays, int maxActivePerUser, int cancelDeadlineMinutes,
+           int noShowReleaseMinutes, boolean waitlistEnabled, int maxPerDayPerUser) {
+        this(slotMinutes, minMinutes, maxMinutes, maxAdvanceDays, maxActivePerUser, cancelDeadlineMinutes, noShowReleaseMinutes,
+                waitlistEnabled, maxPerDayPerUser, false, 30);
+    }
 
     /** Errores de coherencia de los límites; vacío si la política es válida. */
     List<FieldIssue> issues() {
@@ -39,6 +47,9 @@ record Policy(int slotMinutes, int minMinutes, int maxMinutes, int maxAdvanceDay
         }
         if (cancelDeadlineMinutes < 0 || noShowReleaseMinutes < 0) {
             out.add(new FieldIssue("cancel_deadline_minutes", "Los plazos no pueden ser negativos."));
+        }
+        if (waitlistOfferMinutes < 5 || waitlistOfferMinutes > 1440) {
+            out.add(new FieldIssue("waitlist_offer_minutes", "La oferta de la lista de espera debe durar entre 5 y 1440 minutos."));
         }
         if (Math.max(Math.max(slotMinutes, maxMinutes), Math.max(cancelDeadlineMinutes, noShowReleaseMinutes)) > Short.MAX_VALUE) {
             out.add(new FieldIssue("max_minutes", "Un valor excede el máximo admitido."));
