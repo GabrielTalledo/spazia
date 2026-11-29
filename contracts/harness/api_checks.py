@@ -18,7 +18,8 @@ MODULES = {"space", "devices", "telemetry", "occupancy", "alerting", "recommenda
            "reporting", "scheduling", "assistant", "operations", "integration", "identity", "audit"}
 ROLES = {"public", "user", "operator", "admin", "service", "api_client"}
 REQUIRED_ERRORS = ("400", "403", "404")
-SEGMENT = re.compile(r"^([a-z0-9]+(-[a-z0-9]+)*|\{[a-z_]+\})$")
+# SPEC-025: los calendarios iCalendar (RFC 5545) se publican con la extensión .ics en el último segmento.
+SEGMENT = re.compile(r"^([a-z0-9]+(-[a-z0-9]+)*(\.ics)?|\{[a-z_]+\})$")
 # Únicas operaciones sin sesión: el ingreso OIDC (03 D-09) y la salud, que no devuelven datos (INV-05).
 ANONYMOUS_ALLOWED = {("get", "/auth/login"), ("get", "/auth/callback"), ("get", "/api/v1/health")}
 
@@ -88,13 +89,20 @@ def check_openapi(spec: dict, rel: str, prefixes: tuple[str, ...]) -> tuple[int,
 
 
 def _public_rules(spec: dict, method: str, op: dict, where: str) -> list[str]:
-    """R10: la API pública es de solo lectura, con clave de cliente, rol api_client y cuota (429)."""
+    """R10: la API pública es de solo lectura, con clave de cliente, rol api_client y cuota (429).
+    ADR-0029: los datos abiertos agregados (/open-data/) van sin clave, con rol public y cuota por IP."""
     errors = []
     schemes = spec.get("components", {}).get("securitySchemes", {})
     api_keys = {n for n, s in schemes.items() if s.get("type") == "apiKey"}
     security = op.get("security", spec.get("security", []))
     if method != "get":
         errors.append(f"{where}: la API pública solo admite GET")
+    if " /api/public/v1/open-data/" in where:
+        if security != [] or op.get("x-roles") != ["public"]:
+            errors.append(f"{where}: datos abiertos sin security: [] y rol public (ADR-0029)")
+        if "429" not in op.get("responses", {}):
+            errors.append(f"{where}: falta respuesta 429 (cuota por IP)")
+        return errors
     if not security or any(not (set(req) & api_keys) for req in security):
         errors.append(f"{where}: sin clave de cliente obligatoria")
     if op.get("x-roles") != ["api_client"]:
@@ -152,7 +160,9 @@ SENSITIVE_OPERATIONS = {"createUser", "updateUser", "setSpaceAssignments", "crea
                         "setAssistantSettings", "addAllowedDomain", "removeAllowedDomain", "addAllowedEmail",
                         "removeAllowedEmail", "createWebhook", "updateWebhook", "createAgentDeployment", "deployModel",
                         "quarantineNode", "releaseNodeQuarantine", "deleteWebhook", "rotateWebhookSecret",
-                        "approveModelVersion", "approveAgentRelease", "setFeatureSwitch"}
+                        "approveModelVersion", "approveAgentRelease", "setFeatureSwitch",
+                        # SPEC-027: baja, rotación de certificado y promoción de despliegue exigen TOTP.
+                        "decommissionNode", "rotateNodeCertificate", "promoteAgentDeployment"}
 
 
 def check_sensitive(spec: dict, name: str) -> list[str]:
@@ -196,6 +206,21 @@ def check_webhooks(spec: dict, name: str) -> list[str]:
     return errors
 
 
+def check_stray_nulls(spec, name: str, where: str = "") -> list[str]:
+    """Una clave nula dentro de un esquema delata texto YAML sin comillas que se partió en dos (p. ej. «a, b: c»)."""
+    found = []
+    if isinstance(spec, dict):
+        is_schema = any(k in spec for k in ("type", "const", "$ref", "enum"))
+        for key, value in spec.items():
+            if is_schema and value is None and key not in ("default", "const", "example"):
+                found.append(f"{name}: {where}/{key} es una clave suelta con valor nulo (¿comillas YAML?)")
+            found += check_stray_nulls(value, name, f"{where}/{key}")
+    elif isinstance(spec, list):
+        for i, value in enumerate(spec):
+            found += check_stray_nulls(value, name, f"{where}[{i}]")
+    return found
+
+
 def check_apis(contracts: pathlib.Path, registry: Registry) -> tuple[str, list[str]]:
     errors, ops = [], 0
     main_api = contracts / "openapi" / "spazia-api.openapi.yaml"
@@ -215,6 +240,8 @@ def check_apis(contracts: pathlib.Path, registry: Registry) -> tuple[str, list[s
         name = main_api.name
         errors += (check_tools(main_spec, name) + check_sse(main_spec, name) + check_tool_nulls(main_spec, name)
                    + check_webhooks(main_spec, name) + check_sensitive(main_spec, name))
+    for path in sorted((contracts / "openapi").glob("*.yaml")):
+        errors += check_stray_nulls(yaml.safe_load(path.read_text(encoding="utf-8")), path.name)
     asyncapi = contracts / "asyncapi" / "node-messaging.asyncapi.yaml"
     errors += check_asyncapi(asyncapi, registry) if asyncapi.is_file() else ["asyncapi: no existe"]
     return f"operaciones HTTP: {ops}", errors

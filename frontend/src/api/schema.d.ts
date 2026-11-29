@@ -180,7 +180,10 @@ export interface paths {
          */
         get: operations["listSpaces"];
         put?: never;
-        /** Crear espacio desde la plantilla del tipo */
+        /**
+         * Crear espacio desde la plantilla del tipo
+         * @description Con template_id copia el perfil de la plantilla (política, reglas y variables); plantilla inexistente, 404; archivada, 409 template_archived.
+         */
         post: operations["createSpace"];
         delete?: never;
         options?: never;
@@ -596,7 +599,7 @@ export interface paths {
         put?: never;
         /**
          * Reservar
-         * @description Choque con otra franja activa: 409 (AP-11).
+         * @description Choque con otra franja activa: 409 (AP-11). Con una oferta de la lista de espera vigente para otra persona en esa franja, 409 waitlist_offer_pending.
          */
         post: operations["createReservation"];
         delete?: never;
@@ -616,7 +619,7 @@ export interface paths {
         put?: never;
         /**
          * Cancelar reserva
-         * @description user solo las propias y antes del plazo.
+         * @description user solo las propias y antes del plazo. Cuerpo opcional {reason}; obligatorio solo si cancela una reserva ajena desde una propuesta confirmada (T-23). La cancelación ofrece la franja a la lista de espera.
          */
         post: operations["cancelReservation"];
         delete?: never;
@@ -704,7 +707,10 @@ export interface paths {
         /** Eventos (el público ve los públicos) */
         get: operations["listSpaceEvents"];
         put?: never;
-        /** Crear evento */
+        /**
+         * Crear evento
+         * @description capacity (null = sin cupo) y registration_open son opcionales.
+         */
         post: operations["createSpaceEvent"];
         delete?: never;
         options?: never;
@@ -725,7 +731,10 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Editar evento */
+        /**
+         * Editar evento
+         * @description capacity (null = sin cupo) y registration_open son opcionales.
+         */
         patch: operations["updateSpaceEvent"];
         trace?: never;
     };
@@ -773,7 +782,10 @@ export interface paths {
         /** Avisos publicados */
         get: operations["listNotices"];
         put?: never;
-        /** Crear aviso */
+        /**
+         * Crear aviso
+         * @description Si la audiencia supera el umbral de envío masivo, el aviso queda en pending_approval hasta que admin lo apruebe.
+         */
         post: operations["createNotice"];
         delete?: never;
         options?: never;
@@ -794,7 +806,10 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Editar, publicar o archivar aviso */
+        /**
+         * Editar, publicar o archivar aviso
+         * @description Si la audiencia supera el umbral de envío masivo, el aviso queda en pending_approval hasta que admin lo apruebe.
+         */
         patch: operations["updateNotice"];
         trace?: never;
     };
@@ -912,10 +927,16 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Tablero de tareas */
+        /**
+         * Tablero de tareas
+         * @description Filtros opcionales por responsable, prioridad, origen y fecha límite; limit acota el arreglo.
+         */
         get: operations["listWorkItems"];
         put?: never;
-        /** Crear tarea */
+        /**
+         * Crear tarea
+         * @description checks opcional (≤ 30 rótulos). Responsable inválido o activo de otro espacio o retirado, 422.
+         */
         post: operations["createWorkItem"];
         delete?: never;
         options?: never;
@@ -930,13 +951,20 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * Ficha de la tarea
+         * @description Ámbito: operator en sus espacios asignados y admin en todos; espacio visible fuera del ámbito → 403, invisible o hijo de otro → 404 (DLT-037).
+         */
+        get: operations["getWorkItem"];
         put?: never;
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
-        /** Mover o editar tarea */
+        /**
+         * Mover o editar tarea
+         * @description Tarea cerrada, 409 work_item_closed (solo se reabre con status distinto de done). Lista de verificación incompleta al cerrar, responsable inválido o activo de otro espacio o retirado, 422.
+         */
         patch: operations["updateWorkItem"];
         trace?: never;
     };
@@ -984,7 +1012,10 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Asignar el nodo a un espacio */
+        /**
+         * Asignar el nodo a un espacio
+         * @description Nodo dado de baja, 409 node_retired.
+         */
         put: operations["assignNode"];
         post?: never;
         delete?: never;
@@ -2930,7 +2961,10 @@ export interface paths {
         /** Plan de mantenimiento general */
         get: operations["listMaintenancePlan"];
         put?: never;
-        /** Crear tarea del plan */
+        /**
+         * Crear tarea del plan
+         * @description priority y checks (≤ 30 rótulos) son opcionales y pasan a cada tarea generada.
+         */
         post: operations["createMaintenancePlanItem"];
         delete?: never;
         options?: never;
@@ -2946,7 +2980,10 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Editar tarea del plan */
+        /**
+         * Editar tarea del plan
+         * @description priority y checks (≤ 30 rótulos) son opcionales y pasan a cada tarea generada.
+         */
         put: operations["updateMaintenancePlanItem"];
         post?: never;
         /** Borrar tarea del plan */
@@ -2966,7 +3003,10 @@ export interface paths {
         /** Plan de mantenimiento del espacio */
         get: operations["listSpaceMaintenancePlan"];
         put?: never;
-        /** Crear tarea del plan del espacio */
+        /**
+         * Crear tarea del plan del espacio
+         * @description priority y checks (≤ 30 rótulos) son opcionales y pasan a cada tarea generada.
+         */
         post: operations["createSpaceMaintenancePlanItem"];
         delete?: never;
         options?: never;
@@ -2984,7 +3024,7 @@ export interface paths {
         get?: never;
         /**
          * Editar tarea del plan del espacio
-         * @description 404 si la tarea es de otro espacio (DLT-037 c).
+         * @description 404 si la tarea es de otro espacio (DLT-037 c). priority y checks (≤ 30 rótulos) son opcionales y pasan a cada tarea generada.
          */
         put: operations["updateSpaceMaintenancePlanItem"];
         post?: never;
@@ -3079,7 +3119,7 @@ export interface paths {
         get?: never;
         /**
          * Cambiar un interruptor
-         * @description Efecto con enabled = false: ai apaga todo uso del modelo; ai_assistant, modo sin IA; ai_report_summary, 409 ai_disabled en el resumen; ai_daily_ops, parte diario sin texto generado; email, solo plataforma; public_api, la API pública responde 503; webhooks, las entregas se retienen en la cola de salida; instant_view, la vista instantánea responde 409 instant_view_disabled. Acción sensible: exige TOTP vigente (03 D-09).
+         * @description Efecto con enabled = false: ai apaga todo uso del modelo; ai_assistant, modo sin IA; ai_report_summary, 409 ai_disabled en el resumen; ai_daily_ops, parte diario sin texto generado; email, solo plataforma; public_api, la API pública responde 503; webhooks, las entregas se retienen en la cola de salida; instant_view, la vista instantánea responde 409 instant_view_disabled. Acción sensible: exige TOTP vigente (03 D-09). telegram apaga el canal Telegram (los avisos siguen por plataforma y correo); sensorthings_facade, apagado por omisión, hace que /sensorthings/v1.1 responda 404.
          */
         put: operations["setFeatureSwitch"];
         post?: never;
@@ -3409,6 +3449,1570 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/spaces/{space_id}/events/{event_id}/registrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Inscripciones de un evento
+         * @description Incluye display_name de cada persona inscrita. Ámbito: operator en sus espacios asignados y admin en todos; espacio visible fuera del ámbito → 403, invisible o hijo de otro → 404 (DLT-037).
+         */
+        get: operations["listEventRegistrations"];
+        put?: never;
+        /**
+         * Inscribirse en un evento con cupo
+         * @description Inscribe a la persona que llama (FE-10, SPEC-025). El cuerpo es vacío. Ámbito: espacios visibles para el rol; espacio visible fuera del ámbito → 403, invisible o hijo de otro → 404 (DLT-037). 409 con code: event_full, already_registered, registration_closed, event_started. Límite: 10 por minuto y usuario (reservas, series, aceptaciones e inscripciones; DLT-028).
+         */
+        post: operations["createEventRegistration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/spaces/{space_id}/events/{event_id}/registrations/{registration_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancelar inscripción
+         * @description Libera el cupo y ofrece el lugar a la lista de espera. Ámbito: solo recursos de la persona; los ajenos responden 404. 409 con code: event_started, already_cancelled. Límite: 10 por minuto y usuario (reservas, series, aceptaciones e inscripciones; DLT-028).
+         */
+        post: operations["cancelEventRegistration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/event-registrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mis inscripciones
+         * @description Ámbito: solo recursos de la persona; los ajenos responden 404.
+         */
+        get: operations["listMyEventRegistrations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/spaces/{space_id}/events/{event_id}/attendance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Asistencia medida frente a inscritos
+         * @description Compara inscritos con la ocupación medida durante el evento; sin capturas, measured_occupancy y ratio son null. Ámbito: operator en sus espacios asignados y admin en todos; espacio visible fuera del ámbito → 403, invisible o hijo de otro → 404 (DLT-037). 409 con code: event_not_finished.
+         */
+        get: operations["getEventAttendance"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/spaces/{space_id}/waitlist": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lista de espera del espacio
+         * @description Ámbito: operator en sus espacios asignados y admin en todos; espacio visible fuera del ámbito → 403, invisible o hijo de otro → 404 (DLT-037).
+         */
+        get: operations["listSpaceWaitlist"];
+        put?: never;
+        /**
+         * Entrar en lista de espera
+         * @description Para una franja ocupada o un evento lleno, para la persona que llama. Ámbito: espacios visibles para el rol; espacio visible fuera del ámbito → 403, invisible o hijo de otro → 404 (DLT-037). 409 con code: slot_available, seats_available, already_waiting, waitlist_disabled, slot_started. Límite: 10 por minuto y usuario (reservas, series, aceptaciones e inscripciones; DLT-028).
+         */
+        post: operations["joinWaitlist"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/waitlist": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mis listas de espera
+         * @description Ámbito: solo recursos de la persona; los ajenos responden 404.
+         */
+        get: operations["listMyWaitlistEntries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/spaces/{space_id}/waitlist/{waitlist_entry_id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Aceptar oferta de la lista de espera
+         * @description Crea la reserva o la inscripción con las reglas de la política vigente; la respuesta trae reservation_id o event_registration_id. Ámbito: solo recursos de la persona; los ajenos responden 404. 409 con code: waitlist_offer_expired, waitlist_not_offered, los de la política (policy_max_active, policy_max_daily, …). Límite: 10 por minuto y usuario (reservas, series, aceptaciones e inscripciones; DLT-028).
+         */
+        post: operations["acceptWaitlistOffer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/spaces/{space_id}/waitlist/{waitlist_entry_id}/leave": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Salir de la lista de espera
+         * @description Ámbito: solo recursos de la persona; los ajenos responden 404. 409 con code: waitlist_closed. Límite: 30 escrituras por minuto y usuario (DLT-028).
+         */
+        post: operations["leaveWaitlist"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/spaces/{space_id}/reservation-series": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Crear reserva recurrente
+         * @description Mismos roles que createReservation, para la persona que llama. Zona fija America/Lima; hasta 182 días y 26 ocurrencias (400 series_too_long; regla inválida, 400 series_rule_invalid). Crea las ocurrencias posibles e informa conflictos y pendientes. Ámbito: espacios visibles para el rol; espacio visible fuera del ámbito → 403, invisible o hijo de otro → 404 (DLT-037). 409 con code: series_no_occurrence. Límite: 10 por minuto y usuario (reservas, series, aceptaciones e inscripciones; DLT-028).
+         */
+        post: operations["createReservationSeries"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/spaces/{space_id}/reservation-series/{series_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ver reserva recurrente
+         * @description El titular ve las propias; operator las de sus espacios asignados y admin todas. Ámbito: solo recursos de la persona; los ajenos responden 404.
+         */
+        get: operations["getReservationSeries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/spaces/{space_id}/reservation-series/{series_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancelar reserva recurrente
+         * @description Solo el titular. Cancela las ocurrencias futuras dentro del plazo y conserva las demás con su motivo. Ámbito: solo recursos de la persona; los ajenos responden 404. 409 con code: series_not_active. Límite: 10 por minuto y usuario (reservas, series, aceptaciones e inscripciones; DLT-028).
+         */
+        post: operations["cancelReservationSeries"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/reservation-series": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mis reservas recurrentes
+         * @description Ámbito: solo recursos de la persona; los ajenos responden 404.
+         */
+        get: operations["listMyReservationSeries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/spaces/{space_id}/reservations/{reservation_id}/reschedule-suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sugerencias de cambio de horario
+         * @description Solo el titular. Hasta 3 franjas con mejor condición esperada. Ámbito: solo recursos de la persona; los ajenos responden 404. 409 con code: reservation_not_active.
+         */
+        get: operations["listRescheduleSuggestions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/reservations.ics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mis reservas en iCalendar
+         * @description Archivo text/calendar (RFC 5545) con las reservas activas de la persona. Ámbito: solo recursos de la persona; los ajenos responden 404.
+         */
+        get: operations["exportMyReservationsIcs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/spaces/{space_id}/events.ics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Eventos del espacio en iCalendar
+         * @description Archivo text/calendar (RFC 5545) con los eventos visibles del espacio. Ámbito: espacios visibles para el rol; espacio visible fuera del ámbito → 403, invisible o hijo de otro → 404 (DLT-037).
+         */
+        get: operations["exportSpaceEventsIcs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/spaces/{space_id}/calendar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Calendario del espacio
+         * @description Reservas (ajenas solo como ocupado), cierres y eventos en [from, to). 400 range_invalid o range_too_long. Ámbito: espacios visibles para el rol; espacio visible fuera del ámbito → 403, invisible o hijo de otro → 404 (DLT-037).
+         */
+        get: operations["getSpaceCalendar"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/spaces/{space_id}/newsletters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Boletines periódicos del espacio
+         * @description Ámbito: operator en sus espacios asignados y admin en todos; espacio visible fuera del ámbito → 403, invisible o hijo de otro → 404 (DLT-037).
+         */
+        get: operations["listNewsletters"];
+        put?: never;
+        /**
+         * Programar boletín periódico
+         * @description Cada envío pasa por la aprobación de admin cuando la audiencia supera el umbral (FE-31, R1). Ámbito: operator en sus espacios asignados y admin en todos; espacio visible fuera del ámbito → 403, invisible o hijo de otro → 404 (DLT-037). Límite: 30 escrituras por minuto y usuario (DLT-028).
+         */
+        post: operations["createNewsletter"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/spaces/{space_id}/newsletters/{newsletter_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ver boletín periódico
+         * @description Ámbito: operator en sus espacios asignados y admin en todos; espacio visible fuera del ámbito → 403, invisible o hijo de otro → 404 (DLT-037).
+         */
+        get: operations["getNewsletter"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Editar boletín periódico
+         * @description expected_version debe coincidir con la versión guardada. Ámbito: operator en sus espacios asignados y admin en todos; espacio visible fuera del ámbito → 403, invisible o hijo de otro → 404 (DLT-037). 409 con code: version_conflict, newsletter_cancelled. Límite: 30 escrituras por minuto y usuario (DLT-028).
+         */
+        patch: operations["updateNewsletter"];
+        trace?: never;
+    };
+    "/api/v1/spaces/{space_id}/newsletters/{newsletter_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancelar boletín periódico
+         * @description Ámbito: operator en sus espacios asignados y admin en todos; espacio visible fuera del ámbito → 403, invisible o hijo de otro → 404 (DLT-037). 409 con code: newsletter_cancelled. Límite: 30 escrituras por minuto y usuario (DLT-028).
+         */
+        post: operations["cancelNewsletter"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/spaces/{space_id}/newsletters/{newsletter_id}/issues": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Envíos de un boletín
+         * @description Ámbito: operator en sus espacios asignados y admin en todos; espacio visible fuera del ámbito → 403, invisible o hijo de otro → 404 (DLT-037).
+         */
+        get: operations["listNewsletterIssues"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/send-approvals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Envíos masivos por aprobar
+         * @description Ámbito: solo admin, en toda la plataforma.
+         */
+        get: operations["listSendApprovals"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/send-approvals/{approval_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Aprobar envío masivo
+         * @description Ámbito: solo admin, en toda la plataforma. 409 con code: approval_not_pending. Límite: 30 escrituras por minuto y usuario (DLT-028).
+         */
+        post: operations["approveSend"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/send-approvals/{approval_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rechazar envío masivo
+         * @description reason es obligatorio. Ámbito: solo admin, en toda la plataforma. 409 con code: approval_not_pending. Límite: 30 escrituras por minuto y usuario (DLT-028).
+         */
+        post: operations["rejectSend"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/spaces/{space_id}/surveys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Encuestas del espacio
+         * @description user ve solo las abiertas de espacios visibles, con answered; operator las de sus espacios asignados y admin todas. Ámbito: espacios visibles para el rol; espacio visible fuera del ámbito → 403, invisible o hijo de otro → 404 (DLT-037).
+         */
+        get: operations["listSpaceSurveys"];
+        put?: never;
+        /**
+         * Crear encuesta
+         * @description Se crea en draft. 400 survey_too_long o survey_question_invalid. Ámbito: operator en sus espacios asignados y admin en todos; espacio visible fuera del ámbito → 403, invisible o hijo de otro → 404 (DLT-037). Límite: 30 escrituras por minuto y usuario (DLT-028).
+         */
+        post: operations["createSurvey"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/spaces/{space_id}/surveys/{survey_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ver encuesta
+         * @description user solo si está abierta (con answered); operator en sus espacios asignados; admin todas. Ámbito: espacios visibles para el rol; espacio visible fuera del ámbito → 403, invisible o hijo de otro → 404 (DLT-037).
+         */
+        get: operations["getSurvey"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Editar encuesta en borrador
+         * @description expected_version debe coincidir con la versión guardada. Ámbito: operator en sus espacios asignados y admin en todos; espacio visible fuera del ámbito → 403, invisible o hijo de otro → 404 (DLT-037). 409 con code: survey_not_draft, version_conflict. Límite: 30 escrituras por minuto y usuario (DLT-028).
+         */
+        patch: operations["updateSurvey"];
+        trace?: never;
+    };
+    "/api/v1/spaces/{space_id}/surveys/{survey_id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Publicar encuesta
+         * @description Ámbito: operator en sus espacios asignados y admin en todos; espacio visible fuera del ámbito → 403, invisible o hijo de otro → 404 (DLT-037). 409 con code: survey_not_draft. Límite: 30 escrituras por minuto y usuario (DLT-028).
+         */
+        post: operations["publishSurvey"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/spaces/{space_id}/surveys/{survey_id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cerrar encuesta
+         * @description Ámbito: operator en sus espacios asignados y admin en todos; espacio visible fuera del ámbito → 403, invisible o hijo de otro → 404 (DLT-037). 409 con code: survey_not_open. Límite: 30 escrituras por minuto y usuario (DLT-028).
+         */
+        post: operations["closeSurvey"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/spaces/{space_id}/surveys/{survey_id}/responses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Responder encuesta
+         * @description Una respuesta por persona; todas las preguntas son obligatorias (400 answer_invalid). Ámbito: espacios visibles para el rol; espacio visible fuera del ámbito → 403, invisible o hijo de otro → 404 (DLT-037). 409 con code: already_answered, survey_not_open. Límite: 30 escrituras por minuto y usuario (DLT-028).
+         */
+        post: operations["submitSurveyResponse"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/spaces/{space_id}/surveys/{survey_id}/results": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Resultados agregados de la encuesta
+         * @description Con pocas respuestas, suppressed es true y los conteos y medias son null. Ámbito: operator en sus espacios asignados y admin en todos; espacio visible fuera del ámbito → 403, invisible o hijo de otro → 404 (DLT-037).
+         */
+        get: operations["getSurveyResults"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/telegram-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Estado del vínculo con Telegram
+         * @description Nunca expone el identificador del chat. Ámbito: solo recursos de la persona; los ajenos responden 404.
+         */
+        get: operations["getMyTelegramLink"];
+        put?: never;
+        post?: never;
+        /**
+         * Desvincular Telegram
+         * @description Sin vínculo, 404. Ámbito: solo recursos de la persona; los ajenos responden 404. Límite: 30 escrituras por minuto y usuario (DLT-028).
+         */
+        delete: operations["deleteMyTelegramLink"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/telegram-link/code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Generar código de vinculación con Telegram
+         * @description Código de un solo uso que se muestra una vez. Límite propio: 5 por hora. Ámbito: solo recursos de la persona; los ajenos responden 404. 409 con code: telegram_unavailable.
+         */
+        post: operations["createTelegramLinkCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/nodes/{node_id}/decommission": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Dar de baja un nodo
+         * @description Acción sensible: exige TOTP vigente (03 D-09). Revoca su certificado, lo desasigna y lo deja retired; no se puede deshacer. Ámbito: solo admin, en toda la plataforma. 409 con code: node_retired. Límite: 30 escrituras por minuto y usuario (DLT-028).
+         */
+        post: operations["decommissionNode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/nodes/{node_id}/certificate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Certificado activo del nodo
+         * @description Nunca incluye material de clave. Ámbito: solo admin, en toda la plataforma.
+         */
+        get: operations["getNodeCertificate"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/nodes/{node_id}/certificates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Historial de certificados del nodo
+         * @description Ámbito: solo admin, en toda la plataforma.
+         */
+        get: operations["listNodeCertificates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/nodes/{node_id}/certificate/rotate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rotar el certificado del nodo
+         * @description Acción sensible: exige TOTP vigente (03 D-09). El nodo genera la clave y envía una CSR; la nube emite el certificado nuevo y revoca el anterior cuando el nodo informa la conexión (ADR-0028). Ámbito: solo admin, en toda la plataforma. 409 con code: rotation_in_progress, node_retired, node_offline. Límite: 30 escrituras por minuto y usuario (DLT-028).
+         */
+        post: operations["rotateNodeCertificate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/nodes/{node_id}/certificate-rotations/{rotation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Estado de una rotación de certificado
+         * @description Ámbito: solo admin, en toda la plataforma.
+         */
+        get: operations["getCertificateRotation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fleet/certificates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Certificados por vencer en la flota
+         * @description Certificados activos que vencen dentro de expiring_within_days, con days_left. Ámbito: solo admin, en toda la plataforma.
+         */
+        get: operations["listFleetCertificates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agent-deployments/{agent_deployment_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ver despliegue del agente por etapas
+         * @description Ámbito: solo admin, en toda la plataforma.
+         */
+        get: operations["getAgentDeployment"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agent-deployments/{agent_deployment_id}/promote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Promover a la etapa siguiente
+         * @description Acción sensible: exige TOTP vigente (03 D-09). Solo con state awaiting_promotion. Ámbito: solo admin, en toda la plataforma. 409 con code: deployment_not_awaiting. Límite: 30 escrituras por minuto y usuario (DLT-028).
+         */
+        post: operations["promoteAgentDeployment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agent-deployments/{agent_deployment_id}/abort": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Abortar despliegue del agente
+         * @description Cancela las ejecuciones pendientes; abort_reason manual. Ámbito: solo admin, en toda la plataforma. 409 con code: deployment_finished. Límite: 30 escrituras por minuto y usuario (DLT-028).
+         */
+        post: operations["abortAgentDeployment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fleet/health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Salud de la flota
+         * @description operator ve los conteos de sus espacios asignados. En línea = último latido dentro de 3 intervalos de latido del perfil. Ámbito: operator en sus espacios asignados y admin en todos; espacio visible fuera del ámbito → 403, invisible o hijo de otro → 404 (DLT-037).
+         */
+        get: operations["getFleetHealth"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/nodes/{node_id}/mode": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Cambiar el modo del nodo
+         * @description Fija un modo propio del nodo (mode_source node) y lo publica en la Shadow. Ámbito: operator en sus espacios asignados y admin en todos; espacio visible fuera del ámbito → 403, invisible o hijo de otro → 404 (DLT-037). 409 con code: node_retired, node_quarantined. Límite: 30 escrituras por minuto y usuario (DLT-028).
+         */
+        put: operations["setNodeMode"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/spaces/{space_id}/mode": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Cambiar el modo de los nodos del espacio
+         * @description Aplica a los nodos sin modo propio; informa los omitidos. Ámbito: operator en sus espacios asignados y admin en todos; espacio visible fuera del ámbito → 403, invisible o hijo de otro → 404 (DLT-037). Límite: 30 escrituras por minuto y usuario (DLT-028).
+         */
+        put: operations["setSpaceMode"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/node-mode-profiles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Perfiles de modo del nodo
+         * @description Lectura para operator y admin; solo admin los edita. Ámbito: solo admin, en toda la plataforma.
+         */
+        get: operations["listNodeModeProfiles"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/node-mode-profiles/{mode}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Editar perfil de modo
+         * @description expected_version debe coincidir con la versión guardada. Ámbito: solo admin, en toda la plataforma. 409 con code: version_conflict. Límite: 30 escrituras por minuto y usuario (DLT-028).
+         */
+        put: operations["updateNodeModeProfile"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/spaces/{space_id}/anomalies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Anomalías detectadas en el espacio
+         * @description Detectadas por reglas fijas (FE-70); la explicación la arma el servidor. Ámbito: operator en sus espacios asignados y admin en todos; espacio visible fuera del ámbito → 403, invisible o hijo de otro → 404 (DLT-037).
+         */
+        get: operations["listSpaceAnomalies"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/spaces/{space_id}/forecast": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Pronóstico referencial de ocupación e IUV
+         * @description Por omisión, mañana en la zona del espacio; hasta hoy + 7 días. Sin historia suficiente, available false y points vacío. Ámbito: operator en sus espacios asignados y admin en todos; espacio visible fuera del ámbito → 403, invisible o hijo de otro → 404 (DLT-037).
+         */
+        get: operations["getSpaceForecast"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/spaces/{space_id}/uvi-comparison": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * IUV medido frente al pronóstico oficial
+         * @description date hasta mañana. Sin fuente oficial, source es el respaldo rotulado o null. Ámbito: operator en sus espacios asignados y admin en todos; espacio visible fuera del ámbito → 403, invisible o hijo de otro → 404 (DLT-037).
+         */
+        get: operations["getUviComparison"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/validation/model-comparison": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Comparación de versiones del modelo de conteo
+         * @description Exactitud con intervalo de Wilson al 95 % y MAE por versión sobre las campañas elegidas. 422 sin muestras pareadas. Ámbito: solo admin, en toda la plataforma.
+         */
+        get: operations["getModelComparison"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/spaces/{space_id}/assistant/drafts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Redactar aviso con el asistente
+         * @description Crea un aviso en draft; nunca lo envía (INV-09). Ámbito: operator en sus espacios asignados y admin en todos; espacio visible fuera del ámbito → 403, invisible o hijo de otro → 404 (DLT-037). Límite: 30 escrituras por minuto y usuario (DLT-028).
+         */
+        post: operations["createAssistantDraft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assistant/proposed-actions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mis acciones propuestas por el asistente
+         * @description Ámbito: solo recursos de la persona; los ajenos responden 404.
+         */
+        get: operations["listProposedActions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assistant/proposed-actions/{action_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ver acción propuesta
+         * @description Ámbito: solo recursos de la persona; los ajenos responden 404.
+         */
+        get: operations["getProposedAction"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assistant/proposed-actions/{action_id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirmar acción propuesta
+         * @description Sin cuerpo. La ejecuta con la identidad de quien confirma (INV-09); fuera de su ámbito, 403. 429 al superar la cuota diaria de confirmaciones. Ámbito: solo recursos de la persona; los ajenos responden 404. 409 con code: proposal_expired, proposal_rejected, proposal_failed. Límite: 30 escrituras por minuto y usuario (DLT-028).
+         */
+        post: operations["confirmProposedAction"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assistant/proposed-actions/{action_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Descartar acción propuesta
+         * @description Sin cuerpo. Repetir el descarte devuelve 200 igual. Ámbito: solo recursos de la persona; los ajenos responden 404. 409 con code: proposal_confirmed, proposal_expired, proposal_failed. Límite: 30 escrituras por minuto y usuario (DLT-028).
+         */
+        post: operations["rejectProposedAction"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work-items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Tablero de tareas de varios espacios
+         * @description Orden por prioridad descendente y fecha límite ascendente. mine = solo las asignadas a quien llama. Ámbito: operator en sus espacios asignados y admin en todos; espacio visible fuera del ámbito → 403, invisible o hijo de otro → 404 (DLT-037).
+         */
+        get: operations["listBoardWorkItems"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/spaces/{space_id}/work-items/{work_item_id}/comments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Comentarios de la tarea
+         * @description Ámbito: operator en sus espacios asignados y admin en todos; espacio visible fuera del ámbito → 403, invisible o hijo de otro → 404 (DLT-037).
+         */
+        get: operations["listWorkItemComments"];
+        put?: never;
+        /**
+         * Comentar la tarea
+         * @description Ámbito: operator en sus espacios asignados y admin en todos; espacio visible fuera del ámbito → 403, invisible o hijo de otro → 404 (DLT-037). Límite: 30 escrituras por minuto y usuario (DLT-028).
+         */
+        post: operations["createWorkItemComment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/spaces/{space_id}/work-items/{work_item_id}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Historial de la tarea
+         * @description Ámbito: operator en sus espacios asignados y admin en todos; espacio visible fuera del ámbito → 403, invisible o hijo de otro → 404 (DLT-037).
+         */
+        get: operations["listWorkItemEvents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/spaces/{space_id}/work-items/{work_item_id}/checks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lista de verificación de la tarea
+         * @description Ámbito: operator en sus espacios asignados y admin en todos; espacio visible fuera del ámbito → 403, invisible o hijo de otro → 404 (DLT-037).
+         */
+        get: operations["listWorkItemChecks"];
+        put?: never;
+        /**
+         * Agregar punto a la lista
+         * @description Más de 30 puntos, 422. Ámbito: operator en sus espacios asignados y admin en todos; espacio visible fuera del ámbito → 403, invisible o hijo de otro → 404 (DLT-037). 409 con code: work_item_closed. Límite: 30 escrituras por minuto y usuario (DLT-028).
+         */
+        post: operations["createWorkItemCheck"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/spaces/{space_id}/work-items/{work_item_id}/checks/{check_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Quitar punto de la lista
+         * @description Ámbito: operator en sus espacios asignados y admin en todos; espacio visible fuera del ámbito → 403, invisible o hijo de otro → 404 (DLT-037). 409 con code: work_item_closed. Límite: 30 escrituras por minuto y usuario (DLT-028).
+         */
+        delete: operations["deleteWorkItemCheck"];
+        options?: never;
+        head?: never;
+        /**
+         * Marcar o renombrar punto de la lista
+         * @description Ámbito: operator en sus espacios asignados y admin en todos; espacio visible fuera del ámbito → 403, invisible o hijo de otro → 404 (DLT-037). 409 con code: work_item_closed. Límite: 30 escrituras por minuto y usuario (DLT-028).
+         */
+        patch: operations["updateWorkItemCheck"];
+        trace?: never;
+    };
+    "/api/v1/spaces/{space_id}/alerts/{alert_id}/work-items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Tareas enlazadas a una alerta
+         * @description Ámbito: operator en sus espacios asignados y admin en todos; espacio visible fuera del ámbito → 403, invisible o hijo de otro → 404 (DLT-037).
+         */
+        get: operations["listAlertWorkItems"];
+        put?: never;
+        /**
+         * Crear tarea desde una alerta
+         * @description Sin título, se toma el de la alerta. Ámbito: operator en sus espacios asignados y admin en todos; espacio visible fuera del ámbito → 403, invisible o hijo de otro → 404 (DLT-037). 409 con code: work_item_already_open. Límite: 30 escrituras por minuto y usuario (DLT-028).
+         */
+        post: operations["createWorkItemFromAlert"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/spaces/{space_id}/incidents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Incidencias del espacio
+         * @description Ámbito: operator en sus espacios asignados y admin en todos; espacio visible fuera del ámbito → 403, invisible o hijo de otro → 404 (DLT-037).
+         */
+        get: operations["listSpaceIncidents"];
+        put?: never;
+        /**
+         * Reportar incidencia del espacio
+         * @description Solo application/json, sin adjuntos (otro tipo de contenido, 415). Avisa a los operadores asignados (FE-20). Ámbito: espacios visibles para el rol; espacio visible fuera del ámbito → 403, invisible o hijo de otro → 404 (DLT-037). Límite: 30 escrituras por minuto y usuario (DLT-028).
+         */
+        post: operations["createIncident"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/incidents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mis incidencias reportadas
+         * @description Ámbito: solo recursos de la persona; los ajenos responden 404.
+         */
+        get: operations["listMyIncidents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/spaces/{space_id}/incidents/{incident_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ver incidencia
+         * @description Quien la reportó ve la suya (sin reporter); operator en sus espacios asignados y admin en todos la ven con reporter. Ámbito: solo recursos de la persona; los ajenos responden 404.
+         */
+        get: operations["getIncident"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Atender incidencia
+         * @description Transiciones open → in_progress | dismissed | resolved; in_progress → resolved | dismissed; resolved y dismissed son finales. Ámbito: operator en sus espacios asignados y admin en todos; espacio visible fuera del ámbito → 403, invisible o hijo de otro → 404 (DLT-037). 409 con code: incident_transition_invalid. Límite: 30 escrituras por minuto y usuario (DLT-028).
+         */
+        patch: operations["updateIncident"];
+        trace?: never;
+    };
+    "/api/v1/spaces/{space_id}/incidents/{incident_id}/work-items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Crear tarea desde una incidencia
+         * @description Enlaza ambas y pasa la incidencia a in_progress. Sin título, se toma de la incidencia. Ámbito: operator en sus espacios asignados y admin en todos; espacio visible fuera del ámbito → 403, invisible o hijo de otro → 404 (DLT-037). 409 con code: work_item_already_open, incident_closed. Límite: 30 escrituras por minuto y usuario (DLT-028).
+         */
+        post: operations["createWorkItemFromIncident"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/spaces/{space_id}/assets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Inventario de activos del espacio
+         * @description Ámbito: operator en sus espacios asignados y admin en todos; espacio visible fuera del ámbito → 403, invisible o hijo de otro → 404 (DLT-037).
+         */
+        get: operations["listSpaceAssets"];
+        put?: never;
+        /**
+         * Registrar activo
+         * @description Ámbito: operator en sus espacios asignados y admin en todos; espacio visible fuera del ámbito → 403, invisible o hijo de otro → 404 (DLT-037). 409 con code: asset_name_taken. Límite: 30 escrituras por minuto y usuario (DLT-028).
+         */
+        post: operations["createAsset"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/spaces/{space_id}/assets/{asset_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ficha del activo con sus tareas
+         * @description Ámbito: operator en sus espacios asignados y admin en todos; espacio visible fuera del ámbito → 403, invisible o hijo de otro → 404 (DLT-037).
+         */
+        get: operations["getAsset"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Editar activo
+         * @description Ámbito: operator en sus espacios asignados y admin en todos; espacio visible fuera del ámbito → 403, invisible o hijo de otro → 404 (DLT-037). 409 con code: asset_name_taken. Límite: 30 escrituras por minuto y usuario (DLT-028).
+         */
+        patch: operations["updateAsset"];
+        trace?: never;
+    };
+    "/api/v1/space-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Plantillas de espacio
+         * @description Ámbito: solo admin, en toda la plataforma.
+         */
+        get: operations["listSpaceTemplates"];
+        put?: never;
+        /**
+         * Crear plantilla de espacio
+         * @description Perfil inválido, 422. Ámbito: solo admin, en toda la plataforma. 409 con code: template_name_taken. Límite: 30 escrituras por minuto y usuario (DLT-028).
+         */
+        post: operations["createSpaceTemplate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/space-templates/{template_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ver plantilla de espacio
+         * @description Ámbito: solo admin, en toda la plataforma.
+         */
+        get: operations["getSpaceTemplate"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Editar o archivar plantilla
+         * @description Cada edición sube version; los espacios ya creados no cambian. Perfil inválido, 422. Ámbito: solo admin, en toda la plataforma. 409 con code: template_archived. Límite: 30 escrituras por minuto y usuario (DLT-028).
+         */
+        patch: operations["updateSpaceTemplate"];
+        trace?: never;
+    };
+    "/api/v1/nodes/{node_id}/maintenance-sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sesiones de mantenimiento del nodo
+         * @description Ámbito: solo admin, en toda la plataforma.
+         */
+        get: operations["listNodeMaintenanceSessions"];
+        put?: never;
+        /**
+         * Abrir sesión de mantenimiento remoto
+         * @description Sesión acotada de 30 min y 30 comandos de una lista cerrada, sin consola (ADR-0025). Ámbito: solo admin, en toda la plataforma. 409 con code: session_already_open, node_retired. Límite: 30 escrituras por minuto y usuario (DLT-028).
+         */
+        post: operations["openMaintenanceSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/maintenance-sessions/{session_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ver sesión de mantenimiento
+         * @description Ámbito: solo admin, en toda la plataforma.
+         */
+        get: operations["getMaintenanceSession"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/maintenance-sessions/{session_id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cerrar sesión de mantenimiento
+         * @description Ámbito: solo admin, en toda la plataforma. 409 con code: session_closed, session_expired. Límite: 30 escrituras por minuto y usuario (DLT-028).
+         */
+        post: operations["closeMaintenanceSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/maintenance-sessions/{session_id}/commands": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Comandos de la sesión
+         * @description Ámbito: solo admin, en toda la plataforma.
+         */
+        get: operations["listMaintenanceCommands"];
+        put?: never;
+        /**
+         * Ejecutar comando de diagnóstico
+         * @description Solo tipos de la lista cerrada; al llegar a 30 comandos, 422. Ámbito: solo admin, en toda la plataforma. 409 con code: session_not_open. Límite: 30 escrituras por minuto y usuario (DLT-028).
+         */
+        post: operations["runMaintenanceCommand"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/open-data/datasets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Conjuntos de datos abiertos
+         * @description Ámbito: solo admin, en toda la plataforma.
+         */
+        get: operations["listOpenDatasetsAdmin"];
+        put?: never;
+        /**
+         * Crear conjunto de datos abiertos
+         * @description Se crea en draft. 422 si un espacio no tiene datos públicos o ya se publica en otra granularidad para el mismo tipo (ADR-0029). Ámbito: solo admin, en toda la plataforma. 409 con code: dataset_slug_taken. Límite: 30 escrituras por minuto y usuario (DLT-028).
+         */
+        post: operations["createOpenDataset"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/open-data/datasets/{dataset_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ver conjunto de datos abiertos
+         * @description Ámbito: solo admin, en toda la plataforma.
+         */
+        get: operations["getOpenDatasetAdmin"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Editar
+         * @description Ámbito: solo admin, en toda la plataforma. 409 con code: dataset_transition_invalid. Límite: 30 escrituras por minuto y usuario (DLT-028).
+         */
+        patch: operations["updateOpenDataset"];
+        trace?: never;
+    };
 }
 export interface webhooks {
     spaceEvent: {
@@ -3510,6 +5114,11 @@ export interface components {
             public_data_enabled?: boolean;
             /** @enum {string} */
             status?: "draft" | "active" | "archived";
+            /**
+             * Format: uuid
+             * @description Solo al crear: copia el perfil de la plantilla.
+             */
+            template_id?: string;
         };
         Zone: {
             /** Format: uuid */
@@ -3642,6 +5251,7 @@ export interface components {
             closed_at?: string | null;
             silenced_until?: string | null;
             escalated_at?: string | null;
+            readonly work_items?: components["schemas"]["WorkItemLink"][];
         };
         /** @description La severidad alta nunca se silencia (DLT-015): responde 409. */
         AlertSilence: {
@@ -3705,6 +5315,10 @@ export interface components {
             waitlist_enabled: boolean;
             /** @description Máximo de reservas por persona y día en el espacio (FE-08); si falta al escribir, el servidor conserva el valor vigente. */
             max_per_day_per_user?: number;
+            /** @description Por omisión false; si falta al escribir, se conserva el valor vigente. */
+            check_in_required?: boolean;
+            /** @description Minutos que dura una oferta de la lista de espera; por omisión 30. */
+            waitlist_offer_minutes?: number;
         };
         Slot: {
             /** Format: date-time */
@@ -3745,6 +5359,11 @@ export interface components {
             party_size: number;
             checked_in_at?: string | null;
             cancelled_at?: string | null;
+            /** Format: uuid */
+            readonly series_id?: string | null;
+            /** Format: date-time */
+            readonly released_at?: string | null;
+            readonly release_reason?: "no_show" | null;
         };
         Closure: {
             /** Format: uuid */
@@ -3769,12 +5388,19 @@ export interface components {
             title: string;
             description?: string;
             is_public: boolean;
+            /** @description Cupo; null = sin cupo. */
+            capacity?: number | null;
+            /** @description Por omisión true. */
+            registration_open?: boolean;
+            readonly registered_count?: number;
+            /** @description capacity − inscritos − ofertas retenidas; null sin cupo. */
+            readonly seats_left?: number | null;
         };
         Notification: {
             /** Format: uuid */
             notification_id: string;
             /** @enum {string} */
-            source_kind: "alert" | "notice" | "reservation" | "system" | "closure" | "report" | "bulletin" | "reminder" | "daily_ops" | "reservation_event";
+            source_kind: "alert" | "notice" | "reservation" | "system" | "closure" | "report" | "bulletin" | "reminder" | "daily_ops" | "reservation_event" | "waitlist_offer" | "reservation_released" | "series_conflict" | "event_registration" | "newsletter" | "send_approval" | "survey" | "incident" | "work_item";
             /** @description Objeto de origen para el enlace (FE-36). */
             source_id?: string | null;
             stage?: ("initial" | "escalation") | null;
@@ -3795,7 +5421,7 @@ export interface components {
             title: string;
             body: string;
             /** @enum {string} */
-            status: "draft" | "published" | "archived";
+            status: "draft" | "published" | "archived" | "pending_approval";
             published_at?: string | null;
             expires_at?: string | null;
             /** @description Nulo = tablero para quien ve el espacio, sin correo ni notificación individual. */
@@ -3859,7 +5485,7 @@ export interface components {
             scope: "space" | "global";
             space_id?: string | null;
             /** @enum {string} */
-            kind: "report" | "bulletin" | "notice" | "command" | "maintenance_plan" | "purge" | "dump" | "recalc" | "cert_expiry" | "partition_maintenance" | "daily_ops_report";
+            kind: "report" | "bulletin" | "notice" | "command" | "maintenance_plan" | "purge" | "dump" | "recalc" | "cert_expiry" | "partition_maintenance" | "daily_ops_report" | "waitlist_offers" | "no_show_release" | "reservation_series" | "newsletter" | "telegram_poll" | "anomaly_scan" | "work_item_escalation";
             /** @description Expresión periódica; exactamente uno de cron_expr y run_at (SD-09). */
             cron_expr?: string | null;
             /** @description Ejecución única en una fecha fija. */
@@ -3899,6 +5525,19 @@ export interface components {
             assignee_id?: string | null;
             alert_id?: string | null;
             due_on?: string | null;
+            /** Format: uuid */
+            incident_id?: string | null;
+            /**
+             * Format: uuid
+             * @description Activo del mismo espacio y no retirado (422 si no).
+             */
+            asset_id?: string | null;
+            /** @enum {string} */
+            readonly origin?: "manual" | "alert" | "incident" | "maintenance_plan";
+            /** Format: date-time */
+            readonly closed_at?: string | null;
+            /** @description Rótulos iniciales de la lista de verificación (solo al crear). */
+            checks?: string[];
         };
         Node: {
             /** Format: uuid */
@@ -3924,6 +5563,19 @@ export interface components {
             quarantine_state?: ("quarantined" | "cut") | null;
             /** @description Compara la configuración deseada y la reportada sin otra consulta por nodo (IUI-F1-19); nulo si el nodo aún no reportó configuración. */
             config_sync?: ("in_sync" | "pending") | null;
+            /** @enum {string} */
+            readonly mode?: "normal" | "event" | "maintenance";
+            /** @enum {string} */
+            readonly mode_source?: "default" | "space" | "node";
+            /**
+             * @description Grupo de despliegue; lo edita admin.
+             * @enum {string}
+             */
+            fleet_group?: "canary" | "general";
+            /** Format: date-time */
+            readonly decommissioned_at?: string | null;
+            /** Format: date-time */
+            readonly cert_not_after?: string | null;
         };
         /** @description space_id nulo retira la asignación vigente. */
         NodeAssignment: {
@@ -4490,7 +6142,7 @@ export interface components {
             kind: "info" | "closure" | "maintenance" | "event";
             topic: string;
         };
-        /** @description Propone una acción que la persona confirma en la interfaz; no la ejecuta. */
+        /** @description Propone una acción que la persona confirma en la interfaz; no la ejecuta. create_closure está en desuso (usa propose_space_closure, T-24) y el servidor lo rechaza. params por acción: create_notice = AssistantDraftRequest + publish_at opcional; create_work_item = {title ≤ 120, description ≤ 2000, priority, due_on o null, alert_id o null}; send_display_message = {text ≤ 140, severity, ttl_s 5–3600, node_id o todos los del espacio}. */
         ToolProposeAction: {
             /** Format: uuid */
             space_id: string;
@@ -4700,6 +6352,11 @@ export interface components {
              * @constant
              */
             sent: false;
+            /**
+             * Format: uuid
+             * @description Borrador guardado; nunca se envía.
+             */
+            notice_id?: string;
         };
         /** @description Salida de propose_action (campo data de ToolResult). */
         ToolOutProposeAction: {
@@ -4714,6 +6371,9 @@ export interface components {
             status: "pending_confirmation";
             /** Format: date-time */
             expires_at: string;
+            /** @enum {string} */
+            kind?: "notice" | "work_item" | "display_message" | "reservation_create" | "reservation_cancel" | "space_closure";
+            summary?: components["schemas"]["ProposedActionSummary"];
         };
         /** @description Texto editable de una recomendación del espacio [SUPUESTO de campos; la tabla llega con su fase]. */
         RecommendationText: {
@@ -4800,6 +6460,10 @@ export interface components {
             stages: {
                 stage: number;
                 node_ids: string[];
+                /** @enum {string} */
+                status?: "pending" | "in_progress" | "succeeded" | "failed" | "aborted";
+                failed_count?: number;
+                total_count?: number;
             }[];
             /**
              * @description Aborto automático si falla ≥ 10 % del grupo (FE-57).
@@ -4807,7 +6471,29 @@ export interface components {
              */
             abort_failure_ratio: 0.1;
             /** @enum {unknown} */
-            state: "created" | "in_progress" | "succeeded" | "aborted" | "failed";
+            state: "created" | "in_progress" | "succeeded" | "aborted" | "failed" | "awaiting_promotion";
+            /**
+             * @description Por omisión auto.
+             * @enum {string}
+             */
+            promotion?: "auto" | "manual";
+            current_stage?: number | null;
+            /**
+             * @description Equivale a abort_failure_ratio = 0.1.
+             * @constant
+             */
+            abort_threshold_pct?: 10;
+            abort_reason?: ("failure_ratio" | "manual" | "timeout") | null;
+            nodes?: {
+                /** Format: uuid */
+                node_id: string;
+                stage: number;
+                /**
+                 * @description Estado de la ejecución del Job según D-07.
+                 * @enum {string}
+                 */
+                status: "sent" | "executing" | "active" | "failed" | "rejected" | "expired" | "aborted";
+            }[];
         };
         /** @description Evento CloudEvents 1.0 en modo estructurado; id es la clave de idempotencia del receptor. */
         CloudEvent: {
@@ -5581,6 +7267,13 @@ export interface components {
             /** Format: date */
             next_due: string;
             active: boolean;
+            /**
+             * @description Por omisión medium.
+             * @enum {string}
+             */
+            priority?: "low" | "medium" | "high";
+            /** @description Lista de verificación que copia cada tarea generada. */
+            checks?: string[];
         };
         ConversationCreate: {
             space_id?: string | null;
@@ -5634,7 +7327,7 @@ export interface components {
         };
         FeatureSwitch: {
             /** @enum {string} */
-            switch_key: "ai" | "ai_assistant" | "ai_report_summary" | "ai_daily_ops" | "email" | "public_api" | "webhooks" | "instant_view";
+            switch_key: "ai" | "ai_assistant" | "ai_report_summary" | "ai_daily_ops" | "email" | "public_api" | "webhooks" | "instant_view" | "telegram" | "sensorthings_facade";
             enabled: boolean;
             /** @description Para ai_* es enabled y ai; para el resto, enabled. */
             effective: boolean;
@@ -5921,6 +7614,971 @@ export interface components {
                 text: string;
             }[];
         };
+        /** @description Cuerpo vacío; inscribe a la persona que llama. */
+        EventRegistrationCreate: Record<string, never>;
+        EventRegistration: {
+            /** Format: uuid */
+            readonly registration_id: string;
+            /** Format: uuid */
+            readonly event_id: string;
+            /** @enum {string} */
+            readonly status: "registered" | "cancelled";
+            /** Format: date-time */
+            readonly registered_at: string;
+            /** Format: date-time */
+            readonly cancelled_at?: string | null;
+            /** @description Solo en listEventRegistrations. */
+            readonly display_name?: string;
+        };
+        EventAttendance: {
+            /** Format: uuid */
+            event_id: string;
+            registered_count: number;
+            measured_occupancy: number | null;
+            ratio: number | null;
+            n_captures: number;
+            /** @enum {string} */
+            status: "measured" | "no_measurement";
+        };
+        /** @description Un evento lleno o una franja ocupada. */
+        WaitlistJoin: {
+            /** Format: uuid */
+            event_id: string;
+        } | {
+            /** Format: date-time */
+            starts_at: string;
+            /** Format: date-time */
+            ends_at: string;
+        };
+        WaitlistEntry: {
+            /** Format: uuid */
+            readonly waitlist_entry_id: string;
+            /** Format: uuid */
+            readonly space_id: string;
+            /** Format: uuid */
+            event_id?: string | null;
+            /** Format: date-time */
+            starts_at?: string | null;
+            /** Format: date-time */
+            ends_at?: string | null;
+            /** @enum {string} */
+            readonly status: "waiting" | "offered" | "accepted" | "expired" | "left";
+            /** @description Solo en waiting. */
+            readonly position?: number | null;
+            /** Format: date-time */
+            readonly offered_at?: string | null;
+            /** Format: date-time */
+            readonly offer_expires_at?: string | null;
+            /** Format: uuid */
+            readonly reservation_id?: string | null;
+            /** Format: uuid */
+            readonly event_registration_id?: string | null;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        /** @description Regla semanal en hora local de America/Lima; until_date − first_date ≤ 182 días y ≤ 26 ocurrencias. */
+        ReservationSeriesCreate: {
+            /** @description Días ISO (1 = lunes). */
+            by_weekday: number[];
+            interval_weeks: number;
+            start_time: string;
+            duration_minutes: number;
+            /** Format: date */
+            first_date: string;
+            /** Format: date */
+            until_date: string;
+            /** @description Solo si la política lo usa. */
+            party_size?: number;
+        };
+        SeriesOccurrence: {
+            /** Format: date */
+            occurs_on: string;
+            /** Format: date-time */
+            starts_at: string;
+            /** Format: date-time */
+            ends_at: string;
+            /** @enum {string} */
+            status: "pending" | "created" | "conflict" | "cancelled";
+            /** Format: uuid */
+            reservation_id: string | null;
+            /** @description Mismo code que Problem. */
+            conflict_code: string | null;
+        };
+        ReservationSeries: {
+            /** Format: uuid */
+            readonly series_id: string;
+            /** Format: uuid */
+            readonly space_id: string;
+            by_weekday: number[];
+            interval_weeks: number;
+            start_time: string;
+            duration_minutes: number;
+            /** Format: date */
+            first_date: string;
+            /** Format: date */
+            until_date: string;
+            party_size?: number | null;
+            /** @enum {string} */
+            readonly status: "active" | "cancelled" | "finished";
+            occurrences: components["schemas"]["SeriesOccurrence"][];
+        };
+        ReservationSeriesResult: {
+            series: components["schemas"]["ReservationSeries"];
+            created: components["schemas"]["SeriesOccurrence"][];
+            conflicts: components["schemas"]["SeriesOccurrence"][];
+            pending: components["schemas"]["SeriesOccurrence"][];
+        };
+        ReservationSeriesCancelResult: {
+            cancelled: components["schemas"]["SeriesOccurrence"][];
+            kept: {
+                occurrence: components["schemas"]["SeriesOccurrence"];
+                /** @enum {string} */
+                reason: "past" | "cancel_deadline_passed";
+            }[];
+        };
+        RescheduleSuggestions: {
+            items: {
+                /** Format: date-time */
+                starts_at: string;
+                /** Format: date-time */
+                ends_at: string;
+                expected_severity: number;
+            }[];
+            current_severity: number | null;
+            /** @enum {string} */
+            reason: "ok" | "no_forecast" | "no_better_slot";
+        };
+        SpaceCalendar: {
+            /** Format: date-time */
+            from: string;
+            /** Format: date-time */
+            to: string;
+            items: {
+                /** @enum {string} */
+                kind: "reservation" | "closure" | "event";
+                /** Format: date-time */
+                starts_at: string;
+                /** Format: date-time */
+                ends_at: string;
+                /** @description Solo cierres y eventos. */
+                title?: string | null;
+                mine: boolean;
+                busy: boolean;
+                /**
+                 * Format: uuid
+                 * @description Solo si mine.
+                 */
+                reservation_id?: string | null;
+                /**
+                 * Format: uuid
+                 * @description Solo eventos.
+                 */
+                event_id?: string | null;
+            }[];
+        };
+        /** @description Cuerpo opcional de cancelReservation (SPEC-028); reason es obligatorio solo si cancela un tercero desde una propuesta confirmada (T-23). */
+        ReservationCancelRequest: {
+            reason: string;
+        };
+        /** @description weekday solo con weekly; day_of_month solo con monthly. Hora local del espacio. */
+        NewsletterSchedule: {
+            /** @enum {string} */
+            frequency: "weekly" | "monthly";
+            weekday?: number;
+            day_of_month?: number;
+            time: string;
+        };
+        Newsletter: {
+            /** Format: uuid */
+            readonly newsletter_id?: string;
+            /** Format: uuid */
+            readonly space_id?: string;
+            title: string;
+            /** @description Texto plano con enlaces. */
+            body: string;
+            audience: components["schemas"]["NoticeAudience"];
+            schedule: components["schemas"]["NewsletterSchedule"];
+            /**
+             * @description Enlaza el último boletín PDF del espacio si existe.
+             * @default false
+             */
+            include_latest_bulletin: boolean;
+            /** @enum {string} */
+            readonly status?: "active" | "cancelled";
+            /** Format: date-time */
+            readonly next_run_at?: string | null;
+            readonly version?: number;
+        };
+        NewsletterPatch: {
+            title?: string;
+            body?: string;
+            audience?: components["schemas"]["NoticeAudience"];
+            schedule?: components["schemas"]["NewsletterSchedule"];
+            include_latest_bulletin?: boolean;
+            expected_version: number;
+        };
+        NewsletterIssue: {
+            /** Format: uuid */
+            issue_id: string;
+            /** Format: date-time */
+            scheduled_for: string;
+            /** @enum {string} */
+            status: "pending_approval" | "sending" | "sent" | "rejected" | "expired" | "cancelled";
+            audience_count: number;
+            delivery: components["schemas"]["DeliveryStats"] | null;
+        };
+        SendApproval: {
+            /** Format: uuid */
+            readonly approval_id: string;
+            /** @enum {string} */
+            subject_kind: "notice" | "newsletter_issue";
+            /** Format: uuid */
+            subject_id: string;
+            /** Format: uuid */
+            space_id: string;
+            title: string;
+            audience_count: number;
+            readonly requested_by_display: string;
+            /** Format: date-time */
+            requested_at: string;
+            /** @enum {string} */
+            status: "pending" | "approved" | "rejected" | "expired";
+            /** Format: date-time */
+            decided_at: string | null;
+            reason: string | null;
+        };
+        SendRejection: {
+            reason: string;
+        };
+        /** @description options solo con single_choice. */
+        SurveyQuestion: {
+            /** Format: uuid */
+            readonly question_id?: string;
+            /** @enum {string} */
+            kind: "single_choice" | "scale";
+            prompt: string;
+            options?: string[];
+        };
+        Survey: {
+            /** Format: uuid */
+            readonly survey_id?: string;
+            /** Format: uuid */
+            readonly space_id?: string;
+            title: string;
+            questions: components["schemas"]["SurveyQuestion"][];
+            /** @enum {string} */
+            readonly status?: "draft" | "open" | "closed";
+            /** Format: date-time */
+            readonly opens_at?: string | null;
+            /** Format: date-time */
+            closes_at?: string | null;
+            /** @description Solo para user. */
+            readonly answered?: boolean;
+            readonly version?: number;
+        };
+        SurveyPatch: {
+            title?: string;
+            questions?: components["schemas"]["SurveyQuestion"][];
+            /** Format: date-time */
+            closes_at?: string | null;
+            expected_version: number;
+        };
+        SurveyResponseSubmit: {
+            answers: {
+                /** Format: uuid */
+                question_id: string;
+                option_index?: number;
+                scale_value?: number;
+            }[];
+        };
+        SurveyResults: {
+            response_count: number;
+            suppressed: boolean;
+            questions: {
+                /** Format: uuid */
+                question_id: string;
+                counts: number[] | null;
+                /** @description Solo scale. */
+                mean: number | null;
+            }[];
+        };
+        TelegramLink: {
+            linked: boolean;
+            /** Format: date-time */
+            linked_at: string | null;
+            channel_enabled: boolean;
+        };
+        TelegramLinkCode: {
+            /** Format: uri */
+            deep_link: string;
+            /** @description Base32 de Crockford; se muestra una sola vez. */
+            code: string;
+            /** Format: date-time */
+            expires_at: string;
+        };
+        NodeDecommission: {
+            reason: string;
+        };
+        /** @description Nunca incluye material de clave. */
+        NodeCertificate: {
+            certificate_id: string;
+            /** Format: uuid */
+            node_id: string;
+            /** @enum {string} */
+            status: "pending" | "active" | "revoked";
+            /** Format: date-time */
+            not_before: string;
+            /** Format: date-time */
+            not_after: string;
+            readonly days_left: number;
+            /** Format: date-time */
+            activated_at: string | null;
+            /** Format: date-time */
+            revoked_at: string | null;
+            revoke_reason: ("rotated" | "decommissioned" | "rotation_failed" | "compromised") | null;
+        };
+        CertificateRotation: {
+            /** Format: uuid */
+            rotation_id: string;
+            /** Format: uuid */
+            node_id: string;
+            /** @enum {string} */
+            trigger: "manual" | "scheduled";
+            /** @enum {string} */
+            status: "requested" | "csr_received" | "issued" | "succeeded" | "failed" | "expired";
+            old_certificate_id: string;
+            new_certificate_id: string | null;
+            failure_code: ("csr_invalid" | "connect_failed" | "timeout" | "issue_failed") | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            finished_at: string | null;
+        };
+        FleetHealth: {
+            total: number;
+            online: number;
+            offline: number;
+            with_alarm: number;
+            outdated_agent: number;
+            cert_expiring: number;
+            quarantined: number;
+            maintenance: number;
+            latest_agent_version: string | null;
+            by_space: {
+                /** Format: uuid */
+                space_id: string;
+                space_name: string;
+                total: number;
+                online: number;
+                offline: number;
+                with_alarm: number;
+                outdated_agent: number;
+                cert_expiring: number;
+                quarantined: number;
+                maintenance: number;
+            }[];
+            /** Format: date-time */
+            computed_at: string;
+        };
+        NodeModeChange: {
+            /** @enum {string} */
+            mode: "normal" | "event" | "maintenance";
+            reason?: string;
+        };
+        NodeModeState: {
+            /** Format: uuid */
+            node_id: string;
+            /** @enum {string} */
+            mode: "normal" | "event" | "maintenance";
+            /** @enum {string} */
+            mode_source: "default" | "space" | "node";
+            /** @description Reportado por la Shadow. */
+            applied: boolean;
+            /** Format: date-time */
+            changed_at: string;
+        };
+        SpaceModeResult: {
+            /** Format: uuid */
+            space_id: string;
+            /** @enum {string} */
+            mode: "normal" | "event" | "maintenance";
+            nodes: components["schemas"]["NodeModeState"][];
+            skipped: {
+                /** Format: uuid */
+                node_id: string;
+                /** @enum {string} */
+                reason: "node_override" | "quarantined" | "retired";
+            }[];
+        };
+        NodeModeProfile: {
+            /** @enum {string} */
+            mode: "normal" | "event" | "maintenance";
+            reading_interval_s: number;
+            heartbeat_interval_s: number;
+            /** @description Null = visión en pausa. */
+            capture_interval_s: number | null;
+            /** @enum {string} */
+            display_template: "standard" | "event" | "maintenance";
+            readonly version: number;
+        };
+        NodeModeProfileWrite: {
+            reading_interval_s: number;
+            heartbeat_interval_s: number;
+            capture_interval_s: number | null;
+            /** @enum {string} */
+            display_template: "standard" | "event" | "maintenance";
+            expected_version: number;
+        };
+        Anomaly: {
+            /** Format: uuid */
+            anomaly_id: string;
+            /** Format: uuid */
+            space_id: string;
+            variable: string;
+            unit: string | null;
+            /** @enum {string} */
+            rule: "impossible_value" | "abrupt_jump" | "hour_of_week_deviation";
+            /** @description Rótulo en español. */
+            rule_label: string;
+            /** Format: date-time */
+            started_at: string;
+            /** Format: date-time */
+            ended_at: string;
+            minutes: number;
+            observed: number;
+            reference: number | null;
+            threshold: number;
+            explanation: string;
+        };
+        AnomalyPage: {
+            items: components["schemas"]["Anomaly"][];
+            next_cursor: string | null;
+            total: number;
+        };
+        Forecast: {
+            /** Format: uuid */
+            space_id: string;
+            /** Format: date */
+            date: string;
+            available: boolean;
+            /** @constant */
+            label: "Referencial, no confiable";
+            days_with_data: number;
+            weekday_samples: number;
+            reason: "insufficient_history" | null;
+            points: {
+                hour: number;
+                /** @description Personas. */
+                occupancy: number | null;
+                occupancy_level: ("low" | "medium" | "high") | null;
+                uv_index: number | null;
+            }[];
+        };
+        UviComparison: {
+            /** Format: uuid */
+            space_id: string;
+            /** Format: date */
+            date: string;
+            official_available: boolean;
+            source: {
+                name: string;
+                /** @enum {string} */
+                kind: "official" | "fallback";
+                /** Format: date-time */
+                fetched_at: string;
+            } | null;
+            hours: {
+                hour: number;
+                measured: number | null;
+                forecast: number | null;
+                difference: number | null;
+            }[];
+        };
+        ModelComparison: {
+            comparable: boolean;
+            tolerance: number;
+            /** @constant */
+            confidence: 0.95;
+            rows: {
+                model_version: string;
+                campaigns: number;
+                sessions: number;
+                n: number;
+                hits: number;
+                accuracy: number;
+                ci_low: number;
+                ci_high: number;
+                mae: number | null;
+                coverage: number;
+            }[];
+        };
+        AssistantDraftRequest: {
+            /** @enum {string} */
+            kind: "info" | "closure" | "maintenance" | "event";
+            fact: {
+                summary: string;
+                /** Format: date-time */
+                starts_at?: string | null;
+                /** Format: date-time */
+                ends_at?: string | null;
+                /** Format: uuid */
+                closure_id?: string | null;
+            };
+            /** @enum {string} */
+            audience: "space_users" | "reservation_range";
+        };
+        NoticeDraft: {
+            /** Format: uuid */
+            notice_id: string;
+            title: string;
+            body: string;
+            /** @constant */
+            status: "draft";
+            assisted: boolean;
+            /** @constant */
+            sent: false;
+        };
+        ProposedActionSummary: {
+            verb: string;
+            title: string;
+            when: {
+                /** Format: date-time */
+                starts_at: string;
+                /** Format: date-time */
+                ends_at: string;
+            } | null;
+            people: number | null;
+            reason: string | null;
+            consequences: string[];
+            second_step: boolean;
+        };
+        ProposedAction: {
+            /** Format: uuid */
+            action_id: string;
+            /** @enum {string} */
+            kind: "notice" | "work_item" | "display_message" | "reservation_create" | "reservation_cancel" | "space_closure";
+            /** @enum {string} */
+            status: "pending" | "confirmed" | "rejected" | "expired" | "failed";
+            space: {
+                /** Format: uuid */
+                space_id: string;
+                name: string;
+            };
+            summary: components["schemas"]["ProposedActionSummary"];
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            expires_at: string;
+            /** Format: date-time */
+            decided_at: string | null;
+            failure_code: ("slot_taken" | "policy_violation" | "cancellation_window_passed" | "closure_conflict" | "out_of_scope" | "role_changed" | "target_not_found" | "node_unavailable" | "params_mismatch") | null;
+            failure_message: string | null;
+            result: {
+                /** @enum {string} */
+                kind: "notice" | "work_item" | "display_message" | "reservation" | "closure";
+                /** Format: uuid */
+                ref: string;
+            } | null;
+        };
+        ProposedActionOutcome: {
+            action: components["schemas"]["ProposedAction"];
+            message: string;
+        };
+        ProposedActionPage: {
+            items: components["schemas"]["ProposedAction"][];
+            next_cursor: string | null;
+        };
+        /** @description Propone una reserva para la persona; la confirma en la interfaz, no la crea. */
+        ToolProposeReservation: {
+            /** Format: uuid */
+            space_id: string;
+            /** Format: date */
+            date: string;
+            /** @description Hora local. */
+            start_time: string;
+            /** @description Hora local. */
+            end_time: string;
+            title?: string;
+        };
+        /** @description Propone cancelar una reserva; reason es obligatorio para reservas de terceros (lo valida el servidor). */
+        ToolProposeReservationCancellation: {
+            /** Format: uuid */
+            space_id: string;
+            /** Format: uuid */
+            reservation_id: string;
+            reason?: string;
+        };
+        /** @description Propone un cierre del espacio; la persona lo confirma en la interfaz. */
+        ToolProposeSpaceClosure: {
+            /** Format: uuid */
+            space_id: string;
+            /** Format: date-time */
+            starts_at: string;
+            /** Format: date-time */
+            ends_at: string;
+            /** @enum {string} */
+            reason: "maintenance" | "environmental" | "administrative";
+            note?: string;
+            /** @default true */
+            notify_affected: boolean;
+        };
+        PersonRef: {
+            /** Format: uuid */
+            app_user_id: string;
+            display_name: string;
+        };
+        WorkItemLink: {
+            /** Format: uuid */
+            work_item_id: string;
+            title: string;
+            /** @enum {string} */
+            status: "todo" | "in_progress" | "done";
+        };
+        /** @description WorkItem con responsable, origen, lista de verificación y recordatorios. */
+        WorkItemDetail: components["schemas"]["WorkItem"] & {
+            assignee: components["schemas"]["PersonRef"] | null;
+            alert: {
+                /** Format: uuid */
+                alert_id: string;
+                title: string;
+                /** @enum {string} */
+                status: "open" | "acknowledged" | "closing" | "closed";
+            } | null;
+            incident: {
+                /** Format: uuid */
+                incident_id: string;
+                /** @enum {string} */
+                category: "infrastructure" | "equipment" | "cleanliness" | "safety" | "other";
+                /** @enum {string} */
+                status: "open" | "in_progress" | "resolved" | "dismissed";
+            } | null;
+            readonly checks_total: number;
+            readonly checks_done: number;
+            /** Format: date-time */
+            readonly reminded_at: string | null;
+            /** Format: date-time */
+            readonly escalated_at: string | null;
+        };
+        WorkItemPage: {
+            items: components["schemas"]["WorkItemDetail"][];
+            next_cursor: string | null;
+        };
+        /** @description Datos opcionales de la tarea nueva; el enlace con el origen lo pone la ruta. */
+        WorkItemFromSource: {
+            title?: string;
+            description?: string;
+            /** @enum {string} */
+            priority?: "low" | "medium" | "high";
+            /** Format: uuid */
+            assignee_id?: string | null;
+            /** Format: date */
+            due_on?: string | null;
+            /** Format: uuid */
+            asset_id?: string | null;
+            checks?: string[];
+        };
+        WorkItemComment: {
+            /** Format: uuid */
+            comment_id: string;
+            author: components["schemas"]["PersonRef"];
+            body: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        WorkItemCommentCreate: {
+            body: string;
+        };
+        WorkItemCommentPage: {
+            items: components["schemas"]["WorkItemComment"][];
+            next_cursor: string | null;
+        };
+        WorkItemEvent: {
+            /** Format: uuid */
+            event_id: string;
+            /** @enum {string} */
+            kind: "created" | "status_changed" | "assignee_changed" | "priority_changed" | "due_changed" | "title_changed" | "reminder_sent" | "escalated" | "linked_alert" | "linked_incident";
+            /** @description Null si lo hizo la plataforma. */
+            actor: components["schemas"]["PersonRef"] | null;
+            from: string | null;
+            to: string | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        WorkItemEventPage: {
+            items: components["schemas"]["WorkItemEvent"][];
+            next_cursor: string | null;
+        };
+        WorkItemCheck: {
+            /** Format: uuid */
+            check_id: string;
+            label: string;
+            done: boolean;
+            done_by: components["schemas"]["PersonRef"] | null;
+            /** Format: date-time */
+            done_at: string | null;
+            position: number;
+        };
+        WorkItemCheckCreate: {
+            label: string;
+        };
+        WorkItemCheckPatch: {
+            label?: string;
+            done?: boolean;
+        };
+        Incident: {
+            /** Format: uuid */
+            incident_id: string;
+            /** Format: uuid */
+            space_id: string;
+            /** @enum {string} */
+            category: "infrastructure" | "equipment" | "cleanliness" | "safety" | "other";
+            description: string;
+            /** @enum {string} */
+            status: "open" | "in_progress" | "resolved" | "dismissed";
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+            resolution_note: string | null;
+            work_item: components["schemas"]["WorkItemLink"] | null;
+            /** @description Solo para operator y admin. */
+            reporter?: {
+                display_name: string;
+            };
+        };
+        IncidentCreate: {
+            /** @enum {string} */
+            category: "infrastructure" | "equipment" | "cleanliness" | "safety" | "other";
+            description: string;
+        };
+        IncidentPatch: {
+            /** @enum {string} */
+            status: "open" | "in_progress" | "resolved" | "dismissed";
+            resolution_note?: string | null;
+        };
+        IncidentPage: {
+            items: components["schemas"]["Incident"][];
+            next_cursor: string | null;
+        };
+        Asset: {
+            /** Format: uuid */
+            readonly asset_id?: string;
+            /** Format: uuid */
+            readonly space_id?: string;
+            name: string;
+            /** @enum {string} */
+            kind: "furniture" | "lighting" | "sports_equipment" | "water" | "vegetation" | "signage" | "node" | "other";
+            serial?: string | null;
+            /** Format: date */
+            installed_on?: string | null;
+            location_note?: string | null;
+            /**
+             * @default active
+             * @enum {string}
+             */
+            status: "active" | "out_of_service" | "retired";
+            /** Format: date-time */
+            readonly created_at?: string;
+            /** Format: date-time */
+            readonly updated_at?: string;
+        };
+        AssetPatch: {
+            name?: string;
+            /** @enum {string} */
+            kind?: "furniture" | "lighting" | "sports_equipment" | "water" | "vegetation" | "signage" | "node" | "other";
+            serial?: string | null;
+            /** Format: date */
+            installed_on?: string | null;
+            location_note?: string | null;
+            /** @enum {string} */
+            status?: "active" | "out_of_service" | "retired";
+        };
+        /** @description Asset con sus tareas enlazadas. */
+        AssetDetail: components["schemas"]["Asset"] & {
+            work_items: components["schemas"]["WorkItemLink"][];
+            /** Format: date-time */
+            readonly closed_at: string | null;
+        };
+        AssetPage: {
+            items: components["schemas"]["Asset"][];
+            next_cursor: string | null;
+        };
+        SpaceTemplateProfile: {
+            /** @enum {string} */
+            space_kind: "court" | "slab" | "park" | "pool" | "other";
+            capacity: number;
+            /** @description Zona IANA. */
+            timezone: string;
+            /** @description Mismo esquema que Space.opening_hours. */
+            opening_hours: Record<string, never>;
+            reservable: boolean;
+            /** @description Códigos de variable_catalog. */
+            variables: string[];
+            alert_rules: {
+                variable: string;
+                /** @enum {string} */
+                operator: "gt" | "lt";
+                threshold: number;
+                duration_minutes: number;
+                /** @enum {string} */
+                severity: "low" | "medium" | "high";
+            }[];
+            booking_policy: components["schemas"]["BookingPolicy"];
+        };
+        SpaceTemplate: {
+            /** Format: uuid */
+            readonly template_id?: string;
+            name: string;
+            /** @enum {string} */
+            template_kind: "slab_or_court" | "park" | "green_area_tables" | "esplanade" | "event_space";
+            description?: string;
+            readonly version?: number;
+            /**
+             * @default active
+             * @enum {string}
+             */
+            status: "active" | "archived";
+            /** @description Verdadero en las cinco plantillas iniciales. */
+            readonly system?: boolean;
+            profile: components["schemas"]["SpaceTemplateProfile"];
+            /** Format: date-time */
+            readonly updated_at?: string;
+        };
+        SpaceTemplatePatch: {
+            name?: string;
+            description?: string;
+            /** @enum {string} */
+            status?: "active" | "archived";
+            profile?: components["schemas"]["SpaceTemplateProfile"];
+        };
+        MaintenanceSessionCreate: {
+            reason: string;
+        };
+        MaintenanceSession: {
+            /** Format: uuid */
+            session_id: string;
+            node: {
+                /** Format: uuid */
+                node_id: string;
+                name: string;
+            };
+            space: {
+                /** Format: uuid */
+                space_id: string;
+                name: string;
+            } | null;
+            reason: string;
+            /** @enum {string} */
+            state: "open" | "closed" | "expired";
+            opened_by: {
+                display_name: string;
+            };
+            /** Format: date-time */
+            opened_at: string;
+            /** Format: date-time */
+            expires_at: string;
+            /** Format: date-time */
+            closed_at: string | null;
+            commands_used: number;
+            /** @constant */
+            commands_max: 30;
+        };
+        MaintenanceSessionPage: {
+            items: components["schemas"]["MaintenanceSession"][];
+            next_cursor: string | null;
+        };
+        /** @description Lista cerrada de comandos de la sesión (SPEC-030 §2.3); sin tipo genérico, consola ni rutas de archivo. */
+        MaintenanceCommandRequest: {
+            /** @enum {string} */
+            type: "diag_system_status" | "diag_network" | "diag_queue_status" | "diag_clock" | "restart_service" | "sync_time" | "flush_queue";
+            params?: Record<string, never>;
+        } | {
+            /** @constant */
+            type: "diag_service_status";
+            params: {
+                /** @enum {string} */
+                service: "node" | "agent" | "time_sync" | "broker_client";
+            };
+        } | {
+            /** @constant */
+            type: "diag_tail_logs";
+            params: {
+                /** @enum {string} */
+                service: "node" | "agent" | "time_sync" | "broker_client";
+                lines: number;
+                /** @enum {string} */
+                level: "warning" | "error";
+            };
+        } | {
+            /** @constant */
+            type: "diag_sensor_read";
+            params: {
+                /** @description Código de variable ambiental; la cámara está excluida (INV-07). */
+                variable: string;
+            };
+        };
+        /** @description Resultado estructurado del nodo (≤ 8 KiB), con secretos y direcciones internas enmascarados; forma de data según diagnostic-result.v1. */
+        DiagnosticResult: {
+            type: string;
+            /** Format: date-time */
+            collected_at: string;
+            truncated: boolean;
+            data: Record<string, never>;
+        };
+        MaintenanceCommand: {
+            /** Format: uuid */
+            command_id: string;
+            /** @enum {string} */
+            type: "diag_system_status" | "diag_service_status" | "diag_network" | "diag_queue_status" | "diag_tail_logs" | "diag_sensor_read" | "diag_clock" | "restart_service" | "sync_time" | "flush_queue";
+            /** @enum {string} */
+            state: "created" | "sent" | "received" | "executing" | "succeeded" | "failed" | "expired";
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            acked_at: string | null;
+            result: components["schemas"]["DiagnosticResult"] | null;
+            code: string | null;
+        };
+        OpenDatasetAdmin: {
+            /** Format: uuid */
+            readonly dataset_id?: string;
+            slug: string;
+            title: string;
+            description?: string;
+            /** @enum {string} */
+            kind: "environment" | "occupancy";
+            /** @enum {string} */
+            granularity: "hour" | "day";
+            /** @description Solo environment. */
+            variables?: string[];
+            space_ids: string[];
+            /** @default 5 */
+            k_min: number;
+            /** @constant */
+            license?: "CC-BY-4.0";
+            /** Format: date */
+            from: string;
+            /**
+             * Format: date
+             * @description Null = abierto.
+             */
+            to?: string | null;
+            /** @enum {string} */
+            readonly status?: "draft" | "published" | "withdrawn";
+            /** Format: date-time */
+            readonly published_at?: string | null;
+        };
+        OpenDatasetPatch: {
+            title?: string;
+            description?: string;
+            variables?: string[];
+            space_ids?: string[];
+            k_min?: number;
+            /** Format: date */
+            to?: string | null;
+            /** @enum {string} */
+            status?: "draft" | "published" | "withdrawn";
+        };
     };
     responses: {
         /** @description El contenido no cambió desde el validador enviado en If-None-Match; sin cuerpo. */
@@ -6182,8 +8840,36 @@ export interface components {
         plan_item_id: string;
         template_id: string;
         guided_query_key: string;
-        switch_key: "ai" | "ai_assistant" | "ai_report_summary" | "ai_daily_ops" | "email" | "public_api" | "webhooks" | "instant_view";
+        switch_key: "ai" | "ai_assistant" | "ai_report_summary" | "ai_daily_ops" | "email" | "public_api" | "webhooks" | "instant_view" | "telegram" | "sensorthings_facade";
         report_date: string;
+        registration_id: string;
+        waitlist_entry_id: string;
+        series_id: string;
+        newsletter_id: string;
+        approval_id: string;
+        survey_id: string;
+        rotation_id: string;
+        agent_deployment_id: string;
+        node_mode: "normal" | "event" | "maintenance";
+        action_id: string;
+        check_id: string;
+        incident_id: string;
+        /** @description Filtro por responsable. */
+        q_assignee_id: string;
+        /** @description Filtro por prioridad. */
+        q_priority: "low" | "medium" | "high";
+        /** @description Filtro por origen. */
+        q_work_item_origin: "manual" | "alert" | "incident" | "maintenance_plan";
+        /** @description Fecha límite anterior a este día. */
+        q_due_before: string;
+        /** @description Tamaño de página. */
+        q_board_limit: number;
+        /** @description Filtro por estado. */
+        q_incident_status: "open" | "in_progress" | "resolved" | "dismissed";
+        /** @description Filtro por categoría. */
+        q_incident_category: "infrastructure" | "equipment" | "cleanliness" | "safety" | "other";
+        asset_id: string;
+        dataset_id: string;
     };
     requestBodies: never;
     headers: {
@@ -6549,6 +9235,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
         };
     };
     getSpace: {
@@ -7466,6 +10153,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
         };
     };
     cancelReservation: {
@@ -7478,7 +10166,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ReservationCancelRequest"];
+            };
+        };
         responses: {
             /** @description Hecho. */
             200: {
@@ -7494,6 +10186,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
         };
     };
     checkInReservation: {
@@ -7707,6 +10400,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
         };
     };
     updateSpaceEvent: {
@@ -7739,6 +10433,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
         };
     };
     listMyNotifications: {
@@ -8146,6 +10841,16 @@ export interface operations {
             query?: {
                 /** @description Filtro por estado. */
                 state?: components["parameters"]["q_state"];
+                /** @description Filtro por responsable. */
+                assignee_id?: components["parameters"]["q_assignee_id"];
+                /** @description Filtro por prioridad. */
+                priority?: components["parameters"]["q_priority"];
+                /** @description Filtro por origen. */
+                origin?: components["parameters"]["q_work_item_origin"];
+                /** @description Fecha límite anterior a este día. */
+                due_before?: components["parameters"]["q_due_before"];
+                /** @description Tamaño de página. */
+                limit?: components["parameters"]["q_board_limit"];
             };
             header?: never;
             path: {
@@ -8168,6 +10873,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
         };
     };
     createWorkItem: {
@@ -8198,6 +10904,36 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getWorkItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+                work_item_id: components["parameters"]["work_item_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkItemDetail"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
         };
     };
     updateWorkItem: {
@@ -8229,6 +10965,9 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["TooManyRequests"];
         };
     };
     listNodes: {
@@ -8356,6 +11095,11 @@ export interface operations {
                     status?: "provisioned" | "active" | "maintenance" | "retired";
                     /** @description Nombre legible (admin); nulo o vacío lo borra. Se exige status o display_name. */
                     display_name?: string | null;
+                    /**
+                     * @description Solo admin.
+                     * @enum {string}
+                     */
+                    fleet_group?: "canary" | "general";
                 };
             };
         };
@@ -9968,7 +12712,13 @@ export interface operations {
             content: {
                 "application/json": {
                     version: string;
-                    stages: string[][];
+                    /** @description Opcional: sin stages, la etapa 1 son los nodos fleet_group canary y la etapa 2 el resto. */
+                    stages?: string[][];
+                    /**
+                     * @description Por omisión auto.
+                     * @enum {string}
+                     */
+                    promotion?: "auto" | "manual";
                 };
             };
         };
@@ -12139,6 +14889,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
         };
     };
     updateMaintenancePlanItem: {
@@ -12169,6 +14920,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
         };
     };
     deleteMaintenancePlanItem: {
@@ -12251,6 +15003,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
         };
     };
     updateSpaceMaintenancePlanItem: {
@@ -12282,6 +15035,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
         };
     };
     deleteSpaceMaintenancePlanItem: {
@@ -13097,6 +15851,2913 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    listEventRegistrations: {
+        parameters: {
+            query?: {
+                /** @description Cursor opaco de la página siguiente (OC-02). */
+                cursor?: components["parameters"]["q_cursor"];
+                /** @description Tamaño de página. */
+                limit?: components["parameters"]["q_limit"];
+            };
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+                event_id: components["parameters"]["event_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["EventRegistration"][];
+                        next_cursor: string | null;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    createEventRegistration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+                event_id: components["parameters"]["event_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["EventRegistrationCreate"];
+            };
+        };
+        responses: {
+            /** @description Hecho. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventRegistration"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    cancelEventRegistration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+                event_id: components["parameters"]["event_id"];
+                registration_id: components["parameters"]["registration_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventRegistration"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listMyEventRegistrations: {
+        parameters: {
+            query?: {
+                /** @description Cursor opaco de la página siguiente (OC-02). */
+                cursor?: components["parameters"]["q_cursor"];
+                /** @description Tamaño de página. */
+                limit?: components["parameters"]["q_limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["EventRegistration"][];
+                        next_cursor: string | null;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getEventAttendance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+                event_id: components["parameters"]["event_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventAttendance"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listSpaceWaitlist: {
+        parameters: {
+            query?: {
+                /** @description Cursor opaco de la página siguiente (OC-02). */
+                cursor?: components["parameters"]["q_cursor"];
+                /** @description Tamaño de página. */
+                limit?: components["parameters"]["q_limit"];
+            };
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["WaitlistEntry"][];
+                        next_cursor: string | null;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    joinWaitlist: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WaitlistJoin"];
+            };
+        };
+        responses: {
+            /** @description Hecho. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WaitlistEntry"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listMyWaitlistEntries: {
+        parameters: {
+            query?: {
+                /** @description Cursor opaco de la página siguiente (OC-02). */
+                cursor?: components["parameters"]["q_cursor"];
+                /** @description Tamaño de página. */
+                limit?: components["parameters"]["q_limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["WaitlistEntry"][];
+                        next_cursor: string | null;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    acceptWaitlistOffer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+                waitlist_entry_id: components["parameters"]["waitlist_entry_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WaitlistEntry"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    leaveWaitlist: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+                waitlist_entry_id: components["parameters"]["waitlist_entry_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WaitlistEntry"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    createReservationSeries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReservationSeriesCreate"];
+            };
+        };
+        responses: {
+            /** @description Hecho. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReservationSeriesResult"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getReservationSeries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+                series_id: components["parameters"]["series_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReservationSeries"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    cancelReservationSeries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+                series_id: components["parameters"]["series_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReservationSeriesCancelResult"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listMyReservationSeries: {
+        parameters: {
+            query?: {
+                /** @description Cursor opaco de la página siguiente (OC-02). */
+                cursor?: components["parameters"]["q_cursor"];
+                /** @description Tamaño de página. */
+                limit?: components["parameters"]["q_limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["ReservationSeries"][];
+                        next_cursor: string | null;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listRescheduleSuggestions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+                reservation_id: components["parameters"]["reservation_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RescheduleSuggestions"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    exportMyReservationsIcs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/calendar": string;
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    exportSpaceEventsIcs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/calendar": string;
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getSpaceCalendar: {
+        parameters: {
+            query: {
+                /** @description Inicio del intervalo. */
+                from: string;
+                /** @description Fin del intervalo (exclusivo). */
+                to: string;
+            };
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpaceCalendar"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listNewsletters: {
+        parameters: {
+            query?: {
+                /** @description Cursor opaco de la página siguiente (OC-02). */
+                cursor?: components["parameters"]["q_cursor"];
+                /** @description Tamaño de página. */
+                limit?: components["parameters"]["q_limit"];
+            };
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["Newsletter"][];
+                        next_cursor: string | null;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    createNewsletter: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Newsletter"];
+            };
+        };
+        responses: {
+            /** @description Hecho. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Newsletter"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getNewsletter: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+                newsletter_id: components["parameters"]["newsletter_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Newsletter"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    updateNewsletter: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+                newsletter_id: components["parameters"]["newsletter_id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewsletterPatch"];
+            };
+        };
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Newsletter"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    cancelNewsletter: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+                newsletter_id: components["parameters"]["newsletter_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Newsletter"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listNewsletterIssues: {
+        parameters: {
+            query?: {
+                /** @description Cursor opaco de la página siguiente (OC-02). */
+                cursor?: components["parameters"]["q_cursor"];
+                /** @description Tamaño de página. */
+                limit?: components["parameters"]["q_limit"];
+            };
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+                newsletter_id: components["parameters"]["newsletter_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["NewsletterIssue"][];
+                        next_cursor: string | null;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listSendApprovals: {
+        parameters: {
+            query?: {
+                /** @description Filtro por estado. */
+                status?: "pending" | "approved" | "rejected" | "expired";
+                /** @description Cursor opaco de la página siguiente (OC-02). */
+                cursor?: components["parameters"]["q_cursor"];
+                /** @description Tamaño de página. */
+                limit?: components["parameters"]["q_limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["SendApproval"][];
+                        next_cursor: string | null;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    approveSend: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                approval_id: components["parameters"]["approval_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SendApproval"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    rejectSend: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                approval_id: components["parameters"]["approval_id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SendRejection"];
+            };
+        };
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SendApproval"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listSpaceSurveys: {
+        parameters: {
+            query?: {
+                /** @description Filtro por estado (user solo open). */
+                status?: "draft" | "open" | "closed";
+                /** @description Cursor opaco de la página siguiente (OC-02). */
+                cursor?: components["parameters"]["q_cursor"];
+                /** @description Tamaño de página. */
+                limit?: components["parameters"]["q_limit"];
+            };
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["Survey"][];
+                        next_cursor: string | null;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    createSurvey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Survey"];
+            };
+        };
+        responses: {
+            /** @description Hecho. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Survey"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getSurvey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+                survey_id: components["parameters"]["survey_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Survey"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    updateSurvey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+                survey_id: components["parameters"]["survey_id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SurveyPatch"];
+            };
+        };
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Survey"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    publishSurvey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+                survey_id: components["parameters"]["survey_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Survey"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    closeSurvey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+                survey_id: components["parameters"]["survey_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Survey"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    submitSurveyResponse: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+                survey_id: components["parameters"]["survey_id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SurveyResponseSubmit"];
+            };
+        };
+        responses: {
+            /** @description Hecho. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getSurveyResults: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+                survey_id: components["parameters"]["survey_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SurveyResults"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getMyTelegramLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TelegramLink"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    deleteMyTelegramLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    createTelegramLinkCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TelegramLinkCode"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    decommissionNode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                node_id: components["parameters"]["node_id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NodeDecommission"];
+            };
+        };
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Node"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["TotpRequired"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getNodeCertificate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                node_id: components["parameters"]["node_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NodeCertificate"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listNodeCertificates: {
+        parameters: {
+            query?: {
+                /** @description Cursor opaco de la página siguiente (OC-02). */
+                cursor?: components["parameters"]["q_cursor"];
+                /** @description Tamaño de página. */
+                limit?: components["parameters"]["q_limit"];
+            };
+            header?: never;
+            path: {
+                node_id: components["parameters"]["node_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["NodeCertificate"][];
+                        next_cursor: string | null;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    rotateNodeCertificate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                node_id: components["parameters"]["node_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CertificateRotation"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["TotpRequired"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getCertificateRotation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                node_id: components["parameters"]["node_id"];
+                rotation_id: components["parameters"]["rotation_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CertificateRotation"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listFleetCertificates: {
+        parameters: {
+            query?: {
+                /** @description Ventana en días. */
+                expiring_within_days?: number;
+                /** @description Cursor opaco de la página siguiente (OC-02). */
+                cursor?: components["parameters"]["q_cursor"];
+                /** @description Tamaño de página. */
+                limit?: components["parameters"]["q_limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["NodeCertificate"][];
+                        next_cursor: string | null;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getAgentDeployment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agent_deployment_id: components["parameters"]["agent_deployment_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentDeployment"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    promoteAgentDeployment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agent_deployment_id: components["parameters"]["agent_deployment_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentDeployment"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["TotpRequired"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    abortAgentDeployment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agent_deployment_id: components["parameters"]["agent_deployment_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentDeployment"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getFleetHealth: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FleetHealth"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    setNodeMode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                node_id: components["parameters"]["node_id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NodeModeChange"];
+            };
+        };
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NodeModeState"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    setSpaceMode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NodeModeChange"];
+            };
+        };
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpaceModeResult"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listNodeModeProfiles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NodeModeProfile"][];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    updateNodeModeProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mode: components["parameters"]["node_mode"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NodeModeProfileWrite"];
+            };
+        };
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NodeModeProfile"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listSpaceAnomalies: {
+        parameters: {
+            query: {
+                /** @description Código de variable. */
+                variable: components["parameters"]["q_variable"];
+                /** @description Primer día (zona del espacio). */
+                from?: string;
+                /** @description Último día (zona del espacio). */
+                to?: string;
+                /** @description Filtro por regla. */
+                rule?: "impossible_value" | "abrupt_jump" | "hour_of_week_deviation";
+                /** @description Cursor opaco de la página siguiente (OC-02). */
+                cursor?: components["parameters"]["q_cursor"];
+                /** @description Tamaño de página. */
+                limit?: components["parameters"]["q_limit"];
+            };
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnomalyPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getSpaceForecast: {
+        parameters: {
+            query?: {
+                /** @description Día civil en la zona horaria del espacio. */
+                date?: components["parameters"]["q_date"];
+            };
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Forecast"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getUviComparison: {
+        parameters: {
+            query?: {
+                /** @description Día civil en la zona horaria del espacio. */
+                date?: components["parameters"]["q_date"];
+            };
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UviComparison"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getModelComparison: {
+        parameters: {
+            query: {
+                /** @description Campañas de validación (repetible). */
+                campaign_id: string[];
+                /** @description Diferencia de personas que cuenta como acierto. */
+                tolerance?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelComparison"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    createAssistantDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssistantDraftRequest"];
+            };
+        };
+        responses: {
+            /** @description Hecho. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoticeDraft"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listProposedActions: {
+        parameters: {
+            query?: {
+                /** @description Filtro por estado. */
+                status?: "pending" | "confirmed" | "rejected" | "expired" | "failed";
+                /** @description Cursor opaco de la página siguiente (OC-02). */
+                cursor?: components["parameters"]["q_cursor"];
+                /** @description Tamaño de página. */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProposedActionPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getProposedAction: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                action_id: components["parameters"]["action_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProposedAction"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    confirmProposedAction: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                action_id: components["parameters"]["action_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProposedActionOutcome"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    rejectProposedAction: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                action_id: components["parameters"]["action_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProposedAction"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listBoardWorkItems: {
+        parameters: {
+            query?: {
+                /** @description Espacios (repetible). */
+                space_id?: string[];
+                /** @description Solo mis tareas. */
+                mine?: boolean;
+                /** @description Filtro por estado. */
+                state?: components["parameters"]["q_state"];
+                /** @description Filtro por responsable. */
+                assignee_id?: components["parameters"]["q_assignee_id"];
+                /** @description Filtro por prioridad. */
+                priority?: components["parameters"]["q_priority"];
+                /** @description Filtro por origen. */
+                origin?: components["parameters"]["q_work_item_origin"];
+                /** @description Fecha límite anterior a este día. */
+                due_before?: components["parameters"]["q_due_before"];
+                /** @description Cursor opaco de la página siguiente (OC-02). */
+                cursor?: components["parameters"]["q_cursor"];
+                /** @description Tamaño de página. */
+                limit?: components["parameters"]["q_board_limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkItemPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listWorkItemComments: {
+        parameters: {
+            query?: {
+                /** @description Cursor opaco de la página siguiente (OC-02). */
+                cursor?: components["parameters"]["q_cursor"];
+                /** @description Tamaño de página. */
+                limit?: components["parameters"]["q_limit"];
+            };
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+                work_item_id: components["parameters"]["work_item_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkItemCommentPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    createWorkItemComment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+                work_item_id: components["parameters"]["work_item_id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkItemCommentCreate"];
+            };
+        };
+        responses: {
+            /** @description Hecho. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkItemComment"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listWorkItemEvents: {
+        parameters: {
+            query?: {
+                /** @description Cursor opaco de la página siguiente (OC-02). */
+                cursor?: components["parameters"]["q_cursor"];
+                /** @description Tamaño de página. */
+                limit?: components["parameters"]["q_limit"];
+            };
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+                work_item_id: components["parameters"]["work_item_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkItemEventPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listWorkItemChecks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+                work_item_id: components["parameters"]["work_item_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkItemCheck"][];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    createWorkItemCheck: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+                work_item_id: components["parameters"]["work_item_id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkItemCheckCreate"];
+            };
+        };
+        responses: {
+            /** @description Hecho. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkItemCheck"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    deleteWorkItemCheck: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+                work_item_id: components["parameters"]["work_item_id"];
+                check_id: components["parameters"]["check_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    updateWorkItemCheck: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+                work_item_id: components["parameters"]["work_item_id"];
+                check_id: components["parameters"]["check_id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkItemCheckPatch"];
+            };
+        };
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkItemCheck"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listAlertWorkItems: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+                alert_id: components["parameters"]["alert_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkItemLink"][];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    createWorkItemFromAlert: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+                alert_id: components["parameters"]["alert_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["WorkItemFromSource"];
+            };
+        };
+        responses: {
+            /** @description Hecho. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkItem"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listSpaceIncidents: {
+        parameters: {
+            query?: {
+                /** @description Filtro por estado. */
+                status?: components["parameters"]["q_incident_status"];
+                /** @description Filtro por categoría. */
+                category?: components["parameters"]["q_incident_category"];
+                /** @description Cursor opaco de la página siguiente (OC-02). */
+                cursor?: components["parameters"]["q_cursor"];
+            };
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IncidentPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    createIncident: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IncidentCreate"];
+            };
+        };
+        responses: {
+            /** @description Hecho. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Incident"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            415: components["responses"]["UnsupportedMediaType"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listMyIncidents: {
+        parameters: {
+            query?: {
+                /** @description Filtro por estado. */
+                status?: components["parameters"]["q_incident_status"];
+                /** @description Cursor opaco de la página siguiente (OC-02). */
+                cursor?: components["parameters"]["q_cursor"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IncidentPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getIncident: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+                incident_id: components["parameters"]["incident_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Incident"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    updateIncident: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+                incident_id: components["parameters"]["incident_id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IncidentPatch"];
+            };
+        };
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Incident"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    createWorkItemFromIncident: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+                incident_id: components["parameters"]["incident_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["WorkItemFromSource"];
+            };
+        };
+        responses: {
+            /** @description Hecho. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkItem"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listSpaceAssets: {
+        parameters: {
+            query?: {
+                /** @description Filtro por estado. */
+                status?: "active" | "out_of_service" | "retired";
+                /** @description Filtro por tipo. */
+                kind?: "furniture" | "lighting" | "sports_equipment" | "water" | "vegetation" | "signage" | "node" | "other";
+                /** @description Cursor opaco de la página siguiente (OC-02). */
+                cursor?: components["parameters"]["q_cursor"];
+            };
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    createAsset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Asset"];
+            };
+        };
+        responses: {
+            /** @description Hecho. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Asset"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getAsset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+                asset_id: components["parameters"]["asset_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetDetail"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    updateAsset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+                asset_id: components["parameters"]["asset_id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssetPatch"];
+            };
+        };
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Asset"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listSpaceTemplates: {
+        parameters: {
+            query?: {
+                /** @description Filtro por estado. */
+                status?: "active" | "archived";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpaceTemplate"][];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    createSpaceTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SpaceTemplate"];
+            };
+        };
+        responses: {
+            /** @description Hecho. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpaceTemplate"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getSpaceTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: components["parameters"]["template_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpaceTemplate"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    updateSpaceTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: components["parameters"]["template_id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SpaceTemplatePatch"];
+            };
+        };
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpaceTemplate"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listNodeMaintenanceSessions: {
+        parameters: {
+            query?: {
+                /** @description Cursor opaco de la página siguiente (OC-02). */
+                cursor?: components["parameters"]["q_cursor"];
+            };
+            header?: never;
+            path: {
+                node_id: components["parameters"]["node_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaintenanceSessionPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    openMaintenanceSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                node_id: components["parameters"]["node_id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MaintenanceSessionCreate"];
+            };
+        };
+        responses: {
+            /** @description Hecho. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaintenanceSession"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getMaintenanceSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: components["parameters"]["session_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaintenanceSession"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    closeMaintenanceSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: components["parameters"]["session_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaintenanceSession"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listMaintenanceCommands: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: components["parameters"]["session_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaintenanceCommand"][];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    runMaintenanceCommand: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: components["parameters"]["session_id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MaintenanceCommandRequest"];
+            };
+        };
+        responses: {
+            /** @description Hecho. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaintenanceCommand"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listOpenDatasetsAdmin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpenDatasetAdmin"][];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    createOpenDataset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OpenDatasetAdmin"];
+            };
+        };
+        responses: {
+            /** @description Hecho. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpenDatasetAdmin"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getOpenDatasetAdmin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dataset_id: components["parameters"]["dataset_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpenDatasetAdmin"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    updateOpenDataset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dataset_id: components["parameters"]["dataset_id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OpenDatasetPatch"];
+            };
+        };
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpenDatasetAdmin"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["TooManyRequests"];
         };
     };
     deliverWebhook: {
