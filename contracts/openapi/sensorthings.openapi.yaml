@@ -2,7 +2,7 @@
 openapi: 3.1.0
 info:
   title: Fachada SensorThings de Spazia
-  version: 1.0.0
+  version: 1.1.0
   description: 'Subconjunto de solo lectura de OGC SensorThings API 1.1 (parte 1, Sensing) bajo /sensorthings/v1.1, sobre
     los mismos servicios de la API pública (D-23): misma clave X-Api-Key, ámbito de espacios, alcances, cuota y cabeceras
     RateLimit-*. No es una implementación certificada: sin escritura, sin MQTT, $expand de un nivel y $filter solo por
@@ -564,16 +564,16 @@ components:
                   maxItems: 100
                   items: {$ref: '#/components/schemas/Observation'}
           example:
-            '@iot.nextLink': /sensorthings/v1.1/Datastreams('6f1c2d3e-0000-4000-8000-000000000001~temperature')/Observations?$skip=2&$top=2
+            '@iot.nextLink': https://spazia.example/sensorthings/v1.1/Datastreams('6f1c2d3e-0000-4000-8000-000000000001~temperature')/Observations?$skip=2&$top=2
             value:
             - '@iot.id': 6f1c2d3e-0000-4000-8000-000000000001~temperature~1764396000
-              '@iot.selfLink': /sensorthings/v1.1/Observations('6f1c2d3e-0000-4000-8000-000000000001~temperature~1764396000')
+              '@iot.selfLink': https://spazia.example/sensorthings/v1.1/Observations('6f1c2d3e-0000-4000-8000-000000000001~temperature~1764396000')
               phenomenonTime: 2026-11-29T06:00:00Z/2026-11-29T07:00:00Z
               resultTime: null
               result: 21.4
               parameters: {min: 20.9, max: 22.1, n: 60}
             - '@iot.id': 6f1c2d3e-0000-4000-8000-000000000001~temperature~1764399600
-              '@iot.selfLink': /sensorthings/v1.1/Observations('6f1c2d3e-0000-4000-8000-000000000001~temperature~1764399600')
+              '@iot.selfLink': https://spazia.example/sensorthings/v1.1/Observations('6f1c2d3e-0000-4000-8000-000000000001~temperature~1764399600')
               phenomenonTime: 2026-11-29T07:00:00Z/2026-11-29T08:00:00Z
               resultTime: null
               result: null
@@ -653,7 +653,8 @@ components:
         correlation_id: {type: string}
     NavigationLink:
       type: string
-      format: uri-reference
+      format: uri
+      description: Enlace absoluto (OGC 1.1), construido desde el origen público configurado de la plataforma.
     CollectionEnvelope:
       type: object
       required: [value]

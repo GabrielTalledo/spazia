@@ -137,7 +137,7 @@ STA_ERRORS = ("400", "401", "403", "404", "405", "429", "503")
 
 
 def check_sensorthings() -> tuple[int, list[str]]:
-    """Registro de la fachada SensorThings 1.0.0 (SPEC-030 §2.1, ADR-0026): solo GET bajo /sensorthings/v1.1 con clave,
+    """Registro de la fachada SensorThings 1.1.0 (SPEC-030 §2.1, ADR-0026): solo GET bajo /sensorthings/v1.1 con clave,
     rol api_client y errores RFC 9457. Sus segmentos siguen el estándar OGC (Things({id})), no kebab-case."""
     rel = "openapi/sensorthings.openapi.yaml"
     path = CONTRACTS / rel
