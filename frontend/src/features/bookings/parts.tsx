@@ -49,7 +49,18 @@ const STATUS: Record<ReservationStatus, { key: Key; tone: Tone }> = {
   completed: { key: "bookings.status.completed", tone: "nodata" },
 };
 
-export function StatusTag({ status, ongoing }: { status: ReservationStatus; ongoing?: boolean }) {
+export function StatusTag({
+  status,
+  ongoing,
+  releaseReason,
+}: {
+  status: ReservationStatus;
+  ongoing?: boolean;
+  releaseReason?: "no_show" | null;
+}) {
+  // La liberación por ausencia se dice sin culpa y sin consecuencias (FE-06, RS-08).
+  if (status === "released" && releaseReason === "no_show")
+    return <Tag tone="nodata">{t("bookings.status.releasedAbsent")}</Tag>;
   if (ongoing && status === "confirmed") return <Tag tone="accent">{t("bookings.status.ongoing")}</Tag>;
   const s = STATUS[status];
   return <Tag tone={s.tone}>{t(s.key)}</Tag>;

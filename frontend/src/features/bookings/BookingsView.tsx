@@ -18,6 +18,7 @@ import { MineTab } from "./MineTab";
 import { bookableDays, zoneDate } from "./model";
 import { PolicyTab } from "./PolicyTab";
 import { SpaceTab } from "./SpaceTab";
+import { OfferBanner } from "./WaitlistPanel";
 
 registerMessages(bookingsMessages);
 
@@ -135,6 +136,7 @@ export default function BookingsView() {
   return (
     <section className="flex min-w-0 flex-col gap-(--gap)">
       {encabezado}
+      <OfferBanner tz={tz} now={now} />
       <div
         role="tablist"
         aria-label={t("bookings.tabs.label")}
@@ -186,6 +188,7 @@ export default function BookingsView() {
             now={now}
             day={diaEspacio}
             onDay={(d) => poner({ day: d === today ? null : d })}
+            arrivals={policy.check_in_required ?? false}
           />
         ) : tab === "closures" ? (
           <ClosuresTab key={space.space_id} spaceId={space.space_id} tz={tz} now={now} today={today} />

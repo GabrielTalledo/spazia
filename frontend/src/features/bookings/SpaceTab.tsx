@@ -1,4 +1,5 @@
-// Reservas del espacio por día para el operador y el administrador: cancelan una reserva vigente y la franja se libera.
+// Reservas del espacio por día para el operador y el administrador: cancelan una reserva vigente (la franja se libera) y registran la
+// llegada si el espacio la pide (FE-06).
 // Base: ReservasBoard del MVP, reducido a la lista del día con su acción.
 import { CalendarX2, ChevronLeft, ChevronRight, TriangleAlert } from "lucide-react";
 import { Button } from "../../components/ui/Button";
@@ -18,9 +19,10 @@ interface Props {
   now: number;
   day: string;
   onDay: (fecha: string) => void;
+  arrivals: boolean;
 }
 
-export function SpaceTab({ spaceId, tz, now, day, onDay }: Props) {
+export function SpaceTab({ spaceId, tz, now, day, onDay, arrivals }: Props) {
   const lista = useSpaceReservations(spaceId, day, tz);
   const filas = [...(lista.data ?? [])].sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at));
   const n = filas.length;
@@ -86,6 +88,7 @@ export function SpaceTab({ spaceId, tz, now, day, onDay }: Props) {
             now={now}
             staff
             showDay={false}
+            arrivals={arrivals}
           />
         </>
       )}

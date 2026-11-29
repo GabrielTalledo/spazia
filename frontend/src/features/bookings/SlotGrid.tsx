@@ -1,5 +1,7 @@
 // Rejilla de franjas del día (FE-01, FE-22): cada franja dice su estado con palabra y color, y su condición esperada.
-// Solo las libres son botones; las demás se leen pero no se eligen. Base: rejilla de horas del BookingWizard del MVP.
+// Las libres se eligen; con lista de espera (FE-05)
+// las ocupadas ofrecen «Avisarme»; las demás solo se leen. Base: rejilla de horas del BookingWizard del MVP.
+import { BellPlus } from "lucide-react";
 import { t, type Key } from "../../i18n";
 import { Skeleton } from "../../components/ui/Skeleton";
 import { cn } from "../../lib/cn";
@@ -53,9 +55,12 @@ interface Props {
   count: number;
   hora: (iso: string) => string;
   onPick: (i: number) => void;
+  /** Solo si el espacio tiene lista de espera: las franjas ocupadas permiten pedir aviso. */
+  onWait?: (i: number) => void;
+  waiting?: number | null;
 }
 
-export function SlotGrid({ slots, views, start, count, hora, onPick }: Props) {
+export function SlotGrid({ slots, views, start, count, hora, onPick, onWait, waiting = null }: Props) {
   return (
     <ul aria-label={t("bookings.slots.label")} className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
       {slots.map((s, i) => {
@@ -86,7 +91,7 @@ export function SlotGrid({ slots, views, start, count, hora, onPick }: Props) {
         const base =
           "flex min-h-16 w-full flex-col items-start gap-0.5 rounded-inner border p-2 text-left transition-[background-color,border-color,transform] duration-(--dur-fast) ease-spazia";
         return (
-          <li key={s.starts_at}>
+          <li key={s.starts_at} className="flex">
             {v === "free" ? (
               <button
                 type="button"
@@ -99,6 +104,24 @@ export function SlotGrid({ slots, views, start, count, hora, onPick }: Props) {
                 )}
               >
                 {contenido}
+              </button>
+            ) : v === "reserved" && onWait ? (
+              <button
+                type="button"
+                aria-pressed={waiting === i}
+                onClick={() => onWait(i)}
+                className={cn(
+                  base,
+                  VIEW.reserved.cls,
+                  "hover:bg-hover motion-safe:active:scale-[0.98]",
+                  waiting === i && "border-solid border-accent bg-accent-soft text-fg",
+                )}
+              >
+                {contenido}
+                <span className="flex items-center gap-1 text-xs font-medium text-fg-2">
+                  <BellPlus size={12} aria-hidden="true" />
+                  {t("bookings.wait.slotLabel")}
+                </span>
               </button>
             ) : (
               <div className={cn(base, VIEW[v].cls)}>{contenido}</div>

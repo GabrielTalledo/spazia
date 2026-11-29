@@ -1,6 +1,7 @@
 // Columna lateral de «Reservar»: resumen de la franja elegida con duración, personas y condición esperada,
 // reglas del espacio y próximas reservas de la persona. Base: paso de confirmación del BookingWizard del MVP.
 import { CalendarCheck, CalendarX2 } from "lucide-react";
+import type { ReactNode } from "react";
 import { Button } from "../../components/ui/Button";
 import { t, type Key } from "../../i18n";
 import { cn } from "../../lib/cn";
@@ -37,6 +38,10 @@ export function Resumen(p: {
   onPersonas: (n: number) => void;
   onConfirm: () => void;
   onClear: () => void;
+  /** «Repetir cada semana» (FE-07): al marcarlo, el formulario de la serie reemplaza la confirmación simple. */
+  repeat: boolean;
+  onRepeat: (v: boolean) => void;
+  series: (minutes: number, partyInvalid: boolean) => ReactNode;
 }) {
   const desde = p.slots[p.inicio];
   const hasta = p.slots[p.inicio + Math.max(p.cantidad, 1) - 1];
@@ -122,9 +127,22 @@ export function Resumen(p: {
         </div>
       ) : null}
 
-      {p.error ? <Notice kind="error" message={p.error} /> : null}
+      {p.cantidad > 0 ? (
+        <label className="flex items-center gap-2 text-sm text-fg">
+          <input
+            type="checkbox"
+            checked={p.repeat}
+            onChange={(e) => p.onRepeat(e.target.checked)}
+            className="size-4 accent-accent"
+          />
+          {t("bookings.series.repeat")}
+        </label>
+      ) : null}
+      {p.repeat && p.cantidad > 0 ? p.series(minutos(p.cantidad), personasMal) : null}
 
-      <div className="flex flex-wrap gap-2">
+      {p.error && !p.repeat ? <Notice kind="error" message={p.error} /> : null}
+
+      <div className={cn("flex flex-wrap gap-2", p.repeat && p.cantidad > 0 && "hidden")}>
         <Button disabled={p.busy || !p.cantidad || personasMal} onClick={p.onConfirm}>
           <CalendarCheck size={14} aria-hidden="true" />
           {p.busy ? t("bookings.summary.confirming") : t("bookings.summary.confirm")}
@@ -193,7 +211,7 @@ export function Proximas({
               {t("bookings.summary.range", { from: hora(r.starts_at), to: hora(r.ends_at) })}
             </span>
           </span>
-          <StatusTag status={r.status} ongoing={Date.parse(r.starts_at) <= now} />
+          <StatusTag status={r.status} ongoing={Date.parse(r.starts_at) <= now} releaseReason={r.release_reason} />
         </li>
       ))}
     </ul>
