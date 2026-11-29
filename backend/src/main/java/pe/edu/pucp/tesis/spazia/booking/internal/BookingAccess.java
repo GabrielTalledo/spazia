@@ -24,13 +24,13 @@ import pe.edu.pucp.tesis.spazia.shared.web.ProblemFactory;
  * {@link SpaceAccessPolicy} y Problem RFC 9457 con el motivo estable {@code code} que el contrato prevé y {@link Problem} aún no lleva.
  */
 @Component
-class BookingAccess {
+public class BookingAccess {
 
-    static final Set<String> ALL = Set.of("user", "operator", "admin");
-    static final Set<String> STAFF = Set.of("operator", "admin");
+    public static final Set<String> ALL = Set.of("user", "operator", "admin");
+    public static final Set<String> STAFF = Set.of("operator", "admin");
 
     /** Persona de la petición; {@code role} es {@code none} si no hay sesión reconocida. */
-    record Caller(UUID userId, String role) {
+    public record Caller(UUID userId, String role) {
     }
 
     private final SpaceAccessPolicy policy;
@@ -41,7 +41,7 @@ class BookingAccess {
         this.problems = problems;
     }
 
-    Caller caller() {
+    public Caller caller() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         if (auth == null) {
             return new Caller(null, "none");
@@ -53,7 +53,7 @@ class BookingAccess {
     }
 
     /** 404 si el espacio no es visible, 403 si está fuera de alcance; vacío si puede continuar. */
-    Optional<ResponseEntity<?>> check(UUID spaceId, Set<String> roles, HttpServletRequest request) {
+    public Optional<ResponseEntity<?>> check(UUID spaceId, Set<String> roles, HttpServletRequest request) {
         return switch (policy.check(spaceId, roles)) {
             case ALLOWED -> Optional.empty();
             case NOT_VISIBLE -> Optional.of(problems.response(request, 404, null));
@@ -61,7 +61,27 @@ class BookingAccess {
         };
     }
 
-    ResponseEntity<?> problem(HttpServletRequest request, BookingException e) {
+    /** Como {@link #check}, pero lanza y devuelve a la persona: lo usan las rutas cuyo error resuelve {@link BookingErrors}. */
+    public Caller require(UUID spaceId, Set<String> roles) {
+        switch (policy.check(spaceId, roles)) {
+            case NOT_VISIBLE -> throw new BookingException(404, null, null);
+            case FORBIDDEN -> throw new BookingException(403, null, null);
+            case ALLOWED -> {
+            }
+        }
+        return requireCaller();
+    }
+
+    /** Persona con sesión para las rutas propias ({@code /me}); 403 si la petición no identifica a nadie. */
+    public Caller requireCaller() {
+        Caller caller = caller();
+        if (caller.userId() == null) {
+            throw new BookingException(403, null, null);
+        }
+        return caller;
+    }
+
+    public ResponseEntity<?> problem(HttpServletRequest request, BookingException e) {
         Problem base = problems.build(request, e.status(), e.errors());
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("type", base.type());
@@ -80,7 +100,7 @@ class BookingAccess {
         return ResponseEntity.status(e.status()).contentType(MediaType.APPLICATION_PROBLEM_JSON).body(body);
     }
 
-    ResponseEntity<?> badRequest(HttpServletRequest request, List<FieldIssue> issues) {
+    public ResponseEntity<?> badRequest(HttpServletRequest request, List<FieldIssue> issues) {
         return problem(request, new BookingException(400, null, null, issues));
     }
 }

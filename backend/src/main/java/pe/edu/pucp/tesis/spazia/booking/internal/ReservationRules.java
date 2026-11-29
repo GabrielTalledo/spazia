@@ -11,12 +11,17 @@ import pe.edu.pucp.tesis.spazia.space.SpaceProfile;
  * Reglas de la solicitud de reserva que no necesitan la base (FE-02, FE-08): coherencia del intervalo, cupo, duración y alineación a la
  * franja, anticipación y horario de apertura. Cada rechazo lleva el motivo estable del contrato para un mensaje claro en la interfaz.
  */
-final class ReservationRules {
+public final class ReservationRules {
 
     private ReservationRules() {
     }
 
-    static void check(Policy policy, SpaceProfile space, Instant from, Instant to, int party, Instant now) {
+    public static void check(Policy policy, SpaceProfile space, Instant from, Instant to, int party, Instant now) {
+        check(policy, space, from, to, party, now, false);
+    }
+
+    /** {@code startedAllowed}: admite una franja ya empezada y sin terminar, solo al aceptar su oferta (DPR-084). */
+    static void check(Policy policy, SpaceProfile space, Instant from, Instant to, int party, Instant now, boolean startedAllowed) {
         if (from == null || to == null || !from.isBefore(to)) {
             throw new BookingException(400, null, null, List.of(new FieldIssue("ends_at", "El fin debe ser posterior al inicio.")));
         }
@@ -24,7 +29,7 @@ final class ReservationRules {
             throw new BookingException(400, "party_size_invalid", "El grupo debe ser de 1 a " + space.capacity() + " personas.",
                     List.of(new FieldIssue("party_size", "Indica entre 1 y " + space.capacity() + " personas.")));
         }
-        if (from.isBefore(now)) {
+        if (from.isBefore(now) && !(startedAllowed && now.isBefore(to))) {
             throw new BookingException(400, "policy_advance", "No puedes reservar un horario que ya empezó.");
         }
         long minutes = Duration.between(from, to).toMinutes();
