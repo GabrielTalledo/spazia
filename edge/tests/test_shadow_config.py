@@ -85,6 +85,65 @@ def test_r34_validator_rejects_what_the_schema_rejects(path, value):
     assert validate_node_config(doc) is not None
 
 
+PROFILE = {
+    "version": 0,
+    "reading_interval_s": 10,
+    "heartbeat_interval_s": 600,
+    "capture_interval_s": None,
+    "display_template": "maintenance",
+}
+_ABSENT = object()
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("version", -1),
+        ("version", None),
+        ("reading_interval_s", 9),
+        ("reading_interval_s", 3601),
+        ("heartbeat_interval_s", 29),
+        ("heartbeat_interval_s", 601),
+        ("heartbeat_interval_s", True),
+        ("capture_interval_s", 9),
+        ("capture_interval_s", 3601),
+        ("capture_interval_s", "60"),
+        ("display_template", "normal"),
+        *((name, _ABSENT) for name in PROFILE if name != "capture_interval_s"),
+    ],
+)
+def test_r34_validator_rejects_mode_profile_that_the_schema_rejects(field, value):
+    schema = validators(("node-config",))["node-config"]
+    doc = _desired() | {"mode": "maintenance", "mode_profile": dict(PROFILE)}
+    assert not list(schema.iter_errors(doc))
+    assert validate_node_config(doc) is None
+    if value is _ABSENT:
+        del doc["mode_profile"][field]
+    else:
+        doc["mode_profile"][field] = value
+    assert list(schema.iter_errors(doc))
+    assert validate_node_config(doc) is not None
+
+
+def test_r34_mode_profile_without_capture_interval_is_valid():
+    """El Shadow borra las claves nulas: ausente equivale a nulo (visión en pausa)."""
+    profile = {k: v for k, v in PROFILE.items() if k != "capture_interval_s"}
+    doc = _desired() | {"mode": "maintenance", "mode_profile": profile}
+    assert not list(validators(("node-config",))["node-config"].iter_errors(doc))
+    assert validate_node_config(doc) is None
+
+
+@pytest.mark.parametrize(
+    ("key", "value"),
+    [("mode", "party"), ("mode", None), ("mode", ["event"]), ("mode_profile", None), ("mode_profile", [])],
+)
+def test_r34_validator_rejects_mode_and_profile_of_wrong_shape(key, value):
+    schema = validators(("node-config",))["node-config"]
+    doc = _desired() | {key: value}
+    assert list(schema.iter_errors(doc))
+    assert validate_node_config(doc) is not None
+
+
 def test_r34_get_applies_persists_atomically_and_reports_capabilities_and_mount(tmp_path):
     clock, schema = StopClock(), validators(("shadow-reported",))["shadow-reported"]
     publisher = RecordingPublisher(clock)
