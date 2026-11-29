@@ -67,6 +67,8 @@ export const SWITCH_LABEL: Record<SwitchKey, AiKey | null> = {
   public_api: null,
   webhooks: null,
   instant_view: null,
+  telegram: null,
+  sensorthings_facade: null,
 };
 
 /** Motivos que registra el servidor (SPEC-019); la capa matiza «fuera de alcance». */

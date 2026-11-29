@@ -39,6 +39,13 @@ export const KIND_LABEL: Record<TaskKind, Key> = {
   cert_expiry: "tasks.kind.cert_expiry", // permitido-termino: clave de catálogo
   partition_maintenance: "tasks.kind.partition_maintenance", // permitido-termino: clave de catálogo
   daily_ops_report: "tasks.kind.daily_ops_report", // permitido-termino: clave de catálogo
+  waitlist_offers: "tasks.kind.waitlist_offers",
+  no_show_release: "tasks.kind.no_show_release",
+  reservation_series: "tasks.kind.reservation_series",
+  newsletter: "tasks.kind.newsletter",
+  telegram_poll: "tasks.kind.telegram_poll",
+  anomaly_scan: "tasks.kind.anomaly_scan",
+  work_item_escalation: "tasks.kind.work_item_escalation",
 };
 
 export const RUN_LABEL: Record<RunStatus, { key: Key; tone: BadgeTone }> = {

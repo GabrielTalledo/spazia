@@ -21,6 +21,7 @@ const FILTERS: Record<"all" | NoticeState, Key> = {
   all: "comms.filter.all",
   active: "comms.state.active",
   draft: "comms.state.draft",
+  pending_approval: "comms.state.pending_approval",
   expired: "comms.state.expired",
   archived: "comms.state.archived",
 };

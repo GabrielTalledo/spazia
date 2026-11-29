@@ -8,7 +8,7 @@ import { DeliveryPanel } from "./DeliveryPanel";
 import { formatInstant, KIND_LABEL, noticeState, STATE_TONE } from "./model";
 import { Box } from "./parts";
 
-const STATES = ["active", "draft", "expired", "archived"] as const;
+const STATES = ["active", "draft", "pending_approval", "expired", "archived"] as const;
 
 export function NoticeOverview({
   notices,
@@ -26,7 +26,7 @@ export function NoticeOverview({
   return (
     <div className="flex min-w-0 flex-col gap-(--gap)">
       <Box title={t("comms.overview.title")}>
-        <dl className="grid grid-cols-2 gap-1 sm:grid-cols-4">
+        <dl className="grid grid-cols-2 gap-1 sm:grid-cols-5">
           {STATES.map((e) => (
             <div key={e} className="flex flex-col-reverse justify-end rounded-control bg-sunken px-2 py-1">
               <dt className="text-xs text-fg-2">{t(`comms.state.${e}`)}</dt>

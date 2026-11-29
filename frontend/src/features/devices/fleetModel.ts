@@ -48,4 +48,5 @@ export const DEPLOY_STATE: Record<AgentDeployment["state"], { key: Key; tone: Ba
   succeeded: { key: "fleet.jobs.state.succeeded", tone: "ok" },
   aborted: { key: "fleet.jobs.state.aborted", tone: "critical" },
   failed: { key: "fleet.jobs.state.failed", tone: "critical" },
+  awaiting_promotion: { key: "fleet.jobs.state.awaiting_promotion", tone: "warn" },
 };

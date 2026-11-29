@@ -4,6 +4,7 @@ import type { Role } from "../api/types";
 import type { MessageKey } from "../i18n";
 import { ACCESS } from "./access";
 import { F4_ROUTES } from "./f4Routes";
+import { F5_ROUTES } from "./f5Routes";
 
 export type Group = "main" | "operations" | "admin" | "account";
 /** full: alcance completo; limited: alcance reducido (DLT-017); none: oculta. */
@@ -33,7 +34,18 @@ export type IconName =
   | "costs"
   | "backup"
   | "profile"
-  | "privacy";
+  | "privacy"
+  | "events"
+  | "incidents"
+  | "analysis"
+  | "newsletters"
+  | "surveys"
+  | "board"
+  | "assets"
+  | "approvals"
+  | "templates"
+  | "fleet"
+  | "openData";
 
 export interface AppRoute {
   path: string;
@@ -42,7 +54,7 @@ export interface AppRoute {
   icon: IconName;
   access: Record<Role, Access>;
   /** Primera fase que la construye (destinos.csv); solo informativa, nunca se muestra. */
-  phase: "F1" | "F2" | "F3" | "F4";
+  phase: "F1" | "F2" | "F3" | "F4" | "F5";
   built: boolean;
 }
 
@@ -198,19 +210,20 @@ const BASE: AppRoute[] = [
 ];
 
 /**
- * Lista única: las rutas de F4 viven en `features/<f>/routes.ts` (cada línea toca solo su carpeta) y se insertan tras la ruta
- * `after`, en el orden en que se declaran; `after` vacío las pone al inicio. El orden de las demás no cambia.
+ * Lista única: las rutas de F4 viven en `features/<f>/routes.ts` y las de F5 en `f5Routes.ts` (cada lote las activa desde su
+ * carpeta); se insertan tras la ruta `after`, en el orden en que se declaran; `after` vacío las pone al inicio. El orden de
+ * las demás no cambia.
  */
-function compose(base: AppRoute[], extra: readonly { route: AppRoute; after: string }[]): AppRoute[] {
+function compose(base: AppRoute[], ...extras: readonly (readonly { route: AppRoute; after: string }[])[]): AppRoute[] {
   const out = [...base];
-  for (const { route, after } of extra) {
+  for (const { route, after } of extras.flat()) {
     const i = out.findIndex((r) => r.path === after);
     out.splice(i + 1, 0, route);
   }
   return out;
 }
 
-export const ROUTES: AppRoute[] = compose(BASE, F4_ROUTES);
+export const ROUTES: AppRoute[] = compose(BASE, F4_ROUTES, F5_ROUTES);
 
 export const GROUP_LABEL: Record<Group, MessageKey> = {
   main: "group.main",
