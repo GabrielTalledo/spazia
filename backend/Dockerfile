@@ -16,7 +16,7 @@ ARG PG_CLIENT_IMAGE=postgres:18-alpine3.23@sha256:339a86bf416979bb4d3d2e30a1f9e0
 # --- 1. Compilación: el JAR no depende de la arquitectura, así que no se emula ---
 FROM --platform=$BUILDPLATFORM ${JDK_IMAGE} AS build
 WORKDIR /work/backend
-COPY --from=contracts openapi/spazia-api.openapi.yaml openapi/public-api.openapi.yaml /work/contracts/openapi/
+COPY --from=contracts openapi/spazia-api.openapi.yaml openapi/public-api.openapi.yaml openapi/sensorthings.openapi.yaml /work/contracts/openapi/
 COPY --from=contracts schemas/ /work/contracts/schemas/
 COPY .mvn/ .mvn/
 COPY mvnw pom.xml ./
