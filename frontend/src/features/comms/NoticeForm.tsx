@@ -9,6 +9,7 @@ import { Dialog } from "../identity/Dialog";
 import { Toast } from "../notifications/parts";
 import { NativeSelect } from "../spaces/NativeSelect";
 import type { Notice, NoticeKind } from "./api";
+import { AssistantDraft } from "./AssistantDraft";
 import { AudienceFields } from "./AudienceFields";
 import { TemplateFields, TextFields } from "./ContentFields";
 import { useRendered, useSaveNotice, useTemplates } from "./hooks";
@@ -82,6 +83,7 @@ export function NoticeForm({
 
   return (
     <Box title={t(notice ? "comms.form.edit" : "comms.form.new")}>
+      {notice === null ? <AssistantDraft spaceId={spaceId} kind={d.kind} onDone={onDone} /> : null}
       <form
         noValidate
         className="grid gap-3"
