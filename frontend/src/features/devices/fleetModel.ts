@@ -1,7 +1,9 @@
 // Reglas puras de la flota (FE-57, FE-60): versión más reciente, nodos desactualizados, etapas de una actualización y estados.
 import type { BadgeTone } from "../../components/ui/Badge";
-import type { Key } from "../../i18n";
-import type { AgentDeployment, DeviceNode } from "./fleetApi";
+import type { StatusTone } from "../../components/ui/StatusPill";
+import { t, type Key } from "../../i18n";
+import type { Stage, StageTone } from "../models/StageChain";
+import type { AgentDeployment, CertificateRotation, DeviceNode, NodeCertificate } from "./fleetApi";
 import { linkState } from "./model";
 
 export const VERSION_FORMAT = /^\d+\.\d+\.\d+$/;
@@ -50,3 +52,81 @@ export const DEPLOY_STATE: Record<AgentDeployment["state"], { key: Key; tone: Ba
   failed: { key: "fleet.jobs.state.failed", tone: "critical" },
   awaiting_promotion: { key: "fleet.jobs.state.awaiting_promotion", tone: "warn" },
 };
+
+export const formatDate = (iso: string) =>
+  new Date(iso).toLocaleDateString("es-PE", { day: "2-digit", month: "short", year: "numeric" });
+
+/** Umbrales de aviso de FE-54: crítico a 7 días o menos, aviso a 30. */
+export const certTone = (days: number): StatusTone => (days <= 7 ? "alert" : days <= 30 ? "warn" : "ok");
+
+export const isFinished = (s: AgentDeployment["state"]) => s === "succeeded" || s === "aborted" || s === "failed";
+
+type NodeStatus = NonNullable<AgentDeployment["nodes"]>[number]["status"];
+export const NODE_TONE: Record<NodeStatus, StatusTone> = {
+  sent: "nodata",
+  executing: "warn",
+  active: "ok",
+  failed: "alert",
+  rejected: "alert",
+  expired: "alert",
+  aborted: "nodata",
+};
+
+type StageStatus = NonNullable<AgentDeployment["stages"][number]["status"]>;
+const STAGE_KEY: Record<StageStatus, Key> = {
+  pending: "fleetOps.deploy.stage.pending",
+  in_progress: "fleetOps.deploy.stage.inProgress",
+  succeeded: "fleetOps.deploy.stage.succeeded",
+  failed: "fleetOps.deploy.stage.failed",
+  aborted: "fleetOps.deploy.stage.aborted",
+};
+const STAGE_TONE: Record<StageStatus, StageTone> = {
+  pending: "idle",
+  in_progress: "active",
+  succeeded: "ok",
+  failed: "critical",
+  aborted: "critical",
+};
+
+export function deploymentStages(d: AgentDeployment): Stage[] {
+  return d.stages.map((e) => {
+    const estado: StageStatus = e.status ?? "pending";
+    return {
+      id: String(e.stage),
+      title: t("fleetOps.deploy.stage", { n: e.stage }),
+      state: t(STAGE_KEY[estado] ?? "fleetOps.deploy.stage.pending"),
+      tone: STAGE_TONE[estado],
+      detail: t("fleetOps.deploy.stageCount", {
+        total: e.total_count ?? e.node_ids.length,
+        failed: e.failed_count ?? 0,
+      }),
+    };
+  });
+}
+
+// Los valores del contrato se traducen a claves del catálogo con mapas explícitos; uno desconocido cae en el texto genérico.
+type RevokeReason = NonNullable<NodeCertificate["revoke_reason"]>;
+const REVOKE_KEY: Record<RevokeReason, Key> = {
+  rotated: "fleetOps.certs.reason.rotated",
+  decommissioned: "fleetOps.certs.reason.decommissioned",
+  rotation_failed: "fleetOps.certs.reason.rotationFailed",
+  compromised: "fleetOps.certs.reason.compromised",
+};
+export const revokeReasonKey = (r: RevokeReason): Key => REVOKE_KEY[r] ?? "fleetOps.certs.reason.other";
+
+type RotationCode = NonNullable<CertificateRotation["failure_code"]>;
+const ROTATION_CODE_KEY: Record<RotationCode, Key> = {
+  csr_invalid: "fleetOps.rotation.code.csrInvalid",
+  connect_failed: "fleetOps.rotation.code.connectFailed",
+  timeout: "fleetOps.rotation.code.noAnswer",
+  issue_failed: "fleetOps.rotation.code.issueFailed",
+};
+export const rotationCodeKey = (c: RotationCode): Key => ROTATION_CODE_KEY[c] ?? "fleetOps.rotation.code.other";
+
+type AbortReason = NonNullable<AgentDeployment["abort_reason"]>;
+const ABORT_KEY: Record<AbortReason, Key> = {
+  failure_ratio: "fleetOps.deploy.reason.failureRatio",
+  manual: "fleetOps.deploy.reason.manual",
+  timeout: "fleetOps.deploy.reason.noAnswer",
+};
+export const abortReasonKey = (r: AbortReason): Key => ABORT_KEY[r] ?? "fleetOps.deploy.reason.other";

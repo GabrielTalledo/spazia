@@ -9,6 +9,7 @@ import { registerMessages, t } from "../src/i18n";
 import { costsMessages } from "../src/features/ops/costsMessages";
 import { fleetMessages } from "../src/features/devices/fleetMessages";
 import { devicesMessages } from "../src/i18n/devices";
+import { fleetMessages as fleetOpsMessages } from "../src/i18n/es/fleet";
 import { opsMessages } from "../src/features/ops/messages";
 import { ESPACIO_ID, conPanel, conSesion, medirCls, tarde, type Rol } from "./apoyo";
 
@@ -16,6 +17,7 @@ registerMessages(opsMessages);
 registerMessages(costsMessages);
 registerMessages(fleetMessages);
 registerMessages(devicesMessages);
+registerMessages(fleetOpsMessages);
 
 const OTRO_ESPACIO = "00000000-0000-4000-8000-0000000000a2";
 const hace = (min: number) => new Date(Date.now() - min * 60_000).toISOString();
@@ -68,11 +70,12 @@ const nodo = (n: number, p: object = {}) => ({
 interface Registro {
   put: { url: string; body: unknown }[];
   patch: { url: string; body: unknown }[];
+  bajas: { url: string; body: unknown }[];
   despliegues: unknown[];
 }
 
 async function conFlota(page: Page, rol: Rol, demora = 0, exigirCodigo = false): Promise<Registro> {
-  const reg: Registro = { put: [], patch: [], despliegues: [] };
+  const reg: Registro = { put: [], patch: [], bajas: [], despliegues: [] };
   await conSesion(page, rol);
   await conPanel(page);
   await page.route(
@@ -92,9 +95,13 @@ async function conFlota(page: Page, rol: Rol, demora = 0, exigirCodigo = false):
       reg.put.push({ url: req.url(), body: req.postDataJSON() });
       return ruta.fulfill({ json: nodo(1, { space_id: OTRO_ESPACIO }) });
     }
+    if (req.method() === "POST" && req.url().endsWith("/decommission")) {
+      reg.bajas.push({ url: req.url(), body: req.postDataJSON() });
+      return ruta.fulfill({ json: nodo(1, { status: "retired" }) });
+    }
     if (req.method() === "PATCH") {
       reg.patch.push({ url: req.url(), body: req.postDataJSON() });
-      return ruta.fulfill({ json: nodo(1, { status: "retired" }) });
+      return ruta.fulfill({ json: nodo(1, { fleet_group: "canary" }) });
     }
     return ruta.fulfill({ json: { items: [nodo(1), nodo(2), nodo(3)], next_cursor: null } });
   });
@@ -148,14 +155,30 @@ test("/admin/nodes: salud de la flota, lista, reasignación, baja y actualizaci�
   await expect(page.getByRole("button", { name: t("fleet.manage.reassign") })).toBeDisabled();
   await page.getByLabel(t("fleet.manage.space")).selectOption({ label: "Piscina" });
   await page.getByRole("button", { name: t("fleet.manage.reassign") }).click();
+  // La reasignación pide confirmación: cancelar no envía nada.
+  await expect(page.getByRole("dialog", { name: t("fleetOps.reassign.title") })).toBeVisible();
+  await page.getByRole("button", { name: t("fleetOps.reassign.keep") }).click();
+  expect(reg.put).toHaveLength(0);
+  await page.getByRole("button", { name: t("fleet.manage.reassign") }).click();
+  await page.getByRole("button", { name: t("fleetOps.reassign.confirm") }).click();
   await expect(page.getByText(t("fleet.manage.reassigned"))).toBeVisible();
   expect(reg.put[0].body).toEqual({ space_id: OTRO_ESPACIO });
   expect(reg.put[0].url).toContain("/assignment");
 
+  await page.getByLabel(t("fleetOps.group.label")).selectOption("canary");
+  await expect(page.getByText(t("fleetOps.group.saved"))).toBeVisible();
+  expect(reg.patch[0].body).toEqual({ fleet_group: "canary" });
+
+  // La baja exige motivo y confirmación (R1); sin motivo no se envía nada.
   await page.getByRole("button", { name: t("fleet.manage.retire") }).click();
   await page.getByRole("button", { name: t("fleet.manage.confirm") }).click();
+  await expect(page.getByText(t("fleetOps.retire.reasonError"))).toBeVisible();
+  expect(reg.bajas).toHaveLength(0);
+  await page.getByLabel(t("fleetOps.retire.reason")).fill("Equipo reemplazado");
+  await page.getByRole("button", { name: t("fleet.manage.confirm") }).click();
   await expect(page.getByText(t("fleet.manage.retired"))).toBeVisible();
-  expect(reg.patch[0].body).toEqual({ status: "retired" });
+  expect(reg.bajas[0].body).toEqual({ reason: "Equipo reemplazado" });
+  expect(reg.bajas[0].url).toContain("/decommission");
 
   await page.getByRole("button", { name: t("fleet.jobs.new") }).click();
   await page.getByRole("button", { name: t("fleet.jobs.start") }).click();

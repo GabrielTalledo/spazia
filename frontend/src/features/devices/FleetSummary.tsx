@@ -1,9 +1,11 @@
 // Franja de resumen de la flota (SPEC-009 R1, IUI-F1-02): en línea, sin señal, configuración por aplicar y cola total; solo lo que entrega la API.
 import { t, type Key } from "../../i18n";
 import type { DeviceNode } from "./api";
+import { inFleet } from "./fleetModel";
 import { linkState } from "./model";
 
-export function FleetSummary({ nodes }: { nodes: DeviceNode[] }) {
+export function FleetSummary({ nodes: todos }: { nodes: DeviceNode[] }) {
+  const nodes = inFleet(todos);
   const sinSenal = nodes.filter((n) => linkState(n).attention).length;
   // La sincronía viene en cada nodo (`config_sync`): ninguna consulta por nodo a la configuración (DLT-036).
   const conocidas = nodes.every((n) => n.config_sync);

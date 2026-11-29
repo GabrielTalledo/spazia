@@ -1,12 +1,13 @@
 // Vista «Nodos y flota» (/admin/nodes, FE-52 a FE-54, FE-57, FE-60; solo administrador): salud de la flota, alta guiada,
 // lista de nodos, reasignación y baja, y actualizaciones por etapas. Base: la consola de dispositivos de Spazia (alta y lista) y la vista de nodos del MVP, recreadas (sin importar archivos).
-import { Cpu, Plus, TriangleAlert } from "lucide-react";
-import { useSearchParams } from "react-router";
+import { ArrowRight, Cpu, Plus, TriangleAlert } from "lucide-react";
+import { Link, useSearchParams } from "react-router";
 import { Button } from "../../components/ui/Button";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { Skeleton } from "../../components/ui/Skeleton";
 import { registerMessages, t, type Key } from "../../i18n";
 import { devicesMessages } from "../../i18n/devices";
+import { fleetMessages as fleetOpsMessages } from "../../i18n/es/fleet";
 import { useTotpGuard } from "../identity/TotpDialog";
 import { Module } from "../notifications/parts";
 import { DevicesList } from "./DevicesList";
@@ -15,13 +16,20 @@ import { FleetManage } from "./FleetManage";
 import { fleetHealth } from "./fleetModel";
 import { fleetMessages } from "./fleetMessages";
 import { useDeviceNodes } from "./hooks";
+import { useFleetHealth } from "./useFleetHealth";
 import { OnboardingPanel } from "./OnboardingPanel";
 
 registerMessages(devicesMessages);
 registerMessages(fleetMessages);
+registerMessages(fleetOpsMessages);
 
 function HealthStrip({ nodes }: { nodes: Parameters<typeof fleetHealth>[0] }) {
-  const s = fleetHealth(nodes);
+  // La salud calculada por el servidor manda, para no contradecir a «Flota»; el cálculo local cubre la espera o una falla.
+  const servidor = useFleetHealth().data;
+  const local = fleetHealth(nodes);
+  const s = servidor
+    ? { ...local, online: servidor.online, alarm: servidor.with_alarm, outdated: servidor.outdated_agent }
+    : local;
   const celdas: [Key, number, boolean][] = [
     ["fleet.health.online", s.online, false],
     ["fleet.health.alarm", s.alarm, s.alarm > 0],
@@ -80,6 +88,13 @@ export default function FleetView() {
           <h1 className="text-title font-semibold text-fg">{t("fleet.title")}</h1>
           <p className="text-sm text-fg-2">{t("fleet.hint")}</p>
         </div>
+        <Link
+          to="/admin/fleet"
+          className="inline-flex min-h-(--control-h) items-center gap-1 text-sm font-medium text-accent underline-offset-2 hover:underline"
+        >
+          {t("fleetOps.healthLink")}
+          <ArrowRight size={14} aria-hidden="true" />
+        </Link>
         {alta ? null : (
           <Button onClick={() => cambiarAlta(true)}>
             <Plus size={14} aria-hidden="true" />
