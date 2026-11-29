@@ -14,4 +14,7 @@ public interface ClosureCommands {
 
     /** Crea el cierre y devuelve su identificador. */
     UUID createClosure(UUID spaceId, UUID actorId, Instant from, Instant to, String reason, String description, boolean notify);
+
+    /** El cierre existe en el espacio; lo usan quienes lo referencian (un aviso) para responder 404 en vez de violar la clave. */
+    boolean closureExists(UUID spaceId, UUID closureId);
 }

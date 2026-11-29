@@ -40,10 +40,6 @@ class DraftWriter {
     record Written(UUID noticeId, String title, String body, boolean assisted) {
     }
 
-    /** Pedido validado: tipo, hecho, intervalo opcional, cierre opcional y audiencia. */
-    record Request(String kind, String summary, Instant startsAt, Instant endsAt, UUID closureId, String audience) {
-    }
-
     private final ObjectProvider<NoticeDrafts> drafts;
     private final SpaceDirectory spaces;
     private final FeatureSwitches switches;
@@ -63,7 +59,12 @@ class DraftWriter {
         this.clock = clock;
     }
 
-    Written write(UUID spaceId, UUID userId, String role, Request r) {
+    /** Lee el pedido con el lector único de notification (mismas reglas que el formulario de avisos y T-21). */
+    NoticeDrafts.Reading read(UUID spaceId, Map<String, Object> body) {
+        return drafts.getObject().read(spaceId, body);
+    }
+
+    Written write(UUID spaceId, UUID userId, String role, NoticeDrafts.DraftFact r) {
         Map<String, Object> template = AnnouncementDraft.of(r.kind(), r.summary(), spaces.name(spaceId));
         String title = (String) template.get("title");
         String body = assistedBody(spaceId, userId, role, r);
@@ -71,14 +72,13 @@ class DraftWriter {
         if (!assisted) {
             body = (String) template.get("body");
         }
-        boolean range = "reservation_range".equals(r.audience());
         NoticeDrafts.DraftRef ref = drafts.getObject().createDraft(spaceId, userId, new NoticeDrafts.DraftContent(r.kind(), title, body,
-                r.audience(), range ? r.startsAt() : null, range ? r.endsAt() : null, r.closureId()));
+                r.audienceKind(), r.audienceFrom(), r.audienceTo(), r.closureId()));
         return new Written(ref.noticeId(), title, body, assisted);
     }
 
     /** Cuerpo redactado por el modelo, o nulo si la IA no está disponible (R10): la pregunta se devuelve si no hubo facturación. */
-    private String assistedBody(UUID spaceId, UUID userId, String role, Request r) {
+    private String assistedBody(UUID spaceId, UUID userId, String role, NoticeDrafts.DraftFact r) {
         if (!switches.isEnabled(FeatureSwitch.AI) || !switches.isEnabled(FeatureSwitch.AI_ASSISTANT) || !gateway.available()) {
             return null;
         }
@@ -108,7 +108,7 @@ class DraftWriter {
         }
     }
 
-    private static String fact(Request r) {
+    private static String fact(NoticeDrafts.DraftFact r) {
         Map<String, Object> f = new LinkedHashMap<>();
         f.put("tipo", r.kind());
         f.put("desde", r.startsAt());

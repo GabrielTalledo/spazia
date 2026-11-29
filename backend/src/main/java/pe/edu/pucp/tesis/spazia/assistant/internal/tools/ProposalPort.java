@@ -24,7 +24,10 @@ public interface ProposalPort {
     /** Crea la propuesta pendiente o explica por qué no; {@code spaceId} es el espacio revalidado. */
     Result propose(ToolExecutor.Context ctx, String toolName, Map<String, Object> input);
 
-    /** Salida {@code ToolOutProposeAction} o el error con el que responde la herramienta. */
-    record Result(Map<String, Object> data, String error, boolean blocked, UUID spaceId) {
+    /**
+     * Salida {@code ToolOutProposeAction} o el error con el que responde la herramienta: el código y, para que el modelo explique la
+     * causa (R12, R19), un mensaje humano que escribe el servidor.
+     */
+    record Result(Map<String, Object> data, String error, String message, boolean blocked, UUID spaceId) {
     }
 }

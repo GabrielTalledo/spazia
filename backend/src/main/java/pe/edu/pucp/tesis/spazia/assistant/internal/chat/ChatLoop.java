@@ -16,12 +16,9 @@ import pe.edu.pucp.tesis.spazia.assistant.internal.budget.AiBudget;
 import pe.edu.pucp.tesis.spazia.assistant.internal.budget.TokenEstimator;
 import pe.edu.pucp.tesis.spazia.assistant.internal.guard.FreeText;
 import pe.edu.pucp.tesis.spazia.assistant.internal.guard.IntentClassifier;
-import pe.edu.pucp.tesis.spazia.assistant.internal.guard.Prefilter;
-import pe.edu.pucp.tesis.spazia.assistant.internal.guard.ToolDataGuard;
 import pe.edu.pucp.tesis.spazia.assistant.internal.model.ModelGateway;
 import pe.edu.pucp.tesis.spazia.assistant.internal.model.ModelPort;
 import pe.edu.pucp.tesis.spazia.assistant.internal.settings.AiSettingsStore;
-import pe.edu.pucp.tesis.spazia.assistant.internal.tools.ProposalPort;
 import pe.edu.pucp.tesis.spazia.assistant.internal.tools.ToolCatalog;
 import pe.edu.pucp.tesis.spazia.assistant.internal.tools.ToolExecutor;
 import pe.edu.pucp.tesis.spazia.assistant.internal.verify.FigureVerifier;
@@ -54,7 +51,7 @@ class ChatLoop {
     private final JsonMapper mapper;
     private final SystemPrompt prompt;
     private final IntentClassifier classifier;
-    private final Prefilter prefilter;
+    private final ToolStep toolStep;
     private final CallRecorder recorder;
     private final ResponseCache cache;
     private final TurnClose closing;
@@ -62,7 +59,7 @@ class ChatLoop {
     private final int historyTurns;
 
     ChatLoop(ModelGateway gateway, ToolExecutor executor, ToolCatalog catalog, AiSettingsStore settings, GuardLog log,
-            JsonMapper mapper, SystemPrompt prompt, IntentClassifier classifier, Prefilter prefilter, CallRecorder recorder,
+            JsonMapper mapper, SystemPrompt prompt, IntentClassifier classifier, ToolStep toolStep, CallRecorder recorder,
             ResponseCache cache, TurnClose closing, @Value("${spazia.assistant.prompt-cache:true}") boolean cachePrefix,
             @Value("${spazia.assistant.history-turns:3}") int historyTurns) {
         this.gateway = gateway;
@@ -73,7 +70,7 @@ class ChatLoop {
         this.mapper = mapper;
         this.prompt = prompt;
         this.classifier = classifier;
-        this.prefilter = prefilter;
+        this.toolStep = toolStep;
         this.recorder = recorder;
         this.cache = cache;
         this.closing = closing;
@@ -131,7 +128,8 @@ class ChatLoop {
                 return;
             }
             messages.add(new ModelPort.ModelMessage(ModelPort.ModelMessage.Role.ASSISTANT, response.content()));
-            messages.add(new ModelPort.ModelMessage(ModelPort.ModelMessage.Role.USER, runTools(ctx, turn, uses, emit, state, verifier)));
+            List<ModelPort.ContentBlock> outputs = toolStep.run(ctx, turn, uses, emit, state, verifier);
+            messages.add(new ModelPort.ModelMessage(ModelPort.ModelMessage.Role.USER, outputs));
         }
         throw new TurnLimit();
     }
@@ -216,71 +214,10 @@ class ChatLoop {
             emit.accept("tool.call", Map.of("tool", call.tool(), "input", call.input()));
             state.tools.add(call.tool());
             state.resultIds.add(result.resultId());
-            emitResult(call.tool(), result, emit);
+            ToolStep.emitResult(call.tool(), result, emit);
         }
         closing.answered(turn, state, new TurnClose.Answer(hit.text(), null, null, 0), emit, started);
         return true;
-    }
-
-    private static void emitResult(String tool, ToolExecutor.Outcome result, BiConsumer<String, Object> emit) {
-        boolean chart = tool.equals("render_chart");
-        emit.accept(chart ? "chart" : "tool.result", chart ? result.data()
-                : Map.of("result_id", result.resultId(), "tool", tool, "data", result.data(), "generated_at", result.at().toString()));
-    }
-
-    private List<ModelPort.ContentBlock> runTools(ToolExecutor.Context ctx, Turn turn, List<ModelPort.ToolUse> uses,
-            BiConsumer<String, Object> emit, TurnState state, FigureVerifier verifier) {
-        List<ModelPort.ContentBlock> outputs = new ArrayList<>();
-        // Lo que se ofreció en este paso: si un paso anterior trajo texto libre, T-20 a T-24 no estaban en el catálogo (R18).
-        boolean heldOff = state.freeText;
-        for (int i = 0; i < uses.size(); i++) {
-            ModelPort.ToolUse use = uses.get(i);
-            if (i >= MAX_CALLS_PER_STEP) {
-                outputs.add(new ModelPort.ToolOutput(use.callId(), "{\"error\":\"call_limit\"}", true));
-                state.cacheable = false;
-                continue;
-            }
-            if (ProposalPort.HELD.contains(use.name())) {
-                state.cacheable = false;
-                if (heldOff) {
-                    outputs.add(new ModelPort.ToolOutput(use.callId(), "{\"error\":\"not_offered\"}", true));
-                    continue;
-                }
-            }
-            emit.accept("tool.call", Map.of("tool", use.name(), "input", use.input()));
-            ToolExecutor.Outcome result = executor.execute(ctx, use.name(), use.input());
-            state.tools.add(use.name());
-            if (!result.ok()) {
-                state.cacheable = false;
-                if (result.blocked()) {
-                    state.unauthorized = true;
-                    log.block("authorization", result.error(), turn.role(), turn.userId(), turn.spaceId(), ctx.questionId(), null);
-                }
-                outputs.add(new ModelPort.ToolOutput(use.callId(), mapper.writeValueAsString(Map.of("error", result.error())), true));
-                continue;
-            }
-            verifier.admitResult(result.data());
-            state.resultIds.add(result.resultId());
-            state.calls.add(new ResponseCache.Call(use.name(), use.input()));
-            state.data.add(result.data());
-            state.cacheable &= !use.name().equals("render_chart");
-            emitResult(use.name(), result, emit);
-            outputs.add(new ModelPort.ToolOutput(use.callId(), forModel(turn, ctx, result, state), false));
-        }
-        return outputs;
-    }
-
-    /** Un texto de terceros con instrucciones se retiene antes de llegar al modelo (inyección indirecta). */
-    private String forModel(Turn turn, ToolExecutor.Context ctx, ToolExecutor.Outcome result, TurnState state) {
-        ToolDataGuard.Scrubbed scrubbed = ToolDataGuard.scrub(result.data(), prefilter);
-        String forModel = mapper.writeValueAsString(scrubbed.data());
-        state.freeText |= forModel.contains(FreeText.OPEN);
-        if (scrubbed.withheld() > 0) {
-            state.cacheable = false;
-            log.block("prefilter", "tool_data_instruction", turn.role(), turn.userId(), turn.spaceId(), ctx.questionId(),
-                    mapper.writeValueAsString(result.data()));
-        }
-        return mapper.writeValueAsString(Map.of("result_id", result.resultId(), "data", scrubbed.data()));
     }
 
     private static CallRecorder.Origin origin(Turn turn, int step, String promptVersion) {

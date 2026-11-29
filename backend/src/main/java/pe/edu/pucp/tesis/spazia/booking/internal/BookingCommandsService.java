@@ -91,6 +91,11 @@ class BookingCommandsService implements ReservationCommands, ClosureCommands {
         return translated(() -> closures.create(spaceId, actorId, from, to, reason, description, notify).closureId());
     }
 
+    @Override
+    public boolean closureExists(UUID spaceId, UUID closureId) {
+        return closures.exists(spaceId, closureId);
+    }
+
     /** Traduce el rechazo interno al del puerto, con un mensaje humano y sin códigos. */
     private static <T> T translated(Supplier<T> action) {
         try {

@@ -1,6 +1,5 @@
 package pe.edu.pucp.tesis.spazia.assistant.internal.actions;
 
-import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -28,13 +27,20 @@ import tools.jackson.databind.json.JsonMapper;
 /**
  * Proponer sin ejecutar (T-21 a T-24, SPEC-028 R11 a R14, R19, INV-09, INV-05): revalida rol y espacio, pide la validación previa sin
  * efecto al manejador, aplica la cuota de pendientes y deja la propuesta en {@code pending}. Nada se ejecuta hasta que la persona
- * confirma en la interfaz; el modelo no tiene herramienta para confirmar.
+ * confirma en la interfaz; el modelo no tiene herramienta para confirmar. Cada rechazo lleva su causa en lenguaje humano (R12).
  */
 @Service
 class ProposalService implements ProposalPort {
 
-    /** Por debajo del límite de 4096 bytes de {@code ai_proposed_action.params}, con margen para el formato de jsonb. */
-    private static final int MAX_PARAMS_BYTES = 3900;
+    /** Por debajo del límite de 4096 bytes de {@code ai_proposed_action.params}, medido como lo mide su CHECK. */
+    static final int MAX_PARAMS_BYTES = 3900;
+    private static final Map<String, String> MESSAGES = Map.of(
+            "unauthorized", "Tu rol no permite proponer esta acción.",
+            "invalid_input", "Los datos de la propuesta no son válidos o son demasiado extensos.",
+            "out_of_scope", "No tienes acceso a ese espacio.",
+            "ai_disabled", "El asistente está desactivado en este momento; la acción no se puede proponer.",
+            "use_propose_space_closure", "Para cerrar el espacio se usa la propuesta de cierre del espacio.",
+            "action_unavailable", "Esa acción no está disponible.");
 
     private final ActionTools tools;
     private final ProposalStore store;
@@ -107,25 +113,28 @@ class ProposalService implements ProposalPort {
         return tx.execute(s -> create(ctx, space, plan, handler));
     }
 
+    /** Cuota y alta serializadas por persona (INV-15, R19): dos propuestas simultáneas no superan el máximo de pendientes. */
     private Result create(ToolExecutor.Context ctx, UUID space, ActionTools.Plan plan, ProposedActionHandler handler) {
+        store.lockPerson(ctx.userId());
         Instant now = clock.instant();
         ProposalStore.Limits limits = store.limits();
         store.expire(ctx.userId(), now, false).forEach(r -> ProposalDecisions.auditDecision(audit, r, null));
         if (store.pending(ctx.userId()) >= limits.maxPending()) {
             refused(ctx, space, plan, "pending_limit");
-            return error("pending_limit", false);
+            return new Result(null, "pending_limit", "Ya tienes " + limits.maxPending()
+                    + " propuestas pendientes; confirma o descarta alguna antes de pedir otra.", false, null);
+        }
+        String params = mapper.writeValueAsString(plan.params());
+        if (store.jsonbBytes(params) > MAX_PARAMS_BYTES) {
+            refused(ctx, space, plan, "invalid_input");
+            return error("invalid_input", false);
         }
         ProposedActionHandler.Preview preview;
         try {
             preview = handler.preview(new ProposedActionHandler.ActionRequest(ctx.userId(), space, plan.params(), now));
         } catch (ProposedActionHandler.ActionRejected e) {
             refused(ctx, space, plan, e.failureCode());
-            return error(e.failureCode(), false);
-        }
-        String params = mapper.writeValueAsString(plan.params());
-        if (params.getBytes(StandardCharsets.UTF_8).length > MAX_PARAMS_BYTES) {
-            refused(ctx, space, plan, "invalid_input");
-            return error("invalid_input", false);
+            return new Result(null, e.failureCode(), e.getMessage(), false, null);
         }
         Map<String, Object> summary = ProposalViews.summary(plan.kind(), spaces.name(space), plan.params(), preview);
         UUID id = UUID.randomUUID();
@@ -140,7 +149,7 @@ class ProposalService implements ProposalPort {
         out.put("status", "pending_confirmation");
         out.put("expires_at", expires.toString());
         out.put("summary", summary);
-        return new Result(out, null, false, space);
+        return new Result(out, null, null, false, space);
     }
 
     /** Una propuesta rechazada al pedirla deja su fila de auditoría, sin texto de la conversación (R19, R21). */
@@ -153,6 +162,6 @@ class ProposalService implements ProposalPort {
     }
 
     private static Result error(String code, boolean blocked) {
-        return new Result(null, code, blocked, null);
+        return new Result(null, code, MESSAGES.get(code), blocked, null);
     }
 }

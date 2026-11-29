@@ -69,6 +69,9 @@ class ProposalDecisions {
 
     Decision confirm(UUID actionId, UUID userId, String role) {
         return tx.execute(s -> {
+            // La cuota diaria se cuenta y se consume bajo el candado de la persona: confirmaciones simultáneas de acciones distintas
+            // no la superan (INV-15, R19).
+            store.lockPerson(userId);
             Instant now = clock.instant();
             sweep(userId, now);
             ProposalStore.Row r = store.find(actionId, userId, true).orElse(null);

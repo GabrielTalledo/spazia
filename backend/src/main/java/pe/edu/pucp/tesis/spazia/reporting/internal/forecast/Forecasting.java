@@ -15,6 +15,8 @@ import pe.edu.pucp.tesis.spazia.reporting.internal.indicators.Stats;
 /**
  * Perfil histórico por día de semana y hora (SPEC-028 R4 y R5, FE-77, D-31): mediana de los mismos día y hora en las 8 semanas previas,
  * sin aprendizaje automático. Con poca historia no hay valores, solo la cuenta de días y semanas disponibles (INV-03).
+ * Decisión: el IUV de cada hora es el máximo horario de {@code reading_hour}, como el medido de la comparación (R6), para que la vista
+ * compare el mismo agregado y oriente la protección por el pico; la ocupación sigue con la media horaria (personas presentes).
  */
 final class Forecasting {
 
@@ -22,7 +24,7 @@ final class Forecasting {
     static final int MIN_DAYS = 28;
     static final int MIN_WEEKDAY_SAMPLES = 4;
 
-    /** Media de una hora ya cerrada. */
+    /** Valor de una hora ya cerrada: media de ocupación o máximo del IUV. */
     record Sample(Instant hour, double value) {
     }
 

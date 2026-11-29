@@ -61,6 +61,41 @@ class AnomalyEngineTest {
         });
     }
 
+    @Test
+    @DisplayName("las tres anomalías en una sola serie dan 3 episodios: el pico de IUV que es salto y desvío a la vez cuenta una vez")
+    void oneSeriesThreeEpisodesNoDoubleCount() {
+        int uvAt = (int) ChronoUnit.MINUTES.between(START, UV_AT);
+        // Con los minutos vecinos presentes, el 9 entre dos 2 también incumple la regla del salto.
+        var all = detect(variable("uv_index", 0, 16), series(i -> {
+            if (i >= HUMIDITY_AT && i < HUMIDITY_AT + 3) {
+                return 20.0;
+            }
+            if (i >= JUMP_AT && i <= JUMP_AT + 8) {
+                return 6.0 - 0.5 * (i - JUMP_AT);
+            }
+            return i == uvAt ? 9.0 : 2.0;
+        }), uvBaseline());
+
+        assertThat(all).extracting(AnomalyEngine.Episode::rule)
+                .containsExactly(Rule.IMPOSSIBLE_VALUE, Rule.ABRUPT_JUMP, Rule.HOUR_OF_WEEK_DEVIATION);
+        assertThat(all.get(1).observed()).isEqualTo(6.0);
+        assertThat(all.get(2)).satisfies(e -> {
+            assertThat(e.start()).isEqualTo(UV_AT);
+            assertThat(e.observed()).isEqualTo(9.0);
+            assertThat(e.reference()).isEqualTo(2.0);
+        });
+    }
+
+    /** Cuatro semanas previas en la hora del IUV sembrado: mediana 2 y MAD 0,4. */
+    private static List<Minute> uvBaseline() {
+        List<Minute> baseline = new ArrayList<>();
+        for (int week = 1; week <= 4; week++) {
+            double value = week % 2 == 0 ? 2.4 : 1.6;
+            baseline.add(new Minute(UV_AT.minus(7L * week, ChronoUnit.DAYS), value, value, value));
+        }
+        return baseline;
+    }
+
     private static List<AnomalyEngine.Episode> detect(EnabledVariable variable, List<Minute> series, List<Minute> baseline) {
         return AnomalyEngine.detect(series, baseline, variable, LIMA, START, 3.5);
     }
