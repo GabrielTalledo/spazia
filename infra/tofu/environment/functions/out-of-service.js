@@ -1,7 +1,7 @@
 // Respuesta de la CDN con el núcleo apagado (ADR-0010): 503 sin pasar por ningún origen.
 function handler(event) {
   var uri = event.request.uri;
-  var isApi = uri.indexOf('/api/') === 0;
+  var isApi = uri.indexOf('/api/') === 0 || uri.indexOf('/sensorthings/') === 0;
   var headers = {
     'cache-control': { value: 'no-store' },
     'retry-after': { value: '3600' },

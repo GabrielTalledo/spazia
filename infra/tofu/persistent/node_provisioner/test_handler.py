@@ -36,18 +36,46 @@ class HandlerTest(unittest.TestCase):
         self.iot.attach_policy.assert_called_once_with(policyName="tesis-spazia-prod-node", target=arn)
         self.iot.attach_thing_principal.assert_called_once_with(thingName=NODE, principal=arn)
 
+    def test_rotate_issue_emite_y_vincula_sin_crear_thing(self):
+        arn = f"arn:aws:iot:us-east-1:1:cert/{CERT}"
+        self.iot.create_certificate_from_csr.return_value = {"certificateId": CERT, "certificateArn": arn, "certificatePem": "PEM"}
+        out = handler.lambda_handler({"action": "rotate_issue", "nodeId": NODE, "csr": CSR}, None, self.iot)
+        self.assertEqual(out, {"certificateId": CERT, "certificatePem": "PEM"})
+        self.iot.create_thing.assert_not_called()
+        self.iot.describe_thing.assert_called_once_with(thingName=NODE)
+        self.iot.attach_policy.assert_called_once_with(policyName="tesis-spazia-prod-node", target=arn)
+        self.iot.attach_thing_principal.assert_called_once_with(thingName=NODE, principal=arn)
+
+    def test_rotate_issue_sin_thing_no_emite(self):
+        self.iot.describe_thing.side_effect = RuntimeError("ResourceNotFound")
+        with self.assertRaises(RuntimeError):
+            handler.lambda_handler({"action": "rotate_issue", "nodeId": NODE, "csr": CSR}, None, self.iot)
+        self.iot.create_certificate_from_csr.assert_not_called()
+
+    def test_detach_separa_thing_y_politica(self):
+        out = handler.lambda_handler({"action": "detach", "nodeId": NODE, "certificateId": CERT}, None, self.iot)
+        arn = f"arn:aws:iot:us-east-1:1:cert/{CERT}"
+        self.assertEqual(out, {"detached": True})
+        self.iot.detach_thing_principal.assert_called_once_with(thingName=NODE, principal=arn)
+        self.iot.detach_policy.assert_called_once_with(policyName="tesis-spazia-prod-node", target=arn)
+
     def test_rechaza_entradas_invalidas(self):
         bad = [
             {"action": "issue", "nodeId": "no-uuid", "csr": CSR},
             {"action": "issue", "nodeId": NODE, "csr": "x"},
             {"action": "attach_policy", "nodeId": NODE, "certificateId": "../cert/*"},
             {"action": "delete", "nodeId": NODE},
+            {"action": "rotate_issue", "nodeId": NODE, "csr": "x" * 5000},
+            {"action": "rotate_issue", "nodeId": "NO-UUID", "csr": CSR},
+            {"action": "detach", "nodeId": NODE, "certificateId": "A" * 64},
         ]
         for event in bad:
             with self.assertRaises(ValueError):
                 handler.lambda_handler(event, None, self.iot)
         self.iot.create_thing.assert_not_called()
         self.iot.attach_policy.assert_not_called()
+        self.iot.create_certificate_from_csr.assert_not_called()
+        self.iot.detach_policy.assert_not_called()
 
 
 if __name__ == "__main__":

@@ -54,6 +54,8 @@ resource "aws_vpc_security_group_ingress_rule" "core_http_from_cdn" {
   to_port           = 80
 }
 
+# F5 (ADR-0027, SPEC-028 R6): api.telegram.org y la fuente oficial del IUV usan HTTPS y salen por esta regla; los
+# grupos de seguridad no filtran por nombre, así que no se agrega otra (la descripción no se cambia: reemplazaría la regla).
 resource "aws_vpc_security_group_egress_rule" "core_https_out" {
   security_group_id = aws_security_group.core.id
   description       = "HTTPS a servicios de AWS y proveedores (riesgo aceptado en D-13)"

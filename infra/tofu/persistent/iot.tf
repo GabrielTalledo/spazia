@@ -22,13 +22,22 @@ locals {
     "$aws/things/${local.thing_name_var}/jobs/*",
   ]
 
+  # Desde F5 (ADR-0028) el nodo recibe su certificado emitido en cert/issued; la CSR sube por la ingesta (csr).
   # Filtros con comodín, siempre bajo la cosa propia: la política de IoT admite como
   # máximo 2048 caracteres y la lista explícita de respuestas de sombra y trabajos la excede.
   node_subscribe_topics = [
     "${local.topic_prefix}/${local.thing_name_var}/commands",
+    "${local.topic_prefix}/${local.thing_name_var}/cert/issued",
     "$aws/things/${local.thing_name_var}/shadow/name/config/*",
     "$aws/things/${local.thing_name_var}/shadow/name/zones/*",
     "$aws/things/${local.thing_name_var}/jobs/*",
+  ]
+
+  # Recepción: solo llega lo que la suscripción (acotada arriba) admite, así que basta el subárbol de la cosa
+  # propia; agrupar así deja espacio bajo los 2048 caracteres para cert/issued (ADR-0028).
+  node_receive_topics = [
+    "${local.topic_prefix}/${local.thing_name_var}/*",
+    "$aws/things/${local.thing_name_var}/*",
   ]
 
   # Ingesta: el nodo y el tipo salen del tópico, nunca del cuerpo (INV-06); solo los tipos del
@@ -52,7 +61,7 @@ resource "aws_iot_thing_type" "node" {
 resource "aws_iot_policy" "node" {
   name = local.names.iot_policy
 
-  # Sin Sid y con suscripción y recepción en una sola sentencia: IoT Core admite como
+  # Sin Sid y con la recepción agrupada por subárbol de la cosa: IoT Core admite como
   # máximo 2048 caracteres por política; la precondición lo comprueba en el plan.
   policy = local.node_policy_document
 
@@ -79,12 +88,14 @@ locals {
         Resource = [for t in local.node_publish_topics : "${local.iot_arn_base}:topic/${t}"]
       },
       {
-        Effect = "Allow"
-        Action = ["iot:Subscribe", "iot:Receive"]
-        Resource = concat(
-          [for t in local.node_subscribe_topics : "${local.iot_arn_base}:topicfilter/${t}"],
-          [for t in local.node_subscribe_topics : "${local.iot_arn_base}:topic/${t}"],
-        )
+        Effect   = "Allow"
+        Action   = ["iot:Subscribe"]
+        Resource = [for t in local.node_subscribe_topics : "${local.iot_arn_base}:topicfilter/${t}"]
+      },
+      {
+        Effect   = "Allow"
+        Action   = ["iot:Receive"]
+        Resource = [for t in local.node_receive_topics : "${local.iot_arn_base}:topic/${t}"]
       },
     ]
   })
