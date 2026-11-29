@@ -236,12 +236,14 @@ spazia:
   # Índice UV oficial (SPEC-028 R6, R7): SENAMHI o respaldo rotulado; si la fuente falla se omite la serie oficial.
   uvi:
     source: ${SPAZIA_UVI_SOURCE:senamhi}
-    timeout: 5s
+    # Dirección de la fuente; vacía, «senamhi» no aporta serie (sin servicio legible hoy) y «fallback» usa Open-Meteo.
+    url: ${SPAZIA_UVI_URL:}
+    timeout: 3s
     cache-ttl: 6h
-  # Anomalías (SPEC-028 R1, R2): puntaje robusto con mediana y MAD sobre un perfil de 8 semanas.
+  # Anomalías (SPEC-028 R1, R2): puntaje robusto con mediana y MAD por hora de la semana sobre los 28 días previos.
   anomalies:
     robust-score-threshold: 3.5
-    profile-weeks: 8
+    profile-days: 28
     retention-days: 400
   # Escalamiento de tareas vencidas (FE-24, DPR-081) y tope de incidencias por persona y día (SPEC-029).
   escalation:
