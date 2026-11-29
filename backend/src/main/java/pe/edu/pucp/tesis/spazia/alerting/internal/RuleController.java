@@ -100,7 +100,7 @@ class RuleController {
     @PostMapping("/api/v1/spaces/{space_id}/recipient-rules")
     ResponseEntity<?> createRecipient(@PathVariable("space_id") UUID spaceId, @RequestBody JsonNode b, HttpServletRequest request) {
         var denied = access.check(spaceId, request);
-        return denied.isPresent() ? denied.get() : saveRecipient(spaceId, mergeRecipient(UUID.randomUUID(), b, null), request, true);
+        return denied.isPresent() ? denied.get() : saveRecipient(spaceId, mergeRecipient(UUID.randomUUID(), b, null), null, request);
     }
 
     @PatchMapping("/api/v1/spaces/{space_id}/recipient-rules/{recipient_rule_id}")
@@ -111,7 +111,8 @@ class RuleController {
             return denied.get();
         }
         var current = store.findRecipient(spaceId, id);
-        return current.isEmpty() ? access.notFound(request) : saveRecipient(spaceId, mergeRecipient(id, b, current.get()), request, false);
+        return current.isEmpty() ? access.notFound(request)
+                : saveRecipient(spaceId, mergeRecipient(id, b, current.get()), current.get(), request);
     }
 
     private static RecipientRule mergeRecipient(UUID id, JsonNode b, RecipientRule c) {
@@ -119,12 +120,28 @@ class RuleController {
                 RuleValidator.text(b, "min_severity", c == null ? null : c.minSeverity()),
                 RuleValidator.text(b, "target_role", c == null ? null : c.targetRole()),
                 RuleValidator.text(b, "channel", c == null ? null : c.channel()),
-                RuleValidator.text(b, "quiet_start", c == null ? null : c.quietStart()),
-                RuleValidator.text(b, "quiet_end", c == null ? null : c.quietEnd()), RuleValidator.bool(b, "enabled", c == null || c.enabled()));
+                // Opcionales en el contrato; las columnas son NOT NULL y un NULL explícito no toma su valor por defecto (DLT-015).
+                RuleValidator.text(b, "quiet_start", c == null ? "22:00" : c.quietStart()),
+                RuleValidator.text(b, "quiet_end", c == null ? "07:00" : c.quietEnd()), RuleValidator.bool(b, "enabled", c == null || c.enabled()),
+                RuleValidator.text(b, "target_user_id", c == null ? null : c.targetUserId()),
+                RuleValidator.bool(b, "quiet_enabled", c == null || c.quietEnabled()));
     }
 
-    private ResponseEntity<?> saveRecipient(UUID spaceId, RecipientRule r, HttpServletRequest request, boolean created) {
+    /** La persona se comprueba solo si cambia ella o el rol: así se puede apagar una regla cuya persona ya perdió el acceso. */
+    private boolean ineligiblePerson(UUID spaceId, RecipientRule r, RecipientRule current) {
+        if (r.targetUserId() == null || current != null && r.targetUserId().equals(current.targetUserId())
+                && r.targetRole().equals(current.targetRole())) {
+            return false;
+        }
+        return !store.eligiblePerson(spaceId, UUID.fromString(r.targetUserId()), r.targetRole());
+    }
+
+    private ResponseEntity<?> saveRecipient(UUID spaceId, RecipientRule r, RecipientRule current, HttpServletRequest request) {
+        boolean created = current == null;
         List<FieldIssue> issues = RuleValidator.recipient(r);
+        if (issues.isEmpty() && ineligiblePerson(spaceId, r, current)) {
+            issues.add(new FieldIssue("target_user_id", "Elige una persona con ese rol y acceso al espacio."));
+        }
         if (!issues.isEmpty()) {
             return access.badRequest(request, issues);
         }

@@ -54,6 +54,8 @@ final class AlertViews {
         m.put("quiet_start", r.quietStart());
         m.put("quiet_end", r.quietEnd());
         m.put("enabled", r.enabled());
+        m.put("target_user_id", r.targetUserId());
+        m.put("quiet_enabled", r.quietEnabled());
         return m;
     }
 

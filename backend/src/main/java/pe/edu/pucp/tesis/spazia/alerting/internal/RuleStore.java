@@ -14,9 +14,9 @@ import org.springframework.stereotype.Component;
 @Component
 class RuleStore {
 
-    /** Regla de destinatarios (RF-13); la entrega a cada canal es de F3. */
+    /** Regla de destinatarios (RF-13, FE-108): por rol o, con {@code targetUserId}, a una persona con ese rol. */
     record RecipientRule(UUID recipientRuleId, String stage, String minSeverity, String targetRole, String channel, String quietStart,
-                         String quietEnd, boolean enabled) {
+                         String quietEnd, boolean enabled, String targetUserId, boolean quietEnabled) {
     }
 
     private static final String SELECT = """
@@ -87,12 +87,12 @@ class RuleStore {
 
     private static RecipientRule recipient(ResultSet rs, int i) throws SQLException {
         return new RecipientRule(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getString(4), rs.getString(5),
-                rs.getString(6), rs.getString(7), rs.getBoolean(8));
+                rs.getString(6), rs.getString(7), rs.getBoolean(8), rs.getString(9), rs.getBoolean(10));
     }
 
     private static final String RECIPIENT = """
             SELECT recipient_rule_id, stage, min_severity, target_role, channel, to_char(quiet_start, 'HH24:MI'),
-                   to_char(quiet_end, 'HH24:MI'), enabled FROM recipient_rule
+                   to_char(quiet_end, 'HH24:MI'), enabled, target_user_id, quiet_enabled FROM recipient_rule
             """;
 
     List<RecipientRule> recipientsForSpace(UUID spaceId) {
@@ -105,19 +105,35 @@ class RuleStore {
                 .optional();
     }
 
+    /**
+     * La persona tiene el rol y acceso al espacio, con el mismo criterio con que {@code notification} la resuelve; {@code app_user} y
+     * {@code space_assignment} se leen en solo consulta (deuda declarada en SPEC-016 §5).
+     */
+    boolean eligiblePerson(UUID spaceId, UUID userId, String role) {
+        return jdbc.sql("""
+                SELECT EXISTS (SELECT 1 FROM app_user u WHERE u.app_user_id = ? AND u.role = ? AND u.status <> 'disabled'
+                    AND (u.role = 'admin' OR EXISTS (SELECT 1 FROM space_assignment sa
+                                                      WHERE sa.app_user_id = u.app_user_id AND sa.space_id = ?)))
+                """).param(userId).param(role).param(spaceId).query(Boolean.class).single();
+    }
+
     void insertRecipient(UUID spaceId, RecipientRule r) {
         jdbc.sql("""
                 INSERT INTO recipient_rule (recipient_rule_id, space_id, stage, min_severity, target_role, channel, quiet_start, quiet_end,
-                    enabled) VALUES (?, ?, ?, ?, ?, ?, CAST(? AS time), CAST(? AS time), ?)
+                    enabled, target_user_id, quiet_enabled)
+                VALUES (?, ?, ?, ?, ?, ?, CAST(? AS time), CAST(? AS time), ?, CAST(? AS uuid), ?)
                 """).param(r.recipientRuleId()).param(spaceId).param(r.stage()).param(r.minSeverity()).param(r.targetRole())
-                .param(r.channel()).param(r.quietStart()).param(r.quietEnd()).param(r.enabled()).update();
+                .param(r.channel()).param(r.quietStart()).param(r.quietEnd()).param(r.enabled()).param(r.targetUserId())
+                .param(r.quietEnabled()).update();
     }
 
     void updateRecipient(UUID spaceId, RecipientRule r) {
         jdbc.sql("""
                 UPDATE recipient_rule SET stage = ?, min_severity = ?, target_role = ?, channel = ?, quiet_start = CAST(? AS time),
-                    quiet_end = CAST(? AS time), enabled = ? WHERE recipient_rule_id = ? AND space_id = ?
+                    quiet_end = CAST(? AS time), enabled = ?, target_user_id = CAST(? AS uuid), quiet_enabled = ?
+                WHERE recipient_rule_id = ? AND space_id = ?
                 """).param(r.stage()).param(r.minSeverity()).param(r.targetRole()).param(r.channel()).param(r.quietStart())
-                .param(r.quietEnd()).param(r.enabled()).param(r.recipientRuleId()).param(spaceId).update();
+                .param(r.quietEnd()).param(r.enabled()).param(r.targetUserId()).param(r.quietEnabled()).param(r.recipientRuleId())
+                .param(spaceId).update();
     }
 }

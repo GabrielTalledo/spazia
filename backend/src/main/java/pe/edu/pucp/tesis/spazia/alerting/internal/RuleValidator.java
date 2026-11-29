@@ -78,13 +78,17 @@ final class RuleValidator {
         if (!Set.of("platform", "email").contains(String.valueOf(r.channel()))) {
             e.add(new FieldIssue("channel", "Usa platform o email."));
         }
+        if (r.targetUserId() != null
+                && !r.targetUserId().matches("^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$")) {
+            e.add(new FieldIssue("target_user_id", "Elige una persona válida."));
+        }
         clock("quiet_start", r.quietStart(), e);
         clock("quiet_end", r.quietEnd(), e);
         return e;
     }
 
     private static void clock(String field, String v, List<FieldIssue> e) {
-        if (v != null && !v.matches("^([01][0-9]|2[0-3]):[0-5][0-9]$")) {
+        if (v == null || !v.matches("^([01][0-9]|2[0-3]):[0-5][0-9]$")) {
             e.add(new FieldIssue(field, "Usa el formato HH:MM."));
         }
     }
