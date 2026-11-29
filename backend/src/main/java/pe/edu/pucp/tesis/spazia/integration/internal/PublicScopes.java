@@ -31,8 +31,15 @@ class PublicScopes {
     private final Map<PathPattern, Map<String, Operation>> byPath = new LinkedHashMap<>();
 
     PublicScopes() throws IOException {
+        // La fachada SensorThings (SPEC-030 R14) comparte la clave, el alcance y la cuota: sus rutas se cargan igual.
+        for (String file : List.of("contract/public-api.openapi.yaml", "contract/sensorthings.openapi.yaml")) {
+            load(file);
+        }
+    }
+
+    private void load(String file) throws IOException {
         Map<String, Object> root;
-        try (InputStream in = new ClassPathResource("contract/public-api.openapi.yaml").getInputStream()) {
+        try (InputStream in = new ClassPathResource(file).getInputStream()) {
             root = new Yaml(new SafeConstructor(new LoaderOptions())).load(in);
         }
         Map<String, Object> params = map(map(root.get("components")).get("parameters"));

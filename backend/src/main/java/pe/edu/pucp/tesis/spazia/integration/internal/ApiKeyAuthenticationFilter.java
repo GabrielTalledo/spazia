@@ -39,7 +39,8 @@ import tools.jackson.databind.json.JsonMapper;
  * autenticada lleva las cabeceras {@code RateLimit-*}. La clave nunca se registra. Decide sobre la ruta decodificada por segmentos,
  * la misma que usa Spring para enrutar, y deniega toda operación que el contrato no declara (INV-05). Los datos abiertos
  * ({@code /api/public/v1/open-data/**}, FE-90, ADR-0029, DPR-089) no piden clave: solo el límite por minuto por IP (429), configurable en
- * {@code spazia.open-data.quota-per-minute-per-ip} (60 por omisión).
+ * {@code spazia.open-data.quota-per-minute-per-ip} (60 por omisión). La fachada {@code /sensorthings/**} (SPEC-030 R14) pasa por la
+ * misma clave, cuota, alcances y cabeceras; su interruptor y el 405 los resuelve antes {@code SensorThingsGate}.
  */
 @Component
 class ApiKeyAuthenticationFilter extends OncePerRequestFilter {
@@ -47,6 +48,7 @@ class ApiKeyAuthenticationFilter extends OncePerRequestFilter {
     private static final Set<String> KEY_PARAMS = Set.of("api_key", "key", "apikey", "token");
     private static final PathPattern PUBLIC = PathPatternParser.defaultInstance.parse("/api/public/**");
     private static final PathPattern SPACE = PathPatternParser.defaultInstance.parse("/api/public/v1/spaces/{space_id}/**");
+    private static final PathPattern SENSORTHINGS = PathPatternParser.defaultInstance.parse("/sensorthings/**");
     private static final PathPattern OPEN_DATA = PathPatternParser.defaultInstance.parse("/api/public/v1/open-data/**");
     static final String VIEWER_HEADER = "CloudFront-Viewer-Address";
 
@@ -82,7 +84,8 @@ class ApiKeyAuthenticationFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        return !PUBLIC.matches(routed(request));
+        PathContainer path = routed(request);
+        return !PUBLIC.matches(path) && !SENSORTHINGS.matches(path);
     }
 
     @Override
@@ -92,7 +95,8 @@ class ApiKeyAuthenticationFilter extends OncePerRequestFilter {
             authenticate(req, res, chain);
         } finally {
             MeterRegistry registry = meters.getIfAvailable();
-            if (registry != null) {
+            // La fachada cuenta en su propia métrica (SensorThingsGate), que envuelve también sus respuestas 404 y 405.
+            if (registry != null && !SENSORTHINGS.matches(routed(req))) {
                 registry.counter("spazia_public_api_requests_total", "status", Integer.toString(res.getStatus())).increment();
             }
         }
@@ -149,7 +153,8 @@ class ApiKeyAuthenticationFilter extends OncePerRequestFilter {
         List<FieldIssue> unknown = names.stream().filter(n -> !op.get().queryParams().contains(n))
                 .map(n -> new FieldIssue(n, "Este parámetro no es válido para esta consulta.")).toList();
         if (!unknown.isEmpty()) {
-            write(req, res, 400, "Los parámetros de la consulta no son válidos", null, unknown);
+            write(req, res, 400, SENSORTHINGS.matches(path) ? "Esta consulta no está disponible en la fachada"
+                    : "Los parámetros de la consulta no son válidos", null, unknown);
             return;
         }
         req.setAttribute(PublicClient.ATTRIBUTE, client);

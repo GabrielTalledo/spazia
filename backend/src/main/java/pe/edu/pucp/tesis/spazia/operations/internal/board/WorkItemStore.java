@@ -84,10 +84,6 @@ public class WorkItemStore {
         return exists("SELECT EXISTS (SELECT 1 FROM incident WHERE space_id = ? AND incident_id = ?)", spaceId, incidentId);
     }
 
-    boolean assetUsable(UUID spaceId, UUID assetId) {
-        return exists("SELECT EXISTS (SELECT 1 FROM asset WHERE space_id = ? AND asset_id = ? AND status <> 'retired')", spaceId, assetId);
-    }
-
     boolean planRunExists(UUID taskRunId, UUID planItemId) {
         return exists("SELECT EXISTS (SELECT 1 FROM work_item WHERE task_run_id = ? AND plan_item_id = ?)", taskRunId, planItemId);
     }

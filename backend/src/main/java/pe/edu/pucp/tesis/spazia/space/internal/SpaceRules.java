@@ -10,7 +10,7 @@ import pe.edu.pucp.tesis.spazia.shared.web.FieldIssue;
 import tools.jackson.databind.JsonNode;
 
 /** Validación del cuerpo {@code SpaceWrite} (FE-80, DLT-007): capacidad obligatoria, horario, zona horaria y estado válidos. */
-final class SpaceRules {
+public final class SpaceRules {
 
     static final Set<String> KINDS = Set.of("court", "slab", "park", "pool", "other");
     static final Set<String> STATUSES = Set.of("draft", "active", "archived");
@@ -21,7 +21,7 @@ final class SpaceRules {
     }
 
     /** {@code create} exige nombre, tipo, capacidad y zona horaria; en una edición parcial solo se validan los campos presentes. */
-    static List<FieldIssue> validate(JsonNode b, boolean create) {
+    public static List<FieldIssue> validate(JsonNode b, boolean create) {
         List<FieldIssue> issues = new ArrayList<>();
         if (b == null || !b.isObject()) {
             issues.add(new FieldIssue("body", "El cuerpo debe ser un objeto."));
