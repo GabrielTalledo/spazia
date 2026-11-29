@@ -125,6 +125,11 @@ class OutboxSender:
         self.urgent: deque[tuple[int, str, dict, datetime, int]] = deque()  # acuses: salen antes que los datos
         self._lock = asyncio.Lock()
         self._data_led = False  # el último paso empezó por la cola de datos (turnos con el control)
+        self._on_sent: list[Callable[[str], None]] = []
+
+    def add_sent_listener(self, listener: Callable[[str], None]) -> None:
+        """Gancho público: `listener(topic)` se llama tras cada publicación con acuse del broker (FE-62)."""
+        self._on_sent.append(listener)
 
     async def step(self, control: Callable[[OutboxSender], Awaitable[bool]]) -> None:
         """Paso de envío: primero el control (*Shadow*), luego la cola; si en el paso anterior la cola quedó sin ficha,
@@ -145,6 +150,8 @@ class OutboxSender:
             self.queue.ack(message_id)
             if any(item[0] == message_id for item in self.urgent):  # un acuse confirmado no se vuelve a enviar
                 self.urgent = deque(item for item in self.urgent if item[0] != message_id)
+            for listener in self._on_sent:
+                listener(topic)
             return True
         self.queue.mark_failed(message_id)
         if rejection_of(self.publisher) is None:  # un rechazo del broker no es corte: no se resincroniza el Shadow
