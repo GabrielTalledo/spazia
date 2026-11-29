@@ -20,6 +20,7 @@ import { GuidedPanel } from "./GuidedPanel";
 import { useQuota } from "./hooks";
 import { Disclosure, ModeBanner } from "./Notices";
 import type { Lookup } from "./present";
+import { ProposalInbox } from "./proposals/ProposalInbox";
 import { QuotaCard } from "./QuotaCard";
 import { modeOf } from "./quota";
 import { Thread } from "./Thread";
@@ -134,6 +135,7 @@ export default function AssistantView() {
           <div className="order-2 grid min-w-0 gap-(--gap) lg:order-1">{main()}</div>
           <aside className="order-1 grid min-w-0 gap-(--gap) lg:order-2">
             <QuotaCard quota={quota.data} error={quota.isError} />
+            <ProposalInbox />
             <Button
               variant="outline"
               className="lg:hidden"

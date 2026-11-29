@@ -28,7 +28,16 @@ const TITLE: Record<string, MessageKey> = {
   render_chart: "assistant.tool.chart",
   draft_announcement: "assistant.tool.draft",
   propose_action: "assistant.tool.proposal",
+  propose_reservation: "assistant.tool.proposal",
+  propose_reservation_cancellation: "assistant.tool.proposal",
+  propose_space_closure: "assistant.tool.proposal",
 };
+
+/** Propuesta que dejó una herramienta, si dejó una: la tarjeta la usa para leerla, sin mostrar el identificador. */
+export function proposalOf(result: ToolResult): string | null {
+  const id = (result.data as { pending_action_id?: unknown } | null)?.pending_action_id;
+  return typeof id === "string" && id ? id : null;
+}
 
 export const toolTitle = (tool: string): MessageKey => TITLE[tool] ?? "assistant.tool.other";
 

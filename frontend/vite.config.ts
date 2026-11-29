@@ -2,6 +2,7 @@
 // (SPEC-003 §2.6, R35), cabecera CSP en la vista previa y proxy a la API.
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
+import { fileURLToPath } from "node:url";
 import type { Plugin } from "vite";
 import { defineConfig } from "vitest/config";
 import { checkHtml, prepaintSource, readPolicy, serialize } from "./csp/policy.mjs";
@@ -30,10 +31,47 @@ function prepaint(): Plugin {
   };
 }
 
+// Fragmentos que la entrada ya cargó cuando se pide cualquier vista diferida: listarlos en la precarga solo pesa (OC-03).
+const alreadyLoaded = new Set<string>();
+
+function entryGraph(): Plugin {
+  return {
+    name: "spazia-entry-graph",
+    generateBundle: {
+      order: "pre",
+      handler(_opciones, bundle) {
+        const visitar = (archivo: string) => {
+          const chunk = bundle[archivo];
+          if (alreadyLoaded.has(archivo) || chunk?.type !== "chunk") return;
+          alreadyLoaded.add(archivo);
+          chunk.imports.forEach(visitar);
+        };
+        for (const c of Object.values(bundle)) if (c.type === "chunk" && c.isEntry) visitar(c.fileName);
+      },
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), tailwindcss(), prepaint()],
-  // Sin recursos en línea: font-src e img-src de la CSP no admiten data: para fuentes y se evita depender de ello.
-  build: { manifest: true, target: "es2022", assetsInlineLimit: 0 },
+  plugins: [react(), tailwindcss(), prepaint(), entryGraph()],
+  // Los estilos de bloqueo de desplazamiento de Radix van por hoja construida: la CSP rechaza el <style> en línea.
+  resolve: {
+    alias: { "react-style-singleton": fileURLToPath(new URL("./src/lib/styleSingleton.ts", import.meta.url)) },
+  },
+  build: {
+    manifest: true,
+    target: "es2022",
+    // Sin recursos en línea: font-src e img-src de la CSP no admiten data: para fuentes y se evita depender de ello.
+    assetsInlineLimit: 0,
+    // Margen del paquete inicial: los navegadores de es2022 precargan módulos sin relleno, la precarga de cada vista
+    // omite lo ya cargado y los fragmentos se nombran solo por su huella.
+    modulePreload: {
+      polyfill: false,
+      resolveDependencies: (_archivo, deps, { hostType }) =>
+        hostType === "js" ? deps.filter((d) => !alreadyLoaded.has(d)) : deps,
+    },
+    rolldownOptions: { output: { chunkFileNames: "assets/[hash].js" } },
+  },
   server: { port: 5173, proxy: { "/api": "http://localhost:8080" } },
   preview: { headers: { "Content-Security-Policy": serialize(readPolicy()) } },
   test: {
