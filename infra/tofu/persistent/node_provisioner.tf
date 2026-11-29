@@ -1,6 +1,7 @@
 # Aprovisionador de nodos (FE-52, RNF-12, ADR-0014): única identidad con permisos de creación en IoT.
 # El rol del núcleo solo puede invocarlo (environment/iam.tf); aquí viven CreateThing, la emisión del
-# certificado desde la CSR y los vínculos con la política del nodo. Fuera de la VPC y sin estado.
+# certificado desde la CSR y los vínculos con la política del nodo, y desde F5 la rotación (ADR-0028:
+# rotate_issue y detach). Fuera de la VPC y sin estado.
 
 locals {
   node_provisioner_function = "${local.name_prefix}-node-provisioner"
@@ -53,6 +54,19 @@ data "aws_iam_policy_document" "node_provisioner" {
     sid       = "AttachCertificateToThing"
     actions   = ["iot:AttachThingPrincipal"]
     resources = ["${local.iot_arn_base}:cert/*"]
+  }
+
+  # Separación tras revocar (ADR-0028 paso 6 y baja FE-53): solo la política del nodo y cosas por UUID.
+  statement {
+    sid       = "DetachNodePolicy"
+    actions   = ["iot:DetachPolicy"]
+    resources = [aws_iot_policy.node.arn, "${local.iot_arn_base}:cert/*"]
+  }
+
+  statement {
+    sid       = "DetachCertificateFromThing"
+    actions   = ["iot:DetachThingPrincipal"]
+    resources = ["${local.iot_arn_base}:thing/*", "${local.iot_arn_base}:cert/*"]
   }
 
   statement {

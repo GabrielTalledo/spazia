@@ -67,11 +67,13 @@ locals {
 
   # Rutas que la CDN nunca guarda en caché (D-13, INV-14, PV-07 (j)). El flujo
   # en vivo es /api/v1/stream (CFL-023); se lista aparte aunque /api/* lo cubre.
-  no_cache_paths = ["/api/*", "/auth/*", "/api/v1/stream"]
+  # /sensorthings/* es la fachada de solo lectura del núcleo (ADR-0026, FE-89).
+  no_cache_paths = ["/api/*", "/auth/*", "/api/v1/stream", "/sensorthings/*"]
 
   # Rutas de la regla estricta de tasa (D-13): ingreso en la raíz, sesión y
-  # segundo factor bajo la API, y API pública.
-  waf_strict_paths = ["/auth/*", "/api/v1/auth/*", "/api/public/*"]
+  # segundo factor bajo la API, y API pública con su fachada SensorThings.
+  # Los datos abiertos (ADR-0029) quedan bajo /api/public/*: 300 en 5 min = 60 por minuto.
+  waf_strict_paths = ["/auth/*", "/api/v1/auth/*", "/api/public/*", "/sensorthings/*"]
 }
 
 check "power_on_profiles" {

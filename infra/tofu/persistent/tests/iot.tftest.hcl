@@ -91,7 +91,7 @@ run "r1_tipo_de_cosa_y_politica_por_nombre_de_cosa" {
   }
 
   # ADR-0024 R2: la política concede la ingesta con un solo filtro bajo la cosa propia (límite
-  # de 2048 caracteres) y la regla deja pasar solo los cinco tipos del contrato.
+  # de 2048 caracteres) y la regla deja pasar solo los tipos del contrato.
   assert {
     condition = (
       contains(
@@ -103,11 +103,11 @@ run "r1_tipo_de_cosa_y_politica_por_nombre_de_cosa" {
         strcontains(r, "$${iot:Connection.Thing.ThingName}")
       ]) &&
       alltrue([
-        for k in ["readings", "occupancy", "heartbeat", "event", "ack"] :
+        for k in ["readings", "occupancy", "heartbeat", "event", "ack", "validation", "csr"] :
         strcontains(aws_iot_topic_rule.ingest.sql, "topic(3) = '${k}'")
       ])
     )
-    error_message = "El nodo debe publicar la ingesta solo bajo su propio nombre y la regla debe encaminar solo los cinco tipos del contrato."
+    error_message = "El nodo debe publicar la ingesta solo bajo su propio nombre y la regla debe encaminar solo los tipos del contrato."
   }
 
   assert {

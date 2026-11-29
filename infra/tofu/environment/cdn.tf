@@ -41,7 +41,7 @@ resource "aws_cloudfront_function" "out_of_service" {
 
   name    = "${local.name_prefix}-out-of-service"
   runtime = "cloudfront-js-2.0"
-  comment = "503 de /api/* y /auth/* con el nucleo apagado (ADR-0010)"
+  comment = "503 de las rutas del nucleo con el nucleo apagado (ADR-0010)"
   publish = true
   code    = file("${path.module}/functions/out-of-service.js")
 }

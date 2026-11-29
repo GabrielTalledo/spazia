@@ -55,7 +55,7 @@ locals {
   # la cosa conectada (INV-06). La validación entra por la ingesta en partes (ADR-0024 P3).
   thing_name_var = "$${iot:Connection.Thing.ThingName}"
   topic_prefix   = "${local.project}/${var.environment}/v1"
-  ingest_kinds   = ["readings", "occupancy", "heartbeat", "event", "ack", "validation"]
+  ingest_kinds   = ["readings", "occupancy", "heartbeat", "event", "ack", "validation", "csr"]
 
   queue_retention_seconds = var.queue_retention_days * 86400
 }

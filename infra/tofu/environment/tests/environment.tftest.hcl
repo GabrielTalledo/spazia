@@ -237,8 +237,8 @@ run "r20_r21_cdn_web_y_api_sin_cache" {
   }
 
   assert {
-    condition     = [for b in aws_cloudfront_distribution.web[0].ordered_cache_behavior : b.path_pattern] == ["/api/*", "/auth/*", "/api/v1/stream"]
-    error_message = "Las rutas de la API, la sesión y el flujo van al núcleo."
+    condition     = [for b in aws_cloudfront_distribution.web[0].ordered_cache_behavior : b.path_pattern] == ["/api/*", "/auth/*", "/api/v1/stream", "/sensorthings/*"]
+    error_message = "Las rutas de la API, la sesión, el flujo y la fachada SensorThings (ADR-0026) van al núcleo."
   }
 
   assert {

@@ -277,8 +277,9 @@ resource "aws_cloudwatch_log_group" "core" {
 # leer el vencimiento de certificados (cert_expiry). Sin crear tipos, certificados ni cosas.
 data "aws_iam_policy_document" "core_iot_jobs" {
   statement {
-    sid     = "IotJobsDeploy"
-    actions = ["iot:CreateJob", "iot:DescribeJobExecution", "iot:CancelJob"]
+    sid = "IotJobsDeploy"
+    # CancelJobExecution (F5-04): cancela la ejecución de una sola cosa en el despliegue por etapas, sin cancelar el trabajo.
+    actions = ["iot:CreateJob", "iot:DescribeJobExecution", "iot:CancelJob", "iot:CancelJobExecution"]
     resources = [
       "arn:${local.partition}:iot:${var.region}:${local.account_id}:job/${local.project}-*",
       "arn:${local.partition}:iot:${var.region}:${local.account_id}:thing/*",
