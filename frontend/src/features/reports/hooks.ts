@@ -4,6 +4,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type InfiniteD
 import { ApiError } from "../../api/http";
 import {
   generateSummary,
+  getInsights,
   getSummary,
   listReports,
   publishSummary,
@@ -62,6 +63,15 @@ export const useSummary = (spaceId: string, reportId: string) =>
       }
     },
     staleTime: 15_000,
+  });
+
+/** Lectura por reglas, sin IA: se pide solo cuando no hay resumen que mostrar. */
+export const useRuleInsights = (spaceId: string, reportId: string, enabled: boolean) =>
+  useQuery({
+    queryKey: [...rkeys.summary(spaceId, reportId), "rules"] as const,
+    queryFn: ({ signal }) => getInsights(spaceId, reportId, { signal }),
+    enabled,
+    staleTime: 60_000,
   });
 
 /** Generar y publicar dejan el resumen nuevo en caché y releen la lista (la insignia del estado del resumen). */

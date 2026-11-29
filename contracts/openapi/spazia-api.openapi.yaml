@@ -2,7 +2,7 @@
 openapi: 3.1.0
 info:
   title: API de Spazia
-  version: 1.13.0
+  version: 1.14.0
   description: 'API del núcleo bajo /api/v1 (SPEC-002), más el ingreso OIDC en /auth/login y /auth/callback. Rutas en plural
     y kebab-case; errores RFC 9457 en español claro con correlation_id. x-roles indica los roles admitidos; toda ruta de datos
     exige sesión (INV-05, 03 D-09): public solo aparece en /auth/login, /auth/callback y /api/v1/health, que no devuelven
@@ -7210,6 +7210,37 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /api/v1/spaces/{space_id}/reports/{report_id}/insights:
+    get:
+      operationId: getReportInsights
+      tags:
+      - reporting
+      summary: Lectura del reporte por reglas, sin IA
+      x-roles:
+      - operator
+      - admin
+      description: 'Hallazgos, conclusiones y recomendaciones calculados por reglas fijas sobre los datos del reporte, sin modelo,
+        sin costo y sin guardar nada; disponible con la IA apagada. 409: report_not_ready o report_kind_not_supported.'
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      - $ref: '#/components/parameters/report_id'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportInsightSet'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /api/v1/spaces/{space_id}/reports/{report_id}/summary:
     get:
       operationId: getReportSummary
@@ -14856,6 +14887,48 @@ components:
                 - string
                 - 'null'
                 maxLength: 120
+    ReportInsight:
+      type: object
+      required:
+      - text
+      - basis
+      properties:
+        text:
+          type: string
+          maxLength: 400
+        basis:
+          description: Rótulos legibles de los datos del reporte en que se apoya el punto.
+          type: array
+          items:
+            type: string
+            maxLength: 200
+    ReportInsightSet:
+      type: object
+      required:
+      - findings
+      - conclusions
+      - recommendations
+      - omitted_count
+      properties:
+        findings:
+          type: array
+          maxItems: 6
+          items:
+            $ref: '#/components/schemas/ReportInsight'
+        conclusions:
+          type: array
+          maxItems: 4
+          items:
+            $ref: '#/components/schemas/ReportInsight'
+        recommendations:
+          type: array
+          maxItems: 5
+          items:
+            $ref: '#/components/schemas/ReportInsight'
+        omitted_count:
+          description: Puntos propuestos que se omitieron por no poder comprobarse con el reporte.
+          type: integer
+          minimum: 0
     ReportSummaryRequest:
       type: object
       additionalProperties: false
@@ -14951,6 +15024,8 @@ components:
           type: boolean
         stale:
           type: boolean
+        insights:
+          $ref: '#/components/schemas/ReportInsightSet'
     FavoriteSpacesWrite:
       type: object
       additionalProperties: false

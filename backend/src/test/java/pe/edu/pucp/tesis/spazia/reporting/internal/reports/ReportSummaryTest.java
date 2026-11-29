@@ -184,6 +184,50 @@ class ReportSummaryTest {
     }
 
     @Test
+    @DisplayName("FE-115: los puntos que no se pueden comprobar se omiten, se publican los demás y sin IA hay lectura por reglas")
+    void insightsAreVerifiedAndSurviveWithoutAi() throws Exception {
+        UUID space = space();
+        UUID op = person("operator", space);
+        LocalDate from = LocalDate.of(2003, 1, 1).plusWeeks(PERIODS.incrementAndGet());
+        UUID id = service.request(space, "custom", from, from.plusDays(6), "csv", List.of("occupancy"), op).id();
+        while (!"ready".equals(store.find(space, id).orElseThrow().status())) {
+            assertThat(service.generateNext()).isTrue();
+        }
+        String summary = BASE + "/summary";
+        answers("""
+                {"summary": ["Reporte del periodo sin novedades que atender."],
+                 "findings": [{"text": "El periodo está cubierto por el reporte.", "facts": ["period"]},
+                              {"text": "Hubo 987654 visitas.", "facts": ["period"]},
+                              {"text": "La cancha estuvo vacía debido a la lluvia.", "facts": ["period"]}],
+                 "conclusions": [{"text": "Conviene mirar la ocupación.", "facts": ["inventado"]}],
+                 "recommendations": [{"text": "Revisar los equipos del espacio.", "facts": ["period"]}]}
+                """);
+
+        JsonNode first = json(send(post(summary, space, id), op, "operator"));
+        assertThat(first.path("status").asString()).isEqualTo("draft");
+        assertThat(first.path("insights").path("omitted_count").asInt()).isEqualTo(3);
+        assertThat(first.path("insights").path("findings").size()).isEqualTo(1);
+        assertThat(first.path("insights").path("findings").get(0).path("basis").get(0).asString()).isEqualTo("Periodo del reporte");
+        JsonNode cached = json(send(post(summary, space, id), op, "operator"));
+        assertThat(cached.path("cached").asBoolean()).isTrue();
+        assertThat(cached.path("insights")).isEqualTo(first.path("insights"));
+
+        send(post(summary + "/publish", space, id), op, "operator");
+        String file = new String(((ReportStorageConfig.Memory) storage).get(store.find(space, id).orElseThrow().objectKey()),
+                StandardCharsets.UTF_8);
+        assertThat(file).contains("Hallazgo: El periodo está cubierto").contains("Recomendación: Revisar").doesNotContain("987654");
+
+        doReturn(false).when(switches).isEnabled(FeatureSwitch.AI_REPORT_SUMMARY);
+        int calls = model.calls();
+        JsonNode rules = json(send(get(BASE + "/insights", space, id), op, "operator"));
+        assertThat(rules.path("findings").size()).isPositive();
+        assertThat(rules.path("recommendations").size()).isPositive();
+        assertThat(model.calls()).isEqualTo(calls);
+        assertThat(send(get(BASE + "/insights", space, id), person("operator", space()), "operator").getStatus()).isIn(403, 404);
+        assertThat(send(get(BASE + "/insights", space, id), person("user", null), "user").getStatus()).isIn(403, 404);
+    }
+
+    @Test
     @DisplayName("R8, R12, R13, INV-09: con la IA apagada o caída el reporte se descarga, firmado y auditado")
     void downloadSurvivesWithoutAi() throws Exception {
         UUID space = space();

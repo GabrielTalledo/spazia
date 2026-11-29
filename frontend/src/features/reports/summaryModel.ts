@@ -3,7 +3,7 @@
 import { ProblemError } from "../../api/http";
 import type { BadgeTone } from "../../components/ui/Badge";
 import type { Key } from "../../i18n";
-import type { Report, ReportSummary, SummaryParagraph } from "./api";
+import type { Report, ReportInsightSet, ReportSummary, SummaryParagraph } from "./api";
 
 export interface Piece {
   text: string;
@@ -38,6 +38,17 @@ export const STATUS: Record<ReportSummary["status"], { key: Key; tone: BadgeTone
 
 /** El resumen puede publicarse solo en borrador, sin cifras sin verificar y vigente respecto del reporte. */
 export const canPublish = (s: ReportSummary) => s.status === "draft" && s.unverified_count === 0 && !s.stale;
+
+/** Bloques con al menos un punto, en el orden de lectura; los vacíos no se muestran. */
+export function insightBlocks(set: ReportInsightSet | undefined) {
+  if (!set) return [];
+  const blocks: { title: Key; points: ReportInsightSet["findings"] }[] = [
+    { title: "reports.summary.insights.findings", points: set.findings },
+    { title: "reports.summary.insights.conclusions", points: set.conclusions },
+    { title: "reports.summary.insights.recommendations", points: set.recommendations },
+  ];
+  return blocks.filter((b) => b.points.length > 0);
+}
 
 const CODES: Record<string, Key> = {
   ai_disabled: "reports.summary.err.disabled",

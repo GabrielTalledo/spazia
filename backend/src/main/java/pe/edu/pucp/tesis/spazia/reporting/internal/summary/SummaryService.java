@@ -20,6 +20,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 import pe.edu.pucp.tesis.spazia.reporting.Fact;
+import pe.edu.pucp.tesis.spazia.reporting.Insights;
 import pe.edu.pucp.tesis.spazia.reporting.Narration;
 import pe.edu.pucp.tesis.spazia.reporting.NarrationRequest;
 import pe.edu.pucp.tesis.spazia.reporting.ReportNarrator;
@@ -81,6 +82,22 @@ class SummaryService {
         return store.find(reportId).map(row -> view(row, !facts.of(report.get()).hash().equals(row.contentHash()), row.cached()));
     }
 
+    /** Lectura por reglas (FE-115): sin modelo, sin costo y sin guardar; disponible con la IA apagada (INV-09). */
+    Outcome rules(UUID spaceId, UUID reportId) {
+        Optional<ReportStore.Report> found = reports.find(spaceId, reportId);
+        if (found.isEmpty()) {
+            return Outcome.error(404, null);
+        }
+        if (!KINDS.contains(found.get().kind())) {
+            return Outcome.error(409, "report_kind_not_supported");
+        }
+        if (!"ready".equals(found.get().status())) {
+            return Outcome.error(409, "report_not_ready");
+        }
+        ReportFacts.Snapshot snapshot = facts.of(found.get());
+        return Outcome.ok(insightSet(TemplateInsights.of(snapshot.facts()), snapshot.facts()));
+    }
+
     Outcome generate(UUID spaceId, UUID reportId, UUID actor, boolean force) {
         Optional<ReportStore.Report> found = reports.find(spaceId, reportId);
         if (found.isEmpty()) {
@@ -127,7 +144,8 @@ class SummaryService {
         Instant now = clock.instant();
         SummaryStore.Row row = new SummaryStore.Row(UUID.randomUUID(), reportId, spaceId, snapshot.hash(),
                 n.unverifiedCount() > 0 ? "blocked" : "draft", paragraphs(n, snapshot.facts()), n.unverifiedCount(), n.model(),
-                n.promptVersion(), n.cached(), now, null, forcedToday + (force ? 1 : 0), today);
+                n.promptVersion(), n.cached(), now, null, forcedToday + (force ? 1 : 0), today,
+                n.insights().blank() ? Map.of() : insightSet(n.insights(), snapshot.facts()));
         if (!store.save(row, actor, n.costUsd() == null ? BigDecimal.ZERO : n.costUsd(), now)) {
             return Outcome.error(409, "summary_published");
         }
@@ -156,7 +174,7 @@ class SummaryService {
         if (!facts.of(found.get()).hash().equals(row.contentHash())) {
             return Outcome.error(409, "summary_stale");
         }
-        List<String> texts = row.paragraphs().stream().map(p -> (String) p.get("text")).toList();
+        List<String> texts = publishedText(row);
         boolean published = Boolean.TRUE.equals(tx.execute(s -> {
             if (!store.publish(reportId, row.id(), actor, clock.instant())) {
                 return false;
@@ -200,6 +218,43 @@ class SummaryService {
         return out;
     }
 
+    /** Forma {@code ReportInsightSet} del contrato: los identificadores de hechos se cambian por sus rótulos legibles. */
+    private static Map<String, Object> insightSet(Insights insights, List<Fact> facts) {
+        Map<String, String> basis = new LinkedHashMap<>();
+        facts.forEach(f -> basis.put(f.factId(), basisOf(f)));
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("findings", points(insights.findings(), basis));
+        m.put("conclusions", points(insights.conclusions(), basis));
+        m.put("recommendations", points(insights.recommendations(), basis));
+        m.put("omitted_count", insights.omittedCount());
+        return m;
+    }
+
+    private static String basisOf(Fact f) {
+        String label = f.label().replace(" (detalle)", "");
+        return label.length() > 200 ? label.substring(0, 200) : label;
+    }
+
+    private static List<Map<String, Object>> points(List<Insights.Point> points, Map<String, String> basis) {
+        return points.stream().map(p -> Map.<String, Object>of("text", p.text(), "basis",
+                p.factIds().stream().map(basis::get).distinct().toList())).toList();
+    }
+
+    /** Líneas que se añaden al archivo publicado: la prosa y, rotulados, los puntos verificados. */
+    private static List<String> publishedText(SummaryStore.Row row) {
+        List<String> out = new ArrayList<>(row.paragraphs().stream().map(p -> (String) p.get("text")).toList());
+        addPoints(out, "Hallazgo: ", row.insights().get("findings"));
+        addPoints(out, "Conclusión: ", row.insights().get("conclusions"));
+        addPoints(out, "Recomendación: ", row.insights().get("recommendations"));
+        return out;
+    }
+
+    private static void addPoints(List<String> out, String prefix, Object points) {
+        if (points instanceof List<?> list) {
+            list.forEach(p -> out.add(prefix + ((Map<?, ?>) p).get("text")));
+        }
+    }
+
     private static Map<String, Object> view(SummaryStore.Row r, boolean stale, boolean cached) {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("summary_id", r.id());
@@ -214,6 +269,9 @@ class SummaryService {
         m.put("published_at", r.publishedAt());
         m.put("cached", cached);
         m.put("stale", stale);
+        if (!r.insights().isEmpty()) {
+            m.put("insights", r.insights());
+        }
         return m;
     }
 }

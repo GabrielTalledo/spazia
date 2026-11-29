@@ -14,6 +14,7 @@ import org.springframework.jdbc.core.SqlParameterValue;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 import pe.edu.pucp.tesis.spazia.assistant.internal.model.ModelPort;
+import pe.edu.pucp.tesis.spazia.reporting.Insights;
 import pe.edu.pucp.tesis.spazia.reporting.Narration;
 import pe.edu.pucp.tesis.spazia.reporting.NarrationRequest;
 import tools.jackson.core.type.TypeReference;
@@ -28,7 +29,7 @@ class NarrationLedger {
 
     private static final Duration CACHE_TTL = Duration.ofDays(30);
 
-    record Cached(List<Narration.Paragraph> paragraphs, String model) {
+    record Cached(List<Narration.Paragraph> paragraphs, String model, Insights insights) {
     }
 
     /** Pregunta en curso: reserva, función, versión del prompt, rol (nulo en tareas) e inicio de la llamada. */
@@ -57,13 +58,15 @@ class NarrationLedger {
                 .param("k", key).param("now", Timestamp.from(clock.instant())).query(String.class).optional().map(json -> {
                     var node = mapper.readTree(json);
                     return new Cached(mapper.readValue(node.path("paragraphs").toString(), new TypeReference<List<Narration.Paragraph>>() {
-                    }), node.path("model").asString());
+                    }), node.path("model").asString(),
+                            node.has("insights") ? mapper.readValue(node.path("insights").toString(), Insights.class) : Insights.NONE);
                 });
     }
 
-    void store(String key, String feature, String promptVersion, String model, List<Narration.Paragraph> paragraphs) {
+    void store(String key, String feature, String promptVersion, String model, List<Narration.Paragraph> paragraphs,
+               Insights insights) {
         Instant now = clock.instant();
-        String content = mapper.writeValueAsString(Map.of("paragraphs", paragraphs, "model", model));
+        String content = mapper.writeValueAsString(Map.of("paragraphs", paragraphs, "model", model, "insights", insights));
         jdbc.sql("""
                 INSERT INTO ai_response_cache (cache_key, feature, model, prompt_version, content, created_at, expires_at)
                 VALUES (:k, :f, :m, :pv, CAST(:c AS jsonb), :at, :exp)

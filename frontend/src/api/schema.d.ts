@@ -3164,6 +3164,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/spaces/{space_id}/reports/{report_id}/insights": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lectura del reporte por reglas, sin IA
+         * @description Hallazgos, conclusiones y recomendaciones calculados por reglas fijas sobre los datos del reporte, sin modelo, sin costo y sin guardar nada; disponible con la IA apagada. 409: report_not_ready o report_kind_not_supported.
+         */
+        get: operations["getReportInsights"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/spaces/{space_id}/reports/{report_id}/summary": {
         parameters: {
             query?: never;
@@ -5709,6 +5729,18 @@ export interface components {
                 space_name: string | null;
             }[];
         };
+        ReportInsight: {
+            text: string;
+            /** @description Rótulos legibles de los datos del reporte en que se apoya el punto. */
+            basis: string[];
+        };
+        ReportInsightSet: {
+            findings: components["schemas"]["ReportInsight"][];
+            conclusions: components["schemas"]["ReportInsight"][];
+            recommendations: components["schemas"]["ReportInsight"][];
+            /** @description Puntos propuestos que se omitieron por no poder comprobarse con el reporte. */
+            omitted_count: number;
+        };
         ReportSummaryRequest: {
             /** @default false */
             force: boolean;
@@ -5740,6 +5772,7 @@ export interface components {
             published_at: string | null;
             cached: boolean;
             stale: boolean;
+            insights?: components["schemas"]["ReportInsightSet"];
         };
         FavoriteSpacesWrite: {
             space_ids: string[];
@@ -12541,6 +12574,34 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    getReportInsights: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+                report_id: components["parameters"]["report_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportInsightSet"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     getReportSummary: {
