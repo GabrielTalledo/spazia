@@ -77,12 +77,18 @@ class ReportingApiTest {
                 .param(slot).param(space).param(java.time.OffsetDateTime.ofInstant(start, java.time.ZoneOffset.UTC))
                 .param(java.time.OffsetDateTime.ofInstant(start.plus(1, ChronoUnit.HOURS), java.time.ZoneOffset.UTC))
                 .param("cancelled".equals(status) ? "cancelled" : "active").update();
+        // ck_reservation_released (DPR-082): una reserva liberada lleva fecha y motivo.
+        boolean released = "released".equals(status);
+        var ends = java.time.OffsetDateTime.ofInstant(start.plus(1, ChronoUnit.HOURS), java.time.ZoneOffset.UTC);
         jdbc.sql("""
-                INSERT INTO reservation (reservation_id, space_id, calendar_slot_id, app_user_id, status, starts_at, ends_at, party_size)
-                VALUES (gen_random_uuid(), ?, ?, ?, ?, ?, ?, 2)
+                INSERT INTO reservation (reservation_id, space_id, calendar_slot_id, app_user_id, status, starts_at, ends_at, party_size,
+                    released_at, release_reason)
+                VALUES (gen_random_uuid(), ?, ?, ?, ?, ?, ?, 2, ?, ?)
                 """).param(space).param(slot).param(user).param(status)
                 .param(java.time.OffsetDateTime.ofInstant(start, java.time.ZoneOffset.UTC))
-                .param(java.time.OffsetDateTime.ofInstant(start.plus(1, ChronoUnit.HOURS), java.time.ZoneOffset.UTC)).update();
+                .param(ends)
+                .param(new org.springframework.jdbc.core.SqlParameterValue(java.sql.Types.TIMESTAMP_WITH_TIMEZONE, released ? ends : null))
+                .param(new org.springframework.jdbc.core.SqlParameterValue(java.sql.Types.VARCHAR, released ? "closure" : null)).update();
     }
 
     @Test
