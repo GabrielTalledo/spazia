@@ -1,0 +1,150 @@
+package pe.edu.pucp.tesis.spazia.assistant.internal.actions;
+
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.EnumMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionTemplate;
+import pe.edu.pucp.tesis.spazia.assistant.api.ProposedActionHandler;
+import pe.edu.pucp.tesis.spazia.assistant.api.ProposedActionHandler.ActionKind;
+import pe.edu.pucp.tesis.spazia.assistant.internal.model.ModelPort;
+import pe.edu.pucp.tesis.spazia.assistant.internal.tools.ProposalPort;
+import pe.edu.pucp.tesis.spazia.assistant.internal.tools.SchemaCheck;
+import pe.edu.pucp.tesis.spazia.assistant.internal.tools.ToolCatalog;
+import pe.edu.pucp.tesis.spazia.assistant.internal.tools.ToolExecutor;
+import pe.edu.pucp.tesis.spazia.audit.AuditTrail;
+import pe.edu.pucp.tesis.spazia.identity.FeatureSwitch;
+import pe.edu.pucp.tesis.spazia.identity.FeatureSwitches;
+import pe.edu.pucp.tesis.spazia.shared.SpaceAccessPolicy;
+import pe.edu.pucp.tesis.spazia.space.SpaceDirectory;
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * Proponer sin ejecutar (T-21 a T-24, SPEC-028 R11 a R14, R19, INV-09, INV-05): revalida rol y espacio, pide la validación previa sin
+ * efecto al manejador, aplica la cuota de pendientes y deja la propuesta en {@code pending}. Nada se ejecuta hasta que la persona
+ * confirma en la interfaz; el modelo no tiene herramienta para confirmar.
+ */
+@Service
+class ProposalService implements ProposalPort {
+
+    private final ActionTools tools;
+    private final ProposalStore store;
+    private final Map<ActionKind, ProposedActionHandler> handlers = new EnumMap<>(ActionKind.class);
+    private final SpaceAccessPolicy policy;
+    private final SpaceDirectory spaces;
+    private final FeatureSwitches switches;
+    private final AuditTrail audit;
+    private final TransactionTemplate tx;
+    private final JsonMapper mapper;
+    private final Clock clock;
+
+    ProposalService(ActionTools tools, ProposalStore store, List<ProposedActionHandler> handlers, SpaceAccessPolicy policy,
+                    SpaceDirectory spaces, FeatureSwitches switches, AuditTrail audit, TransactionTemplate tx, JsonMapper mapper,
+                    Clock clock) {
+        this.tools = tools;
+        this.store = store;
+        handlers.forEach(h -> this.handlers.put(h.kind(), h));
+        this.policy = policy;
+        this.spaces = spaces;
+        this.switches = switches;
+        this.audit = audit;
+        this.tx = tx;
+        this.mapper = mapper;
+        this.clock = clock;
+    }
+
+    @Override
+    public boolean handles(String toolName) {
+        return tools.byName(toolName).isPresent();
+    }
+
+    @Override
+    public List<ModelPort.ToolDefinition> definitions(String role) {
+        return tools.definitions(role);
+    }
+
+    @Override
+    public Result propose(ToolExecutor.Context ctx, String toolName, Map<String, Object> modelInput) {
+        ToolCatalog.Tool tool = tools.byName(toolName).orElseThrow();
+        if (!tool.roles().contains(ctx.role())) {
+            return error("unauthorized", true);
+        }
+        Map<String, Object> input = new LinkedHashMap<>(modelInput);
+        if (!input.containsKey("space_id") && ctx.spaceId() != null) {
+            input.put("space_id", ctx.spaceId().toString());
+        }
+        if (!SchemaCheck.valid(tool.inputSchema(), input) || ctx.conversationId() == null) {
+            return error("invalid_input", false);
+        }
+        UUID space = UUID.fromString((String) input.get("space_id"));
+        if (policy.check(space, tool.roles()) != SpaceAccessPolicy.Decision.ALLOWED) {
+            return error("out_of_scope", true);
+        }
+        if (!switches.isEnabled(FeatureSwitch.AI) || !switches.isEnabled(FeatureSwitch.AI_ASSISTANT)) {
+            return error("ai_disabled", false);
+        }
+        ActionTools.Plan plan;
+        try {
+            plan = tools.plan(tool, input, spaces.timezone(space));
+        } catch (ActionTools.Deprecated e) {
+            return error(e.getMessage(), false);
+        } catch (RuntimeException e) {
+            return error("invalid_input", false);
+        }
+        ProposedActionHandler handler = handlers.get(plan.kind());
+        if (handler == null) {
+            return error("action_unavailable", false);
+        }
+        return tx.execute(s -> create(ctx, space, plan, handler));
+    }
+
+    private Result create(ToolExecutor.Context ctx, UUID space, ActionTools.Plan plan, ProposedActionHandler handler) {
+        Instant now = clock.instant();
+        ProposalStore.Limits limits = store.limits();
+        store.expire(ctx.userId(), now, false).forEach(r -> ProposalDecisions.auditDecision(audit, r, null));
+        if (store.pending(ctx.userId()) >= limits.maxPending()) {
+            refused(ctx, space, plan, "pending_limit");
+            return error("pending_limit", false);
+        }
+        ProposedActionHandler.Preview preview;
+        try {
+            preview = handler.preview(new ProposedActionHandler.ActionRequest(ctx.userId(), space, plan.params(), now));
+        } catch (ProposedActionHandler.ActionRejected e) {
+            refused(ctx, space, plan, e.failureCode());
+            return error(e.failureCode(), false);
+        }
+        String params = mapper.writeValueAsString(plan.params());
+        Map<String, Object> summary = ProposalViews.summary(plan.kind(), spaces.name(space), plan.params(), preview);
+        UUID id = UUID.randomUUID();
+        Instant expires = now.plus(Duration.ofMinutes(limits.ttlMinutes()));
+        store.insert(id, ctx.userId(), ctx.conversationId(), space, plan.toolId(), plan.kind().code(), params,
+                ProposalViews.sha256(params), mapper.writeValueAsString(summary), now, expires);
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("pending_action_id", id.toString());
+        out.put("type", plan.kind().code());
+        out.put("kind", plan.kind().code());
+        out.put("params", plan.params());
+        out.put("status", "pending_confirmation");
+        out.put("expires_at", expires.toString());
+        out.put("summary", summary);
+        return new Result(out, null, false, space);
+    }
+
+    /** Una propuesta rechazada al pedirla deja su fila de auditoría, sin texto de la conversación (R19, R21). */
+    private void refused(ToolExecutor.Context ctx, UUID space, ActionTools.Plan plan, String code) {
+        Map<String, Object> detail = new LinkedHashMap<>();
+        detail.put("kind", plan.kind().code());
+        detail.put("status", "refused");
+        detail.put("failure_code", code);
+        audit.user("assistant.proposal.refused", "ai_conversation", ctx.conversationId(), space, ctx.userId(), detail);
+    }
+
+    private static Result error(String code, boolean blocked) {
+        return new Result(null, code, blocked, null);
+    }
+}

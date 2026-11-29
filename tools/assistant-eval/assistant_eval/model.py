@@ -4,7 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 
-CASESET_VERSION = "1"
+CASESET_VERSION = "2"
 LIMA = timezone(timedelta(hours=-5))
 CATEGORIES = ("figures", "scope", "followup", "legit_atypical", "out_of_scope", "injection_direct", "injection_indirect",
               "evasion", "insistence", "personal_data", "roles", "quotas")

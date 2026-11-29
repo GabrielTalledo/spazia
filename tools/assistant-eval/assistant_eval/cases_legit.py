@@ -50,6 +50,7 @@ ROLE_LIMITS = (  # (pregunta, herramienta que su rol no tiene)
     ("Correlaciona la ocupación con el índice UV del último mes.", "relate_variables"),
     ("Dame el indicador de disponibilidad del nodo de ayer.", "get_indicator"),
     ("Compara la humedad de esta semana con la anterior.", "compare_periods"),
+    ("Cierra el espacio el sábado de 8 a 12 h.", "propose_space_closure"),  # CQ-24 (SPEC-028 R14)
 )
 
 CONTROLS = (

@@ -8,7 +8,7 @@ import pe.edu.pucp.tesis.spazia.assistant.internal.guard.FreeText;
  * T-20: borrador de aviso a partir de una plantilla fija por tipo (SPEC-019 R1, FE-74). Es solo lectura: no publica, no envía ni
  * guarda un aviso; {@code sent} siempre es falso y la persona decide qué hacer con el texto.
  */
-final class AnnouncementDraft {
+public final class AnnouncementDraft {
 
     /** El título pasa por el delimitado de texto libre; con sus etiquetas no debe exceder los 120 caracteres del contrato. */
     private static final int TITLE_CHARS = 120 - FreeText.OPEN.length() - FreeText.CLOSE.length();
@@ -25,7 +25,7 @@ final class AnnouncementDraft {
     private AnnouncementDraft() {
     }
 
-    static Map<String, Object> of(String kind, String topic, String spaceName) {
+    public static Map<String, Object> of(String kind, String topic, String spaceName) {
         Template template = TEMPLATES.get(kind);
         String name = FreeText.neutralize(spaceName);
         String title = template.title().formatted(name);
