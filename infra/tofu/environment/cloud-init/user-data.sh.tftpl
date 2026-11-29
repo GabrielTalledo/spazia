@@ -240,6 +240,13 @@ DB_MOUNT=()
   echo "SPAZIA_REPORTS_BUCKET=${reports_bucket}"
   echo "SPAZIA_COSTS_CLOUD_SOURCE=cloudwatch"
   echo "SPAZIA_ASSISTANT_PROVIDER=http"
+  echo "SPAZIA_UVI_SOURCE=${uvi_source}"
+%{ if uvi_url != "" ~}
+  echo "SPAZIA_UVI_URL=${uvi_url}"
+%{ endif ~}
+  if aws ssm get-parameter --name "$PARAMETER_PATH/telegram/token" >/dev/null 2>&1; then
+    echo "SPAZIA_TELEGRAM_BOT_TOKEN_SECRET=$PARAMETER_PATH/telegram/token"
+  fi
   printf 'SPAZIA_%s\n' ARTIFACTS_BUCKET=${artifacts_bucket} AWS_ACCOUNT_ID=${aws_account_id} JOBS_PRESIGN_ROLE_ARN=${jobs_presign_role_arn}
 %{ if mail_provider != "none" ~}
   echo "SPAZIA_MAIL_PROVIDER=${mail_provider}"
