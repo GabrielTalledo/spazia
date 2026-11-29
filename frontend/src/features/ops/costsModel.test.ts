@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 import type { CostSummary } from "./api";
-import { budgetTone, budgetUse, byAmount, currentMonth, MONTH_FORMAT, projection, serviceKey } from "./costsModel";
+import {
+  budgetTone,
+  budgetUse,
+  byAmount,
+  byService,
+  currentMonth,
+  MONTH_FORMAT,
+  projection,
+  serviceKey,
+} from "./costsModel";
 
 const resumen = (p: Partial<CostSummary>): CostSummary => ({
   month: "2026-11",
@@ -42,6 +51,16 @@ describe("costos", () => {
       { service: "c", amount_usd: 9, basis: "measured" },
     ]).map((i) => i.service);
     expect(orden).toEqual(["c", "b", "a"]);
+  });
+  it("junta en una fila los servicios que comparten nombre visible", () => {
+    const filas = byService([
+      { service: "xyz-uno", amount_usd: 1, basis: "measured" },
+      { service: "xyz-dos", amount_usd: 2, basis: "estimated" },
+      { service: "xyz-tres", amount_usd: null, basis: "measured" },
+    ]);
+    expect(filas).toHaveLength(1);
+    expect(filas[0]).toMatchObject({ label: "costs.service.other", amount_usd: 3, basis: "estimated" });
+    expect(filas[0]?.projected_usd).toBeNull();
   });
   it("valida el mes y da el de hoy", () => {
     expect(currentMonth(new Date(2026, 0, 5))).toBe("2026-01");

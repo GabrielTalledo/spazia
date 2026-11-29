@@ -15,12 +15,11 @@ import {
   budgetTone,
   asOf,
   budgetUse,
-  byAmount,
+  byService,
   closing,
   currentMonth,
   money,
   MONTH_FORMAT,
-  serviceKey,
 } from "./costsModel";
 import { costsMessages } from "./costsMessages";
 import { MonthPicker } from "./MonthPicker";
@@ -77,7 +76,7 @@ function Spend({ data }: { data: CostSummary }) {
   const cierre = closing(data);
   const fecha = asOf(data.as_of);
   const cerrado = data.month !== currentMonth();
-  const items = byAmount(data.items);
+  const items = byService(data.items);
   const mayor = Math.max(0, ...items.map((i) => i.amount_usd ?? 0));
   return (
     <div className="grid min-w-0 content-start gap-(--gap)">
@@ -107,11 +106,9 @@ function Spend({ data }: { data: CostSummary }) {
         ) : (
           <ul aria-label={t("costs.services.list")} className="divide-y divide-border">
             {items.map((i) => (
-              <li key={i.service} className="grid gap-1 py-1.5">
+              <li key={i.label} className="grid gap-1 py-1.5">
                 <div className="flex items-center gap-2">
-                  <span className="min-w-0 flex-1 truncate text-sm font-medium text-fg">
-                    {t(serviceKey(i.service))}
-                  </span>
+                  <span className="min-w-0 flex-1 truncate text-sm font-medium text-fg">{t(i.label)}</span>
                   {i.projected_usd !== null && i.projected_usd !== undefined ? (
                     <span className="num hidden text-xs text-fg-3 sm:inline">
                       {t("costs.service.projected", { amount: money(i.projected_usd) ?? "" })}
