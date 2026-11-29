@@ -68,6 +68,15 @@ class TestSessionOrder implements ApplicationRunner {
         return ROLES;
     }
 
+    /** Nombre que la interfaz muestra para la cuenta de cada rol. */
+    static String displayName(String role) {
+        return switch (role) {
+            case "admin" -> "Administración";
+            case "operator" -> "Operación";
+            default -> "Visitante";
+        };
+    }
+
     private Map<String, Object> emit(String role) {
         String subject = "test-" + role;
         String email = subject + "@test.spazia.invalid";
@@ -78,9 +87,12 @@ class TestSessionOrder implements ApplicationRunner {
                             INSERT INTO app_user (app_user_id, issuer, subject, email, display_name, avatar_color, role, status, is_test_account)
                             VALUES (:id, :iss, :sub, :email, :name, '#64748B', :role, 'active', true)
                             """).param("id", created).param("iss", ISSUER).param("sub", subject).param("email", email)
-                            .param("name", "Cuenta de prueba " + role).param("role", role).update();
+                            .param("name", displayName(role)).param("role", role).update();
                     return created;
                 });
+        // Nombre visible para personas (constitución 10): sin rótulos internos; corrige también cuentas ya creadas.
+        jdbc.sql("UPDATE app_user SET display_name = ? WHERE app_user_id = ? AND display_name <> ?")
+                .param(displayName(role)).param(id).param(displayName(role)).update();
         String token = sessions.create(id, role, false, true, "0.0.0.0", "orden-operativa");
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("role", role);

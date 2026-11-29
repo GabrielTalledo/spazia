@@ -176,7 +176,7 @@ export default function ApiAdminView() {
     if (lista.length === 0)
       return <EmptyState icon={KeyRound} title={t("apiadm.keys.empty")} hint={t("apiadm.keys.emptyHint")} />;
     return (
-      <div className="grid items-start gap-(--gap) xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+      <div className="grid items-start gap-(--gap) xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <Module title={t("apiadm.keys.title")} hint={t("apiadm.keys.hint")} icon={KeyRound}>
           <ClientsTable
             clients={lista}

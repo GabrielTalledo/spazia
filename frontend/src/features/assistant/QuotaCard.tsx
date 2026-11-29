@@ -1,4 +1,4 @@
-// Cupo restante (rol de visita) o presupuesto en US$ (operación), con aviso al 80 % (FE-85, SPEC-019 R6, R7, R15).
+// Cupo restante (rol de visita) o presupuesto en USD (operación), con aviso al 80 % (FE-85, SPEC-019 R6, R7, R15).
 import { Gauge } from "lucide-react";
 import { Skeleton } from "../../components/ui/Skeleton";
 import { t } from "../../i18n";

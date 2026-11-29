@@ -10,6 +10,8 @@ import { SCOPES } from "./model";
 const TH = "px-2 py-1.5 text-left text-xs font-medium text-fg-2 whitespace-nowrap";
 const TD = "px-2 py-1 text-sm text-fg whitespace-nowrap";
 const COLUMNS = ["name", "key", "spaces", "scopes", "quota", "used", "status"] as const;
+/** En tarjetas angostas (1366 px con el detalle al lado) el inicio de la clave pasa bajo el nombre para que «Último uso» se lea. */
+const KEY_COL = "hidden @3xl:table-cell";
 
 /** El prefijo guardado es `spz_` más 8 caracteres; se muestra solo la parte que distingue a la clave. */
 const keyStart = (prefix: string | undefined) => (prefix ? `${prefix.replace(/^spz_/, "")}…` : t("apiadm.unknown"));
@@ -24,13 +26,13 @@ export function ClientsTable({
   onSelect: (id: string) => void;
 }) {
   return (
-    <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={t("apiadm.keys.title")}>
+    <div className="@container overflow-x-auto" tabIndex={0} role="region" aria-label={t("apiadm.keys.title")}>
       <table className="w-full border-collapse">
         <caption className="sr-only">{t("apiadm.keys.title")}</caption>
         <thead className="border-b border-border bg-sunken">
           <tr>
             {COLUMNS.map((c) => (
-              <th key={c} scope="col" className={TH}>
+              <th key={c} scope="col" className={cn(TH, c === "key" && KEY_COL)}>
                 {t(`apiadm.col.${c}`)}
               </th>
             ))}
@@ -60,8 +62,11 @@ export function ClientsTable({
                   >
                     {c.name}
                   </button>
+                  <span className="block font-mono text-xs font-normal text-fg-2 @3xl:hidden">
+                    {keyStart(c.key_prefix)}
+                  </span>
                 </th>
-                <td className={cn(TD, "font-mono text-fg-2")}>{keyStart(c.key_prefix)}</td>
+                <td className={cn(TD, KEY_COL, "font-mono text-fg-2")}>{keyStart(c.key_prefix)}</td>
                 <td className={cn(TD, "num")}>{countSpaces(c.space_ids?.length ?? 0)}</td>
                 <td className={cn(TD, "text-fg-2")}>
                   {SCOPES.filter((s) => c.scopes.includes(s.scope))

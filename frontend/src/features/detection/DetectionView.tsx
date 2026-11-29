@@ -50,43 +50,51 @@ export default function DetectionView() {
     setParams(siguiente, { replace: true });
   };
 
-  if (nodos.isPending)
+  const titulo = (
+    <div className="flex items-center gap-2">
+      <ScanEye size={18} aria-hidden="true" className="text-accent" />
+      <div>
+        <h1 className="text-lg font-semibold text-fg">{tx("detection.title")}</h1>
+        <p className="text-sm text-fg-2">{tx("detection.hint")}</p>
+      </div>
+    </div>
+  );
+  // La cabecera se muestra siempre; los estados de carga, error y vacío van debajo (FE-96, axe page-has-heading-one).
+  if (nodos.isPending || nodos.isError || !nodo)
     return (
-      <section className="flex flex-col gap-(--gap)" role="status" aria-label={tx("detection.loadError")}>
-        <Skeleton className="h-12" />
-        <Skeleton className="h-96" />
-      </section>
+      <div className="flex flex-col gap-(--gap) pb-(--gap)">
+        <header>{titulo}</header>
+        {nodos.isPending ? (
+          <section className="flex flex-col gap-(--gap)" role="status" aria-label={tx("detection.loadError")}>
+            <Skeleton className="h-12" />
+            <Skeleton className="h-96" />
+          </section>
+        ) : nodos.isError ? (
+          <EmptyState
+            icon={TriangleAlert}
+            title={tx("detection.error.title")}
+            action={
+              <button
+                type="button"
+                className="text-sm font-medium text-accent underline"
+                onClick={() => void nodos.refetch()}
+              >
+                {tx("detection.retry")}
+              </button>
+            }
+          />
+        ) : (
+          <EmptyState icon={Camera} title={tx("detection.empty.title")} hint={tx("detection.empty.hint")} />
+        )}
+      </div>
     );
-  if (nodos.isError)
-    return (
-      <EmptyState
-        icon={TriangleAlert}
-        title={tx("detection.error.title")}
-        action={
-          <button
-            type="button"
-            className="text-sm font-medium text-accent underline"
-            onClick={() => void nodos.refetch()}
-          >
-            {tx("detection.retry")}
-          </button>
-        }
-      />
-    );
-  if (!nodo) return <EmptyState icon={Camera} title={tx("detection.empty.title")} hint={tx("detection.empty.hint")} />;
 
   const nombre = nombres.get(nodo.node_id) ?? "";
   const espacio = nodo.space_id as string;
   return (
     <div className="flex flex-col gap-(--gap) pb-(--gap)">
       <header className="flex flex-wrap items-end justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <ScanEye size={18} aria-hidden="true" className="text-accent" />
-          <div>
-            <h1 className="text-lg font-semibold text-fg">{tx("detection.title")}</h1>
-            <p className="text-sm text-fg-2">{tx("detection.hint")}</p>
-          </div>
-        </div>
+        {titulo}
         <div className="flex flex-col gap-1">
           <label htmlFor="det-node" className="text-xs text-fg-2">
             {tx("detection.node")}

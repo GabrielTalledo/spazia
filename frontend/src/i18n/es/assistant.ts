@@ -25,7 +25,7 @@ export const assistantMessages = {
   "assistant.budget.title": "Presupuesto del asistente",
   "assistant.budget.day": "Gasto de hoy",
   "assistant.budget.month": "Gasto del mes",
-  "assistant.budget.of": "US$ {spent} de {total}",
+  "assistant.budget.of": "USD {spent} de {total}",
   "assistant.budget.space": "Tope del espacio este mes",
   "assistant.budget.pct": "{pct} % usado",
   "assistant.budget.near": "Cerca del tope: ya se usó más del 80 %.",
@@ -82,7 +82,7 @@ export const assistantMessages = {
   "assistant.suggest.profile": "Muéstrame el perfil horario de temperatura de las últimas dos semanas en un gráfico",
   "assistant.suggest.alerts": "¿Qué alertas siguen abiertas y cuánto llevan así?",
   "assistant.suggest.node": "¿El nodo del espacio está sano? ¿Faltan datos?",
-  "assistant.suggest.plan": "¿Conviene programar una actividad el sábado a las 1300a0h?",
+  "assistant.suggest.plan": "¿Conviene programar una actividad el sábado a las 13:00?",
 
   "assistant.composer.label": "Tu pregunta",
   "assistant.composer.example": "Escribe tu pregunta",
