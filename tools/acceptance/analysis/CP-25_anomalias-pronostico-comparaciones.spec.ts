@@ -46,17 +46,25 @@ test("CP-25 · tres anomalías sembradas, una por regla, con referencia; sin fal
   force();
   await waitFor("las anomalías persistidas", stored, (n) => n >= 3, 90_000);
 
-  const url = `/api/v1/spaces/${s.spaceId}/anomalies?from=${day(1)}&to=${day(1)}&limit=100`;
-  const r = await api(core!, "GET", url, op);
-  assert.equal(r.status, 200, brief(r));
-  const got = r.body.items.map((a: any) => [a.variable, a.rule, a.observed, a.reference]).sort();
+  // `variable` es obligatorio en listSpaceAnomalies (q_variable): una consulta por variable del espacio.
+  const urlOf = (v: string) => `/api/v1/spaces/${s.spaceId}/anomalies?variable=${v}&from=${day(1)}&to=${day(1)}&limit=100`;
+  const url = urlOf("uv_index");
+  const found: any[] = [];
+  let total = 0;
+  for (const v of VARS) {
+    const r = await api(core!, "GET", urlOf(v), op);
+    assert.equal(r.status, 200, brief(r));
+    found.push(...r.body.items);
+    total += r.body.total;
+  }
+  const got = found.map((a: any) => [a.variable, a.rule, a.observed, a.reference]).sort();
   assert.deepEqual(got, [
     ["relative_humidity", "impossible_value", 140, 100],
     ["temperature", "abrupt_jump", 28, 20],
     ["uv_index", "hour_of_week_deviation", 9, 2],
   ]);
-  assert.equal(r.body.total, 3);
-  for (const a of r.body.items) assert.ok(a.rule_label && a.explanation && typeof a.threshold === "number" && a.minutes >= 1, JSON.stringify(a));
+  assert.equal(total, 3);
+  for (const a of found) assert.ok(a.rule_label && a.explanation && typeof a.threshold === "number" && a.minutes >= 1, JSON.stringify(a));
 
   force();
   await new Promise((res) => setTimeout(res, 8_000));
@@ -69,7 +77,7 @@ test("CP-25 · tres anomalías sembradas, una por regla, con referencia; sin fal
   await ask(core!, op, s.spaceId, "¿Hubo anomalías de radiación ayer?");
   const out = model!.toolResults().at(-1);
   assert.ok(out && !out.isError, JSON.stringify(out));
-  const items = JSON.parse(out.text).data.items;
+  const items = JSON.parse(out.text).data.anomalies; // ToolOutFindAnomalies.anomalies
   assert.equal(items.length, 1, out.text.slice(0, 300));
   assert.equal(items[0].reference, 2);
 });
