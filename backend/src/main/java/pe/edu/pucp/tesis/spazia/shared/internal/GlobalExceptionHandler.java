@@ -10,6 +10,7 @@ import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.servlet.HandlerMapping;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 import pe.edu.pucp.tesis.spazia.shared.web.Problem;
 import pe.edu.pucp.tesis.spazia.shared.web.ProblemFactory;
@@ -45,7 +46,12 @@ class GlobalExceptionHandler {
 
   @ExceptionHandler(Exception.class)
   ResponseEntity<Problem> unexpected(HttpServletRequest request, Exception ex) {
-    LOG.error("Error no controlado", ex);
+    // Se registra el patrón de la ruta y no la URL: esta puede llevar credenciales de un solo uso.
+    LOG.error(
+        "Error no controlado en {} {}",
+        request.getMethod(),
+        request.getAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE),
+        ex);
     return problems.response(request, 500, null);
   }
 }

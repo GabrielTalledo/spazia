@@ -87,7 +87,10 @@ public class ToolExecutor {
         } catch (IllegalArgumentException e) {
             return failure(name, "invalid_input", false);
         } catch (RuntimeException e) {
-            LOG.warn("La herramienta {} falló: {}", name, e.getClass().getSimpleName());
+            // La consulta guiada la devuelve como 500: queda la traza, sin el mensaje, que puede citar datos de la persona.
+            RuntimeException trace = new RuntimeException(e.getClass().getName());
+            trace.setStackTrace(e.getStackTrace());
+            LOG.error("La herramienta {} falló", name, trace);
             return failure(name, "tool_failed", false);
         }
     }
