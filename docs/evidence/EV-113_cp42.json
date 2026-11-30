@@ -1,0 +1,103 @@
+{
+ "nota": "",
+ "ejecuciones": [
+  {
+   "archivo": "cp_f5",
+   "harness": "cp_f5",
+   "base": "https://d1g2zzruwt6jg.cloudfront.net",
+   "rows": [
+    {
+     "ids": "CP-42",
+     "what": "rep 1: alta de activo",
+     "ok": true,
+     "det": "201 {\"asset_id\": \"206c6ba9-60ac-4f94-8b6b-4733bd0f3da4\", \"space_id\": \"537598d3-6faa-4421-81ec-056887e83e13\", \"name\": \"Luminaria 94123-0\", \"kind\": \"lighting\", \"serial\": \"LUM-1795994123-0\", \"installed_on\": \"2026-10-30\", \"l",
+     "t": "2026-11-29T23:15:24Z"
+    },
+    {
+     "ids": "CP-42",
+     "what": "rep 1: duplicado 409",
+     "ok": true,
+     "det": "409 {\"type\": \"about:blank\", \"title\": \"La acción entra en conflicto con el estado actual\", \"status\": 409, \"code\": \"asset_name_taken\", \"correlation_id\": \"0e749cee929e37d75ec648e203050faf\"}",
+     "t": "2026-11-29T23:15:24Z"
+    },
+    {
+     "ids": "CP-42",
+     "what": "rep 1: tarea enlazada al activo",
+     "ok": true,
+     "det": "201 {\"work_item_id\": \"d2137fbc-06dc-4bb7-8a15-a93d671b57d0\", \"space_id\": \"537598d3-6faa-4421-81ec-056887e83e13\", \"title\": \"Cambiar Luminaria 94123-0\", \"description\": \"\", \"status\": \"todo\", \"priority\": \"low\", \"assignee_id\"",
+     "t": "2026-11-29T23:15:25Z"
+    },
+    {
+     "ids": "CP-42",
+     "what": "rep 1: aparece en el inventario",
+     "ok": true,
+     "det": "n=1",
+     "t": "2026-11-29T23:15:25Z"
+    },
+    {
+     "ids": "CP-42",
+     "what": "rep 2: alta de activo",
+     "ok": true,
+     "det": "201 {\"asset_id\": \"2ca63af3-c320-402b-b2ac-0f4f18a99a5c\", \"space_id\": \"537598d3-6faa-4421-81ec-056887e83e13\", \"name\": \"Luminaria 94125-1\", \"kind\": \"lighting\", \"serial\": \"LUM-1795994125-1\", \"installed_on\": \"2026-10-30\", \"l",
+     "t": "2026-11-29T23:15:25Z"
+    },
+    {
+     "ids": "CP-42",
+     "what": "rep 2: duplicado 409",
+     "ok": true,
+     "det": "409 {\"type\": \"about:blank\", \"title\": \"La acción entra en conflicto con el estado actual\", \"status\": 409, \"code\": \"asset_name_taken\", \"correlation_id\": \"18b85c926d0ad3d5680b455cbe753c8b\"}",
+     "t": "2026-11-29T23:15:25Z"
+    },
+    {
+     "ids": "CP-42",
+     "what": "rep 2: tarea enlazada al activo",
+     "ok": true,
+     "det": "201 {\"work_item_id\": \"925005b9-8253-4bd8-af7e-280b9e1c56a6\", \"space_id\": \"537598d3-6faa-4421-81ec-056887e83e13\", \"title\": \"Cambiar Luminaria 94125-1\", \"description\": \"\", \"status\": \"todo\", \"priority\": \"low\", \"assignee_id\"",
+     "t": "2026-11-29T23:15:26Z"
+    },
+    {
+     "ids": "CP-42",
+     "what": "rep 2: aparece en el inventario",
+     "ok": true,
+     "det": "n=2",
+     "t": "2026-11-29T23:15:26Z"
+    },
+    {
+     "ids": "CP-42",
+     "what": "rep 3: alta de activo",
+     "ok": true,
+     "det": "201 {\"asset_id\": \"114008c1-c44e-4b10-acfc-8004941252de\", \"space_id\": \"537598d3-6faa-4421-81ec-056887e83e13\", \"name\": \"Luminaria 94126-2\", \"kind\": \"lighting\", \"serial\": \"LUM-1795994126-2\", \"installed_on\": \"2026-10-30\", \"l",
+     "t": "2026-11-29T23:15:26Z"
+    },
+    {
+     "ids": "CP-42",
+     "what": "rep 3: duplicado 409",
+     "ok": true,
+     "det": "409 {\"type\": \"about:blank\", \"title\": \"La acción entra en conflicto con el estado actual\", \"status\": 409, \"code\": \"asset_name_taken\", \"correlation_id\": \"380dfb3af4cf51087d24c94eb94d4b69\"}",
+     "t": "2026-11-29T23:15:26Z"
+    },
+    {
+     "ids": "CP-42",
+     "what": "rep 3: tarea enlazada al activo",
+     "ok": true,
+     "det": "201 {\"work_item_id\": \"219ae02c-6db4-495d-9c00-a3b7517192b1\", \"space_id\": \"537598d3-6faa-4421-81ec-056887e83e13\", \"title\": \"Cambiar Luminaria 94126-2\", \"description\": \"\", \"status\": \"todo\", \"priority\": \"low\", \"assignee_id\"",
+     "t": "2026-11-29T23:15:27Z"
+    },
+    {
+     "ids": "CP-42",
+     "what": "rep 3: aparece en el inventario",
+     "ok": true,
+     "det": "n=3",
+     "t": "2026-11-29T23:15:27Z"
+    },
+    {
+     "ids": "CP-42",
+     "what": "usuario sin acceso al inventario",
+     "ok": true,
+     "det": "403",
+     "t": "2026-11-29T23:15:29Z"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,481 @@
+{
+ "nota": "",
+ "ejecuciones": [
+  {
+   "archivo": "fleet_rotate",
+   "harness": "fleet_rotate",
+   "base": "https://d1g2zzruwt6jg.cloudfront.net",
+   "rows": [
+    {
+     "ids": "FE-54",
+     "what": "rotación pedida",
+     "ok": true,
+     "det": "202 {\"rotation_id\": \"b32f82bf-29c6-4fb0-97bc-3feddf838791\", \"node_id\": \"085489fc-9435-47e1-8966-23faae0fa0fd\", \"trigger\": \"manual\", \"status\": \"requested\", \"old_certificate_id\": \"6e9807d5a841fe078cceb5a7727ec720ae673fd37b",
+     "t": "2026-11-29T23:26:54Z"
+    },
+    {
+     "ids": "FE-54",
+     "what": "rotación succeeded",
+     "ok": false,
+     "det": "failed connect_failed",
+     "t": "2026-11-29T23:28:37Z"
+    },
+    {
+     "ids": "FE-54",
+     "what": "certificado anterior revocado",
+     "ok": false,
+     "det": "active/",
+     "t": "2026-11-29T23:28:43Z"
+    },
+    {
+     "ids": "FE-54,INV-12",
+     "what": "tras rotar: history sigue publicando",
+     "ok": true,
+     "det": "filas_nuevas=9",
+     "t": "2026-11-29T23:31:26Z"
+    },
+    {
+     "ids": "FE-54,INV-12",
+     "what": "tras rotar: n1 sigue publicando",
+     "ok": true,
+     "det": "filas_nuevas=9",
+     "t": "2026-11-29T23:31:32Z"
+    },
+    {
+     "ids": "FE-54,INV-12",
+     "what": "tras rotar: n2 sigue publicando",
+     "ok": true,
+     "det": "filas_nuevas=9",
+     "t": "2026-11-29T23:31:38Z"
+    },
+    {
+     "ids": "FE-54,INV-12",
+     "what": "tras rotar: n3 sigue publicando",
+     "ok": true,
+     "det": "filas_nuevas=9",
+     "t": "2026-11-29T23:31:44Z"
+    }
+   ]
+  },
+  {
+   "archivo": "fleet_rotate_b",
+   "harness": "fleet_rotate",
+   "base": "https://d1g2zzruwt6jg.cloudfront.net",
+   "rows": [
+    {
+     "ids": "FE-54",
+     "what": "rotación pedida",
+     "ok": true,
+     "det": "202 {\"rotation_id\": \"7e2dbf27-e54a-46b4-896e-580c2a6f7806\", \"node_id\": \"085489fc-9435-47e1-8966-23faae0fa0fd\", \"trigger\": \"manual\", \"status\": \"requested\", \"old_certificate_id\": \"6e9807d5a841fe078cceb5a7727ec720ae673fd37b",
+     "t": "2026-11-29T23:39:31Z"
+    },
+    {
+     "ids": "FE-54",
+     "what": "rotación succeeded",
+     "ok": true,
+     "det": "succeeded None",
+     "t": "2026-11-29T23:48:05Z"
+    },
+    {
+     "ids": "FE-54",
+     "what": "certificado anterior revocado",
+     "ok": true,
+     "det": "revoked/rotated",
+     "t": "2026-11-29T23:48:12Z"
+    },
+    {
+     "ids": "FE-54,INV-12",
+     "what": "tras rotar: history sigue publicando",
+     "ok": true,
+     "det": "filas_nuevas=6",
+     "t": "2026-11-29T23:50:54Z"
+    },
+    {
+     "ids": "FE-54,INV-12",
+     "what": "tras rotar: n1 sigue publicando",
+     "ok": true,
+     "det": "filas_nuevas=6",
+     "t": "2026-11-29T23:51:01Z"
+    },
+    {
+     "ids": "FE-54,INV-12",
+     "what": "tras rotar: n2 sigue publicando",
+     "ok": true,
+     "det": "filas_nuevas=9",
+     "t": "2026-11-29T23:51:07Z"
+    },
+    {
+     "ids": "FE-54,INV-12",
+     "what": "tras rotar: n3 sigue publicando",
+     "ok": true,
+     "det": "filas_nuevas=9",
+     "t": "2026-11-29T23:51:13Z"
+    }
+   ]
+  },
+  {
+   "archivo": "fleet_health",
+   "harness": "fleet_health",
+   "base": "https://d1g2zzruwt6jg.cloudfront.net",
+   "rows": [
+    {
+     "ids": "FE-59,FE-60",
+     "what": "history en línea y emulado",
+     "ok": false,
+     "det": "online=True versión=0.2.0",
+     "t": "2026-11-29T23:14:41Z"
+    },
+    {
+     "ids": "FE-59,FE-60",
+     "what": "n1 en línea y emulado",
+     "ok": false,
+     "det": "online=True versión=0.2.0",
+     "t": "2026-11-29T23:14:42Z"
+    },
+    {
+     "ids": "FE-59,FE-60",
+     "what": "n2 en línea y emulado",
+     "ok": false,
+     "det": "online=True versión=0.2.0",
+     "t": "2026-11-29T23:14:42Z"
+    },
+    {
+     "ids": "FE-59,FE-60",
+     "what": "n3 en línea y emulado",
+     "ok": false,
+     "det": "online=True versión=0.2.0",
+     "t": "2026-11-29T23:14:42Z"
+    },
+    {
+     "ids": "FE-59,FE-60",
+     "what": "salud de flota (FE-60)",
+     "ok": true,
+     "det": "200 {\"total\": 20, \"online\": 4, \"offline\": 16, \"with_alarm\": 1, \"outdated_agent\": 0, \"cert_expiring\": 0, \"quarantined\": 0, \"maintenance\": 0, \"latest_agent_version\": null, \"by_space\": [{\"space_id\": \"00000000-0000-4000-8000",
+     "t": "2026-11-29T23:14:42Z"
+    },
+    {
+     "ids": "FE-60",
+     "what": "conteos coherentes",
+     "ok": true,
+     "det": "{'total': 20, 'online': 4, 'offline': 16, 'outdated_agent': 0}",
+     "t": "2026-11-29T23:14:42Z"
+    },
+    {
+     "ids": "FE-59",
+     "what": "modo event",
+     "ok": true,
+     "det": "200 {\"node_id\": \"085489fc-9435-47e1-8966-23faae0fa0fd\", \"mode\": \"event\", \"mode_source\": \"node\", \"applied\": false, \"changed_at\": \"2026-11-29T23:14:43.670607199Z\"}",
+     "t": "2026-11-29T23:14:43Z"
+    },
+    {
+     "ids": "FE-59",
+     "what": "modo event aplicado y sincronizado",
+     "ok": true,
+     "det": "mode=event sync=in_sync",
+     "t": "2026-11-29T23:14:43Z"
+    },
+    {
+     "ids": "FE-59",
+     "what": "modo maintenance",
+     "ok": true,
+     "det": "200 {\"node_id\": \"085489fc-9435-47e1-8966-23faae0fa0fd\", \"mode\": \"maintenance\", \"mode_source\": \"node\", \"applied\": false, \"changed_at\": \"2026-11-29T23:14:44.471677280Z\"}",
+     "t": "2026-11-29T23:14:43Z"
+    },
+    {
+     "ids": "FE-59",
+     "what": "modo maintenance aplicado y sincronizado",
+     "ok": true,
+     "det": "mode=maintenance sync=in_sync",
+     "t": "2026-11-29T23:14:54Z"
+    },
+    {
+     "ids": "FE-59",
+     "what": "modo normal",
+     "ok": true,
+     "det": "200 {\"node_id\": \"085489fc-9435-47e1-8966-23faae0fa0fd\", \"mode\": \"normal\", \"mode_source\": \"node\", \"applied\": false, \"changed_at\": \"2026-11-29T23:14:55.368047701Z\"}",
+     "t": "2026-11-29T23:14:54Z"
+    },
+    {
+     "ids": "FE-59",
+     "what": "modo normal aplicado y sincronizado",
+     "ok": true,
+     "det": "mode=normal sync=in_sync",
+     "t": "2026-11-29T23:15:05Z"
+    }
+   ]
+  },
+  {
+   "archivo": "fleet_health_b",
+   "harness": "fleet_health",
+   "base": "https://d1g2zzruwt6jg.cloudfront.net",
+   "rows": [
+    {
+     "ids": "FE-59,FE-60",
+     "what": "history en línea y emulado",
+     "ok": true,
+     "det": "online=True versión=0.2.0",
+     "t": "2026-11-29T23:51:29Z"
+    },
+    {
+     "ids": "FE-59,FE-60",
+     "what": "n1 en línea y emulado",
+     "ok": true,
+     "det": "online=True versión=0.2.0",
+     "t": "2026-11-29T23:51:29Z"
+    },
+    {
+     "ids": "FE-59,FE-60",
+     "what": "n2 en línea y emulado",
+     "ok": true,
+     "det": "online=True versión=0.2.0",
+     "t": "2026-11-29T23:51:30Z"
+    },
+    {
+     "ids": "FE-59,FE-60",
+     "what": "n3 en línea y emulado",
+     "ok": true,
+     "det": "online=True versión=0.2.0",
+     "t": "2026-11-29T23:51:30Z"
+    },
+    {
+     "ids": "FE-59,FE-60",
+     "what": "salud de flota (FE-60)",
+     "ok": true,
+     "det": "200 {\"total\": 20, \"online\": 4, \"offline\": 16, \"with_alarm\": 1, \"outdated_agent\": 20, \"cert_expiring\": 0, \"quarantined\": 0, \"maintenance\": 0, \"latest_agent_version\": \"0.2.1\", \"by_space\": [{\"space_id\": \"00000000-0000-4000-",
+     "t": "2026-11-29T23:51:30Z"
+    },
+    {
+     "ids": "FE-60",
+     "what": "conteos coherentes",
+     "ok": true,
+     "det": "{'total': 20, 'online': 4, 'offline': 16, 'outdated_agent': 20}",
+     "t": "2026-11-29T23:51:30Z"
+    },
+    {
+     "ids": "FE-59",
+     "what": "modo event",
+     "ok": true,
+     "det": "200 {\"node_id\": \"085489fc-9435-47e1-8966-23faae0fa0fd\", \"mode\": \"event\", \"mode_source\": \"node\", \"applied\": false, \"changed_at\": \"2026-11-29T23:51:31.583329058Z\"}",
+     "t": "2026-11-29T23:51:31Z"
+    },
+    {
+     "ids": "FE-59",
+     "what": "modo event aplicado y sincronizado",
+     "ok": true,
+     "det": "mode=event sync=in_sync",
+     "t": "2026-11-29T23:52:02Z"
+    },
+    {
+     "ids": "FE-59",
+     "what": "modo maintenance",
+     "ok": true,
+     "det": "200 {\"node_id\": \"085489fc-9435-47e1-8966-23faae0fa0fd\", \"mode\": \"maintenance\", \"mode_source\": \"node\", \"applied\": false, \"changed_at\": \"2026-11-29T23:52:03.104005296Z\"}",
+     "t": "2026-11-29T23:52:02Z"
+    },
+    {
+     "ids": "FE-59",
+     "what": "modo maintenance aplicado y sincronizado",
+     "ok": true,
+     "det": "mode=maintenance sync=in_sync",
+     "t": "2026-11-29T23:52:13Z"
+    },
+    {
+     "ids": "FE-59",
+     "what": "modo normal",
+     "ok": true,
+     "det": "200 {\"node_id\": \"085489fc-9435-47e1-8966-23faae0fa0fd\", \"mode\": \"normal\", \"mode_source\": \"node\", \"applied\": false, \"changed_at\": \"2026-11-29T23:52:13.990618728Z\"}",
+     "t": "2026-11-29T23:52:13Z"
+    },
+    {
+     "ids": "FE-59",
+     "what": "modo normal aplicado y sincronizado",
+     "ok": true,
+     "det": "mode=normal sync=in_sync",
+     "t": "2026-11-29T23:52:23Z"
+    }
+   ]
+  },
+  {
+   "archivo": "fleet_deploy_022a",
+   "harness": "fleet_deploy",
+   "base": "https://d1g2zzruwt6jg.cloudfront.net",
+   "rows": [
+    {
+     "ids": "FE-57",
+     "what": "despliegue manual de 3 etapas",
+     "ok": true,
+     "det": "201 {\"agent_deployment_id\": \"01a229c1-31de-756b-9528-9957441d6b11\", \"version\": \"0.2.2\", \"stages\": [{\"stage\": 1, \"node_ids\": [\"085489fc-9435-47e1-8966-23faae0fa0fd\"], \"status\": \"in_progress\", \"failed_count\": 0, \"total_cou",
+     "t": "2026-11-30T00:00:56Z"
+    },
+    {
+     "ids": "FE-57",
+     "what": "etapa 1 termina y espera promoción",
+     "ok": true,
+     "det": "awaiting_promotion etapa=1 motivo=None razón=None [{\"stage\": 1, \"node_ids\": [\"085489fc-9435-47e1-8966-23faae0fa0fd\"], \"status\": \"succeeded\", \"failed_count\": 0, \"total_count\": 1}, {\"stage\": 2, \"node_id",
+     "t": "2026-11-30T00:01:27Z"
+    },
+    {
+     "ids": "FE-57",
+     "what": "aborto provocado",
+     "ok": true,
+     "det": "200 {\"agent_deployment_id\": \"01a229c1-31de-756b-9528-9957441d6b11\", \"version\": \"0.2.2\", \"stages\": [{\"stage\": 1, \"node_ids\": [\"085489fc-9435-47e1-8966-23faae0fa0fd\"], \"status\": \"succeeded\", \"failed_count\": 0, \"total_count",
+     "t": "2026-11-30T00:01:27Z"
+    },
+    {
+     "ids": "FE-57",
+     "what": "queda abortado",
+     "ok": true,
+     "det": "aborted etapa=1 motivo=manual razón=None [{\"stage\": 1, \"node_ids\": [\"085489fc-9435-47e1-8966-23faae0fa0fd\"], \"status\": \"succeeded\", \"failed_count\": 0, \"total_count\": 1}, {\"stage\": 2, \"node_id",
+     "t": "2026-11-30T00:01:27Z"
+    },
+    {
+     "ids": "FE-57",
+     "what": "n2 no recibió la versión",
+     "ok": true,
+     "det": "0.2.0",
+     "t": "2026-11-30T00:01:28Z"
+    },
+    {
+     "ids": "FE-57",
+     "what": "n3 no recibió la versión",
+     "ok": true,
+     "det": "0.2.0",
+     "t": "2026-11-30T00:01:29Z"
+    },
+    {
+     "ids": "FE-57,INV-12",
+     "what": "tras abortar: history sigue publicando",
+     "ok": true,
+     "det": "filas_nuevas=9",
+     "t": "2026-11-30T00:04:11Z"
+    },
+    {
+     "ids": "FE-57,INV-12",
+     "what": "tras abortar: n1 sigue publicando",
+     "ok": true,
+     "det": "filas_nuevas=9",
+     "t": "2026-11-30T00:04:18Z"
+    },
+    {
+     "ids": "FE-57,INV-12",
+     "what": "tras abortar: n2 sigue publicando",
+     "ok": true,
+     "det": "filas_nuevas=9",
+     "t": "2026-11-30T00:04:24Z"
+    },
+    {
+     "ids": "FE-57,INV-12",
+     "what": "tras abortar: n3 sigue publicando",
+     "ok": true,
+     "det": "filas_nuevas=9",
+     "t": "2026-11-30T00:04:31Z"
+    },
+    {
+     "ids": "FE-57",
+     "what": "despliegue auto de 3 etapas",
+     "ok": true,
+     "det": "201 {\"agent_deployment_id\": \"01a229c4-7c8e-7ced-b7ed-ceb557c8383a\", \"version\": \"0.2.2\", \"stages\": [{\"stage\": 1, \"node_ids\": [\"085489fc-9435-47e1-8966-23faae0fa0fd\"], \"status\": \"in_progress\", \"failed_count\": 0, \"total_cou",
+     "t": "2026-11-30T00:04:32Z"
+    },
+    {
+     "ids": "FE-57",
+     "what": "segundo despliegue completo",
+     "ok": false,
+     "det": "aborted etapa=1 motivo=failure_ratio razón=None [{\"stage\": 1, \"node_ids\": [\"085489fc-9435-47e1-8966-23faae0fa0fd\"], \"status\": \"failed\", \"failed_count\": 1, \"total_count\": 1}, {\"stage\": 2, \"node_ids\":",
+     "t": "2026-11-30T00:04:47Z"
+    }
+   ]
+  },
+  {
+   "archivo": "fleet_deploy",
+   "harness": "fleet_deploy",
+   "base": "https://d1g2zzruwt6jg.cloudfront.net",
+   "rows": [
+    {
+     "ids": "FE-57",
+     "what": "despliegue auto de 2 etapas",
+     "ok": true,
+     "det": "201 {\"agent_deployment_id\": \"01a229c5-ed17-7a1a-a232-dfb21ab4886b\", \"version\": \"0.2.2\", \"stages\": [{\"stage\": 1, \"node_ids\": [\"561a9cab-4269-481d-83b6-6046c3e29bf5\"], \"status\": \"in_progress\", \"failed_count\": 0, \"total_cou",
+     "t": "2026-11-30T00:06:06Z"
+    },
+    {
+     "ids": "FE-57",
+     "what": "segundo despliegue completo",
+     "ok": true,
+     "det": "succeeded etapa=2 motivo=None razón=None [{\"stage\": 1, \"node_ids\": [\"561a9cab-4269-481d-83b6-6046c3e29bf5\"], \"status\": \"succeeded\", \"failed_count\": 0, \"total_count\": 1}, {\"stage\": 2, \"node_id",
+     "t": "2026-11-30T00:07:38Z"
+    },
+    {
+     "ids": "FE-57,INV-12",
+     "what": "tras desplegar: history sigue publicando",
+     "ok": true,
+     "det": "filas_nuevas=9",
+     "t": "2026-11-30T00:10:21Z"
+    },
+    {
+     "ids": "FE-57,INV-12",
+     "what": "tras desplegar: n1 sigue publicando",
+     "ok": true,
+     "det": "filas_nuevas=9",
+     "t": "2026-11-30T00:10:28Z"
+    },
+    {
+     "ids": "FE-57,INV-12",
+     "what": "tras desplegar: n2 sigue publicando",
+     "ok": true,
+     "det": "filas_nuevas=9",
+     "t": "2026-11-30T00:10:35Z"
+    },
+    {
+     "ids": "FE-57,INV-12",
+     "what": "tras desplegar: n3 sigue publicando",
+     "ok": true,
+     "det": "filas_nuevas=9",
+     "t": "2026-11-30T00:10:42Z"
+    }
+   ]
+  },
+  {
+   "archivo": "fleet_decommission",
+   "harness": "fleet_decommission",
+   "base": "https://d1g2zzruwt6jg.cloudfront.net",
+   "rows": [
+    {
+     "ids": "FE-53",
+     "what": "baja del nodo n3 (FE-53)",
+     "ok": true,
+     "det": "200 {\"node_id\": \"677955fb-6339-4dba-a849-b3efcf8834b9\", \"hardware_model\": \"f5-n3-1795993841\", \"has_camera\": true, \"is_emulated\": true, \"status\": \"retired\", \"space_id\": null, \"online\": false, \"agent_version\": \"0.2.2\", \"co",
+     "t": "2026-11-30T00:39:33Z"
+    },
+    {
+     "ids": "FE-53",
+     "what": "sin certificado activo tras la baja",
+     "ok": true,
+     "det": "activos=0",
+     "t": "2026-11-30T00:39:40Z"
+    },
+    {
+     "ids": "FE-53,INV-12",
+     "what": "tras la baja: history sigue publicando",
+     "ok": true,
+     "det": "filas_nuevas=9",
+     "t": "2026-11-30T00:42:22Z"
+    },
+    {
+     "ids": "FE-53,INV-12",
+     "what": "tras la baja: n1 sigue publicando",
+     "ok": true,
+     "det": "filas_nuevas=9",
+     "t": "2026-11-30T00:42:29Z"
+    },
+    {
+     "ids": "FE-53,INV-12",
+     "what": "tras la baja: n2 sigue publicando",
+     "ok": true,
+     "det": "filas_nuevas=9",
+     "t": "2026-11-30T00:42:35Z"
+    }
+   ]
+  }
+ ]
+}

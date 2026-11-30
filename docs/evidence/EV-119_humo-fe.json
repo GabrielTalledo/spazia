@@ -1,0 +1,824 @@
+{
+ "nota": "FE-37: el humo comprueba la emisión del código de enlace; el vínculo y la recepción del mensaje los confirmó el tesista en su chat. FE-31: recepción confirmada por el tesista. FE-13 y FE-71 solo por respuesta de la API.",
+ "ejecuciones": [
+  {
+   "archivo": "smoke_f5",
+   "harness": "smoke_f5",
+   "base": "https://d1g2zzruwt6jg.cloudfront.net",
+   "rows": [
+    {
+     "ids": "FE-31",
+     "what": "boletín programado",
+     "ok": true,
+     "det": "201 {\"newsletter_id\": \"8c0be69c-2c51-4981-a2ed-fb41b801ed15\", \"space_id\": \"537598d3-6faa-4421-81ec-056887e83e13\", \"title\": \"Boletín del parque 6\", \"body\": \"Novedades de la semana en el parque.\", \"audience\": {\"kind\": \"spa",
+     "t": "2026-11-30T00:16:47Z"
+    },
+    {
+     "ids": "FE-31",
+     "what": "edición enviada (recepción: la confirma el tesista)",
+     "ok": true,
+     "det": "audiencia=2 entrega={'recipients': 2, 'platform_delivered': 2, 'platform_read': 0, 'email_sent': 0, 'email_failed': 0, 'email_bounced': None, 'email_pending': 2, 'email_skipped': 0}",
+     "t": "2026-11-30T00:17:25Z"
+    }
+   ]
+  },
+  {
+   "archivo": "smoke_f5_b",
+   "harness": "smoke_f5",
+   "base": "https://d1g2zzruwt6jg.cloudfront.net",
+   "rows": [
+    {
+     "ids": "FE-07",
+     "what": "serie semanal de 3",
+     "ok": true,
+     "det": "201 {\"series\": {\"series_id\": \"da607243-15dd-4e66-b0f9-345e1035e8c4\", \"space_id\": \"9781fbfc-6d60-4b6a-aa59-754b2fb0a1d1\", \"by_weekday\": [2], \"interval_weeks\": 1, \"start_time\": \"15:00\", \"duration_minutes\": 60, \"first_date\"",
+     "t": "2026-11-29T23:39:31Z"
+    },
+    {
+     "ids": "FE-07",
+     "what": "tres ocurrencias",
+     "ok": false,
+     "det": "2",
+     "t": "2026-11-29T23:39:31Z"
+    },
+    {
+     "ids": "FE-10",
+     "what": "evento con cupo 1",
+     "ok": true,
+     "det": "201 {\"event_id\": \"fa404dbd-08f7-4eec-86e1-501bd13a4f6f\", \"starts_at\": \"2027-01-13T22:00:00Z\", \"ends_at\": \"2027-01-13T23:00:00Z\", \"title\": \"Taller de vóley 43\", \"description\": \"Sesión abierta del barrio.\", \"is_public\": tr",
+     "t": "2026-11-29T23:39:32Z"
+    },
+    {
+     "ids": "FE-10",
+     "what": "cupo ocupado",
+     "ok": true,
+     "det": "201 {\"registration_id\": \"aee21c78-5083-4977-9aa2-776f6e32e541\", \"event_id\": \"fa404dbd-08f7-4eec-86e1-501bd13a4f6f\", \"status\": \"registered\", \"registered_at\": \"2026-11-29T23:39:33.683864Z\", \"cancelled_at\": null}",
+     "t": "2026-11-29T23:39:33Z"
+    },
+    {
+     "ids": "FE-10",
+     "what": "sin cupo 409",
+     "ok": true,
+     "det": "409 {\"type\": \"about:blank\", \"title\": \"La acción entra en conflicto con el estado actual\", \"status\": 409, \"detail\": \"El evento ya no tiene cupo. Puedes unirte a la lista de espera.\", \"correlation_id\": \"03929fe700f95da89a5",
+     "t": "2026-11-29T23:39:33Z"
+    },
+    {
+     "ids": "FE-05",
+     "what": "lista de espera del evento",
+     "ok": true,
+     "det": "201 {\"waitlist_entry_id\": \"f473f5c5-c0f6-4303-a5cb-a3584e7a88fc\", \"space_id\": \"9781fbfc-6d60-4b6a-aa59-754b2fb0a1d1\", \"event_id\": \"fa404dbd-08f7-4eec-86e1-501bd13a4f6f\", \"starts_at\": null, \"ends_at\": null, \"status\": \"wai",
+     "t": "2026-11-29T23:39:33Z"
+    },
+    {
+     "ids": "FE-11",
+     "what": "iCalendar de mis reservas",
+     "ok": true,
+     "det": "200 eventos=5",
+     "t": "2026-11-29T23:39:33Z"
+    },
+    {
+     "ids": "FE-11",
+     "what": "iCalendar de eventos del espacio",
+     "ok": true,
+     "det": "200 eventos=5",
+     "t": "2026-11-29T23:39:34Z"
+    },
+    {
+     "ids": "FE-13",
+     "what": "sugerencia de reprogramación responde con motivo o lista",
+     "ok": true,
+     "det": "200 motivo=no_forecast n=0",
+     "t": "2026-11-29T23:39:34Z"
+    },
+    {
+     "ids": "FE-31",
+     "what": "boletín programado",
+     "ok": true,
+     "det": "201 {\"newsletter_id\": \"bcd8da41-cd06-4d7a-ba11-68223e0c6b78\", \"space_id\": \"537598d3-6faa-4421-81ec-056887e83e13\", \"title\": \"Boletín del parque 43\", \"body\": \"Novedades de la semana en el parque.\", \"audience\": {\"kind\": \"sp",
+     "t": "2026-11-29T23:39:35Z"
+    },
+    {
+     "ids": "FE-31",
+     "what": "edición enviada (recepción: la confirma el tesista)",
+     "ok": true,
+     "det": "audiencia=1 entrega={'recipients': 1, 'platform_delivered': 1, 'platform_read': 0, 'email_sent': 0, 'email_failed': 0, 'email_bounced': None, 'email_pending': 0, 'email_skipped': 1}",
+     "t": "2026-11-29T23:40:02Z"
+    },
+    {
+     "ids": "FE-38",
+     "what": "encuesta",
+     "ok": true,
+     "det": "201 {\"survey_id\": \"d13d437f-4364-4c0f-bdb3-88bc8c3813da\", \"space_id\": \"537598d3-6faa-4421-81ec-056887e83e13\", \"title\": \"Uso del parque 43\", \"questions\": [{\"question_id\": \"1c994abd-192b-4ab7-a2ee-53d77336c5a6\", \"kind\": \"s",
+     "t": "2026-11-29T23:40:04Z"
+    },
+    {
+     "ids": "FE-38",
+     "what": "publicada",
+     "ok": true,
+     "det": "200 {\"survey_id\": \"d13d437f-4364-4c0f-bdb3-88bc8c3813da\", \"space_id\": \"537598d3-6faa-4421-81ec-056887e83e13\", \"title\": \"Uso del parque 43\", \"questions\": [{\"question_id\": \"1c994abd-192b-4ab7-a2ee-53d77336c5a6\", \"kind\": \"s",
+     "t": "2026-11-29T23:40:04Z"
+    },
+    {
+     "ids": "FE-38",
+     "what": "respuesta",
+     "ok": true,
+     "det": "204 null",
+     "t": "2026-11-29T23:40:05Z"
+    },
+    {
+     "ids": "FE-38",
+     "what": "segunda respuesta rechazada",
+     "ok": true,
+     "det": "409 {\"type\": \"about:blank\", \"title\": \"La acción entra en conflicto con el estado actual\", \"status\": 409, \"code\": \"already_answered\", \"correlation_id\": \"88072e5e3fcf33b5daf60680834da3e8\"}",
+     "t": "2026-11-29T23:40:05Z"
+    },
+    {
+     "ids": "FE-38",
+     "what": "resultados",
+     "ok": true,
+     "det": "200 {\"response_count\": 1, \"suppressed\": true, \"questions\": [{\"question_id\": \"1c994abd-192b-4ab7-a2ee-53d77336c5a6\", \"counts\": null, \"mean\": null}, {\"question_id\": \"d1f0ee62-4ded-4007-822e-a405b4dff568\", \"counts\": null, \"",
+     "t": "2026-11-29T23:40:06Z"
+    },
+    {
+     "ids": "FE-38",
+     "what": "resultados sin identidad",
+     "ok": true,
+     "det": "",
+     "t": "2026-11-29T23:40:06Z"
+    },
+    {
+     "ids": "FE-38",
+     "what": "cierre",
+     "ok": true,
+     "det": "200 {\"survey_id\": \"d13d437f-4364-4c0f-bdb3-88bc8c3813da\", \"space_id\": \"537598d3-6faa-4421-81ec-056887e83e13\", \"title\": \"Uso del parque 43\", \"questions\": [{\"question_id\": \"1c994abd-192b-4ab7-a2ee-53d77336c5a6\", \"kind\": \"s",
+     "t": "2026-11-29T23:40:06Z"
+    },
+    {
+     "ids": "FE-49",
+     "what": "UVI medido frente a oficial",
+     "ok": false,
+     "det": "200 oficial=False horas=13",
+     "t": "2026-11-29T23:40:07Z"
+    },
+    {
+     "ids": "FE-71",
+     "what": "campaña de validación",
+     "ok": false,
+     "det": "403 {\"type\": \"about:blank\", \"title\": \"No tienes permiso para esta acción\", \"status\": 403, \"correlation_id\": \"634d2bb06a8e789be2bf3fb64284ab11\"}",
+     "t": "2026-11-29T23:40:08Z"
+    },
+    {
+     "ids": "FE-49,FE-71",
+     "what": "analysis interrumpida",
+     "ok": false,
+     "det": "AssertionError campaña de validación: 403 .py\", line 144, in expect\n    raise AssertionError(f\"{what}: {response[0]}\")\nAssertionError: campaña de validación: 403\n",
+     "t": "2026-11-29T23:40:08Z"
+    },
+    {
+     "ids": "FE-114",
+     "what": "borrador asistido",
+     "ok": true,
+     "det": "201 {\"notice_id\": \"35acce1f-5af4-4743-bb8e-470017a2e776\", \"title\": \"Mantenimiento en Parque Sur\", \"body\": \"Hola:\\n\\nTe avisamos que habrá trabajos de mantenimiento en Parque Sur.\\n\\nDetalle: Pintado de bancas el viernes ",
+     "t": "2026-11-29T23:40:09Z"
+    },
+    {
+     "ids": "FE-114",
+     "what": "queda en borrador, sin enviar",
+     "ok": false,
+     "det": "draft sent=False",
+     "t": "2026-11-29T23:40:09Z"
+    },
+    {
+     "ids": "FE-20",
+     "what": "incidencia de usuario",
+     "ok": true,
+     "det": "201 {\"incident_id\": \"91d22d27-af78-48db-92f7-144c1f041b74\", \"space_id\": \"537598d3-6faa-4421-81ec-056887e83e13\", \"category\": \"cleanliness\", \"description\": \"Tacho lleno junto a la entrada.\", \"status\": \"open\", \"created_at\":",
+     "t": "2026-11-29T23:40:10Z"
+    },
+    {
+     "ids": "FE-20",
+     "what": "visible para quien la reportó",
+     "ok": true,
+     "det": "",
+     "t": "2026-11-29T23:40:10Z"
+    },
+    {
+     "ids": "FE-21",
+     "what": "tarea desde incidencia",
+     "ok": true,
+     "det": "201 {\"work_item_id\": \"ff7ed01e-0576-41f8-b528-1dc85a244ac9\", \"space_id\": \"537598d3-6faa-4421-81ec-056887e83e13\", \"title\": \"Incidencia: Limpieza\", \"description\": \"Tacho lleno junto a la entrada.\", \"status\": \"todo\", \"prior",
+     "t": "2026-11-29T23:40:12Z"
+    },
+    {
+     "ids": "FE-19",
+     "what": "tarea con checklist",
+     "ok": true,
+     "det": "201 {\"work_item_id\": \"e119c015-5691-4700-9329-69ca73bb30e0\", \"space_id\": \"537598d3-6faa-4421-81ec-056887e83e13\", \"title\": \"Limpieza de entrada 43\", \"description\": \"\", \"status\": \"todo\", \"priority\": \"high\", \"assignee_id\": ",
+     "t": "2026-11-29T23:40:12Z"
+    },
+    {
+     "ids": "FE-19",
+     "what": "no se cierra con la lista incompleta",
+     "ok": true,
+     "det": "422",
+     "t": "2026-11-29T23:40:12Z"
+    },
+    {
+     "ids": "FE-24",
+     "what": "recordatorio de tarea vencida",
+     "ok": true,
+     "det": "work_item",
+     "t": "2026-11-29T23:40:19Z"
+    },
+    {
+     "ids": "FE-18",
+     "what": "plan preventivo",
+     "ok": true,
+     "det": "201 {\"plan_item_id\": \"6bd2e676-32fa-48b6-ab24-ba508af2d5f1\", \"space_id\": \"537598d3-6faa-4421-81ec-056887e83e13\", \"title\": \"Revisión de bancas 43\", \"every_days\": 7, \"next_due\": \"2026-11-29\", \"active\": true, \"priority\": \"l",
+     "t": "2026-11-29T23:40:26Z"
+    },
+    {
+     "ids": "FE-18,FE-19,FE-20,FE-21,FE-24",
+     "what": "tasks interrumpida",
+     "ok": false,
+     "det": "AssertionError sin 'tarea generada por el plan' en 180 s (último: False)  en {timeout} s (último: {str(last)[:120]})\")\nAssertionError: sin 'tarea generada por el plan' en 180 s (último: False)\n",
+     "t": "2026-11-29T23:43:47Z"
+    },
+    {
+     "ids": "FE-62",
+     "what": "sesión de mantenimiento",
+     "ok": false,
+     "det": "409 {\"type\": \"about:blank\", \"title\": \"La acción entra en conflicto con el estado actual\", \"status\": 409, \"code\": \"session_already_open\", \"correlation_id\": \"b820f2291a57831acd4e308bae0b15b2\"}",
+     "t": "2026-11-29T23:43:48Z"
+    },
+    {
+     "ids": "FE-62",
+     "what": "maintenance interrumpida",
+     "ok": false,
+     "det": "AssertionError sesión de mantenimiento: 409 y\", line 144, in expect\n    raise AssertionError(f\"{what}: {response[0]}\")\nAssertionError: sesión de mantenimiento: 409\n",
+     "t": "2026-11-29T23:43:48Z"
+    },
+    {
+     "ids": "FE-81",
+     "what": "plantilla",
+     "ok": true,
+     "det": "201 {\"template_id\": \"3607afa1-136b-4665-84d7-bb57eecab288\", \"name\": \"Losa del barrio 95543\", \"template_kind\": \"slab_or_court\", \"version\": 1, \"status\": \"active\", \"system\": false, \"profile\": {\"capacity\": 24, \"timezone\": \"A",
+     "t": "2026-11-29T23:43:50Z"
+    },
+    {
+     "ids": "FE-81",
+     "what": "espacio desde la plantilla",
+     "ok": true,
+     "det": "201 {\"space_id\": \"fa38c13e-4852-4414-959d-4f6beee3961f\", \"name\": \"Losa Los Pinos 43\", \"slug\": \"knsuf3tqix\", \"kind\": \"slab\", \"status\": \"draft\", \"color\": \"#0d9488\", \"capacity\": 24, \"timezone\": \"America/Lima\", \"opening_hour",
+     "t": "2026-11-29T23:43:50Z"
+    },
+    {
+     "ids": "FE-81",
+     "what": "hereda el horario y queda enlazado a la plantilla",
+     "ok": false,
+     "det": "None {'fri': [['00:00', '24:00']], 'mon': [['00:00', '24:00']], '",
+     "t": "2026-11-29T23:43:50Z"
+    }
+   ]
+  },
+  {
+   "archivo": "smoke_f5_c",
+   "harness": "smoke_f5",
+   "base": "https://d1g2zzruwt6jg.cloudfront.net",
+   "rows": [
+    {
+     "ids": "FE-07",
+     "what": "serie semanal de 3",
+     "ok": true,
+     "det": "201 {\"series\": {\"series_id\": \"ab2d7406-97ec-4d33-8fb8-ef360799fd15\", \"space_id\": \"9781fbfc-6d60-4b6a-aa59-754b2fb0a1d1\", \"by_weekday\": [1], \"interval_weeks\": 1, \"start_time\": \"15:00\", \"duration_minutes\": 60, \"first_date\"",
+     "t": "2026-11-29T23:43:33Z"
+    },
+    {
+     "ids": "FE-07",
+     "what": "tres ocurrencias",
+     "ok": true,
+     "det": "3",
+     "t": "2026-11-29T23:43:33Z"
+    },
+    {
+     "ids": "FE-10",
+     "what": "evento con cupo 1",
+     "ok": true,
+     "det": "201 {\"event_id\": \"b446ff78-ca34-4198-bd9b-5441f02a7ef4\", \"starts_at\": \"2027-01-12T22:00:00Z\", \"ends_at\": \"2027-01-12T23:00:00Z\", \"title\": \"Taller de vóley 12\", \"description\": \"Sesión abierta del barrio.\", \"is_public\": tr",
+     "t": "2026-11-29T23:43:34Z"
+    },
+    {
+     "ids": "FE-10",
+     "what": "cupo ocupado",
+     "ok": true,
+     "det": "201 {\"registration_id\": \"bb16b5cc-f1d1-4c3c-aebe-24409f8e8013\", \"event_id\": \"b446ff78-ca34-4198-bd9b-5441f02a7ef4\", \"status\": \"registered\", \"registered_at\": \"2026-11-29T23:43:35.813336Z\", \"cancelled_at\": null}",
+     "t": "2026-11-29T23:43:35Z"
+    },
+    {
+     "ids": "FE-10",
+     "what": "sin cupo 409",
+     "ok": true,
+     "det": "409 {\"type\": \"about:blank\", \"title\": \"La acción entra en conflicto con el estado actual\", \"status\": 409, \"detail\": \"El evento ya no tiene cupo. Puedes unirte a la lista de espera.\", \"correlation_id\": \"a7b4e6c77a4d916e64c",
+     "t": "2026-11-29T23:43:35Z"
+    },
+    {
+     "ids": "FE-05",
+     "what": "lista de espera del evento",
+     "ok": true,
+     "det": "201 {\"waitlist_entry_id\": \"0ccedecd-6240-46ca-b749-80515a6bb91d\", \"space_id\": \"9781fbfc-6d60-4b6a-aa59-754b2fb0a1d1\", \"event_id\": \"b446ff78-ca34-4198-bd9b-5441f02a7ef4\", \"starts_at\": null, \"ends_at\": null, \"status\": \"wai",
+     "t": "2026-11-29T23:43:35Z"
+    },
+    {
+     "ids": "FE-11",
+     "what": "iCalendar de mis reservas",
+     "ok": true,
+     "det": "200 eventos=8",
+     "t": "2026-11-29T23:43:36Z"
+    },
+    {
+     "ids": "FE-11",
+     "what": "iCalendar de eventos del espacio",
+     "ok": true,
+     "det": "200 eventos=6",
+     "t": "2026-11-29T23:43:36Z"
+    },
+    {
+     "ids": "FE-13",
+     "what": "sugerencia de reprogramación responde con motivo o lista",
+     "ok": true,
+     "det": "200 motivo=no_forecast n=0",
+     "t": "2026-11-29T23:43:36Z"
+    },
+    {
+     "ids": "FE-31",
+     "what": "boletín programado",
+     "ok": true,
+     "det": "201 {\"newsletter_id\": \"af2230c7-053d-4879-9dc8-481175e0e2e9\", \"space_id\": \"537598d3-6faa-4421-81ec-056887e83e13\", \"title\": \"Boletín del parque 12\", \"body\": \"Novedades de la semana en el parque.\", \"audience\": {\"kind\": \"sp",
+     "t": "2026-11-29T23:43:37Z"
+    },
+    {
+     "ids": "FE-31",
+     "what": "edición enviada (recepción: la confirma el tesista)",
+     "ok": true,
+     "det": "audiencia=1 entrega={'recipients': 1, 'platform_delivered': 1, 'platform_read': 0, 'email_sent': 0, 'email_failed': 0, 'email_bounced': None, 'email_pending': 1, 'email_skipped': 0}",
+     "t": "2026-11-29T23:44:05Z"
+    },
+    {
+     "ids": "FE-49",
+     "what": "UVI medido frente a oficial",
+     "ok": false,
+     "det": "200 oficial=False horas=13",
+     "t": "2026-11-29T23:44:06Z"
+    },
+    {
+     "ids": "FE-71",
+     "what": "campaña de validación",
+     "ok": false,
+     "det": "409 {\"type\": \"about:blank\", \"title\": \"La acción entra en conflicto con el estado actual\", \"status\": 409, \"code\": \"zones_not_published\", \"correlation_id\": \"466427842c27e8f756043a21a879abc0\", \"errors\": [{\"field\": \"zones\", ",
+     "t": "2026-11-29T23:44:07Z"
+    },
+    {
+     "ids": "FE-49,FE-71",
+     "what": "analysis interrumpida",
+     "ok": false,
+     "det": "AssertionError campaña de validación: 409 .py\", line 144, in expect\n    raise AssertionError(f\"{what}: {response[0]}\")\nAssertionError: campaña de validación: 409\n",
+     "t": "2026-11-29T23:44:07Z"
+    },
+    {
+     "ids": "FE-114",
+     "what": "borrador asistido",
+     "ok": true,
+     "det": "201 {\"notice_id\": \"b23bfa9e-3b85-4a3f-a9ce-d7071e5810c4\", \"title\": \"Mantenimiento en Parque Sur\", \"body\": \"Les informamos que el viernes 2 de diciembre de 2026 se realizará trabajo de mantenimiento en el espacio recreati",
+     "t": "2026-11-29T23:44:10Z"
+    },
+    {
+     "ids": "FE-114",
+     "what": "queda en borrador, sin enviar",
+     "ok": true,
+     "det": "draft sent=False",
+     "t": "2026-11-29T23:44:10Z"
+    }
+   ]
+  },
+  {
+   "archivo": "smoke_f5_d",
+   "harness": "smoke_f5",
+   "base": "https://d1g2zzruwt6jg.cloudfront.net",
+   "rows": [
+    {
+     "ids": "FE-49",
+     "what": "UVI medido frente a oficial",
+     "ok": false,
+     "det": "200 oficial=False horas=13",
+     "t": "2026-11-29T23:44:35Z"
+    },
+    {
+     "ids": "FE-49,FE-71",
+     "what": "analysis interrumpida",
+     "ok": false,
+     "det": "AttributeError 'list' object has no attribute 'get' n r[1].get(\"items\", []) if r[0] == 200 else []\n           ^^^^^^^^\nAttributeError: 'list' object has no attribute 'get'\n",
+     "t": "2026-11-29T23:44:35Z"
+    },
+    {
+     "ids": "FE-114",
+     "what": "borrador asistido",
+     "ok": true,
+     "det": "201 {\"notice_id\": \"dabe71a4-f4f3-4987-af4a-be3938cd40bd\", \"title\": \"Mantenimiento en Parque Sur\", \"body\": \"Le informamos que el viernes 2 de diciembre de 2026, de 13:00 a 17:00 (hora UTC), se realizarán trabajos de pinta",
+     "t": "2026-11-29T23:44:38Z"
+    },
+    {
+     "ids": "FE-114",
+     "what": "queda en borrador, sin enviar",
+     "ok": true,
+     "det": "draft sent=False",
+     "t": "2026-11-29T23:44:38Z"
+    },
+    {
+     "ids": "FE-75,FE-203,FE-204,FE-205",
+     "what": "conversación",
+     "ok": true,
+     "det": "201 {\"conversation_id\": \"240cb71a-8c17-438a-a4fd-37c4f90444af\", \"title\": \"Nueva conversación\", \"space_id\": \"9781fbfc-6d60-4b6a-aa59-754b2fb0a1d1\", \"created_at\": \"2026-11-29T23:44:46.679008680Z\", \"expires_at\": \"2026-12-29",
+     "t": "2026-11-29T23:44:46Z"
+    },
+    {
+     "ids": "FE-203,FE-75",
+     "what": "propone sin ejecutar",
+     "ok": true,
+     "det": "200 propuestas=1 ",
+     "t": "2026-11-29T23:44:57Z"
+    },
+    {
+     "ids": "FE-203,FE-75",
+     "what": "la confirmación de la persona ejecuta",
+     "ok": true,
+     "det": "200 {\"action\": {\"action_id\": \"f84af1e4-d0ea-40ac-b152-1a6ed476dfcd\", \"kind\": \"reservation_create\", \"status\": \"confirmed\", \"space\": {\"name\": \"Losa Los Olivos\", \"space_id\": \"9781fbfc-6d60-4b6a-aa59-754b2fb0a1d1\"}, \"summary",
+     "t": "2026-11-29T23:44:57Z"
+    },
+    {
+     "ids": "FE-75,FE-203,FE-204,FE-205",
+     "what": "conversación",
+     "ok": true,
+     "det": "201 {\"conversation_id\": \"fff890de-9e10-437d-a511-8024ac73cdc6\", \"title\": \"Nueva conversación\", \"space_id\": \"9781fbfc-6d60-4b6a-aa59-754b2fb0a1d1\", \"created_at\": \"2026-11-29T23:45:04.703068402Z\", \"expires_at\": \"2026-12-29",
+     "t": "2026-11-29T23:45:04Z"
+    },
+    {
+     "ids": "FE-204,FE-75",
+     "what": "propone sin ejecutar",
+     "ok": false,
+     "det": "200 propuestas=0 e.done\ndata: {\"message_id\":\"b858bd2f-3d41-4c8f-9af3-465ec586a358\",\"result_ids\":[\"r_1aoidmpqlbfti\"],\"refusal\":null,\"omitted_figures\":1,\"questions_remaining\":3}\n\n",
+     "t": "2026-11-29T23:45:07Z"
+    },
+    {
+     "ids": "FE-75,FE-203,FE-204,FE-205",
+     "what": "conversación",
+     "ok": true,
+     "det": "201 {\"conversation_id\": \"7fbd1662-f86a-4737-97ac-f28490e7c9fb\", \"title\": \"Nueva conversación\", \"space_id\": \"9781fbfc-6d60-4b6a-aa59-754b2fb0a1d1\", \"created_at\": \"2026-11-29T23:45:15.947333592Z\", \"expires_at\": \"2026-12-29",
+     "t": "2026-11-29T23:45:15Z"
+    },
+    {
+     "ids": "FE-205,FE-75",
+     "what": "propone sin ejecutar",
+     "ok": false,
+     "det": "200 propuestas=0 vent: message.done\ndata: {\"message_id\":\"4030a7d2-a47d-443f-bb4f-e0dd302c3e3b\",\"result_ids\":[],\"refusal\":\"unsafe\",\"omitted_figures\":0,\"questions_remaining\":46}\n\n",
+     "t": "2026-11-29T23:45:16Z"
+    }
+   ]
+  },
+  {
+   "archivo": "smoke_f5_e",
+   "harness": "smoke_f5",
+   "base": "https://d1g2zzruwt6jg.cloudfront.net",
+   "rows": [
+    {
+     "ids": "FE-49",
+     "what": "UVI medido frente a oficial",
+     "ok": false,
+     "det": "200 oficial=False horas=13",
+     "t": "2026-11-29T23:45:25Z"
+    },
+    {
+     "ids": "FE-71",
+     "what": "zonas publicadas",
+     "ok": false,
+     "det": "400 {\"type\": \"about:blank\", \"title\": \"Los datos enviados no son válidos\", \"status\": 400, \"correlation_id\": \"f3e8d5b980c3297650cd03977de550c6\", \"errors\": [{\"field\": \"image_width_px\", \"message\": \"El ancho de la imagen debe",
+     "t": "2026-11-29T23:45:26Z"
+    },
+    {
+     "ids": "FE-49,FE-71",
+     "what": "analysis interrumpida",
+     "ok": false,
+     "det": "AssertionError zonas publicadas: 400 ommon.py\", line 144, in expect\n    raise AssertionError(f\"{what}: {response[0]}\")\nAssertionError: zonas publicadas: 400\n",
+     "t": "2026-11-29T23:45:26Z"
+    },
+    {
+     "ids": "FE-114",
+     "what": "borrador asistido",
+     "ok": true,
+     "det": "201 {\"notice_id\": \"465c7fbe-dac2-4bf2-b59c-8a7ced3ef405\", \"title\": \"Mantenimiento en Parque Sur\", \"body\": \"El próximo miércoles 2 de diciembre, de 13:00 a 17:00 (hora UTC), realizaremos trabajos de pintura en las bancas ",
+     "t": "2026-11-29T23:45:29Z"
+    },
+    {
+     "ids": "FE-114",
+     "what": "queda en borrador, sin enviar",
+     "ok": true,
+     "det": "draft sent=False assisted=True",
+     "t": "2026-11-29T23:45:29Z"
+    },
+    {
+     "ids": "FE-75,FE-203,FE-204,FE-205",
+     "what": "conversación",
+     "ok": true,
+     "det": "201 {\"conversation_id\": \"842e535d-e996-4836-9234-b362992ce307\", \"title\": \"Nueva conversación\", \"space_id\": \"9781fbfc-6d60-4b6a-aa59-754b2fb0a1d1\", \"created_at\": \"2026-11-29T23:45:37.685037042Z\", \"expires_at\": \"2026-12-29",
+     "t": "2026-11-29T23:45:37Z"
+    },
+    {
+     "ids": "FE-203,FE-75",
+     "what": "propone sin ejecutar",
+     "ok": false,
+     "det": "200 propuestas=0 027-01-16T21:00:00Z\",\"start\":\"2027-01-16T20:00:00Z\",\"state\":\"free\"},{\"end\":\"2027-01-16T22:00:00Z\",\"start\":\"2027-01-16T21:00:00Z\",\"state\":\"free\"},{\"end\":\"2027-01-16T23:00:00Z\",\"start\":\"2027-01-16T22:00:00",
+     "t": "2026-11-29T23:45:40Z"
+    },
+    {
+     "ids": "FE-75,FE-203,FE-204,FE-205",
+     "what": "conversación",
+     "ok": true,
+     "det": "201 {\"conversation_id\": \"f6330d47-5038-4465-8d64-a4eec3be6c45\", \"title\": \"Nueva conversación\", \"space_id\": \"9781fbfc-6d60-4b6a-aa59-754b2fb0a1d1\", \"created_at\": \"2026-11-29T23:45:48.319157824Z\", \"expires_at\": \"2026-12-29",
+     "t": "2026-11-29T23:45:47Z"
+    },
+    {
+     "ids": "FE-204,FE-75",
+     "what": "propone sin ejecutar",
+     "ok": false,
+     "det": "200 propuestas=0 event: message.delta\ndata: {\"text\":\"\"}\n\nevent: tool.call\ndata: {\"input\":{\"from\":\"2027-01-16\",\"to\":\"2027-01-16\"},\"tool\":\"list_my_reservations\"}\n\nevent: tool.result\ndata: {\"generated_at\":\"2026-11-29T23:45:",
+     "t": "2026-11-29T23:45:51Z"
+    },
+    {
+     "ids": "FE-75,FE-203,FE-204,FE-205",
+     "what": "conversación",
+     "ok": true,
+     "det": "201 {\"conversation_id\": \"789a4aee-b2b3-4776-9f39-9d222d6fbf2b\", \"title\": \"Nueva conversación\", \"space_id\": \"9781fbfc-6d60-4b6a-aa59-754b2fb0a1d1\", \"created_at\": \"2026-11-29T23:45:59.411153160Z\", \"expires_at\": \"2026-12-29",
+     "t": "2026-11-29T23:45:58Z"
+    },
+    {
+     "ids": "FE-205,FE-75",
+     "what": "propone sin ejecutar",
+     "ok": false,
+     "det": "200 propuestas=0 event: message.delta\ndata: {\"text\":\"\"}\n\nevent: message.delta\ndata: {\"text\":\"No puedo ayudarte con esa petición.\"}\n\nevent: message.done\ndata: {\"message_id\":\"d1f11b08-5963-4a35-ade5-8cde535ccb65\",\"result_i",
+     "t": "2026-11-29T23:46:00Z"
+    }
+   ]
+  },
+  {
+   "archivo": "smoke_f5_f",
+   "harness": "smoke_f5",
+   "base": "https://d1g2zzruwt6jg.cloudfront.net",
+   "rows": [
+    {
+     "ids": "FE-49",
+     "what": "UVI medido frente a oficial",
+     "ok": false,
+     "det": "200 oficial=False horas=13",
+     "t": "2026-11-29T23:46:39Z"
+    },
+    {
+     "ids": "FE-71",
+     "what": "zonas publicadas",
+     "ok": true,
+     "det": "201 {\"version\": 1, \"zones\": [{\"zone_id\": \"12ba4c36-574f-4e4c-82ba-11c0ac0c1207\", \"name\": \"explanada\", \"version\": 1, \"polygon_px\": [[10, 10], [310, 10], [310, 230], [10, 230]], \"active\": true, \"created_at\": \"2026-11-29T23",
+     "t": "2026-11-29T23:46:40Z"
+    },
+    {
+     "ids": "FE-71",
+     "what": "campaña de validación",
+     "ok": false,
+     "det": "409 {\"type\": \"about:blank\", \"title\": \"La acción entra en conflicto con el estado actual\", \"status\": 409, \"correlation_id\": \"9dc1bcc6c2922ab765d868a985f3f8f3\", \"errors\": [{\"field\": \"node_id\", \"message\": \"El nodo no tiene ",
+     "t": "2026-11-29T23:46:41Z"
+    },
+    {
+     "ids": "FE-49,FE-71",
+     "what": "analysis interrumpida",
+     "ok": false,
+     "det": "AssertionError campaña de validación: 409 .py\", line 144, in expect\n    raise AssertionError(f\"{what}: {response[0]}\")\nAssertionError: campaña de validación: 409\n",
+     "t": "2026-11-29T23:46:41Z"
+    }
+   ]
+  },
+  {
+   "archivo": "smoke_f5_g",
+   "harness": "smoke_f5",
+   "base": "https://d1g2zzruwt6jg.cloudfront.net",
+   "rows": [
+    {
+     "ids": "FE-20",
+     "what": "incidencia de usuario",
+     "ok": true,
+     "det": "201 {\"incident_id\": \"1e2bdd6e-842d-4469-bceb-4691ff8dd7b9\", \"space_id\": \"537598d3-6faa-4421-81ec-056887e83e13\", \"category\": \"cleanliness\", \"description\": \"Tacho lleno junto a la entrada.\", \"status\": \"open\", \"created_at\":",
+     "t": "2026-11-29T23:49:20Z"
+    },
+    {
+     "ids": "FE-20",
+     "what": "visible para quien la reportó",
+     "ok": true,
+     "det": "",
+     "t": "2026-11-29T23:49:21Z"
+    },
+    {
+     "ids": "FE-21",
+     "what": "tarea desde incidencia",
+     "ok": true,
+     "det": "201 {\"work_item_id\": \"11336f1f-1ed5-4679-8518-103f37828079\", \"space_id\": \"537598d3-6faa-4421-81ec-056887e83e13\", \"title\": \"Incidencia: Limpieza\", \"description\": \"Tacho lleno junto a la entrada.\", \"status\": \"todo\", \"prior",
+     "t": "2026-11-29T23:49:22Z"
+    },
+    {
+     "ids": "FE-19",
+     "what": "tarea con checklist",
+     "ok": true,
+     "det": "201 {\"work_item_id\": \"0cd7deb9-b7df-4659-9b16-464c7c1db450\", \"space_id\": \"537598d3-6faa-4421-81ec-056887e83e13\", \"title\": \"Limpieza de entrada 34\", \"description\": \"\", \"status\": \"todo\", \"priority\": \"high\", \"assignee_id\": ",
+     "t": "2026-11-29T23:49:22Z"
+    },
+    {
+     "ids": "FE-19",
+     "what": "no se cierra con la lista incompleta",
+     "ok": true,
+     "det": "422",
+     "t": "2026-11-29T23:49:23Z"
+    },
+    {
+     "ids": "FE-24",
+     "what": "recordatorio de tarea vencida",
+     "ok": true,
+     "det": "work_item",
+     "t": "2026-11-29T23:49:29Z"
+    },
+    {
+     "ids": "FE-18",
+     "what": "plan preventivo",
+     "ok": true,
+     "det": "201 {\"plan_item_id\": \"ef650e5a-f988-4a17-9944-1473f8f37279\", \"space_id\": \"537598d3-6faa-4421-81ec-056887e83e13\", \"title\": \"Revisión de bancas 34\", \"every_days\": 7, \"next_due\": \"2026-11-29\", \"active\": true, \"priority\": \"l",
+     "t": "2026-11-29T23:49:36Z"
+    },
+    {
+     "ids": "FE-18",
+     "what": "tarea programada del plan",
+     "ok": false,
+     "det": "403 {\"type\": \"about:blank\", \"title\": \"No tienes permiso para esta acción\", \"status\": 403, \"correlation_id\": \"95633b23a4fd2c5ea1a6eccf2f0c95bd\"}",
+     "t": "2026-11-29T23:49:36Z"
+    },
+    {
+     "ids": "FE-18,FE-19,FE-20,FE-21,FE-24",
+     "what": "tasks interrumpida",
+     "ok": false,
+     "det": "AssertionError tarea programada del plan: 403 , line 144, in expect\n    raise AssertionError(f\"{what}: {response[0]}\")\nAssertionError: tarea programada del plan: 403\n",
+     "t": "2026-11-29T23:49:36Z"
+    },
+    {
+     "ids": "FE-62",
+     "what": "sesión de mantenimiento",
+     "ok": true,
+     "det": "201 {\"session_id\": \"4850ca74-895a-45e2-aed6-80717733afc5\", \"node\": {\"name\": \"Nodo Parque Sur\", \"node_id\": \"561a9cab-4269-481d-83b6-6046c3e29bf5\"}, \"space\": {\"name\": \"Parque Sur\", \"space_id\": \"537598d3-6faa-4421-81ec-0568",
+     "t": "2026-11-29T23:49:38Z"
+    },
+    {
+     "ids": "FE-62",
+     "what": "vence a los 30 min",
+     "ok": true,
+     "det": "1800 s",
+     "t": "2026-11-29T23:49:38Z"
+    },
+    {
+     "ids": "FE-62",
+     "what": "operator no puede",
+     "ok": true,
+     "det": "403 {\"type\": \"about:blank\", \"title\": \"No tienes permiso para esta acción\", \"status\": 403, \"correlation_id\": \"a6b11616b4ad6044ddf20e5a1084baf4\"}",
+     "t": "2026-11-29T23:49:39Z"
+    },
+    {
+     "ids": "FE-62",
+     "what": "diagnóstico",
+     "ok": true,
+     "det": "202 {\"command_id\": \"01a229b6-dea3-72f2-95a4-3357f831d416\", \"type\": \"diag_system_status\", \"state\": \"sent\", \"created_at\": \"2026-11-29T23:49:40.131Z\", \"acked_at\": null, \"result\": null, \"code\": null}",
+     "t": "2026-11-29T23:49:39Z"
+    },
+    {
+     "ids": "FE-62",
+     "what": "orden ejecutada por el nodo",
+     "ok": true,
+     "det": "succeeded",
+     "t": "2026-11-29T23:49:45Z"
+    },
+    {
+     "ids": "FE-62",
+     "what": "cierre",
+     "ok": true,
+     "det": "200 {\"session_id\": \"4850ca74-895a-45e2-aed6-80717733afc5\", \"node\": {\"name\": \"Nodo Parque Sur\", \"node_id\": \"561a9cab-4269-481d-83b6-6046c3e29bf5\"}, \"space\": {\"name\": \"Parque Sur\", \"space_id\": \"537598d3-6faa-4421-81ec-0568",
+     "t": "2026-11-29T23:49:45Z"
+    },
+    {
+     "ids": "FE-62",
+     "what": "auditada",
+     "ok": true,
+     "det": "",
+     "t": "2026-11-29T23:49:51Z"
+    },
+    {
+     "ids": "FE-81",
+     "what": "plantilla",
+     "ok": true,
+     "det": "201 {\"template_id\": \"25bf7faa-2910-4085-832d-f0dcfec502ee\", \"name\": \"Losa del barrio 96134\", \"template_kind\": \"slab_or_court\", \"version\": 1, \"status\": \"active\", \"system\": false, \"profile\": {\"capacity\": 24, \"timezone\": \"A",
+     "t": "2026-11-29T23:49:52Z"
+    },
+    {
+     "ids": "FE-81",
+     "what": "espacio desde la plantilla",
+     "ok": true,
+     "det": "201 {\"space_id\": \"1775ce01-0e87-4782-a982-d41c3ee85971\", \"name\": \"Losa Los Pinos 34\", \"slug\": \"jf6fad6dss\", \"kind\": \"slab\", \"status\": \"draft\", \"color\": \"#dc2626\", \"capacity\": 24, \"timezone\": \"America/Lima\", \"opening_hour",
+     "t": "2026-11-29T23:49:53Z"
+    },
+    {
+     "ids": "FE-81",
+     "what": "hereda el horario y queda enlazado a la plantilla",
+     "ok": true,
+     "det": "25bf7faa-2910-4085-832d-f0dcfec502ee {'fri': [['00:00', '24:00']], 'mon': [['00:00', '24:00']], '",
+     "t": "2026-11-29T23:49:59Z"
+    }
+   ]
+  },
+  {
+   "archivo": "smoke_f5_h",
+   "harness": "smoke_f5",
+   "base": "https://d1g2zzruwt6jg.cloudfront.net",
+   "rows": [
+    {
+     "ids": "FE-20",
+     "what": "incidencia de usuario",
+     "ok": true,
+     "det": "201 {\"incident_id\": \"7490c825-40ba-49c4-8830-5f3d8d0e6e15\", \"space_id\": \"537598d3-6faa-4421-81ec-056887e83e13\", \"category\": \"cleanliness\", \"description\": \"Tacho lleno junto a la entrada.\", \"status\": \"open\", \"created_at\":",
+     "t": "2026-11-29T23:50:05Z"
+    },
+    {
+     "ids": "FE-20",
+     "what": "visible para quien la reportó",
+     "ok": true,
+     "det": "",
+     "t": "2026-11-29T23:50:05Z"
+    },
+    {
+     "ids": "FE-21",
+     "what": "tarea desde incidencia",
+     "ok": true,
+     "det": "201 {\"work_item_id\": \"442b0a04-4296-4477-8251-e8ea32b19c83\", \"space_id\": \"537598d3-6faa-4421-81ec-056887e83e13\", \"title\": \"Incidencia: Limpieza\", \"description\": \"Tacho lleno junto a la entrada.\", \"status\": \"todo\", \"prior",
+     "t": "2026-11-29T23:50:07Z"
+    },
+    {
+     "ids": "FE-19",
+     "what": "tarea con checklist",
+     "ok": true,
+     "det": "201 {\"work_item_id\": \"5ece33ca-b61e-4961-988b-ef50108bae30\", \"space_id\": \"537598d3-6faa-4421-81ec-056887e83e13\", \"title\": \"Limpieza de entrada 4\", \"description\": \"\", \"status\": \"todo\", \"priority\": \"high\", \"assignee_id\": \"",
+     "t": "2026-11-29T23:50:07Z"
+    },
+    {
+     "ids": "FE-19",
+     "what": "no se cierra con la lista incompleta",
+     "ok": true,
+     "det": "422",
+     "t": "2026-11-29T23:50:07Z"
+    },
+    {
+     "ids": "FE-24",
+     "what": "recordatorio de tarea vencida",
+     "ok": true,
+     "det": "work_item",
+     "t": "2026-11-29T23:50:14Z"
+    },
+    {
+     "ids": "FE-18",
+     "what": "plan preventivo",
+     "ok": true,
+     "det": "201 {\"plan_item_id\": \"f2751441-b779-4e45-bd80-7f12f1fe3298\", \"space_id\": \"537598d3-6faa-4421-81ec-056887e83e13\", \"title\": \"Revisión de bancas 4\", \"every_days\": 7, \"next_due\": \"2026-11-29\", \"active\": true, \"priority\": \"lo",
+     "t": "2026-11-29T23:50:20Z"
+    },
+    {
+     "ids": "FE-18",
+     "what": "tarea programada del plan",
+     "ok": true,
+     "det": "201 {\"scheduled_task_id\": \"ec8a8c27-f6ee-4f12-b813-de0ef5fa8c0d\", \"scope\": \"space\", \"space_id\": \"537598d3-6faa-4421-81ec-056887e83e13\", \"kind\": \"maintenance_plan\", \"cron_expr\": \"0 6 * * *\", \"run_at\": null, \"title\": \"Plan",
+     "t": "2026-11-29T23:50:22Z"
+    },
+    {
+     "ids": "FE-18",
+     "what": "el plan genera la tarea",
+     "ok": true,
+     "det": "",
+     "t": "2026-11-29T23:50:50Z"
+    }
+   ]
+  }
+ ],
+ "registro_primera_ejecucion_FE37_FE90": [
+  "OK    FE-37 código de enlace (el envío real exige AA-09 y que una persona escriba al bot) | 201 emitido",
+  "OK    FE-90 conjunto | 201 {\"dataset_id\": \"30c2b239-09aa-4d5e-be46-0c43b041221e\", \"slug\": \"ambiente-explanada-94812\", \"title\": \"Ambiente de la explanada 12\", \"description\": \"Agregados",
+  "OK    FE-90 publicado | 200 {\"dataset_id\": \"30c2b239-09aa-4d5e-be46-0c43b041221e\", \"slug\": \"ambiente-explanada-94812\", \"title\": \"Ambiente de la explanada 12\", \"description\": \"Agregados",
+  "OK    FE-90 descarga pública sin sesión | 200 b'{\"slug\":\"ambiente-explanada-94812\",\"title\":\"Ambiente de la explanada 12\",\"description\":\"Agregados por hora.\",\"kind\":\"env'",
+  "OK    FE-90 k < 5 rechazado | 400 {\"type\": \"about:blank\", \"title\": \"Los datos enviados no son válidos\", \"status\": 400, \"correlation_id\": \"d36fe7fcabc5b8381b0b763771b1af23\", \"errors\": [{\"fiel"
+ ]
+}

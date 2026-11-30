@@ -1,0 +1,187 @@
+{
+ "nota": "",
+ "ejecuciones": [
+  {
+   "archivo": "cp_f5",
+   "harness": "cp_f5",
+   "base": "https://d1g2zzruwt6jg.cloudfront.net",
+   "rows": [
+    {
+     "ids": "CP-26",
+     "what": "rep 1: tarea desde la alerta",
+     "ok": true,
+     "det": "201 {\"work_item_id\": \"cd7a9ece-c500-4f63-aa4e-a54708e5d9d1\", \"space_id\": \"62862198-105b-483b-860b-4bf31a5a3867\", \"title\": \"Alerta de temperatura\", \"description\": \"\", \"status\": \"todo\", \"priority\": \"medium\", \"assignee_id\":",
+     "t": "2026-11-29T23:15:19Z"
+    },
+    {
+     "ids": "CP-26",
+     "what": "rep 1: mover a in_progress",
+     "ok": true,
+     "det": "200 {\"work_item_id\": \"cd7a9ece-c500-4f63-aa4e-a54708e5d9d1\", \"space_id\": \"62862198-105b-483b-860b-4bf31a5a3867\", \"title\": \"Alerta de temperatura\", \"description\": \"\", \"status\": \"in_progress\", \"priority\": \"medium\", \"assign",
+     "t": "2026-11-29T23:15:20Z"
+    },
+    {
+     "ids": "CP-26",
+     "what": "rep 1: mover a done",
+     "ok": true,
+     "det": "200 {\"work_item_id\": \"cd7a9ece-c500-4f63-aa4e-a54708e5d9d1\", \"space_id\": \"62862198-105b-483b-860b-4bf31a5a3867\", \"title\": \"Alerta de temperatura\", \"description\": \"\", \"status\": \"done\", \"priority\": \"medium\", \"assignee_id\":",
+     "t": "2026-11-29T23:15:21Z"
+    },
+    {
+     "ids": "CP-26",
+     "what": "rep 1: la alerta muestra la tarea",
+     "ok": false,
+     "det": "enlazadas=0",
+     "t": "2026-11-29T23:15:21Z"
+    },
+    {
+     "ids": "CP-26",
+     "what": "rep 2: tarea manual enlazada a la alerta",
+     "ok": true,
+     "det": "201 {\"work_item_id\": \"848106c0-cb5e-4294-b1c7-a10f7bdeb414\", \"space_id\": \"62862198-105b-483b-860b-4bf31a5a3867\", \"title\": \"Revisar sombra del sector 1\", \"description\": \"\", \"status\": \"todo\", \"priority\": \"medium\", \"assigne",
+     "t": "2026-11-29T23:15:21Z"
+    },
+    {
+     "ids": "CP-26",
+     "what": "rep 2: mover a in_progress",
+     "ok": true,
+     "det": "200 {\"work_item_id\": \"848106c0-cb5e-4294-b1c7-a10f7bdeb414\", \"space_id\": \"62862198-105b-483b-860b-4bf31a5a3867\", \"title\": \"Revisar sombra del sector 1\", \"description\": \"\", \"status\": \"in_progress\", \"priority\": \"medium\", \"",
+     "t": "2026-11-29T23:15:22Z"
+    },
+    {
+     "ids": "CP-26",
+     "what": "rep 2: mover a done",
+     "ok": false,
+     "det": "422 {\"type\": \"about:blank\", \"title\": \"Los datos no son aceptables\", \"status\": 422, \"code\": \"checklist_incomplete\", \"correlation_id\": \"1b274508f9b72e9f45bcd38b96358b68\", \"errors\": [{\"field\": \"status\", \"message\": \"Quedan 1",
+     "t": "2026-11-29T23:15:23Z"
+    },
+    {
+     "ids": "CP-26",
+     "what": "cp26 interrumpida",
+     "ok": false,
+     "det": "AssertionError rep 2: mover a done: 422 on.py\", line 144, in expect\n    raise AssertionError(f\"{what}: {response[0]}\")\nAssertionError: rep 2: mover a done: 422\n",
+     "t": "2026-11-29T23:15:23Z"
+    }
+   ]
+  },
+  {
+   "archivo": "cp_f5_b",
+   "harness": "cp_f5",
+   "base": "https://d1g2zzruwt6jg.cloudfront.net",
+   "rows": [
+    {
+     "ids": "CP-26",
+     "what": "rep 1: tarea desde la alerta",
+     "ok": false,
+     "det": "409 {\"type\": \"about:blank\", \"title\": \"La acción entra en conflicto con el estado actual\", \"status\": 409, \"code\": \"work_item_already_open\", \"correlation_id\": \"f863545980fe61a5f718602c54fc70d3\", \"work_item_id\": \"848106c0-c",
+     "t": "2026-11-29T23:20:33Z"
+    },
+    {
+     "ids": "CP-26",
+     "what": "cp26 interrumpida",
+     "ok": false,
+     "det": "AssertionError rep 1: tarea desde la alerta: 409 ine 144, in expect\n    raise AssertionError(f\"{what}: {response[0]}\")\nAssertionError: rep 1: tarea desde la alerta: 409\n",
+     "t": "2026-11-29T23:20:33Z"
+    }
+   ]
+  },
+  {
+   "archivo": "cp_f5_d",
+   "harness": "cp_f5",
+   "base": "https://d1g2zzruwt6jg.cloudfront.net",
+   "rows": [
+    {
+     "ids": "CP-26",
+     "what": "rep 1: tarea desde la alerta",
+     "ok": true,
+     "det": "201 {\"work_item_id\": \"a99f0e6c-1f12-45ab-99d8-b4f973b198e9\", \"space_id\": \"62862198-105b-483b-860b-4bf31a5a3867\", \"title\": \"Alerta de temperatura\", \"description\": \"\", \"status\": \"todo\", \"priority\": \"medium\", \"assignee_id\":",
+     "t": "2026-11-29T23:28:51Z"
+    },
+    {
+     "ids": "CP-26",
+     "what": "rep 1: mover a in_progress",
+     "ok": true,
+     "det": "200 {\"work_item_id\": \"a99f0e6c-1f12-45ab-99d8-b4f973b198e9\", \"space_id\": \"62862198-105b-483b-860b-4bf31a5a3867\", \"title\": \"Alerta de temperatura\", \"description\": \"\", \"status\": \"in_progress\", \"priority\": \"medium\", \"assign",
+     "t": "2026-11-29T23:28:52Z"
+    },
+    {
+     "ids": "CP-26",
+     "what": "rep 1: mover a done",
+     "ok": true,
+     "det": "200 {\"work_item_id\": \"a99f0e6c-1f12-45ab-99d8-b4f973b198e9\", \"space_id\": \"62862198-105b-483b-860b-4bf31a5a3867\", \"title\": \"Alerta de temperatura\", \"description\": \"\", \"status\": \"done\", \"priority\": \"medium\", \"assignee_id\":",
+     "t": "2026-11-29T23:28:53Z"
+    },
+    {
+     "ids": "CP-26",
+     "what": "rep 1: la alerta muestra la tarea",
+     "ok": true,
+     "det": "enlazadas=1",
+     "t": "2026-11-29T23:28:53Z"
+    },
+    {
+     "ids": "CP-26",
+     "what": "rep 2: tarea manual enlazada a la alerta",
+     "ok": true,
+     "det": "201 {\"work_item_id\": \"aef520d2-c7d5-49a3-826c-94f0ffc80077\", \"space_id\": \"62862198-105b-483b-860b-4bf31a5a3867\", \"title\": \"Revisar sombra del sector 1\", \"description\": \"\", \"status\": \"todo\", \"priority\": \"medium\", \"assigne",
+     "t": "2026-11-29T23:28:53Z"
+    },
+    {
+     "ids": "CP-26",
+     "what": "rep 2: mover a in_progress",
+     "ok": true,
+     "det": "200 {\"work_item_id\": \"aef520d2-c7d5-49a3-826c-94f0ffc80077\", \"space_id\": \"62862198-105b-483b-860b-4bf31a5a3867\", \"title\": \"Revisar sombra del sector 1\", \"description\": \"\", \"status\": \"in_progress\", \"priority\": \"medium\", \"",
+     "t": "2026-11-29T23:28:54Z"
+    },
+    {
+     "ids": "CP-26",
+     "what": "rep 2: mover a done",
+     "ok": true,
+     "det": "200 {\"work_item_id\": \"aef520d2-c7d5-49a3-826c-94f0ffc80077\", \"space_id\": \"62862198-105b-483b-860b-4bf31a5a3867\", \"title\": \"Revisar sombra del sector 1\", \"description\": \"\", \"status\": \"done\", \"priority\": \"medium\", \"assigne",
+     "t": "2026-11-29T23:28:55Z"
+    },
+    {
+     "ids": "CP-26",
+     "what": "rep 2: la alerta muestra la tarea",
+     "ok": true,
+     "det": "enlazadas=2",
+     "t": "2026-11-29T23:28:55Z"
+    },
+    {
+     "ids": "CP-26",
+     "what": "rep 3: tarea manual enlazada a la alerta",
+     "ok": true,
+     "det": "201 {\"work_item_id\": \"1cc23b42-9f72-46bf-9b78-74226ea6f648\", \"space_id\": \"62862198-105b-483b-860b-4bf31a5a3867\", \"title\": \"Revisar sombra del sector 2\", \"description\": \"\", \"status\": \"todo\", \"priority\": \"medium\", \"assigne",
+     "t": "2026-11-29T23:28:55Z"
+    },
+    {
+     "ids": "CP-26",
+     "what": "rep 3: mover a in_progress",
+     "ok": true,
+     "det": "200 {\"work_item_id\": \"1cc23b42-9f72-46bf-9b78-74226ea6f648\", \"space_id\": \"62862198-105b-483b-860b-4bf31a5a3867\", \"title\": \"Revisar sombra del sector 2\", \"description\": \"\", \"status\": \"in_progress\", \"priority\": \"medium\", \"",
+     "t": "2026-11-29T23:28:56Z"
+    },
+    {
+     "ids": "CP-26",
+     "what": "rep 3: mover a done",
+     "ok": true,
+     "det": "200 {\"work_item_id\": \"1cc23b42-9f72-46bf-9b78-74226ea6f648\", \"space_id\": \"62862198-105b-483b-860b-4bf31a5a3867\", \"title\": \"Revisar sombra del sector 2\", \"description\": \"\", \"status\": \"done\", \"priority\": \"medium\", \"assigne",
+     "t": "2026-11-29T23:28:57Z"
+    },
+    {
+     "ids": "CP-26",
+     "what": "rep 3: la alerta muestra la tarea",
+     "ok": true,
+     "det": "enlazadas=3",
+     "t": "2026-11-29T23:28:58Z"
+    },
+    {
+     "ids": "CP-26",
+     "what": "usuario sin acceso al tablero",
+     "ok": true,
+     "det": "",
+     "t": "2026-11-29T23:28:59Z"
+    }
+   ]
+  }
+ ]
+}

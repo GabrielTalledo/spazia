@@ -1,0 +1,59 @@
+{
+ "nota": "Tres intentos antes del arreglo: cuarentena sí, corte no. Intento 1: publicación secuencial. Intento 2: 1500 repetidos en 15 s; cuarentena 00:45:36Z a 00:47:06Z. Intento 3: 3000 en 30 s; el núcleo recibió ~78 msg/s unos 38 s; cuarentena 00:51:42Z a 00:53:21Z. Causa: la cola entrega en desorden y la tolerancia de reordenamiento dejaba pasar gratis los mensajes antiguos.",
+ "ejecuciones": [
+  {
+   "archivo": "cp39_intento1_inject",
+   "datos": {
+    "node_id": "45f0ff84-14e0-4fc1-8d92-d2aebbe605c9",
+    "msg_id": "01a229e4-7dd0-70ab-a552-d62f16103b5e",
+    "published": 1501,
+    "repeats": 1500
+   }
+  },
+  {
+   "archivo": "cp39_intento2_inject",
+   "datos": {
+    "node_id": "45f0ff84-14e0-4fc1-8d92-d2aebbe605c9",
+    "msg_id": "01a229e9-fc10-7016-b2e4-cf6f75299e1e",
+    "published": 1501,
+    "repeats": 1500,
+    "send_seconds": 15.0
+   }
+  },
+  {
+   "archivo": "cp39_intento2",
+   "harness": "cp_f5",
+   "base": "https://d1g2zzruwt6jg.cloudfront.net",
+   "rows": [
+    {
+     "ids": "CP-39",
+     "what": "ráfaga publicada",
+     "ok": true,
+     "det": "{\"node_id\": \"45f0ff84-14e0-4fc1-8d92-d2aebbe605c9\", \"msg_id\": \"01a229e9-fc10-7016-b2e4-cf6f75299e1e\", \"published\": 1501, \"repeats\": 1500, \"send_seconds\": 15.0}",
+     "t": "2026-11-30T00:48:08Z"
+    }
+   ]
+  },
+  {
+   "archivo": "cp39",
+   "harness": "cp_f5",
+   "base": "https://d1g2zzruwt6jg.cloudfront.net",
+   "rows": [
+    {
+     "ids": "CP-39",
+     "what": "ráfaga publicada",
+     "ok": true,
+     "det": "{\"node_id\": \"45f0ff84-14e0-4fc1-8d92-d2aebbe605c9\", \"msg_id\": \"01a229ef-7a50-715a-a97a-33ae7afeb4b9\", \"published\": 3001, \"repeats\": 3000, \"send_seconds\": 30.0}",
+     "t": "2026-11-30T00:54:23Z"
+    },
+    {
+     "ids": "CP-39",
+     "what": "cp39 interrumpida",
+     "ok": false,
+     "det": "AssertionError sin 'estado de cuarentena' en 180 s (último: None) {what}' en {timeout} s (último: {str(last)[:120]})\")\nAssertionError: sin 'estado de cuarentena' en 180 s (último: None)\n",
+     "t": "2026-11-30T00:57:29Z"
+    }
+   ]
+  }
+ ]
+}

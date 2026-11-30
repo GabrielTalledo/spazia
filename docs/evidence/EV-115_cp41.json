@@ -1,0 +1,145 @@
+{
+ "nota": "",
+ "ejecuciones": [
+  {
+   "archivo": "cp_f5",
+   "harness": "cp_f5",
+   "base": "https://d1g2zzruwt6jg.cloudfront.net",
+   "rows": [
+    {
+     "ids": "CP-41",
+     "what": "interruptor encendido",
+     "ok": true,
+     "det": "200 {\"switch_key\": \"sensorthings_facade\", \"enabled\": true, \"effective\": true, \"updated_at\": \"2026-11-29T23:15:31.075287Z\", \"updated_by_name\": \"Administración\"}",
+     "t": "2026-11-29T23:15:30Z"
+    },
+    {
+     "ids": "CP-41",
+     "what": "cliente de API",
+     "ok": true,
+     "det": "201 {\"api_client_id\": \"66e46ae8-9aee-41eb-9e1f-f7061142ad44\", \"name\": \"Consulta académica 4130\", \"key_prefix\": \"spz_26g11op3\", \"scopes\": [\"aggregates:read\", \"space:read\"], \"quota_per_minute\": 60, \"status\": \"active\", \"las",
+     "t": "2026-11-29T23:15:30Z"
+    },
+    {
+     "ids": "CP-41",
+     "what": "Things incluye el espacio",
+     "ok": true,
+     "det": "200",
+     "t": "2026-11-29T23:15:31Z"
+    },
+    {
+     "ids": "CP-41",
+     "what": "rep 1: fachada y API propia devuelven las mismas observaciones",
+     "ok": false,
+     "det": "200/200 propias=13 fachada=14",
+     "t": "2026-11-29T23:15:31Z"
+    },
+    {
+     "ids": "CP-41",
+     "what": "rep 2: fachada y API propia devuelven las mismas observaciones",
+     "ok": false,
+     "det": "200/200 propias=13 fachada=14",
+     "t": "2026-11-29T23:15:32Z"
+    },
+    {
+     "ids": "CP-41",
+     "what": "rep 3: fachada y API propia devuelven las mismas observaciones",
+     "ok": false,
+     "det": "200/200 propias=13 fachada=14",
+     "t": "2026-11-29T23:15:32Z"
+    },
+    {
+     "ids": "CP-41",
+     "what": "escritura 405 con Allow GET (FE-89)",
+     "ok": true,
+     "det": "405",
+     "t": "2026-11-29T23:15:33Z"
+    },
+    {
+     "ids": "CP-41",
+     "what": "interruptor apagado",
+     "ok": true,
+     "det": "200 {\"switch_key\": \"sensorthings_facade\", \"enabled\": false, \"effective\": false, \"updated_at\": \"2026-11-29T23:15:34.104833Z\", \"updated_by_name\": \"Administración\"}",
+     "t": "2026-11-29T23:15:33Z"
+    },
+    {
+     "ids": "CP-41",
+     "what": "apagado responde 404",
+     "ok": true,
+     "det": "",
+     "t": "2026-11-29T23:15:33Z"
+    }
+   ]
+  },
+  {
+   "archivo": "cp_f5_e",
+   "harness": "cp_f5",
+   "base": "https://d1g2zzruwt6jg.cloudfront.net",
+   "rows": [
+    {
+     "ids": "CP-41",
+     "what": "interruptor encendido",
+     "ok": true,
+     "det": "200 {\"switch_key\": \"sensorthings_facade\", \"enabled\": true, \"effective\": true, \"updated_at\": \"2026-11-29T23:39:51.958227Z\", \"updated_by_name\": \"Administración\"}",
+     "t": "2026-11-29T23:39:51Z"
+    },
+    {
+     "ids": "CP-41",
+     "what": "cliente de API",
+     "ok": true,
+     "det": "201 {\"api_client_id\": \"a422af84-13a0-45c5-b0d9-7e66bc943ecf\", \"name\": \"Consulta académica 5591\", \"key_prefix\": \"spz_7uyujd4t\", \"scopes\": [\"aggregates:read\", \"space:read\"], \"quota_per_minute\": 60, \"status\": \"active\", \"las",
+     "t": "2026-11-29T23:39:51Z"
+    },
+    {
+     "ids": "CP-41",
+     "what": "Things incluye el espacio",
+     "ok": true,
+     "det": "200",
+     "t": "2026-11-29T23:39:51Z"
+    },
+    {
+     "ids": "CP-41",
+     "what": "rep 1: fachada y API propia devuelven las mismas observaciones",
+     "ok": true,
+     "det": "200/200 propias=13 fachada=13",
+     "t": "2026-11-29T23:39:52Z"
+    },
+    {
+     "ids": "CP-41",
+     "what": "rep 2: fachada y API propia devuelven las mismas observaciones",
+     "ok": true,
+     "det": "200/200 propias=13 fachada=13",
+     "t": "2026-11-29T23:39:52Z"
+    },
+    {
+     "ids": "CP-41",
+     "what": "rep 3: fachada y API propia devuelven las mismas observaciones",
+     "ok": true,
+     "det": "200/200 propias=13 fachada=13",
+     "t": "2026-11-29T23:39:53Z"
+    },
+    {
+     "ids": "CP-41",
+     "what": "escritura 405 con Allow GET (FE-89)",
+     "ok": true,
+     "det": "405",
+     "t": "2026-11-29T23:39:55Z"
+    },
+    {
+     "ids": "CP-41",
+     "what": "interruptor apagado",
+     "ok": true,
+     "det": "200 {\"switch_key\": \"sensorthings_facade\", \"enabled\": false, \"effective\": false, \"updated_at\": \"2026-11-29T23:39:56.293478Z\", \"updated_by_name\": \"Administración\"}",
+     "t": "2026-11-29T23:39:55Z"
+    },
+    {
+     "ids": "CP-41",
+     "what": "apagado responde 404",
+     "ok": true,
+     "det": "",
+     "t": "2026-11-29T23:39:55Z"
+    }
+   ]
+  }
+ ]
+}
