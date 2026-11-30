@@ -283,3 +283,20 @@ for (const medida of MEDIDAS)
     errores.length = 0; // El 422 esperado queda anotado por el navegador.
     await revisar(page, errores);
   });
+
+test("análisis: la fuente de respaldo se compara y se rotula como tal", async ({ page }) => {
+  await conAnalisis(page, {});
+  await page.route("**/api/v1/spaces/*/uvi-comparison**", (ruta) =>
+    ruta.fulfill({
+      json: {
+        ...uvi(new URL(ruta.request().url()).searchParams.get("date")!, true),
+        official_available: false,
+        source: { name: "Open-Meteo (CC BY 4.0)", kind: "fallback", fetched_at: hace(2) },
+      },
+    }),
+  );
+  await page.goto("/ops/analysis");
+  await expect(page.getByText(t("analysis.uvi.fallback")).first()).toBeVisible();
+  await expect(page.getByText(/Open-Meteo/).first()).toBeVisible();
+  await expect(page.getByText(t("analysis.uvi.official"))).toHaveCount(0);
+});

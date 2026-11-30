@@ -15,13 +15,16 @@ import { Failed } from "./parts";
 const forecastName = (data: UviComparison) =>
   t(data.source?.kind === "fallback" ? "analysis.uvi.fallback" : "analysis.uvi.official");
 
+// Hay pronóstico que mostrar si alguna fuente (oficial o de respaldo) entregó al menos una hora.
+const hasForecast = (data: UviComparison) => data.source !== null && data.hours.some((h) => h.forecast !== null);
+
 function seriesOf(data: UviComparison) {
   const measured = {
     label: t("analysis.uvi.measured"),
     values: data.hours.map((h) => h.measured),
     token: "--series-1",
   };
-  if (!data.official_available) return [measured];
+  if (!hasForecast(data)) return [measured];
   return [measured, { label: forecastName(data), values: data.hours.map((h) => h.forecast), token: "--series-2" }];
 }
 
@@ -32,7 +35,7 @@ function HourTable({ data }: { data: UviComparison }) {
     forecast: value(h.forecast),
     difference: value(h.difference),
   }));
-  const official = data.official_available
+  const external = hasForecast(data)
     ? ([
         { key: "forecast", label: forecastName(data) },
         { key: "difference", label: t("analysis.uvi.difference") },
@@ -45,20 +48,20 @@ function HourTable({ data }: { data: UviComparison }) {
       columns={[
         { key: "hour", label: t("analysis.profile.hour") },
         { key: "measured", label: t("analysis.uvi.measured") },
-        ...official,
+        ...external,
       ]}
     />
   );
 }
 
 function Body({ data }: { data: UviComparison }) {
-  const official = data.official_available;
-  const any = data.hours.some((h) => h.measured !== null || (official && h.forecast !== null));
+  const external = hasForecast(data);
+  const any = external || data.hours.some((h) => h.measured !== null);
   if (!any) return <ModuleNote title={t("analysis.uvi.empty")} hint={t("analysis.uvi.emptyHint")} />;
   const start = dayStart(data.date);
   const series = seriesOf(data);
   const source =
-    official && data.source
+    external && data.source
       ? `${t("analysis.uvi.source", { name: data.source.name, when: moment(data.source.fetched_at) })}. `
       : "";
   return (
