@@ -1,12 +1,14 @@
 """LOTE-F5-08 · cierre: retira de la vista los datos de arnés y deja datos presentables para las capturas de la compuerta.
 
-Uso (F5_DIR propio, fuera del repositorio): python -X utf8 presentable.py inventory | archive | apply
+Uso (F5_DIR propio, fuera del repositorio): python -X utf8 presentable.py inventory | archive | apply | enrich
 - inventory: lista los espacios y los nodos no retirados; no cambia nada.
 - archive: archiva los espacios que no son de este guion, da de baja sus nodos emulados y marca como leídas las
   notificaciones de las cuentas de prueba (los datos se conservan; el estado previo queda en la instantánea final de la ventana
   anterior). Los nodos no emulados no se tocan.
 - apply: crea dos espacios con eventos, tareas, activos, incidencias y encuestas de nombres presentables, y tres nodos
   emulados; escribe en `context.json` las claves que lee `e2e_f5.mjs figs`.
+- enrich: sobre lo creado por `apply`, añade activos, tareas, incidencias, encuestas con respuestas, inscripciones y
+  conjuntos de datos abiertos, todo por la API y con las cuentas de prueba.
 """
 import json
 import sys
@@ -141,5 +143,118 @@ def apply():
     print(json.dumps({"spaces": spaces, "nodes": nodes}, indent=1))
 
 
+def enrich():
+    """Completa los datos de los dos espacios por la API; repetirlo no duplica."""
+    import datetime as dt
+    from common import LIMA
+    fresh(force=True)
+    today = dt.datetime.now(LIMA).date()
+
+    def day(n):
+        return (today + dt.timedelta(days=n)).isoformat()
+
+    active = {s["name"]: s["space_id"] for s in items("/spaces") if s["status"] == "active"}
+    park, court = active[PARK], active[COURT]
+    operator = ok(call("operator", "GET", "/me"), "operator")["user_id"]
+
+    assets = {a["name"]: a for space in (park, court) for a in items(f"/spaces/{space}/assets")}
+    for space, name, kind, serial, days, place, status in (
+            (park, "Pérgola del descanso", "furniture", "PER-001", -410, "Zona de descanso", "active"),
+            (park, "Árbol de la entrada", "vegetation", "VEG-004", -730, "Entrada principal", "active"),
+            (park, "Reflector de la explanada", "lighting", "LUM-021", -45, "Explanada", "out_of_service"),
+            (court, "Tablero de básquet", "sports_equipment", "DEP-012", -260, "Lado sur", "active"),
+            (court, "Arco de fulbito", "sports_equipment", "DEP-013", -180, "Lado norte", "active"),
+            (court, "Cartel de horarios", "signage", "SEN-007", -30, "Ingreso", "active"),
+            (court, "Banca de suplentes", "furniture", "BAN-011", -95, "Lateral", "active")):
+        if name not in assets:
+            assets[name] = ok(call("operator", "POST", f"/spaces/{space}/assets", {
+                "name": name, "kind": kind, "serial": serial, "installed_on": day(days), "location_note": place,
+                "status": status}), name)
+
+    work = {w["title"]: w for space in (park, court) for w in items(f"/spaces/{space}/work-items")}
+    for offset, title in zip((2, 4, 6, 9, -1), sorted(work)):
+        w = work[title]
+        ok(call("operator", "PATCH", f"/spaces/{w['space_id']}/work-items/{w['work_item_id']}", {
+            "title": title, "status": w["status"], "priority": w["priority"], "due_on": day(offset),
+            "assignee_id": operator}), title)
+    for space, title, status, priority, offset, asset in (
+            (court, "Ajustar el tablero de básquet", "todo", "high", 1, "Tablero de básquet"),
+            (court, "Repintar las líneas de la losa", "in_progress", "medium", 7, None),
+            (park, "Reponer el reflector de la explanada", "todo", "medium", 3, "Reflector de la explanada")):
+        if title not in work:
+            body = {"title": title, "status": status, "priority": priority, "due_on": day(offset), "assignee_id": operator}
+            if asset:
+                body["asset_id"] = assets[asset]["asset_id"]
+            ok(call("operator", "POST", f"/spaces/{space}/work-items", body), title)
+
+    seen = {i["description"] for space in (park, court) for i in items(f"/spaces/{space}/incidents")}
+    for space, category, text in (
+            (court, "safety", "El arco de fulbito se mueve al apoyarse."),
+            (court, "infrastructure", "Hay una grieta en el borde de la losa."),
+            (court, "cleanliness", "Quedaron botellas junto a las bancas."),
+            (park, "other", "Faltan indicaciones para llegar a los baños."),
+            (park, "equipment", "El bebedero sale con poca presión."),
+            (park, "safety", "Una rama baja cruza el sendero principal.")):
+        if text not in seen:
+            ok(call("user", "POST", f"/spaces/{space}/incidents", {"category": category, "description": text}), text)
+    found = {i["description"]: (space, i) for space in (park, court) for i in items(f"/spaces/{space}/incidents")}
+    for text, status, note in (
+            ("El arco de fulbito se mueve al apoyarse.", "in_progress", "Se programó el ajuste de los anclajes."),
+            ("Quedaron botellas junto a las bancas.", "resolved", "Se limpió la zona."),
+            ("El bebedero sale con poca presión.", "in_progress", "Se revisará la llave de paso."),
+            ("Faltan indicaciones para llegar a los baños.", "dismissed", "El cartel ya está en la entrada.")):
+        space, incident = found[text]
+        if incident["status"] == "open":
+            ok(call("operator", "PATCH", f"/spaces/{space}/incidents/{incident['incident_id']}",
+                    {"status": status, "resolution_note": note}), text)
+
+    surveys = {s["title"]: s for space in (park, court) for s in items(f"/spaces/{space}/surveys")}
+    for space, title, questions, publish in (
+            (court, "Uso de la losa", [
+                {"kind": "single_choice", "prompt": "¿Para qué usas más la losa?",
+                 "options": ["Fulbito", "Vóley", "Básquet", "Otra actividad"]},
+                {"kind": "scale", "prompt": "¿Cómo calificas la iluminación?"},
+                {"kind": "scale", "prompt": "¿Cómo calificas la limpieza?"}], True),
+            (park, "Actividades del parque", [
+                {"kind": "single_choice", "prompt": "¿Qué actividad te interesa?",
+                 "options": ["Caminatas", "Talleres", "Ferias"]}], False)):
+        if title not in surveys:
+            created = ok(call("operator", "POST", f"/spaces/{space}/surveys", {"title": title, "questions": questions}), title)
+            if publish:
+                ok(call("operator", "POST", f"/spaces/{space}/surveys/{created['survey_id']}/publish", {}), "publicar")
+    for space in (park, court):
+        for s in items(f"/spaces/{space}/surveys"):
+            if s["status"] != "open":
+                continue
+            answers = [{"question_id": q["question_id"], **({"scale_value": 4 - n % 2} if q["kind"] == "scale"
+                        else {"option_index": n % len(q["options"])})} for n, q in enumerate(s["questions"])]
+            for role in ("user", "operator", "admin"):
+                r = call(role, "POST", f"/spaces/{space}/surveys/{s['survey_id']}/responses", {"answers": answers})
+                print("respuesta", s["title"], role, r[0])
+
+    for space, roles in ((court, ("user", "operator")), (park, ("user",))):
+        for event in items(f"/spaces/{space}/events")[:2]:
+            for role in roles:
+                r = call(role, "POST", f"/spaces/{space}/events/{event['event_id']}/registrations", {})
+                print("inscripción", event.get("title"), role, r[0])
+
+    have = {d["title"] for d in items("/open-data/datasets")}
+    for slug, title, text, kind, variables, granularity, publish in (
+            ("ambiente-parque-los-alamos", "Ambiente del Parque Los Álamos", "Temperatura agregada por hora.",
+             "environment", ["temperature"], "hour", True),
+            ("aforo-losa-santa-rosa", "Aforo de la Losa Santa Rosa", "Ocupación agregada por día.",
+             "occupancy", [], "day", False)):
+        if title in have:
+            continue
+        body = {"slug": slug, "title": title, "description": text, "kind": kind, "granularity": granularity,
+                "space_ids": [park if kind == "environment" else court], "k_min": 5, "license": "CC-BY-4.0", "from": day(-7)}
+        if variables:
+            body["variables"] = variables
+        made = ok(call("admin", "POST", "/open-data/datasets", body), title)
+        if publish:
+            ok(call("admin", "PATCH", f"/open-data/datasets/{made['dataset_id']}", {"status": "published"}), "publicar")
+    inventory()
+
+
 if __name__ == "__main__":
-    {"inventory": inventory, "archive": archive, "apply": apply}[sys.argv[1]]()
+    {"inventory": inventory, "archive": archive, "apply": apply, "enrich": enrich}[sys.argv[1]]()
