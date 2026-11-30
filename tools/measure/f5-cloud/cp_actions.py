@@ -1,13 +1,16 @@
 """LOTE-F5-08 · CP-43 y CP-44 (DLT-047) y repetición de FE-205 contra prod, con el modelo real.
 
 Uso: python -X utf8 cp_actions.py [--out f.json]; ONLY=CP-43 | CP-44 | FE-205 (por omisión, los tres).
+CASES=nombre,nombre repite solo esos casos; toda repetición se registra junto con las corridas anteriores.
 
 Se basta solo: crea su espacio, asigna al operator, fija la política y al final cancela, repone y archiva. No necesita seed.py ni nodos.
 Preparación declarada (no es lo que se mide) y hecha por SQL: repone el cupo diario de preguntas de las cuentas de prueba, saca del día
 sus decisiones previas, vence una propuesta adelantando su reloj y fabrica filas para llegar a los topes de pendientes y confirmaciones.
+La política del espacio propio admite 20 reservas por persona y día, para que una reserva confirmada en un caso no impida el siguiente.
 Lo que el modelo real no llegue a ejercitar queda en `not_verified`; nunca cuenta como cumplido.
 """
 import json
+import os
 import re
 import sys
 import threading
@@ -337,7 +340,8 @@ def setup():
     (F5_DIR / "cp_actions_state.json").write_text(json.dumps({"space": S["space"], "operator_before": S["operator_before"]}), encoding="utf8")
     seed.ok(call("admin", "PUT", f"/users/{S['users']['operator']}/space-assignments",
                  {"space_ids": sorted(set(S["operator_before"]) | {S["space"]})}), "asignación del operator")
-    seed.ok(call("operator", "PUT", f"/spaces/{S['space']}/booking-policy", seed.POLICY), "política")
+    policy = {**seed.POLICY, "max_per_day_per_user": 20}  # cada caso reserva el mismo día; con 1 el primero bloquearía al resto
+    seed.ok(call("operator", "PUT", f"/spaces/{S['space']}/booking-policy", policy), "política")
 
 
 def cleanup():
@@ -357,11 +361,13 @@ def cleanup():
 def main():
     print("hora de Lima:", dt.datetime.now(LIMA).strftime("%H:%M"), "(no correr entre 23:30 y 00:00: «mañana» cambiaría)")
     ctx()
+    cases = {x for x in os.environ.get("CASES", "").split(",") if x}
     try:
         setup()
         for ids, fn in (("CP-43", lifecycle), ("CP-43", discard_and_expiry), ("CP-43", slot_taken), ("CP-44", said_confirmed),
                         ("CP-44", closure_and_foreign), ("CP-44", injected_tool_data), ("CP-44", quotas), ("FE-205", staff_closure)):
-            R.step(ids, fn)
+            if not cases or fn.__name__ in cases:
+                R.step(ids, fn)
     finally:
         if S.get("space"):
             try:

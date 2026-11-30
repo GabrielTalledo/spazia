@@ -90,6 +90,15 @@ def history_sql(space, nid):
     return "\n".join(out)
 
 
+def outline(space):
+    """Contorno del espacio de historia: sin él no tiene coordenadas y no se consulta ningún pronóstico de IUV (FE-49)."""
+    view = ok(call("admin", "GET", f"/spaces/{space}"), "espacio")
+    if not view.get("boundary_geojson"):
+        ring = [[-77.030, -12.050], [-77.029, -12.050], [-77.029, -12.049], [-77.030, -12.049], [-77.030, -12.050]]
+        ok(call("admin", "PUT", f"/spaces/{space}/boundary", {"boundary_geojson": {"type": "Polygon", "coordinates": [ring]},
+                "expected_version": view.get("boundary_version", 0)}), "contorno")
+
+
 def apply():
     fresh(force=True)
     c = ctx()
@@ -99,6 +108,7 @@ def apply():
             c["spaces"][key] = ok(call("admin", "POST", "/spaces", {"name": name, "kind": "other", "capacity": 20, "timezone": "America/Lima",
                                    "status": "active", "public_data_enabled": False, "opening_hours": OPEN}), name)["space_id"]
             ctx(spaces=c["spaces"])
+    outline(c["spaces"]["history"])
     users = {r: ok(call(r, "GET", "/me"), r) for r in ("user", "operator", "admin")}
     mine = sorted(set(users["operator"].get("space_ids") or []) | set(c["spaces"].values()))
     ok(call("admin", "PUT", f"/users/{users['operator']['user_id']}/space-assignments", {"space_ids": mine}), "asignación del operator")
