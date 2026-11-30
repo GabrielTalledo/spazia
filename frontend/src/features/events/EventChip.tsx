@@ -38,7 +38,7 @@ export function EventChip({ item, tz, hour12, variant = "block", onOpen, classNa
         <span className="num shrink-0 font-medium @max-[8.5rem]:sr-only">
           {formatTime(new Date(item.fromMs).toISOString(), tz, hour12)}
         </span>
-        <span className="truncate @max-[8.5rem]:line-clamp-2 @max-[8.5rem]:hyphens-auto@max-[8.5rem]:whitespace-normal">
+        <span className="truncate @max-[8.5rem]:line-clamp-2 @max-[8.5rem]:hyphens-auto @max-[8.5rem]:whitespace-normal">
           {titulo}
         </span>
         {titulo === tipo ? null : <span className="sr-only">{`, ${tipo}`}</span>}
