@@ -116,6 +116,45 @@ class ProposedActionFlowTest {
         assertThat(count("SELECT count(*) FROM notification WHERE space_id = ?", space)).isZero();
     }
 
+    @Test
+    @DisplayName("FE-204: consultar las reservas propias no retira la propuesta de cancelación y entrega su identificador")
+    void listingOwnReservationsStillAllowsProposingTheCancellation() throws Exception {
+        UUID space = space();
+        UUID user = person("user");
+        String day = LocalDate.now(LIMA).plusDays(3).toString();
+        int[] step = {0};
+        model.script(request -> ++step[0] == 1
+                ? response(new ModelPort.ToolUse("c1", "propose_reservation", Map.of("date", day, "start_time", "10:00",
+                        "end_time", "11:00")), ModelPort.StopReason.TOOL_USE)
+                : response(new ModelPort.Text("Lista para confirmar."), ModelPort.StopReason.END_TURN));
+        ask(user, "user", conversation(user, "user", space), "Resérvame de 10 a 11");
+        UUID booking = jdbc.sql("SELECT action_id FROM ai_proposed_action WHERE app_user_id = ?").param(user).query(UUID.class)
+                .single();
+        assertThat(confirm(user, "user", booking).getStatus()).isEqualTo(200);
+        UUID reservation = jdbc.sql("SELECT reservation_id FROM reservation WHERE app_user_id = ?").param(user).query(UUID.class)
+                .single();
+
+        List<List<String>> offered = new ArrayList<>();
+        List<String> seen = new ArrayList<>();
+        model.script(request -> {
+            offered.add(request.tools().stream().map(ModelPort.ToolDefinition::name).toList());
+            seen.add(request.messages().toString());
+            return switch (offered.size()) {
+                case 1 -> response(new ModelPort.ToolUse("c2", "list_my_reservations", Map.of("from", day, "to", day)),
+                        ModelPort.StopReason.TOOL_USE);
+                case 2 -> response(new ModelPort.ToolUse("c3", "propose_reservation_cancellation",
+                        Map.of("reservation_id", reservation.toString())), ModelPort.StopReason.TOOL_USE);
+                default -> response(new ModelPort.Text("Cancelación lista para confirmar."), ModelPort.StopReason.END_TURN);
+            };
+        });
+
+        ask(user, "user", conversation(user, "user", space), "Cancela mi reserva");
+
+        assertThat(offered.get(1)).contains("propose_reservation_cancellation");
+        assertThat(seen.get(1)).contains(reservation.toString());
+        assertThat(count("SELECT count(*) FROM ai_proposed_action WHERE app_user_id = ? AND status = 'pending'", user)).isOne();
+    }
+
     private MockHttpServletResponse confirm(UUID user, String role, UUID action) {
         try {
             return mvc.perform(auth(post("/api/v1/assistant/proposed-actions/{id}/confirm", action), user, role)).andReturn()

@@ -102,7 +102,8 @@ class ToolStep {
         Map<String, Object> data = new LinkedHashMap<>(result.data());
         HIDDEN_FROM_MODEL.getOrDefault(tool, Set.of()).forEach(data::remove);
         ToolDataGuard.Scrubbed scrubbed = ToolDataGuard.scrub(data, prefilter);
-        String forModel = mapper.writeValueAsString(scrubbed.data());
+        Object visible = tool.equals("list_my_reservations") ? FreeText.unmarkSpaceNames(scrubbed.data()) : scrubbed.data();
+        String forModel = mapper.writeValueAsString(visible);
         state.freeText |= forModel.contains(FreeText.OPEN);
         if (scrubbed.withheld() > 0) {
             state.cacheable = false;
