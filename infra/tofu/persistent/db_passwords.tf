@@ -9,6 +9,7 @@ ephemeral "random_password" "db_role" {
   special = false
 }
 
+# Cambiar la descripción reenvía el valor y rotaría el secreto: se deja como está.
 resource "aws_ssm_parameter" "db_role_password" {
   for_each = {
     owner = local.parameters.db_owner_password
@@ -16,7 +17,7 @@ resource "aws_ssm_parameter" "db_role_password" {
   }
 
   name        = each.value
-  description = "Contraseña del rol ${each.key == "owner" ? "spazia_owner" : "spazia_app"} de la base (solo escritura)"
+  description = "Contraseña del rol ${each.key == "owner" ? "spazia_owner" : "spazia_app"} de la base (solo escritura; ADR-0009)"
   type        = "SecureString"
   tier        = "Standard"
 

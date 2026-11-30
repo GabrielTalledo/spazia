@@ -10,11 +10,12 @@ ephemeral "random_password" "identity_key" {
   special = false
 }
 
+# Cambiar la descripción reenvía el valor y rotaría el secreto: se deja como está.
 resource "aws_ssm_parameter" "identity_key" {
   for_each = toset(["totp-key", "state-key"])
 
   name        = "${local.parameter_path}/identity/${each.key}"
-  description = "Clave de 32 bytes en base64 para proteger el inicio de sesión (solo escritura)"
+  description = "Clave de 32 bytes en base64 del módulo identity (solo escritura)"
   type        = "SecureString"
   tier        = "Standard"
 
