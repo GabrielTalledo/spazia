@@ -34,7 +34,7 @@ export const notificationsMessages = {
   "notif.unread": "{n} sin leer",
   "notif.unread.none": "Todo leído",
   "notif.markAll": "Marcar todas como leídas",
-  "notif.markAll.done": "Listo: {n} marcadas como leídas.",
+  "notif.markAll.done": "Listo: {n|marcada como leída|marcadas como leídas}.",
   "notif.markAll.none": "No quedaban avisos sin leer.",
   "notif.markOne": "Marcar como leída",
   "notif.unreadDot": "Sin leer",

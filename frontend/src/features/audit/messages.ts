@@ -21,7 +21,7 @@ export const auditMessages = {
   "audit.col.reason": "Motivo",
   "audit.list": "Historial de acciones",
   "audit.times": "×{n}",
-  "audit.count": "{n} acciones cargadas",
+  "audit.count": "{n|acción cargada|acciones cargadas}",
   "audit.loadMore": "Cargar más",
   "audit.system": "La plataforma",
   "audit.deletedPerson": "Cuenta eliminada",

@@ -13,7 +13,7 @@ resource "random_password" "origin_verify" {
 
 resource "aws_ssm_parameter" "origin_verify" {
   name        = local.parameters.origin_verify
-  description = "Cabecera secreta de la CDN al origen: valor vigente y siguiente (D-13)"
+  description = "Cabecera secreta de la CDN al origen: valor vigente y siguiente"
   type        = "SecureString"
   tier        = "Standard"
 

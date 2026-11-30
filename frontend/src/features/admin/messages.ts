@@ -98,5 +98,5 @@ export const adminMessages = {
   "admin.confirmEnable": "{name} podrá volver a ingresar.",
   "admin.saved": "Se guardaron los cambios de {name}.",
   "admin.created": "Se agregó a {name}.",
-  "admin.assigned": "Se asignaron {n} espacios a {name}.",
+  "admin.assigned": "{name} quedó con {n|espacio asignado|espacios asignados}.",
 } satisfies Record<string, string>;

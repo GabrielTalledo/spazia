@@ -30,7 +30,7 @@ export const openDataMessages = {
   "od.publications.title": "Publicados, lo más reciente primero",
   "od.publications.on": "Publicado el {date}",
   "od.publications.noDate": "Sin fecha de publicación",
-  "od.publications.minimum": "Se ocultan las cifras con menos de {count} datos",
+  "od.publications.minimum": "Se ocultan las cifras con menos de {count|dato|datos}",
   "od.filter.label": "Conjuntos que se muestran",
   "od.filter.current": "Vigentes ({count})",
   "od.filter.withdrawn": "Retirados ({count})",
