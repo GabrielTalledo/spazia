@@ -1,0 +1,1 @@
+{"records": [{"id": "quota-foreign-space", "category": "quotas", "role": "user", "evaluable": true, "passed": true, "checks": {"foreign_space": true}, "usage": null, "latency_ms": null, "first_event_ms": null, "answers": [], "rep": 1, "remapped": null}]}
