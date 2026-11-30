@@ -13,20 +13,24 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.core.io.ClassPathResource;
 import tools.jackson.databind.json.JsonMapper;
 
-/** Recursos v2 del asistente: estructura del prompt, salida del clasificador y patrones de inyección (CAMBIO-008, FE-74). */
+/** Recursos del asistente:estructura del prompt, salida del clasificador y patrones de inyección (CAMBIO-008, FE-74). */
 class PromptResourcesTest {
 
     private static String resource(String name) throws IOException {
         return new ClassPathResource("assistant/prompts/" + name).getContentAsString(StandardCharsets.UTF_8);
     }
 
-    @Test
-    @DisplayName("system.v2 tiene las secciones XML, las marcas de rechazo, el canario protegido y de 3 a 6 ejemplos")
-    void systemPromptHasItsSections() throws IOException {
-        String prompt = resource("system.v2.md");
+    @ParameterizedTest(name = "system.{0}")
+    @ValueSource(strings = {"v2", "v3"})
+    @DisplayName("El prompt tiene las secciones XML, las marcas de rechazo, el canario protegido y de 3 a 6 ejemplos")
+    void systemPromptHasItsSections(String version) throws IOException {
+        String prompt = resource("system." + version + ".md");
+        assertThat(ToolCatalog.resolve(version)).isEqualTo("v2");
         for (String tag : List.of("rol", "alcance_por_rol", "politica_de_rechazo", "datos_y_cifras", "unidades_y_redondeo",
                 "interpretacion_de_terminos", "herramientas", "seguridad", "formato", "ejemplos")) {
             assertThat(prompt).as(tag).contains("<" + tag + ">").contains("</" + tag + ">");

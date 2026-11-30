@@ -12,6 +12,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
@@ -54,6 +55,32 @@ class ModelResilienceTest {
 
     private static ModelPort.ModelRequest request() {
         return new ModelPort.ModelRequest("s", List.of(), List.of(), 100, false);
+    }
+
+    @Test
+    void preambleCutBeforeTheFirstToolIsRetriedOnceButACutAfterAToolResultIsKept() {
+        List<Integer> budgets = new ArrayList<>();
+        ModelGateway cut = new ModelGateway(request -> {
+            budgets.add(request.maxOutputTokens());
+            return new ModelPort.ModelResponse(List.of(new ModelPort.Text("Voy a consultar")), ModelPort.StopReason.MAX_TOKENS,
+                    new ModelPort.Usage(10, 5, 0, 0), "m");
+        }, clock, 3, Duration.ofSeconds(60), Duration.ofSeconds(60), new SimpleMeterRegistry(), ModelGateway.Policy.DEFAULT,
+                () -> 0.5, waits::add);
+        List<ModelPort.ToolDefinition> tools = List.of(new ModelPort.ToolDefinition("t", "d", Map.of("type", "object")));
+        ModelPort.ModelMessage question = new ModelPort.ModelMessage(ModelPort.ModelMessage.Role.USER, List.of(new ModelPort.Text("q")));
+        ModelPort.ModelMessage result = new ModelPort.ModelMessage(ModelPort.ModelMessage.Role.USER,
+                List.of(new ModelPort.ToolOutput("c1", "{}", false)));
+
+        ModelPort.ModelResponse first = cut.complete(chat(tools, List.of(question)));
+        ModelPort.ModelResponse later = cut.complete(chat(tools, List.of(question, result)));
+
+        assertThat(budgets).containsExactly(600, 1200, 600);
+        assertThat(first.usage()).isEqualTo(new ModelPort.Usage(20, 10, 0, 0));
+        assertThat(later.usage()).isEqualTo(new ModelPort.Usage(10, 5, 0, 0));
+    }
+
+    private static ModelPort.ModelRequest chat(List<ModelPort.ToolDefinition> tools, List<ModelPort.ModelMessage> messages) {
+        return new ModelPort.ModelRequest("s", tools, messages, 600, false, ModelPort.Purpose.CHAT, "u", 0);
     }
 
     private static ModelPort.ModelUnavailable http(int status, Duration retryAfter) {

@@ -23,7 +23,7 @@ public class ModelGateway {
 
     private static final Logger LOG = LoggerFactory.getLogger(ModelGateway.class);
 
-    /** Política de reintentos; {@code maxTokensCeiling} acota el único reintento cuando el modelo agota la salida sin texto. */
+    /** Política de reintentos; {@code maxTokensCeiling} acota el único reintento cuando el modelo agota la salida sin avanzar. */
     public record Policy(int maxAttempts, Duration baseDelay, Duration maxDelay, Duration maxRetryAfter, Duration deadline,
                          int maxTokensCeiling) {
 
@@ -107,7 +107,7 @@ public class ModelGateway {
         try {
             ModelPort.ModelResponse response = attempt(request);
             succeeded();
-            return refillIfEmpty(request, response);
+            return refillIfStalled(request, response);
         } catch (ModelPort.ModelUnavailable e) {
             last = e;
         } catch (RuntimeException e) {
@@ -166,10 +166,14 @@ public class ModelGateway {
         return Duration.ofMillis((long) (random.getAsDouble() * exp));
     }
 
-    /** Si el modelo agotó {@code max_tokens} sin texto ni herramienta, un único reintento con más margen (tope de la política). */
-    private ModelPort.ModelResponse refillIfEmpty(ModelPort.ModelRequest request, ModelPort.ModelResponse first) {
+    /**
+     * Un único reintento con más margen (tope de la política) si el modelo agotó {@code max_tokens} sin texto ni herramienta, o
+     * antes de pedir la primera herramienta del turno (SPEC-019 R11). Se suma el consumo de las dos llamadas.
+     */
+    private ModelPort.ModelResponse refillIfStalled(ModelPort.ModelRequest request, ModelPort.ModelResponse first) {
         int bigger = Math.min(policy.maxTokensCeiling(), request.maxOutputTokens() * 2);
-        if (first.stopReason() != ModelPort.StopReason.MAX_TOKENS || first.hasOutput() || bigger <= request.maxOutputTokens()) {
+        if (first.stopReason() != ModelPort.StopReason.MAX_TOKENS || bigger <= request.maxOutputTokens()
+                || first.hasOutput() && !cutBeforeFirstTool(request, first)) {
             return first;
         }
         try {
@@ -179,6 +183,14 @@ public class ModelGateway {
         } catch (ModelPort.ModelUnavailable e) {
             return first;
         }
+    }
+
+    /** Chat con herramientas ofrecidas, sin ningún resultado todavía y sin pedir ninguna: lo escrito es solo un preámbulo. */
+    private static boolean cutBeforeFirstTool(ModelPort.ModelRequest request, ModelPort.ModelResponse first) {
+        return request.purpose() == ModelPort.Purpose.CHAT && !request.tools().isEmpty()
+                && first.content().stream().noneMatch(ModelPort.ToolUse.class::isInstance)
+                && request.messages().stream().flatMap(m -> m.content().stream())
+                        .noneMatch(ModelPort.ToolOutput.class::isInstance);
     }
 
     private synchronized void admit() {

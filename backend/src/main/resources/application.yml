@@ -52,7 +52,7 @@ spazia:
     # Caché de prompt sobre herramientas, sistema e historial; el modelo exige 512 tokens de prefijo (CAMBIO-008).
     prompt-cache: true
     # Versión de instrucciones, herramientas y patrones; sin el recurso de esa versión rige v1.
-    prompt-version: v2
+    prompt-version: v3
     injection-patterns-version: v2
     # Interacciones completas en el contexto; las anteriores van resumidas.
     history-turns: 3

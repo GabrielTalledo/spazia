@@ -105,6 +105,7 @@ Marcas: [SUPUESTO] valor decidido sin respaldo directo del diseño, configurable
 - T-22 `ToolProposeReservation` (user, operator, admin): `space_id`, `date`, `start_time` y `end_time` (HH:MM local), `title` ≤ 80 opcional.
 - T-23 `ToolProposeReservationCancellation` (user, operator, admin): `space_id`, `reservation_id`, `reason` ≤ 200 (obligatorio para terceros; lo valida el servidor).
 - T-24 `ToolProposeSpaceClosure` (operator, admin): `space_id`, `starts_at`, `ends_at`, `reason` enum [`maintenance`, `environmental`, `administrative`], `note` ≤ 200, `notify_affected` boolean (por omisión verdadero).
+- En el catálogo que recibe el modelo, `space_id` de T-21 a T-24 es opcional: la plataforma pone el espacio del turno antes de validar; un identificador enviado nunca se sustituye y se autoriza igual (INV-05).
 - `ToolOutProposeAction` (salida de T-21 a T-24) suma opcionales `kind` y `summary` (`ProposedActionSummary`); conserva `pending_action_id` (= `action_id`), `status: pending_confirmation` y `expires_at`.
 
 **Eventos.** Ninguno nuevo en AsyncAPI. Interno: `ProposedActionDecided` (`action_id`, `kind`, `space_id`, `status`, `decided_at`) publicado por `assistant` para métricas; nadie lo necesita para funcionar.

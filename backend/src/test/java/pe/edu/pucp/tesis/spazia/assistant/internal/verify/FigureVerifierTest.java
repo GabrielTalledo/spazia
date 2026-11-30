@@ -72,6 +72,21 @@ class FigureVerifierTest {
         assertThat(invented.text()).contains("2,5 °C").doesNotContain("31,7");
     }
 
+    /** Las herramientas excluyen el fin: el último día incluido tiene respaldo, solo si el fin cae a las 00:00 de Lima. */
+    @Test
+    void lastIncludedDayIsBackedOnlyForAnExclusiveEndAtLimaMidnight() {
+        FigureVerifier wholeDays = new FigureVerifier("¿Qué hubo en esas fechas?", NOW);
+        wholeDays.admitResult(Map.of("from", "2026-10-26T05:00:00Z", "to", "2026-11-01T05:00:00Z"));
+        FigureVerifier partialDay = new FigureVerifier("¿Qué hubo en esas fechas?", NOW);
+        partialDay.admitResult(Map.of("from", "2026-10-26T05:00:00Z", "to", "2026-11-01T15:00:00Z"));
+
+        String answer = "Del 26 de octubre al 31 de octubre no hubo avisos.";
+
+        assertThat(wholeDays.verify(answer).omitted()).isZero();
+        assertThat(wholeDays.verify("El 29 de octubre hubo avisos.").omitted()).isEqualTo(1);
+        assertThat(partialDay.verify(answer).omitted()).isEqualTo(1);
+    }
+
     @Test
     void currentLimaDateAndTimeAreAdmittedAndLinksAreRemoved() {
         FigureVerifier verifier = new FigureVerifier("¿Cómo está ahora?", NOW);
