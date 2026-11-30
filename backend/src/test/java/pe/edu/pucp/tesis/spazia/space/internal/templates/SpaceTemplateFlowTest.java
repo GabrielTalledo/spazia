@@ -105,6 +105,17 @@ class SpaceTemplateFlowTest {
         assertThat(booked.getContentAsString()).contains("space_not_reservable");
     }
 
+    @Test
+    @DisplayName("R5: la lista de plantillas responde con y sin filtro de estado")
+    void templatesAreListedWithAndWithoutStatus() throws Exception {
+        String templateId = read(send(post("/api/v1/space-templates"), "admin",
+                "{\"name\":\"Cancha %s\",\"template_kind\":\"park\",\"profile\":%s}"
+                        .formatted(UUID.randomUUID(), profile("[\"temperature\"]"))), 201).get("template_id").asString();
+
+        assertThat(read(send(get("/api/v1/space-templates"), "admin", null), 200).toString()).contains(templateId);
+        assertThat(read(send(get("/api/v1/space-templates?status=active"), "admin", null), 200).toString()).contains(templateId);
+    }
+
     private static String profile(String variables) {
         return """
                 {"space_kind":"park","capacity":60,"timezone":"America/Lima","opening_hours":%s,"reservable":true,

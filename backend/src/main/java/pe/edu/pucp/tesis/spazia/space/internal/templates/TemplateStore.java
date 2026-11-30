@@ -50,7 +50,7 @@ class TemplateStore {
 
     /** Plantillas por nombre; {@code status} nulo no filtra. Son pocas (globales), sin paginar. */
     List<Row> list(String status) {
-        return jdbc.sql("SELECT " + COLUMNS + """
+        return jdbc.sql("SELECT " + COLUMNS + " " + """
                          FROM space_template WHERE CAST(:status AS text) IS NULL OR status = :status ORDER BY lower(name), template_id""")
                 .param("status", status).query(TemplateStore::map).list();
     }
