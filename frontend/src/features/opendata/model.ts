@@ -96,6 +96,50 @@ export function datasetCreate(d: DatasetDraft): Dataset {
 
 const day = (date: Date) => date.toISOString().slice(0, 10);
 
+const DATE = new Intl.DateTimeFormat("es-PE", { dateStyle: "medium", timeZone: "UTC" });
+export const showDay = (value: string) => DATE.format(new Date(value));
+
+export const FILTERS = ["current", "withdrawn", "all"] as const;
+export type DatasetFilter = (typeof FILTERS)[number];
+
+/** «Vigentes» son los borradores y publicados: lo que aún se puede cambiar o descargar. */
+export const filterDatasets = (items: readonly Dataset[], filter: DatasetFilter) =>
+  items.filter((d) => filter === "all" || (d.status === "withdrawn") === (filter === "withdrawn"));
+
+export const coverageOf = (items: readonly Dataset[], spaceId: string) => {
+  const mine = items.filter((d) => d.space_ids.includes(spaceId));
+  return {
+    published: mine.filter((d) => d.status === "published").length,
+    drafts: mine.filter((d) => (d.status ?? "draft") === "draft").length,
+  };
+};
+
+/** Cuántos conjuntos vigentes incluyen cada variable, de la más usada a la menos. */
+export function variableUse(items: readonly Dataset[]) {
+  const counts = new Map<string, number>();
+  for (const d of filterDatasets(items, "current"))
+    for (const code of d.variables ?? []) counts.set(code, (counts.get(code) ?? 0) + 1);
+  return [...counts].map(([code, count]) => ({ code, count })).sort((a, b) => b.count - a.count);
+}
+
+/** Tramo de cada conjunto sobre un eje común, en fracciones de 0 a 1; sin fin, llega hasta hoy. */
+export function periodSpans(items: readonly Dataset[], today: Date) {
+  const now = day(today);
+  const rows = items.map((d) => ({ dataset: d, start: Date.parse(d.from), end: Date.parse(d.to ?? now) }));
+  const from = Math.min(...rows.map((r) => r.start));
+  const to = Math.max(...rows.map((r) => Math.max(r.end, r.start)));
+  const length = to - from || 1;
+  return {
+    from: day(new Date(from)),
+    to: day(new Date(to)),
+    rows: rows.map((r) => ({
+      dataset: r.dataset,
+      offset: (r.start - from) / length,
+      width: Math.max(0.02, (r.end - r.start) / length),
+    })),
+  };
+}
+
 /** Periodo de una descarga: el del conjunto, recortado a los últimos 366 días que admite la API pública. */
 export function downloadRange(dataset: Pick<Dataset, "from" | "to">, today: Date) {
   const to = dataset.to ?? day(today);

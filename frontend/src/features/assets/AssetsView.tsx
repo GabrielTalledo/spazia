@@ -1,26 +1,29 @@
-// Vista `/ops/assets`: inventario por espacio con filtros, alta y ficha enlazable por parámetro (FE-26, SPEC-030).
+// Vista `/ops/assets`: inventario por espacio con filtros, resumen, alta y ficha enlazable por parámetro (FE-26,
+// SPEC-030).
 // Base: `UsersTable` y `DetailSheet` del prototipo; la estructura sigue la del tablero de tareas.
-import { MapPinOff, Package, Plus, SearchX, TriangleAlert } from "lucide-react";
+import { MapPinOff, Plus } from "lucide-react";
 import { useState } from "react";
 import { useSearchParams } from "react-router";
+import { useMediaQuery } from "../../app/useMediaQuery";
 import { SPACE_PARAM, useSpaces } from "../../app/useSpaces";
 import { Button } from "../../components/ui/Button";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "../../components/ui/Sheet";
-import { Skeleton } from "../../components/ui/Skeleton";
 import { registerMessages, t } from "../../i18n";
 import { assetsMessages } from "../../i18n/es/assets";
+import { boardMessages } from "../../i18n/es/board";
 import { Notice } from "../bookings/parts";
-import { AssetFilterBar } from "./AssetFilterBar";
 import { AssetForm } from "./AssetForm";
-import { AssetList } from "./AssetList";
 import { AssetSheet } from "./AssetSheet";
-import { useAssets, useCreateAsset } from "./hooks";
-import { bodyOf, draftOf, filterAssets, type AssetFilters } from "./model";
+import { useCreateAsset } from "./hooks";
+import { Inventory } from "./Inventory";
+import { Failed, Loading } from "./ListStates";
+import { bodyOf, draftOf } from "./model";
 import { useReturnFocus } from "./useReturnFocus";
 
 registerMessages(assetsMessages);
+registerMessages(boardMessages);
 
 /** Espacio e identificador de ficha viven en la dirección; `at` trae el espacio de un enlace desde una tarea. */
 function useAssetParams() {
@@ -78,88 +81,12 @@ function NewAsset({
   );
 }
 
-function Loading() {
-  return (
-    <div aria-hidden="true" className="grid gap-2">
-      <Skeleton className="h-10" />
-      <Skeleton className="h-10" />
-      <Skeleton className="h-10" />
-    </div>
-  );
-}
-
-function Failed({ onRetry }: { onRetry: () => void }) {
-  return (
-    <EmptyState
-      icon={TriangleAlert}
-      title={t("assets.error.title")}
-      action={
-        <Button variant="outline" onClick={onRetry}>
-          {t("state.retry")}
-        </Button>
-      }
-    />
-  );
-}
-
-const NO_FILTERS: AssetFilters = { text: "" };
-
-function Inventory({ params, onNew }: { params: ReturnType<typeof useAssetParams>; onNew: () => void }) {
-  const { espacios, space, change } = params;
-  const query = useAssets(space?.space_id);
-  const [filters, setFilters] = useState(NO_FILTERS);
-  const all = query.data ?? [];
-  const shown = filterAssets(all, filters);
-  if (query.isError && !query.data) return <Failed onRetry={() => void query.refetch()} />;
-  return (
-    <>
-      <AssetFilterBar
-        spaces={espacios}
-        slug={space?.slug ?? ""}
-        assets={all}
-        filters={filters}
-        onSpace={(slug) => change({ [SPACE_PARAM]: slug, at: null, asset: null })}
-        onFilters={(c) => setFilters((f) => ({ ...f, ...c }))}
-      />
-      {query.isPending ? (
-        <Loading />
-      ) : all.length === 0 ? (
-        <EmptyState
-          icon={Package}
-          title={t("assets.empty.title")}
-          hint={t("assets.empty.hint")}
-          action={<Button onClick={onNew}>{t("assets.new")}</Button>}
-        />
-      ) : (
-        <>
-          <p role="status" className="num text-xs text-fg-2">
-            {t(all.length === 1 ? "assets.countOne" : "assets.count", { shown: shown.length, total: all.length })}
-          </p>
-          {shown.length === 0 ? (
-            <EmptyState
-              icon={SearchX}
-              title={t("assets.emptyFiltered.title")}
-              hint={t("assets.emptyFiltered.hint")}
-              action={
-                <Button variant="outline" onClick={() => setFilters(NO_FILTERS)}>
-                  {t("assets.clear")}
-                </Button>
-              }
-            />
-          ) : (
-            <AssetList assets={shown} onOpen={(asset) => change({ asset })} />
-          )}
-        </>
-      )}
-    </>
-  );
-}
-
 export default function AssetsView() {
   const params = useAssetParams();
   const { espacios, status, refetch, space, assetId, change } = params;
   const [creating, setCreating] = useState(false);
   const [created, setCreated] = useState(false);
+  const wide = useMediaQuery("(min-width: 80rem)");
   const add = () => {
     setCreated(false);
     setCreating(true);
@@ -179,7 +106,7 @@ export default function AssetsView() {
       />
       {created ? <Notice kind="ok" message={{ key: "assets.form.created" }} /> : null}
       {space ? (
-        <Inventory key={space.space_id} params={params} onNew={add} />
+        <Inventory key={space.space_id} space={space} spaces={espacios} assetId={assetId} change={change} onNew={add} />
       ) : status === "pending" ? (
         <Loading />
       ) : status === "error" && espacios.length === 0 ? (
@@ -197,7 +124,7 @@ export default function AssetsView() {
           }}
         />
       ) : null}
-      {assetId && space ? (
+      {assetId && space && !wide ? (
         <AssetSheet
           key={assetId}
           spaceId={space.space_id}

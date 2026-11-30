@@ -54,6 +54,37 @@ export function countByStatus(list: readonly Asset[]): Record<AssetStatus, numbe
   return count;
 }
 
+/** Los modificados más recientemente primero; sin fecha de cambio no cuentan. */
+export const recentlyChanged = (list: readonly Asset[], limit: number) =>
+  list
+    .filter((a) => a.updated_at)
+    .sort((a, b) => (b.updated_at as string).localeCompare(a.updated_at as string))
+    .slice(0, limit);
+
+/** Activos en uso por ubicación anotada, de la más poblada a la menos; lo que no la tiene se cuenta en los datos. */
+export function byLocation(list: readonly Asset[], limit: number) {
+  const counts = new Map<string, number>();
+  for (const a of list) {
+    const place = a.status === "retired" ? "" : (a.location_note?.trim() ?? "");
+    if (place) counts.set(place, (counts.get(place) ?? 0) + 1);
+  }
+  return [...counts]
+    .map(([place, count]) => ({ place, count }))
+    .sort((a, b) => b.count - a.count || a.place.localeCompare(b.place, "es"))
+    .slice(0, limit);
+}
+
+/** Cuántos activos en uso (no retirados) no tienen cada dato opcional. */
+export function missingData(list: readonly Asset[]) {
+  const used = list.filter((a) => a.status !== "retired");
+  return {
+    total: used.length,
+    location: used.filter((a) => !a.location_note).length,
+    installed: used.filter((a) => !a.installed_on).length,
+    serial: used.filter((a) => !a.serial).length,
+  };
+}
+
 export interface AssetDraft {
   name: string;
   kind: AssetKind;

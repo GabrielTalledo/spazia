@@ -17,6 +17,7 @@ export const devicesMessages = {
   "devices.col.status": "Estado",
   "devices.col.name": "Nodo",
   "devices.col.space": "Espacio",
+  "devices.noSpace": "Sin espacio asignado",
   "devices.col.version": "Versión",
   "devices.col.lastSeen": "Última conexión",
   "devices.col.queue": "Cola local",

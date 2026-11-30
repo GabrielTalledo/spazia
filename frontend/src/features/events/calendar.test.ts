@@ -3,21 +3,37 @@
 import { describe, expect, it } from "vitest";
 import type { WaitlistEntry } from "../bookings/waitlist";
 import type { EventRegistration, SpaceEvent } from "./api";
-import { addMonths, gridBounds, lanes, navigate, toItems, visibleDays, visibleRange } from "./calendar";
-import { dayOffset, segmentOnDay } from "./schedule";
+import {
+  addMonths,
+  gridBounds,
+  lanes,
+  navigate,
+  periodRange,
+  summarize,
+  toItems,
+  visibleDays,
+  visibleRange,
+  type CalItem,
+} from "./calendar";
+import { dayOffset, monthShort, segmentOnDay } from "./schedule";
 import { isFull, seatsLabel, standing, validateEvent, type EventDraft } from "./model";
 
 const TZ = "America/Lima";
 const ms = (iso: string) => Date.parse(iso);
 
 describe("rango visible", () => {
-  it("el mes ocupa seis semanas de lunes a domingo y no pasa del límite de 62 días", () => {
+  it("el mes dibuja solo las semanas de lunes a domingo que lo tocan, sin pasar de 62 días", () => {
     const dias = visibleDays("month", "2026-12-15");
-    expect(dias).toHaveLength(42);
+    expect(dias).toHaveLength(35);
     expect(dias[0]).toBe("2026-11-30");
     const { from, to } = visibleRange("month", "2026-12-15", TZ);
-    expect((ms(to) - ms(from)) / 86_400_000).toBe(42);
+    expect((ms(to) - ms(from)) / 86_400_000).toBe(35);
     expect(from).toBe("2026-11-30T05:00:00.000Z");
+  });
+
+  it("un mes puede ocupar cuatro o seis semanas", () => {
+    expect(visibleDays("month", "2027-02-10")).toHaveLength(28);
+    expect(visibleDays("month", "2026-08-10")).toHaveLength(42);
   });
 
   it("la semana empieza el lunes y el día es uno solo", () => {
@@ -29,6 +45,46 @@ describe("rango visible", () => {
     expect(addMonths("2027-01-31", 1)).toBe("2027-02-28");
     expect(navigate("month", "2026-11-29", -1)).toBe("2026-10-29");
     expect(navigate("week", "2026-11-29", 1)).toBe("2026-12-06");
+  });
+});
+
+describe("resumen del periodo", () => {
+  const item = (key: string, kind: CalItem["kind"], from: string, to: string): CalItem => ({
+    key,
+    kind,
+    fromMs: ms(from),
+    toMs: ms(to),
+    title: "",
+  });
+  const ahora = ms("2026-12-10T15:00:00Z");
+
+  it("el periodo del mes deja fuera los días vecinos de la rejilla", () => {
+    expect(periodRange("month", "2026-12-15", TZ)).toEqual({
+      from: "2026-12-01T05:00:00.000Z",
+      to: "2027-01-01T05:00:00.000Z",
+    });
+    expect(periodRange("week", "2026-12-15", TZ)).toEqual(visibleRange("week", "2026-12-15", TZ));
+  });
+
+  it("cuenta por tipo lo que toca el periodo y lista las reservas y cierres que aún no terminan", () => {
+    const { counts, coming } = summarize(
+      [
+        item("noviembre", "reservation", "2026-11-30T15:00:00Z", "2026-11-30T16:00:00Z"),
+        item("pasada", "mine", "2026-12-02T15:00:00Z", "2026-12-02T16:00:00Z"),
+        item("evento", "event", "2026-12-12T15:00:00Z", "2026-12-12T17:00:00Z"),
+        item("cierre", "closure", "2026-12-09T05:00:00Z", "2026-12-11T05:00:00Z"),
+        item("futura", "reservation", "2026-12-20T15:00:00Z", "2026-12-20T16:00:00Z"),
+      ],
+      periodRange("month", "2026-12-10", TZ),
+      ahora,
+    );
+    expect(counts).toEqual({ event: 1, mine: 1, reservation: 1, closure: 1 });
+    expect(coming.map((i) => i.key)).toEqual(["cierre", "futura"]);
+  });
+
+  it("la fecha corta de cada evento nombra el mes en minúsculas", () => {
+    expect(monthShort("2026-12-01")).toMatch(/^dic/);
+    expect(monthShort("2026-03-31")).toMatch(/^mar/);
   });
 });
 

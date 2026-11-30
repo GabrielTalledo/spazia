@@ -128,5 +128,30 @@ export function bars(
   });
 }
 
+export const questionsText = (count: number): [Key, { count: number }] => [
+  count === 1 ? "survey.open.questionsOne" : "survey.open.questions",
+  { count },
+];
+
+/** La que conviene mostrar primero: una con resultados (abierta o cerrada) antes que un borrador. */
+export const preferred = (surveys: readonly Survey[]) =>
+  (surveys.find((s) => (s.status ?? "draft") !== "draft") ?? surveys[0])?.survey_id;
+
+export type Headline = { mean: number } | { option: string; percent: number };
+
+/** Lo más destacado de una pregunta: el promedio de una escala o la opción más elegida; `null` sin detalle. */
+export function headline(
+  question: SurveyQuestion,
+  result: SurveyResults["questions"][number] | undefined,
+): Headline | null {
+  if (!result) return null;
+  if (question.kind === "scale") return typeof result.mean !== "number" ? null : { mean: result.mean };
+  const counts = result.counts ?? [];
+  const total = counts.reduce((a, b) => a + b, 0);
+  if (!total) return null;
+  const top = counts.indexOf(Math.max(...counts));
+  return { option: question.options?.[top] ?? "", percent: Math.round((counts[top]! / total) * 100) };
+}
+
 export const questionKindKey = (kind: QuestionKind) =>
   `survey.kind.${kind.replace(/_([a-z])/g, (_, c: string) => c.toUpperCase())}` as Key;

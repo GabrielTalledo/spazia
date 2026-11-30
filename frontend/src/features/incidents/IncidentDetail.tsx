@@ -7,6 +7,7 @@ import { Button } from "../../components/ui/Button";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { Skeleton } from "../../components/ui/Skeleton";
 import { t } from "../../i18n";
+import { usePrefs } from "../../theme/usePrefs";
 import { problemMessage, STATUS_KEY, type Message } from "../board/model";
 import { Notice } from "../bookings/parts";
 import { Box } from "../comms/parts";
@@ -69,6 +70,7 @@ export function IncidentDetail({ spaceId, spaceSlug, incidentId, onClose }: Prop
 
 function Facts({ incident, spaceSlug }: { incident: Incident; spaceSlug: string }) {
   const task = incident.work_item;
+  const hour12 = usePrefs().hourFormat === "12h";
   return (
     <>
       <div className="flex flex-wrap items-center gap-2">
@@ -84,7 +86,7 @@ function Facts({ incident, spaceSlug }: { incident: Incident; spaceSlug: string 
           </>
         ) : null}
         <dt className="text-fg-2">{t("incident.detail.when")}</dt>
-        <dd className="num text-fg">{formatLima(incident.created_at)}</dd>
+        <dd className="num text-fg">{formatLima(incident.created_at, hour12)}</dd>
         {task ? (
           <>
             <dt className="text-fg-2">{t("incident.detail.task")}</dt>

@@ -1,18 +1,22 @@
-// Encuestas para el equipo del espacio: lista y panel con editor del borrador o resultados (FE-38).
-import { ClipboardList, MousePointerClick, Plus } from "lucide-react";
+// Encuestas para el equipo del espacio: lista, repaso de las demás y panel con editor o resultados (FE-38).
+import { ClipboardList, Plus } from "lucide-react";
 import { useState } from "react";
 import { Badge } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../../components/ui/Table";
 import { t } from "../../i18n";
-import { MasterDetail } from "../comms/MasterDetail";
+import { MasterDetail, useDefaultDetail } from "../comms/MasterDetail";
 import { formatInstant } from "../comms/model";
 import { MoreButton } from "../comms/MoreButton";
 import { Box } from "../comms/parts";
 import { Toast } from "../notifications/parts";
+import { usePrefs } from "../../theme/usePrefs";
 import { useSurveys } from "./api";
+import { SurveysBySpace } from "./BySpace";
 import { ListState } from "./ListState";
-import { SURVEY_TONE, type Survey } from "./model";
+import { preferred, questionsText, SURVEY_TONE, type Survey } from "./model";
+import { OtherSpaces } from "./OtherSpaces";
+import { SurveyDigest } from "./Overview";
 import { SurveyEditor } from "./SurveyEditor";
 import { SurveyResultsPanel } from "./SurveyResultsPanel";
 
@@ -28,6 +32,7 @@ function SurveyTable({
   selected?: string;
   onOpen: (id: string) => void;
 }) {
+  const hour12 = usePrefs().hourFormat === "12h";
   return (
     <Table className="max-md:block">
       <TableHeader className="max-md:sr-only">
@@ -57,11 +62,11 @@ function SurveyTable({
               </button>
             </TableCell>
             <TableCell className={`num text-fg-2 ${CELL}`}>
-              <span className="md:hidden">{t("survey.open.questions", { count: s.questions.length })}</span>
+              <span className="md:hidden">{t(...questionsText(s.questions.length))}</span>
               <span className="max-md:hidden">{s.questions.length}</span>
             </TableCell>
             <TableCell className={`num text-fg-2 ${CELL}`}>
-              {s.closes_at ? formatInstant(s.closes_at) : t("survey.noClose")}
+              {s.closes_at ? formatInstant(s.closes_at, hour12) : t("survey.noClose")}
             </TableCell>
             <TableCell className={CELL}>
               <Badge tone={SURVEY_TONE[s.status ?? "draft"]}>{t(`survey.state.${s.status ?? "draft"}`)}</Badge>
@@ -77,49 +82,64 @@ export function ManageSurveys({ spaceId }: { spaceId: string }) {
   const list = useSurveys(spaceId);
   const [open, setOpen] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
-  const current = list.items.find((s) => s.survey_id === open) ?? null;
+  const { shown, dismiss } = useDefaultDetail(open, preferred(list.items), spaceId);
+  const current = list.items.find((s) => s.survey_id === shown) ?? null;
   const show = (next: string | null) => {
     setOpen(next);
     setDone(null);
   };
-  const finish = (text: string) => {
+  const close = () => {
+    dismiss();
     show(null);
+  };
+  const finish = (text: string) => {
+    close();
     setDone(text);
   };
-  const editing = current ? (current.status ?? "draft") === "draft" : open === "new";
+  const editing = current ? (current.status ?? "draft") === "draft" : shown === "new";
+  const some = list.items.length > 0;
 
   return (
     <MasterDetail
+      fit
+      columns="xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"
+      aside={<SurveysBySpace current={spaceId} />}
       list={
-        <Box
-          title={t("survey.list")}
-          aside={
-            <Button onClick={() => show("new")}>
-              <Plus size={14} aria-hidden="true" />
-              {t("survey.new")}
-            </Button>
-          }
-        >
-          <Toast text={done} collapse />
-          <ListState list={list} icon={ClipboardList} titleKey="survey.empty" hintKey="survey.emptyHint">
-            <SurveyTable items={list.items} selected={current?.survey_id} onOpen={show} />
-          </ListState>
-          <MoreButton
-            more={list.hasNextPage}
-            busy={list.isFetchingNextPage}
-            onClick={() => void list.fetchNextPage()}
-          />
-        </Box>
+        <>
+          <Box
+            title={t("survey.list")}
+            aside={
+              <Button onClick={() => show("new")}>
+                <Plus size={14} aria-hidden="true" />
+                {t("survey.new")}
+              </Button>
+            }
+          >
+            <Toast text={done} collapse />
+            <ListState list={list} icon={ClipboardList} titleKey="survey.empty" hintKey="survey.emptyHint">
+              <SurveyTable items={list.items} selected={current?.survey_id} onOpen={show} />
+            </ListState>
+            <MoreButton
+              more={list.hasNextPage}
+              busy={list.isFetchingNextPage}
+              onClick={() => void list.fetchNextPage()}
+            />
+          </Box>
+          {some ? (
+            <SurveyDigest spaceId={spaceId} surveys={list.items} selected={current?.survey_id} onOpen={show} />
+          ) : null}
+          <OtherSpaces current={spaceId} onOpen={show} />
+        </>
       }
-      detailKey={open ?? undefined}
+      detailKey={shown ?? undefined}
       detail={
         editing ? (
-          <SurveyEditor spaceId={spaceId} survey={current} onClose={() => show(null)} onDone={finish} />
+          <SurveyEditor key={shown} spaceId={spaceId} survey={current} onClose={close} onDone={finish} />
         ) : current ? (
-          <SurveyResultsPanel spaceId={spaceId} survey={current} onClose={() => show(null)} onDone={finish} />
+          <SurveyResultsPanel key={shown} spaceId={spaceId} survey={current} onClose={close} onDone={finish} />
         ) : null
       }
-      pick={list.items.length ? { icon: MousePointerClick, title: t("survey.pick"), hint: t("survey.pickHint") } : null}
+      pick={some ? { icon: ClipboardList, title: t("survey.pick"), hint: t("survey.pickHint") } : null}
     />
   );
 }

@@ -2,7 +2,18 @@
 import { describe, expect, it } from "vitest";
 import { ProblemError } from "../../api/http";
 import type { Asset } from "./api";
-import { bodyOf, countByStatus, draftOf, filterAssets, formatDay, nameInvalid, problemKey } from "./model";
+import {
+  bodyOf,
+  byLocation,
+  countByStatus,
+  draftOf,
+  filterAssets,
+  formatDay,
+  missingData,
+  nameInvalid,
+  problemKey,
+  recentlyChanged,
+} from "./model";
 
 const asset = (name: string, extra: Partial<Asset> = {}): Asset => ({
   name,
@@ -46,5 +57,27 @@ describe("modelo de activos (FE-26)", () => {
     expect(problemKey(new ProblemError(429, {}))).toBe("assets.err.busy");
     expect(problemKey(new Error("x"))).toBe("assets.err.server");
     expect(formatDay("2026-03-01")).toMatch(/^1 /);
+  });
+});
+
+describe("resúmenes del inventario", () => {
+  const item = (name: string, extra: Partial<Asset>) => ({ name, kind: "water", status: "active", ...extra }) as Asset;
+  const list = [
+    item("a", { location_note: "Norte", serial: "S1", updated_at: "2026-03-01T10:00:00Z" }),
+    item("b", { location_note: " Norte ", installed_on: "2025-01-01", updated_at: "2026-03-03T10:00:00Z" }),
+    item("c", { location_note: "Sur" }),
+    item("d", { location_note: "Sur", status: "retired", updated_at: "2026-03-02T10:00:00Z" }),
+  ];
+
+  it("ordena los cambios recientes y omite lo que no tiene fecha", () => {
+    expect(recentlyChanged(list, 2).map((a) => a.name)).toEqual(["b", "d"]);
+  });
+
+  it("cuenta datos por completar y ubicaciones solo de los activos en uso", () => {
+    expect(missingData(list)).toEqual({ total: 3, location: 0, installed: 2, serial: 2 });
+    expect(byLocation(list, 5)).toEqual([
+      { place: "Norte", count: 2 },
+      { place: "Sur", count: 1 },
+    ]);
   });
 });

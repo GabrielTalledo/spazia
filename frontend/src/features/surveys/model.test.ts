@@ -9,6 +9,9 @@ import {
   surveyBody,
   surveyDraft,
   validateSurvey,
+  headline,
+  preferred,
+  questionsText,
   type Survey,
 } from "./model";
 
@@ -47,5 +50,28 @@ describe("encuestas", () => {
       ["3/75", true],
       ["1/25", false],
     ]);
+  });
+});
+
+describe("selección y repaso", () => {
+  const survey = (survey_id: string, status: "draft" | "open") => ({ survey_id, status, title: "", questions: [] });
+
+  it("prefiere la primera con resultados y, si no hay, la primera", () => {
+    expect(preferred([survey("a", "draft"), survey("b", "open")])).toBe("b");
+    expect(preferred([survey("a", "draft")])).toBe("a");
+    expect(preferred([])).toBeUndefined();
+  });
+
+  it("cuenta en singular y en plural", () => {
+    expect(questionsText(1)[0]).toBe("survey.open.questionsOne");
+    expect(questionsText(2)[0]).toBe("survey.open.questions");
+  });
+
+  it("destaca el promedio de una escala o la opción más elegida", () => {
+    const scale = { question_id: "q", kind: "scale" as const, prompt: "" };
+    const choice = { ...scale, kind: "single_choice" as const, options: ["Sí", "No"] };
+    expect(headline(scale, { question_id: "q", counts: [0, 0, 1, 0, 0], mean: 3 })).toEqual({ mean: 3 });
+    expect(headline(choice, { question_id: "q", counts: [3, 1], mean: null })).toEqual({ option: "Sí", percent: 75 });
+    expect(headline(choice, undefined)).toBeNull();
   });
 });

@@ -3,8 +3,8 @@ import type { BadgeTone } from "../../components/ui/Badge";
 import type { StatusTone } from "../../components/ui/StatusPill";
 import { t, type Key } from "../../i18n";
 import type { Stage, StageTone } from "../models/StageChain";
-import type { AgentDeployment, CertificateRotation, DeviceNode, NodeCertificate } from "./fleetApi";
-import { linkState } from "./model";
+import type { AgentDeployment, CertificateRotation, DeviceNode, FleetHealth, NodeCertificate } from "./fleetApi";
+import { formatAge, linkState } from "./model";
 
 export const VERSION_FORMAT = /^\d+\.\d+\.\d+$/;
 
@@ -36,6 +36,39 @@ export function fleetHealth(nodes: DeviceNode[]) {
   };
 }
 
+export const HEALTH_COUNTS = [
+  "total",
+  "online",
+  "offline",
+  "with_alarm",
+  "outdated_agent",
+  "cert_expiring",
+  "quarantined",
+  "maintenance",
+] as const;
+export type HealthCounts = Record<(typeof HEALTH_COUNTS)[number], number>;
+
+/** Lo que los totales del servidor suman por encima de sus filas por espacio: los nodos que no están en ninguno. */
+export function unassignedCounts(h: FleetHealth): HealthCounts | null {
+  const resto = Object.fromEntries(
+    HEALTH_COUNTS.map((c) => [c, Math.max(0, h[c] - h.by_space.reduce((suma, fila) => suma + fila[c], 0))]),
+  ) as HealthCounts;
+  return resto.total > 0 ? resto : null;
+}
+
+/** Antigüedad del cálculo: por debajo de 10 s se dice «recién», no «hace 0 s». */
+export const computedText = (iso: string, now: number) =>
+  now - Date.parse(iso) < 10_000
+    ? t("fleetOps.health.justNow")
+    : t("fleetOps.health.computed", { age: formatAge(iso, now) });
+
+/** Etapas terminadas de una actualización; la completada las tiene todas aunque no detalle cada una. */
+export function stageProgress(d: AgentDeployment): { done: number; total: number } {
+  const total = d.stages.length;
+  const done = d.state === "succeeded" ? total : d.stages.filter((e) => e.status === "succeeded").length;
+  return { done, total };
+}
+
 /** Reparte los nodos en etapas de tamaño fijo; la última lleva el resto. */
 export function toStages(ids: string[], size: number): string[][] {
   const tam = Math.max(1, Math.floor(size));
@@ -58,6 +91,11 @@ export const formatDate = (iso: string) =>
 
 /** Umbrales de aviso de FE-54: crítico a 7 días o menos, aviso a 30. */
 export const certTone = (days: number): StatusTone => (days <= 7 ? "alert" : days <= 30 ? "warn" : "ok");
+
+export function leftText(days: number): string {
+  if (days <= 0) return t("fleetOps.certs.expired");
+  return days === 1 ? t("fleetOps.certs.dayLeft") : t("fleetOps.certs.daysLeft", { n: days });
+}
 
 export const isFinished = (s: AgentDeployment["state"]) => s === "succeeded" || s === "aborted" || s === "failed";
 

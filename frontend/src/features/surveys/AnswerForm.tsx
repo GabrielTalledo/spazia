@@ -61,7 +61,7 @@ function Questions({ spaceId, survey, onClose }: { spaceId: string; survey: Surv
         {t("survey.answer.anonymous")}
       </p>
       <div className="flex flex-wrap justify-end gap-2">
-        <Button type="button" variant="ghost" onClick={onClose}>
+        <Button type="button" variant="ghost" className="xl:hidden" onClick={onClose}>
           {t("survey.close")}
         </Button>
         <Button type="submit" disabled={respond.isPending}>

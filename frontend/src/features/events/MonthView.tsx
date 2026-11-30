@@ -1,5 +1,6 @@
-// Vista mensual: 6 semanas de lunes a domingo con hasta 3 elementos por día (puntos de color en móvil). Teclado: flechas
-// ±1 y ±7 días, RePág y AvPág cambian de mes, Enter abre el día. Base: MonthView del MVP, sin librería de animación.
+// Vista mensual: las semanas de lunes a domingo que tocan el mes, con hasta 3 elementos por día (puntos de color en móvil). En pantallas
+// anchas las semanas se reparten el alto de la ventana. Teclado: flechas ±1 y ±7 días, RePág y AvPág cambian de mes,
+// Enter abre el día. Base: MonthView del MVP, sin librería de animación.
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { t } from "../../i18n";
 import { cn } from "../../lib/cn";
@@ -67,7 +68,7 @@ export function MonthView(p: Props) {
       role="grid"
       aria-label={p.label}
       onKeyDown={teclado}
-      className="min-w-0 overflow-hidden rounded-card border border-border bg-surface"
+      className="flex min-w-0 flex-col overflow-hidden rounded-card border border-border bg-surface xl:flex-auto"
     >
       <div role="row" className="grid grid-cols-7 border-b border-border">
         {[1, 2, 3, 4, 5, 6, 7].map((d) => (
@@ -78,7 +79,7 @@ export function MonthView(p: Props) {
         ))}
       </div>
       {semanas.map((semana) => (
-        <div key={semana[0]} role="row" className="grid grid-cols-7 border-b border-border last:border-b-0">
+        <div key={semana[0]} role="row" className="grid grid-cols-7 border-b border-border last:border-b-0 xl:flex-1">
           {semana.map((dia) => {
             const lista = p.items.filter((i) => segmentOnDay(i, dia, p.tz) !== null);
             const delMes = dia.slice(0, 7) === p.anchor.slice(0, 7);
@@ -96,7 +97,7 @@ export function MonthView(p: Props) {
                 role="gridcell"
                 aria-selected={dia === enfocado}
                 className={cn(
-                  "flex min-h-14 min-w-0 flex-col gap-0.5 border-l border-border p-0.5 first:border-l-0 sm:min-h-24 sm:p-1",
+                  "flex min-h-14 min-w-0 flex-col gap-0.5 border-l border-border p-0.5 first:border-l-0 sm:min-h-24 sm:p-1 xl:min-h-20",
                   !delMes && "bg-sunken",
                 )}
               >

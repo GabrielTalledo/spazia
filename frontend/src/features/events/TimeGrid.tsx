@@ -9,7 +9,7 @@ import { gridBounds, lanes, type CalItem } from "./calendar";
 import { EventChip } from "./EventChip";
 import { segmentOnDay, type Segment } from "./schedule";
 
-const PX_PER_HOUR = 44;
+const PX_PER_HOUR = 48;
 const PX_PER_MIN = PX_PER_HOUR / 60;
 
 export interface TimeGridProps {
@@ -64,7 +64,7 @@ export function TimeGrid(p: TimeGridProps) {
       role="region"
       aria-label={p.label}
       tabIndex={0}
-      className="max-h-[40rem] overflow-auto rounded-card border border-border bg-surface"
+      className="max-h-[40rem] overflow-auto rounded-card border border-border bg-surface xl:max-h-max xl:min-h-[32rem] xl:grow xl:basis-0"
     >
       <div
         className="sticky top-0 z-10 grid border-b border-border bg-surface"

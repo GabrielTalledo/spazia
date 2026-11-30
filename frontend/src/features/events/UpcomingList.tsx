@@ -8,7 +8,7 @@ import { formatDay, zoneDate } from "../bookings/model";
 import { Tag } from "../bookings/parts";
 import { Module, ModuleNote } from "../../routes/panel/Module";
 import type { SpaceEvent } from "./api";
-import { rangeLabel } from "./schedule";
+import { monthShort, rangeLabel } from "./schedule";
 import { isFull, seatsLabel } from "./model";
 
 interface Props {
@@ -20,6 +20,7 @@ interface Props {
   now: number;
   onRetry: () => void;
   onOpen: (eventId: string) => void;
+  className?: string;
 }
 
 const LIMIT = 8;
@@ -31,7 +32,7 @@ export function UpcomingList(p: Props) {
     .slice(0, LIMIT);
 
   return (
-    <Module title={t("events.upcoming.title")}>
+    <Module title={t("events.upcoming.title")} className={p.className}>
       {p.status === "pending" ? (
         <div aria-hidden="true" className="flex flex-col gap-2">
           {[0, 1, 2].map((i) => (
@@ -66,9 +67,15 @@ export function UpcomingList(p: Props) {
                   onClick={() => e.event_id && p.onOpen(e.event_id)}
                   className="flex w-full items-start gap-2 rounded-inner py-1.5 text-left transition-[background-color,transform] duration-(--dur-fast) ease-spazia hover:bg-hover motion-safe:active:scale-[0.99]"
                 >
-                  <span className="flex w-11 shrink-0 flex-col items-center rounded-inner bg-sunken py-0.5">
-                    <span className="text-xs text-fg-2 capitalize">{formatDay(dia, "weekday")}</span>
+                  {/* La fecha completa la lee el texto oculto de la fila; la ficha visible dice día, número y mes. */}
+                  <span
+                    aria-hidden="true"
+                    data-testid="event-date"
+                    className="flex w-11 shrink-0 flex-col items-center rounded-inner bg-sunken py-0.5 leading-tight"
+                  >
+                    <span className="text-xs text-fg-2">{formatDay(dia, "weekday")}</span>
                     <span className="num text-base font-semibold text-fg">{formatDay(dia, "number")}</span>
+                    <span className="text-xs text-fg-2">{monthShort(dia)}</span>
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-medium text-fg">{e.title}</span>

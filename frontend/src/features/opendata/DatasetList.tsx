@@ -2,12 +2,10 @@
 import { Badge } from "../../components/ui/Badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../../components/ui/Table";
 import { t } from "../../i18n";
-import { DATASET_TONE, type Dataset } from "./model";
+import { DATASET_TONE, showDay, type Dataset } from "./model";
 
 const COLUMNS = ["od.col.title", "od.col.kind", "od.col.period", "od.col.state"] as const;
 const CELL = "whitespace-normal! max-md:h-auto max-md:p-0";
-const DATE = new Intl.DateTimeFormat("es-PE", { dateStyle: "medium", timeZone: "UTC" });
-const show = (day: string) => DATE.format(new Date(day));
 
 export function DatasetList({
   items,
@@ -46,7 +44,7 @@ export function DatasetList({
                 {d.title}
               </button>
               <span className="block truncate text-xs text-fg-2">
-                {t("od.spacesCount", { count: d.space_ids.length })}
+                {t(d.space_ids.length === 1 ? "od.spacesCountOne" : "od.spacesCount", { count: d.space_ids.length })}
               </span>
             </TableCell>
             <TableCell className={`text-fg-2 ${CELL}`}>
@@ -54,8 +52,8 @@ export function DatasetList({
             </TableCell>
             <TableCell className={`num text-fg-2 ${CELL}`}>
               {d.to
-                ? t("od.period.closed", { from: show(d.from), to: show(d.to) })
-                : t("od.period.open", { from: show(d.from) })}
+                ? t("od.period.closed", { from: showDay(d.from), to: showDay(d.to) })
+                : t("od.period.open", { from: showDay(d.from) })}
             </TableCell>
             <TableCell className={CELL}>
               <Badge tone={DATASET_TONE[d.status ?? "draft"]}>{t(`od.state.${d.status ?? "draft"}`)}</Badge>

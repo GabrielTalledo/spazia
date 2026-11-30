@@ -14,7 +14,7 @@ import { Dialog } from "../identity/Dialog";
 import { problemCode } from "../identity/http";
 import { TotpCancelled, useTotpGuard } from "../identity/TotpDialog";
 import { Module, Toast } from "../notifications/parts";
-import { certTone, formatDate, revokeReasonKey } from "./fleetModel";
+import { certTone, formatDate, leftText, revokeReasonKey } from "./fleetModel";
 import {
   listFleetCertificates,
   listNodeCertificates,
@@ -37,11 +37,6 @@ const ERRORES: Record<string, Key> = {
   node_offline: "fleetOps.certs.err.offline",
   node_retired: "fleetOps.certs.err.retired",
 };
-
-function leftText(days: number): string {
-  if (days <= 0) return t("fleetOps.certs.expired");
-  return days === 1 ? t("fleetOps.certs.dayLeft") : t("fleetOps.certs.daysLeft", { n: days });
-}
 
 function HistoryDialog({ nodeId, name, onClose }: { nodeId: string; name: string; onClose: () => void }) {
   const historia = useQuery({
@@ -167,7 +162,10 @@ export function CertificatesPanel() {
             <TableBody>
               {filas.map((c) => (
                 <TableRow key={c.certificate_id} data-testid="cert-row">
-                  <TableCell className="font-medium whitespace-normal">{nombre(c.node_id)}</TableCell>
+                  <TableCell className="font-medium">
+                    {/* En angosto el nombre parte líneas para que las acciones no queden cortadas. */}
+                    <span className="block whitespace-normal sm:whitespace-nowrap">{nombre(c.node_id)}</span>
+                  </TableCell>
                   <TableCell>
                     <StatusPill tone={certTone(c.days_left)}>{leftText(c.days_left)}</StatusPill>
                   </TableCell>

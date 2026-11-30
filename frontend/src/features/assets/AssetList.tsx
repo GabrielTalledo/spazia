@@ -9,17 +9,22 @@ import { formatDay, KIND_KEY, STATUS } from "./model";
 
 interface Props {
   assets: readonly Asset[];
+  /** Activo cuya ficha se está mostrando. */
+  selected?: string | null;
   onOpen: (assetId: string) => void;
 }
 
 const NAME =
   "cursor-pointer rounded-control text-left font-medium text-fg underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-(--ring)";
 
+/** La fecha de instalación solo cabe cuando la tabla es ancha; la ficha la muestra siempre. */
+const WIDE = "@max-2xl:hidden";
+
 const StatusTag = ({ asset }: { asset: Asset }) => (
   <Tag tone={STATUS[asset.status].tone}>{t(STATUS[asset.status].key)}</Tag>
 );
 
-function Cards({ assets, onOpen }: Props) {
+function Cards({ assets, selected, onOpen }: Props) {
   return (
     <ul className="grid gap-2 md:hidden" aria-label={t("assets.list")}>
       {assets.map((a) => (
@@ -27,6 +32,7 @@ function Cards({ assets, onOpen }: Props) {
           <button
             type="button"
             data-asset={a.asset_id}
+            aria-current={selected === a.asset_id || undefined}
             onClick={() => onOpen(a.asset_id as string)}
             className="flex w-full cursor-pointer items-center gap-2 rounded-card border border-border bg-surface p-(--pad-card) text-left outline-none transition-transform duration-(--dur-fast) ease-spazia hover:bg-hover focus-visible:ring-2 focus-visible:ring-(--ring) active:scale-[0.99] motion-reduce:transition-none"
           >
@@ -50,11 +56,11 @@ function Cards({ assets, onOpen }: Props) {
   );
 }
 
-export function AssetList({ assets, onOpen }: Props) {
+export function AssetList({ assets, selected, onOpen }: Props) {
   return (
     <>
-      <Cards assets={assets} onOpen={onOpen} />
-      <div className="hidden rounded-card border border-border bg-surface md:block">
+      <Cards assets={assets} selected={selected} onOpen={onOpen} />
+      <div className="@container hidden rounded-card border border-border bg-surface md:block">
         <Table>
           <TableCaption className="sr-only">{t("assets.list")}</TableCaption>
           <TableHeader>
@@ -63,16 +69,23 @@ export function AssetList({ assets, onOpen }: Props) {
               <TableHead scope="col">{t("assets.col.kind")}</TableHead>
               <TableHead scope="col">{t("assets.col.status")}</TableHead>
               <TableHead scope="col">{t("assets.col.location")}</TableHead>
-              <TableHead scope="col">{t("assets.col.installed")}</TableHead>
+              <TableHead scope="col" className={WIDE}>
+                {t("assets.col.installed")}
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {assets.map((a) => (
-              <TableRow key={a.asset_id} className="datum-flash">
+              <TableRow
+                key={a.asset_id}
+                data-state={selected === a.asset_id ? "selected" : undefined}
+                className="datum-flash"
+              >
                 <TableCell className="max-w-80 whitespace-normal">
                   <button
                     type="button"
                     data-asset={a.asset_id}
+                    aria-current={selected === a.asset_id || undefined}
                     onClick={() => onOpen(a.asset_id as string)}
                     className={NAME}
                   >
@@ -83,10 +96,10 @@ export function AssetList({ assets, onOpen }: Props) {
                 <TableCell>
                   <StatusTag asset={a} />
                 </TableCell>
-                <TableCell className="max-w-72 truncate text-fg-2" title={a.location_note ?? undefined}>
+                <TableCell className="min-w-36 whitespace-normal text-fg-2">
                   {a.location_note || t("assets.noLocation")}
                 </TableCell>
-                <TableCell className="text-fg-2">
+                <TableCell className={`text-fg-2 ${WIDE}`}>
                   {a.installed_on ? formatDay(a.installed_on) : t("assets.noDate")}
                 </TableCell>
               </TableRow>
