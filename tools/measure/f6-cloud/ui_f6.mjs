@@ -32,7 +32,7 @@ const session = (role) => JSON.parse(execFileSync("aws", ["--profile", "spazia-d
 const browser = await chromium.launch();
 async function open(role, width, height) {
   const s = session(role);
-  const ctx = await browser.newContext({ viewport: { width, height }, locale: "es-PE", timezoneId: "America/Lima", colorScheme: "light" });
+  const ctx = await browser.newContext({ viewport: { width, height }, locale: "es-PE", timezoneId: "America/Lima", colorScheme: process.env.THEME || "light" });
   await ctx.addCookies([{ name: "__Host-session", value: s.session, url: BASE, secure: true, httpOnly: true }, { name: "XSRF-TOKEN", value: s.csrf, url: BASE, secure: true }]);
   await ctx.addInitScript(() => localStorage.setItem("spazia.session", "1"));
   await ctx.route("**/api/v1/auth/sessions/current", (r) => (r.request().method() === "DELETE" ? r.abort() : r.continue()));
