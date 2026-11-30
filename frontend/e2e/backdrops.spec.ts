@@ -141,7 +141,8 @@ test("las fuentes nuevas se eligen y alinean las cifras", async ({ page }) => {
     await expect(page.locator("html")).toHaveAttribute("data-font", fuente);
     const anchos = await page.evaluate(async () => {
       const familia = getComputedStyle(document.body).fontFamily;
-      await document.fonts.load(`16px ${familia}`);
+      // Solo la familia principal: la de reserva usa una fuente local que no todo sistema tiene.
+      await document.fonts.load(`16px ${familia.split(",")[0]}`);
       return ["1111111111", "0000000000"].map((cifras) => {
         const muestra = document.body.appendChild(document.createElement("span"));
         muestra.className = "num";
