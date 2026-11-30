@@ -115,6 +115,9 @@ class AnalysisApiTest {
         assertThat(item.get("reference").asDouble()).isEqualTo(100.0).isEqualTo(port.items().getFirst().reference());
         assertThat(item.get("minutes").asInt()).isEqualTo(2);
         assertThat(item.get("explanation").asString()).isNotBlank();
+        MockHttpServletResponse every = call("/api/v1/spaces/" + space + "/anomalies", session("operator", space));
+        assertThat(every.getStatus()).isEqualTo(200);
+        assertThat(json.readTree(every.getContentAsString(StandardCharsets.UTF_8)).get("total").asInt()).isEqualTo(1);
     }
 
     @Test

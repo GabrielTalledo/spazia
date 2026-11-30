@@ -17466,9 +17466,9 @@ export interface operations {
     };
     listSpaceAnomalies: {
         parameters: {
-            query: {
-                /** @description Código de variable. */
-                variable: components["parameters"]["q_variable"];
+            query?: {
+                /** @description Código de variable; sin él, todas las habilitadas. */
+                variable?: string;
                 /** @description Primer día (zona del espacio). */
                 from?: string;
                 /** @description Último día (zona del espacio). */

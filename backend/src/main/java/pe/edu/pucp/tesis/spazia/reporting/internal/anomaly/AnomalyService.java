@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -71,7 +72,9 @@ class AnomalyService implements Anomalies {
         if (!first.isAfter(today) && !last.isBefore(today)) {
             rows.addAll(detect(spaceId, variable, today, zone));
         }
-        return rows.stream().filter(r -> rule == null || r.episode().rule() == rule)
+        Set<String> enabled = spaces.enabledVariables(spaceId).keySet();
+        return rows.stream().filter(r -> enabled.contains(r.variable()))
+                .filter(r -> rule == null || r.episode().rule() == rule)
                 .sorted(Comparator.<AnomalyStore.Row, Instant>comparing(r -> r.episode().start())
                         .thenComparing(AnomalyStore.Row::anomalyId).reversed())
                 .toList();
