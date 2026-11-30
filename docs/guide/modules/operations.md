@@ -142,3 +142,6 @@ Decisión: la validación 422 del activo vive en el tablero (`WorkItemService`),
 
 13. **¿Por qué no hay un túnel de mantenimiento?** Un túnel o SSH abre una superficie de ataque entrante (SD-14); la sesión solo admite diagnósticos de una lista cerrada, con vigencia corta y auditados (ADR-0025). Ver [`MaintenanceSessionService`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/operations/internal/session/MaintenanceSessionService.java).
 14. **¿Cómo se impide enlazar un activo de otro espacio?** El tablero valida con `Assets.usable(spaceId, assetId)`, que filtra por el espacio de la tarea. Ver [`AssetFlowIT`](../../../backend/src/test/java/pe/edu/pucp/tesis/spazia/operations/internal/assets/AssetFlowIT.java).
+
+## F5 · Cimientos (LOTE-F5-01)
+La migración [`V202611291050`](../../../backend/src/main/resources/db/migration/operations/V202611291050__operations_f5.sql) crea incidencias (solo texto), activos, y comentarios, historial y listas del tablero; las claves foráneas compuestas con `space_id` impiden enlaces entre espacios (INV-05). El lote publica [`WorkItems`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/operations/api/WorkItems.java) y [`Assets`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/operations/api/Assets.java), con la autorización dentro de `operations`.

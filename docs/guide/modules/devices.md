@@ -221,3 +221,6 @@ Núcleo: [`NodeDecommissionTest`](../../../backend/src/test/java/pe/edu/pucp/tes
 La clase `diagnostic` (migración `V202611292311__devices_command_diagnostic.sql`, que amplía `ck_command_class`) vale 60 s y admite un reenvío. El `result` del acuse se guarda solo si la orden terminó bien, el tipo coincide y mide ≤ 8 KiB como `jsonb::text`, medido en el mismo `UPDATE`; un resultado que no cumple no anula el acuse. El nodo rechaza con `failed` y `session_invalid` o `wrong_target` (A6, A7). Prueba: `MaintenanceSessionIT` (en `operations`).
 
 Decisión: el núcleo no confía en el tamaño que declara el nodo; lo mide la base al guardar (R11, INV-07).
+
+## F5 · Cimientos (LOTE-F5-01)
+La migración [`V202611291030`](../../../backend/src/main/resources/db/migration/devices/V202611291030__devices_f5.sql) añade baja, modo y grupo de despliegue al nodo, y los certificados por nodo (se guarda el identificador, nunca la clave). El lote publica [`FleetHealth`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/devices/api/FleetHealth.java), [`NodeModes`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/devices/api/NodeModes.java) y [`MaintenanceCommands`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/devices/api/MaintenanceCommands.java) para que otros módulos usen la flota sin acceder a sus tablas (CP-03).

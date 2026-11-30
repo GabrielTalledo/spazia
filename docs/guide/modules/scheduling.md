@@ -66,3 +66,6 @@ La tabla muestra que la ventana única del planificador no basta: cada manejador
 5. **¿Cuándo se anuncia el fin de una tarea?** Solo con estado definitivo y en la transacción que lo fija, para no avisar de fallos que un reintento aún puede resolver. Ver [`RunStore`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/scheduling/internal/RunStore.java) y [`TaskRunFinishedTest`](../../../backend/src/test/java/pe/edu/pucp/tesis/spazia/scheduling/internal/TaskRunFinishedTest.java).
 
 Código: `backend/src/main/java/pe/edu/pucp/tesis/spazia/scheduling/`.
+
+## F5 · Cimientos (LOTE-F5-01)
+[`TaskType`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/scheduling/TaskType.java) y [`V202611291080`](../../../backend/src/main/resources/db/migration/scheduling/V202611291080__scheduling_f5_kinds.sql) amplían el catálogo con siete tipos: `waitlist_offers`, `no_show_release`, `reservation_series`, `newsletter`, `telegram_poll`, `anomaly_scan` y `work_item_escalation`. Solo `newsletter` es por espacio; los demás son de plataforma y admiten únicamente alcance global (DLT-017). El manejador de cada tipo vive en su módulo dueño.
