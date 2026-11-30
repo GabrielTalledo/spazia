@@ -51,7 +51,7 @@ class AnomalyController {
         }
         List<FieldIssue> issues = new ArrayList<>();
         Map<String, EnabledVariable> variables = spaces.enabledVariables(spaceId);
-        if (variable == null || !variables.containsKey(variable)) {
+        if (variable != null && !variables.containsKey(variable)) {
             issues.add(new FieldIssue("variable", "Elige una variable habilitada en este espacio."));
         }
         LocalDate first = date(from, "from", issues);

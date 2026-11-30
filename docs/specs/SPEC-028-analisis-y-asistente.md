@@ -78,7 +78,7 @@ Marcas: [SUPUESTO] valor decidido sin respaldo directo del diseño, configurable
 
 | operationId | Método y ruta | x-roles · x-scope | Éxito | Además |
 |---|---|---|---|---|
-| `listSpaceAnomalies` | GET `/api/v1/spaces/{space_id}/anomalies` (`variable`, `from`, `to` fecha, `rule`, `cursor`, `limit` ≤ 100) | operator, admin · space | 200 `AnomalyPage` | — |
+| `listSpaceAnomalies` | GET `/api/v1/spaces/{space_id}/anomalies` (`variable` opcional: sin ella, todas las habilitadas; `from`, `to` fecha, `rule`, `cursor`, `limit` ≤ 100) | operator, admin · space | 200 `AnomalyPage` | — |
 | `getSpaceForecast` | GET `/api/v1/spaces/{space_id}/forecast` (`date` opcional, por omisión mañana local; ≤ hoy + 7 días) | operator, admin · space | 200 `Forecast` | — |
 | `getUviComparison` | GET `/api/v1/spaces/{space_id}/uvi-comparison` (`date` ≤ mañana) | operator, admin · space | 200 `UviComparison` | — |
 | `getModelComparison` | GET `/api/v1/validation/model-comparison` (`campaign_id` repetible 1–20, `tolerance` 0–5, por omisión 1) | admin · global | 200 `ModelComparison` | 422 sin muestras pareadas |
