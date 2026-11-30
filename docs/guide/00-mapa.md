@@ -109,3 +109,14 @@ La fila resume el lote: el análisis no usa el modelo de lenguaje, y las accione
 | 07 Activos, plantillas de espacio, sesión de mantenimiento y fachada SensorThings | SPEC-030 · ADR-0025, ADR-0026 · DPR-100 | [`operations`](modules/operations.md) (activos y sesión), [`space`](modules/space.md) (plantillas), [`integration`](modules/integration.md) (§9), [`devices`](modules/devices.md) (`MaintenanceCommands`), [`booking`](modules/booking.md) y [`alerting`](modules/alerting.md) (copia desde plantilla), [`shared`](modules/shared.md) (alcance `template_write`) | `operations/V202611291050` (`asset`, `maintenance_session`; LOTE-F5-01), `space/V202611291040` (`space_template`; LOTE-F5-01), `devices/V202611292311` (clase `diagnostic`), `shared/V202611292330` (`template_write`), `space/V202611292331` (nombre de plantilla) | `MaintenanceSessionIT`, `AssetFlowIT`, `SpaceTemplateFlowTest`, `SensorThingsFacadeTest`, `ModuleBoundariesTest` | `frontend/src/features/assets/`, `frontend/src/features/spaces/Template*`, `frontend/src/features/devices/MaintenanceSession*`, `frontend/src/features/api-admin/SensorThingsPanel.tsx`, `frontend/src/features/board/AssetField.tsx` |
 
 La fila muestra que ninguna capacidad nueva abre una conexión entrante: la sesión de mantenimiento usa órdenes de `devices` y la fachada reusa la API pública.
+
+## F5 · Cimientos (LOTE-F5-01) y correcciones
+
+| Lote | SPEC · ADR | Módulos (guía) | Migraciones | Contratos |
+|---|---|---|---|---|
+| 01 Contratos, datos y puertos | SPEC-025 a SPEC-030 · ADR-0025 a ADR-0029 | [`assistant`](modules/assistant.md), [`booking`](modules/booking.md), [`devices`](modules/devices.md), [`identity`](modules/identity.md), [`notification`](modules/notification.md), [`operations`](modules/operations.md), [`reporting`](modules/reporting.md), [`scheduling`](modules/scheduling.md), [`shared`](modules/shared.md), [`space`](modules/space.md) | `V2026112910x0__*` de cada módulo (de `booking` a `identity`) y `scheduling/V202611291080` | `spazia-api`, `public-api`, `sensorthings.openapi.yaml` |
+
+La fila muestra que contratos, tablas y puertos se fijaron antes de las implementaciones de los lotes 02 a 07.
+
+La verificación en la nube detectó tres correcciones, fusionadas en el PR #119: la cancelación de reservas desde el asistente y la lista de plantillas y los episodios sin variable junto con el perfil por hora con fechas completas.
+

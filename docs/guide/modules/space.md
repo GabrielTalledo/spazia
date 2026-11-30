@@ -94,3 +94,6 @@ Decisión: la copia viaja en un evento síncrono y no en `@ApplicationModuleList
 **Pregunta de defensa.** **¿Por qué copiar y no referenciar la plantilla?** Una referencia viva haría que un cambio de la plantilla alterara espacios en operación sin que su operador lo decida; la copia más la versión dejan trazado el origen sin acoplarlos (R6).
 
 **Consulta publicada para SensorThings (LOTE-F5-07).** `PublicSpaceQuery` suma `publicDataSpaces` (espacios activos con datos públicos del ámbito de la clave) y `variableCatalog`, que usa la fachada de `integration` sin leer tablas de `space`.
+
+## F5 · Cimientos (LOTE-F5-01)
+La migración [`V202611291040`](../../../backend/src/main/resources/db/migration/space/V202611291040__space_f5.sql) crea `space_template`, siembra cinco plantillas del sistema (valores [SUPUESTO] editables) y guarda en `space` la versión copiada. El lote publica [`SpaceTemplates`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/space/api/SpaceTemplates.java).

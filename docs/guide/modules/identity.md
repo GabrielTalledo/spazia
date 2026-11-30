@@ -62,3 +62,8 @@ Preguntas de defensa:
 [`TestSessionOrder`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/identity/internal/TestSessionOrder.java) asigna a la cuenta de cada rol un nombre para personas (`displayName`: «Administración», «Operación» o «Visitante») en lugar de un rótulo interno, y al emitir una sesión corrige con un `UPDATE` el nombre de las cuentas ya creadas (constitución, regla 10). El emisor, el sujeto, el correo `*.invalid` y la marca `is_test_account` no cambian, de modo que la cuenta sigue identificada como operativa en la base aunque la interfaz no lo muestre. Sin prueba automatizada propia [NO VERIFICADO por prueba].
 
 Pregunta de defensa: **¿ocultar el rótulo no confunde una cuenta operativa con una real?** No en el servidor: `is_test_account` y el emisor `urn:spazia:test-account` la distinguen (`ck_app_user_test_account`, sesiones ≤ 2 h); solo el texto visible deja de exponer un término interno.
+
+## F5 · Cimientos (LOTE-F5-01)
+[`FeatureSwitch`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/identity/FeatureSwitch.java) suma los interruptores `telegram` (encendido por omisión) y `sensorthings_facade` (apagado por omisión, ADR-0026: la fachada responde 404 mientras lo esté), sembrados por [`V202611291070`](../../../backend/src/main/resources/db/migration/identity/V202611291070__identity_f5.sql). El lote del tablero agrega además a [`RetentionPolicyController`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/identity/internal/privacy/RetentionPolicyController.java) el plazo de las incidencias cerradas: 730 días, con purga programada (RNF-14).
+
+**Pregunta de defensa.** **¿Por qué la fachada nace apagada?** Porque abre una superficie de lectura nueva; se activa solo por decisión del administrador (SD-14).

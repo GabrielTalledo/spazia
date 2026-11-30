@@ -119,3 +119,6 @@ Código: `backend/src/main/java/pe/edu/pucp/tesis/spazia/notification/`.
 La tabla muestra que el destinatario se decide por rol y espacio. El aviso de incidencia lleva la categoría, no la descripción ni quién la reportó. La deduplicación usa origen, persona y canal; en las vencidas, el origen combina tarea, etapa y fecha límite, por lo que repetir el evento no duplica el aviso. No hay tablas nuevas.
 
 Pregunta de defensa: **13. ¿Qué pasa si el aviso falla?** La tarea o la incidencia ya quedó guardada, porque el oyente actúa después de la transacción que publica el hecho; rige el límite abierto de §9 sobre publicaciones incompletas. Prueba: [`BoardFlowIT`](../../../backend/src/test/java/pe/edu/pucp/tesis/spazia/operations/internal/board/BoardFlowIT.java).
+
+## F5 · Cimientos (LOTE-F5-01)
+La migración [`V202611291010`](../../../backend/src/main/resources/db/migration/notification/V202611291010__notification_f5.sql) crea boletín, aprobación de envíos masivos, encuestas anónimas y vínculo con Telegram. El lote publica [`TelegramChannel`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/notification/api/TelegramChannel.java); el *token* del bot no sale del adaptador. El detalle está en la sección 10.

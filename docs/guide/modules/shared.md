@@ -141,3 +141,8 @@ El diagrama muestra que los puertos y eventos de `shared` invierten la dependenc
 
 ## F5 · Alcance `template_write` (LOTE-F5-07)
 La migración `V202611292330__shared_template_write_scope.sql` suma el ámbito `template_write` a `ck_rate_bucket_scope` (aditiva) para el límite de 30 escrituras por minuto y persona en las plantillas de espacio (DLT-028, `space`).
+
+## F5 · Cimientos (LOTE-F5-01)
+[`FixedWindowLimit`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/shared/FixedWindowLimit.java) concentra el límite de ventana fija sobre `rate_bucket` (DLT-028) en un solo `UPSERT`, de modo que dos réplicas no aceptan más que el límite y los módulos no copian la consulta. Cuando se supera, devuelve los segundos de espera. Los ámbitos nuevos de F5 se agregan con migraciones aditivas.
+
+**Pregunta de defensa.** **¿Por qué el contador está en la base y no en memoria?** Porque en memoria cada réplica contaría por separado y el límite efectivo se multiplicaría.

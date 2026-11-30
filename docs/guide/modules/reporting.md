@@ -123,3 +123,6 @@ Preguntas de defensa:
 16. **¿Qué ocurre si la fuente externa de IUV está caída?** La comparación se omite sin error: 200 con la serie medida sola, sin traza en la interfaz y sin copia vencida. La consulta va fuera de la transacción y con 3 s de tope para no retener conexiones de la base. Ver [`UviForecasts`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/reporting/internal/uvi/UviForecasts.java) y `HttpUviSourceTest`.
 
 Código: `backend/src/main/java/pe/edu/pucp/tesis/spazia/reporting/`.
+
+## F5 · Cimientos (LOTE-F5-01)
+La migración [`V202611291020`](../../../backend/src/main/resources/db/migration/reporting/V202611291020__reporting_f5.sql) crea `anomaly`, la copia del pronóstico externo de IUV y los conjuntos de datos abiertos, con sus procedimientos de purga. El lote publica [`Anomalies`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/reporting/api/Anomalies.java) (la API y el asistente leen la misma lista) y [`OpenData`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/reporting/api/OpenData.java) (solo agregados con supresión de celdas pequeñas, ADR-0029).
