@@ -24,7 +24,7 @@ export function useNow(periodoMs = 15_000): number {
 }
 
 export function useDeviceNodes() {
-  const { espacios } = useSpaces();
+  const { espacios, todos } = useSpaces();
   const consulta = useQuery({
     queryKey: dkeys.nodes,
     queryFn: ({ signal }) => listNodes({ signal }),
@@ -32,8 +32,8 @@ export function useDeviceNodes() {
     refetchInterval: POLL_MS,
   });
   const nodes: DeviceNode[] = consulta.data ?? [];
-  const names = nodeNames(nodes, espacios);
-  return { ...consulta, nodes, names, espacios };
+  const names = nodeNames(nodes, todos);
+  return { ...consulta, nodes, names, espacios, todos };
 }
 
 /** Ficha: 404 y 403 se tratan igual (INV-05, DLT-037). */

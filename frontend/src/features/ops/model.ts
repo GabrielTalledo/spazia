@@ -3,16 +3,16 @@
 import type { BadgeTone } from "../../components/ui/Badge";
 import { t, type Key } from "../../i18n";
 import type { BackupArtifact, BackupDrill, BackupDrillWrite, HealthAlarm, SloStatus } from "./api";
+import { formatDateTime } from "../../lib/datetime";
 
 /** Tolerancias del ensayo de restauración (RNF-08): recuperar en 30 min o menos y perder 5 min de datos o menos. */
 export const RTO_MAX_SECONDS = 1800;
 export const RPO_MAX_SECONDS = 300;
 
 const nf = (max: number) => new Intl.NumberFormat("es-PE", { maximumFractionDigits: max });
-const dt = new Intl.DateTimeFormat("es-PE", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
 export const num = (n: number, max = 1) => nf(max).format(n);
-export const dateTime = (iso: string | null | undefined) => (iso ? dt.format(new Date(iso)) : null);
+export const dateTime = (iso: string | null | undefined) => (iso ? formatDateTime(iso) : null);
 
 /** Duración legible: «45 s», «12 min» o «1 h 5 min». */
 export function duration(seconds: number | null | undefined): string | null {

@@ -6,6 +6,7 @@ import { useNow } from "../../routes/panel/hooks/useNow";
 import { Module } from "../notifications/parts";
 import { useMyNotices, type MyNotice } from "./api";
 import { Empty, Failed, Loading, ModuleLink } from "./parts";
+import { formatDayMonth, LIMA } from "../../lib/datetime";
 
 const KIND: Record<MyNotice["kind"], { label: Key; tone: BadgeTone }> = {
   info: { label: "home.kind.info", tone: "accent" },
@@ -13,7 +14,6 @@ const KIND: Record<MyNotice["kind"], { label: Key; tone: BadgeTone }> = {
   maintenance: { label: "home.kind.maintenance", tone: "warn" },
   event: { label: "home.kind.event", tone: "ok" },
 };
-const UNTIL = new Intl.DateTimeFormat("es-PE", { timeZone: "America/Lima", day: "numeric", month: "short" });
 
 function Item({ notice }: { notice: MyNotice }) {
   return (
@@ -27,7 +27,7 @@ function Item({ notice }: { notice: MyNotice }) {
           <span className="text-xs text-fg-2">
             {notice.space_name}
             {notice.expires_at
-              ? ` · ${t("home.notices.until", { date: UNTIL.format(new Date(notice.expires_at)) })}`
+              ? ` · ${t("home.notices.until", { date: formatDayMonth(notice.expires_at, { tz: LIMA }) })}`
               : ""}
           </span>
           <span className="text-xs font-medium text-accent group-open:hidden">{t("home.notices.more")}</span>

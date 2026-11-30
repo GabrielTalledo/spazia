@@ -6,6 +6,7 @@ import { cn } from "../../lib/cn";
 import { t, type Key } from "../../i18n";
 import type { Metric, NodeMetricSeries } from "./api";
 import { formatTime } from "./model";
+import { useDateTimeFormat } from "../../lib/datetime";
 
 interface Threshold {
   value: number;
@@ -58,6 +59,7 @@ function useThemeTick(): number {
 function Canvas({ metric, serie, label }: { metric: Metric; serie: NodeMetricSeries; label: string }) {
   const caja = useRef<HTMLDivElement>(null);
   const tema = useThemeTick();
+  const formatos = useDateTimeFormat();
   useEffect(() => {
     const host = caja.current;
     if (!host) return;
@@ -94,6 +96,7 @@ function Canvas({ metric, serie, label }: { metric: Metric; serie: NodeMetricSer
               grid: { stroke: color("--border"), width: 1 },
               ticks: { show: false },
               size: 28,
+              space: 80,
               values: timeAxisValues,
             },
             {
@@ -148,7 +151,7 @@ function Canvas({ metric, serie, label }: { metric: Metric; serie: NodeMetricSer
       vivo = false;
       destruir();
     };
-  }, [metric, serie, tema]);
+  }, [metric, serie, tema, formatos]);
   return <div ref={caja} role="img" aria-label={label} className="h-34 w-full" />;
 }
 

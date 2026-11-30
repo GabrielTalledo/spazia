@@ -5,6 +5,7 @@ import { addDays, formatDay, zonedInstant } from "../bookings/model";
 import { isoWeekday } from "../bookings/series";
 import type { SpaceCalendar } from "./api";
 import type { Segment } from "./schedule";
+import { formatDate, formatDayMonth, formatMonthYear } from "../../lib/datetime";
 
 export type CalendarView = "month" | "week" | "day";
 export const CALENDAR_VIEWS: CalendarView[] = ["month", "week", "day"];
@@ -45,16 +46,13 @@ export function periodRange(view: CalendarView, anchor: string, tz: string): { f
   return { from: zonedInstant(primero, "00:00", tz), to: zonedInstant(addMonths(primero, 1), "00:00", tz) };
 }
 
-const utc = (date: string, o: Intl.DateTimeFormatOptions) =>
-  new Intl.DateTimeFormat("es-PE", { ...o, timeZone: "UTC" }).format(Date.parse(`${date}T12:00:00Z`));
-
 export function rangeTitle(view: CalendarView, anchor: string): string {
-  if (view === "month") return utc(anchor, { month: "long", year: "numeric" });
+  if (view === "month") return formatMonthYear(anchor);
   if (view === "day") return formatDay(anchor, "long");
   const dias = visibleDays("week", anchor);
   return t("events.range.week", {
-    from: utc(dias[0], { day: "numeric", month: "short" }),
-    to: utc(dias[6], { day: "numeric", month: "short", year: "numeric" }),
+    from: formatDayMonth(dias[0]),
+    to: formatDate(dias[6]),
   });
 }
 

@@ -2,6 +2,7 @@
 import { t } from "../../i18n";
 import type { ReportInsightSet } from "./api";
 import { insightBlocks } from "./summaryModel";
+import { localizeTimes } from "../../lib/datetime";
 
 export function Insights({ set }: { set: ReportInsightSet | undefined }) {
   if (!set) return null;
@@ -13,7 +14,7 @@ export function Insights({ set }: { set: ReportInsightSet | undefined }) {
           <ul className="grid gap-2">
             {block.points.map((p, i) => (
               <li key={i} className="rounded-control border border-border p-2">
-                <p className="text-sm text-fg">{p.text}</p>
+                <p className="text-sm text-fg">{localizeTimes(p.text)}</p>
                 {p.basis.length > 0 ? (
                   <p className="text-xs text-fg-3">
                     {t("reports.summary.insights.basis", { basis: p.basis.join("; ") })}

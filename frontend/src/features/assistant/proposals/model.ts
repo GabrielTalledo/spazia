@@ -4,6 +4,7 @@ import type { BadgeTone } from "../../../components/ui/Badge";
 import { t, type MessageKey } from "../../../i18n";
 import { DEFAULT_TZ } from "../../bookings/hooks";
 import type { ProposedAction } from "./api";
+import { formatClock, formatDate } from "../../../lib/datetime";
 
 export type Status = ProposedAction["status"];
 
@@ -24,17 +25,14 @@ export function remaining(action: ProposedAction, now: number): string {
   return minutes < 1 ? t("assistant.action.remainingSoon") : t("assistant.action.remaining", { n: minutes });
 }
 
-const format = (options: Intl.DateTimeFormatOptions) =>
-  new Intl.DateTimeFormat("es-PE", { timeZone: DEFAULT_TZ, ...options });
-const DAY = format({ weekday: "long", day: "numeric", month: "long" });
-const HOUR = format({ hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
-
 /** «sábado, 5 de diciembre · 16:00 a 17:00» en la hora del espacio; entre días distintos nombra los dos. */
 export function whenLabel(when: { starts_at: string; ends_at: string }): string {
-  const [start, end] = [new Date(when.starts_at), new Date(when.ends_at)];
-  const [first, last] = [DAY.format(start), DAY.format(end)];
-  if (first === last) return `${first} · ${HOUR.format(start)} a ${HOUR.format(end)}`;
-  return `${first}, ${HOUR.format(start)} a ${last}, ${HOUR.format(end)}`;
+  const day = (iso: string) => formatDate(iso, { tz: DEFAULT_TZ, weekday: "long", year: "auto" });
+  const hour = (iso: string) => formatClock(iso, { tz: DEFAULT_TZ });
+  const [start, end] = [when.starts_at, when.ends_at];
+  const [first, last] = [day(start), day(end)];
+  if (first === last) return `${first} · ${hour(start)} a ${hour(end)}`;
+  return `${first}, ${hour(start)} a ${last}, ${hour(end)}`;
 }
 
 const BY_STATUS: Record<number, MessageKey> = {

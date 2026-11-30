@@ -1,14 +1,14 @@
 // Formatos de la vista de modelos: fechas en hora de Lima, tamaños, proporciones y errores traducidos al catálogo (FE-96).
 import { t, type Key } from "../../i18n";
 import { problemStatus } from "../identity/http";
+import { formatDate, formatDateTime, LIMA } from "../../lib/datetime";
 
-const FECHA = new Intl.DateTimeFormat("es-PE", { dateStyle: "short", timeStyle: "short", timeZone: "America/Lima" });
-const DIA = new Intl.DateTimeFormat("es-PE", { dateStyle: "medium", timeZone: "UTC" });
 const PORCENTAJE = new Intl.NumberFormat("es-PE", { style: "percent", maximumFractionDigits: 1 });
 const DECIMAL = new Intl.NumberFormat("es-PE", { maximumFractionDigits: 2 });
 
-export const formatWhen = (iso: string | null | undefined) => (iso ? FECHA.format(new Date(iso)) : t("models.unknown"));
-export const formatDay = (day: string) => DIA.format(new Date(`${day}T00:00:00Z`));
+export const formatWhen = (iso: string | null | undefined) =>
+  iso ? formatDateTime(iso, { tz: LIMA }) : t("models.unknown");
+export const formatDay = (day: string) => formatDate(day);
 export const formatRatio = (v: number) => PORCENTAJE.format(v);
 export const formatNumber = (v: number) => DECIMAL.format(v);
 

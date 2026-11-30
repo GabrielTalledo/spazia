@@ -17,9 +17,9 @@ import { useInbox, useMarkAllRead, useMarkRead, nkeys } from "./hooks";
 import { InboxDetail } from "./InboxDetail";
 import { KIND, groupByDay, unreadCount } from "./model";
 import { FallbackIcon, KIND_ICON, Toast } from "./parts";
+import { formatClock, localizeTimes } from "../../lib/datetime";
 
 type Role = "user" | "operator" | "admin";
-const HORA = new Intl.DateTimeFormat("es-PE", { hour: "2-digit", minute: "2-digit", hour12: false });
 
 export function Inbox({
   role,
@@ -42,7 +42,8 @@ export function Inbox({
   useLiveEvent("alert", () => void qc.invalidateQueries({ queryKey: nkeys.inbox }));
 
   const items = useMemo(() => bandeja.data?.pages.flatMap((p) => p.items) ?? [], [bandeja.data]);
-  const grupos = useMemo(() => groupByDay(items, now), [items, now]);
+  // Sin memoria: el rótulo de cada día depende del formato de fecha elegido (FE-95).
+  const grupos = groupByDay(items, now);
   const sinLeer = unreadCount(items);
   const actual = items.find((n) => n.notification_id === elegida) ?? null;
 
@@ -212,9 +213,9 @@ function Row({
       <span className="sr-only">{t(KIND[n.source_kind])}</span>
       <span
         className={cn("min-w-0 flex-1 truncate text-sm", nueva ? "font-medium text-fg" : "text-fg-2")}
-        title={n.title}
+        title={localizeTimes(n.title)}
       >
-        {n.title}
+        {localizeTimes(n.title)}
       </span>
       {n.stage === "escalation" ? (
         <span className="shrink-0 rounded-chip bg-warn-bg px-1.5 py-0.5 text-xs font-medium text-warn-fg">
@@ -222,7 +223,7 @@ function Row({
         </span>
       ) : null}
       {space ? <span className="max-w-32 shrink-0 truncate text-xs text-fg-3 max-sm:hidden">{space}</span> : null}
-      <span className="num shrink-0 text-xs text-fg-2">{HORA.format(new Date(n.created_at))}</span>
+      <span className="num shrink-0 text-xs text-fg-2">{formatClock(n.created_at)}</span>
     </button>
   );
 }

@@ -6,6 +6,7 @@ import { t } from "../../i18n";
 import type { ConfigDoc } from "./api";
 import { FIELDS, getPath } from "./validation";
 import { zoneLabel } from "./zones";
+import { localizeTimes } from "../../lib/datetime";
 
 /** Un campo ausente muestra su valor por defecto del esquema (IUI-F1-11), igual que el formulario. */
 export function formatValue(valor: unknown, porDefecto?: unknown, path?: string): string {
@@ -15,7 +16,8 @@ export function formatValue(valor: unknown, porDefecto?: unknown, path?: string)
     return t("devices.config.byDefault", { v: formatValue(porDefecto) });
   }
   if (typeof valor === "boolean") return t(valor ? "devices.config.on" : "devices.config.off");
-  return String(valor);
+  // El horario activo se guarda como `HH:MM-HH:MM`; al leerlo sigue la hora elegida.
+  return localizeTimes(String(valor));
 }
 
 interface Props {

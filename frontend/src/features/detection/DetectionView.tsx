@@ -36,10 +36,10 @@ export default function DetectionView() {
   const [params, setParams] = useSearchParams();
   const { role } = useMe();
   const admin = role === "admin";
-  const { espacios } = useSpaces();
+  const { todos } = useSpaces();
   const nodos = useQuery({ queryKey: dkeys.nodes, queryFn: ({ signal }) => listNodes({ signal }), staleTime: 15_000 });
   const conCamara = (nodos.data ?? []).filter((n) => n.has_camera && n.space_id && n.status !== "retired");
-  const nombres = nodeNames(nodos.data ?? [], espacios);
+  const nombres = nodeNames(nodos.data ?? [], todos);
   const nodo = conCamara.find((n) => n.node_id === params.get("node")) ?? conCamara[0];
   const visibles = TABS.filter(([, , soloAdmin]) => admin || !soloAdmin);
   const pedida = params.get("tab");

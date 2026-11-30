@@ -15,6 +15,7 @@ import type { Granularity, Pattern, PatternCell, PatternKind, Range } from "./ap
 import { usePattern } from "./hooks";
 import { granularityKey, heatMatrix, hourLabel, intensity } from "./model";
 import { Callout, Empty, FIELD, LoadError, RowsSkeleton, Segmented } from "./parts";
+import { formatDayMonth } from "../../lib/datetime";
 
 const KINDS: { value: PatternKind; key: Key }[] = [
   { value: "hourly_profile", key: "stats.pat.kind.hourly" },
@@ -24,14 +25,13 @@ const KINDS: { value: PatternKind; key: Key }[] = [
 ];
 const WD = (n: number) => t(`stats.wd.${n}` as Key);
 const WEEKDAY = (n: number) => t(`stats.weekday.${n}` as Key);
-const SEMANA = new Intl.DateTimeFormat("es-PE", { day: "numeric", month: "short", timeZone: "UTC" });
 
 const nombre = (codigo: string) => (codigo === "occupancy" ? t("stats.var.occupancy") : variableName(codigo));
 
 /** Etiqueta de la categoría de una celda según el tipo de patrón. */
 function etiqueta(kind: PatternKind, c: PatternCell): string {
   if (kind === "weekday") return c.weekday ? WD(c.weekday) : "";
-  if (kind === "week") return c.week_start ? SEMANA.format(Date.parse(`${c.week_start.slice(0, 10)}T12:00:00Z`)) : "";
+  if (kind === "week") return c.week_start ? formatDayMonth(c.week_start.slice(0, 10)) : "";
   return c.hour === undefined ? "" : hourLabel(c.hour);
 }
 const orden = (kind: PatternKind) => (a: PatternCell, b: PatternCell) =>

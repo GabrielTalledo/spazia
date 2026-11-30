@@ -5,6 +5,7 @@ import { formatNumber, variableName } from "../../routes/panel/lib/format";
 import { DEFAULT_TZ } from "../bookings/hooks";
 import { addDays, zoneDate, zonedInstant } from "../bookings/model";
 import type { Anomaly, AnomalyRule, Forecast, UviComparison } from "./api";
+import { formatDateTime, formatDayMonth, formatHourOfDay } from "../../lib/datetime";
 
 export const RULES: Record<AnomalyRule, Key> = {
   impossible_value: "analysis.rule.impossible",
@@ -24,20 +25,11 @@ export const instants = (range: { from: string; to: string }, tz = DEFAULT_TZ) =
   const iso = (date: string) => new Date(dayStart(date, tz) * 1000).toISOString().replace(".000Z", "Z");
   return { from: iso(range.from), to: iso(addDays(range.to, 1)) };
 };
-export const hourLabel = (h: number) => `${String(h).padStart(2, "0")}:00`;
+export const hourLabel = (h: number) => formatHourOfDay(h);
 
-const MOMENT = new Intl.DateTimeFormat("es-PE", {
-  timeZone: DEFAULT_TZ,
-  day: "numeric",
-  month: "short",
-  hour: "2-digit",
-  minute: "2-digit",
-  hour12: false,
-});
-export const moment = (iso: string) => MOMENT.format(new Date(iso));
-const DAY = new Intl.DateTimeFormat("es-PE", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" });
+export const moment = (iso: string) => formatDateTime(iso, { tz: DEFAULT_TZ });
 /** Fecha civil (AAAA-MM-DD) sin corrimiento por zona. */
-export const dayLabel = (date: string) => DAY.format(new Date(`${date}T12:00:00Z`));
+export const dayLabel = (date: string) => formatDayMonth(date, { weekday: "short" });
 
 export const value = (v: number | null | undefined, unit?: string | null, digits = 1) =>
   v === null || v === undefined ? t("analysis.noData") : `${formatNumber(v, digits)}${unit ? ` ${unit}` : ""}`;

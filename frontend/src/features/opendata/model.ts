@@ -1,6 +1,7 @@
 // Reglas puras de los conjuntos de datos abiertos: dirección web, validación, cuerpos de escritura y periodo (FE-90).
 import type { components } from "../../api/schema";
 import type { Errors } from "../comms/model";
+import { formatDate } from "../../lib/datetime";
 
 type Schemas = components["schemas"];
 export type Dataset = Schemas["OpenDatasetAdmin"];
@@ -96,8 +97,7 @@ export function datasetCreate(d: DatasetDraft): Dataset {
 
 const day = (date: Date) => date.toISOString().slice(0, 10);
 
-const DATE = new Intl.DateTimeFormat("es-PE", { dateStyle: "medium", timeZone: "UTC" });
-export const showDay = (value: string) => DATE.format(new Date(value));
+export const showDay = (value: string) => formatDate(value, { tz: "UTC" });
 
 export const FILTERS = ["current", "withdrawn", "all"] as const;
 export type DatasetFilter = (typeof FILTERS)[number];

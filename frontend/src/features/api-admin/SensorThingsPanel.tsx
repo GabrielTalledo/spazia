@@ -24,6 +24,7 @@ import { assetsMessages } from "../../i18n/es/assets";
 import { TotpCancelled } from "../identity/TotpDialog";
 import { Module, Toast } from "../notifications/parts";
 import { useOpener } from "../assets/useReturnFocus";
+import { formatDateTime } from "../../lib/datetime";
 
 registerMessages(assetsMessages);
 
@@ -40,8 +41,6 @@ const saveSwitch = (enabled: boolean) =>
   sendJson<FeatureSwitch>("PUT", `/api/v1/feature-switches/${KEY}`, {
     enabled,
   } satisfies components["schemas"]["FeatureSwitchWrite"]);
-
-const DATE = new Intl.DateTimeFormat("es-PE", { dateStyle: "medium", timeStyle: "short" });
 
 function Address() {
   const [copied, setCopied] = useState(false);
@@ -125,8 +124,11 @@ export function SensorThingsPanel({ run }: { run: <T>(action: () => Promise<T>) 
           {sw?.updated_at ? (
             <p className="num text-xs text-fg-3">
               {sw.updated_by_name
-                ? t("sensorthings.changed", { date: DATE.format(new Date(sw.updated_at)), name: sw.updated_by_name })
-                : t("sensorthings.changedAnon", { date: DATE.format(new Date(sw.updated_at)) })}
+                ? t("sensorthings.changed", {
+                    date: formatDateTime(sw.updated_at, { year: "always" }),
+                    name: sw.updated_by_name,
+                  })
+                : t("sensorthings.changedAnon", { date: formatDateTime(sw.updated_at, { year: "always" }) })}
             </p>
           ) : null}
           <Toast text={note?.text ?? null} error={note?.error} collapse />

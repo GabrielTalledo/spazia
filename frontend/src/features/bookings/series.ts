@@ -6,6 +6,7 @@ import type { components } from "../../api/schema";
 import type { Key } from "../../i18n";
 import { allPages, base, send } from "./api";
 import { addDays, type Message } from "./model";
+import { formatWeekday } from "../../lib/datetime";
 
 type Schemas = components["schemas"];
 export type SeriesCreate = Schemas["ReservationSeriesCreate"];
@@ -95,8 +96,7 @@ const REASON_KEY: Record<string, Key> = {
 export const conflictKey = (code: string | null): Key => REASON_KEY[code ?? ""] ?? "bookings.series.reason.other";
 
 /** Nombre corto del día ISO en español (lun, mar…); el 1 de enero de 2024 fue lunes. */
-export const weekdayName = (iso: number, style: "short" | "long" = "short") =>
-  new Intl.DateTimeFormat("es-PE", { weekday: style, timeZone: "UTC" }).format(Date.UTC(2024, 0, iso, 12));
+export const weekdayName = (iso: number, style: "short" | "long" = "short") => formatWeekday(`2024-01-0${iso}`, style);
 
 /** Primera fecha de la serie que aún no pasó y sigue en pie. */
 export function nextOccurrence(s: Series, now: number): Occurrence | null {

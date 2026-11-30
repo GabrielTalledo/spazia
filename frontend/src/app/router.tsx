@@ -1,5 +1,5 @@
 // Enrutador (SPEC-005 §2.3): una ruta por entrada de la lista única; las rutas sin vista muestran el estado vacío de la guarda.
-import { lazy, Suspense, type ReactNode } from "react";
+import { lazy, Suspense, type ComponentType, type ReactNode } from "react";
 import { Navigate, Route, Routes } from "react-router";
 import { Skeleton } from "../components/ui/Skeleton";
 import { adminViews } from "../features/admin/routes";
@@ -18,6 +18,7 @@ import { auditViews } from "../features/audit/routes";
 import { opsViews } from "../features/ops/routes";
 import { F4_VIEWS } from "./f4Routes";
 import { F5_VIEWS } from "./f5Routes";
+import { useDateTimeFormat } from "../lib/datetime";
 import { PanelView } from "../routes/PanelView";
 import { NotFound, RouteGate } from "./RouteGate";
 import { SpaceGate } from "./SpaceGate";
@@ -27,6 +28,21 @@ import { useMe } from "./useSession";
 
 /** La consola de dispositivos se descarga solo al entrar (no suma al paquete inicial, SPEC-004 §2.12). */
 const DevicesView = lazy(() => import("../features/devices/DevicesView"));
+
+/** La vista se vuelve a pintar al cambiar el formato de hora o de fecha, sin recargar ni perder su estado (FE-95). */
+function ConFormato({ Vista }: { Vista: ComponentType }) {
+  useDateTimeFormat();
+  return <Vista />;
+}
+
+function Panel() {
+  useDateTimeFormat();
+  return (
+    <SpaceGate>
+      <PanelView />
+    </SpaceGate>
+  );
+}
 
 /** Vistas que declaran las *features* de F2 (cada una en su `routes.ts`), cargadas solo al entrar. */
 const DIFERIDAS: Partial<Record<string, ReactNode>> = Object.fromEntries(
@@ -54,7 +70,7 @@ const DIFERIDAS: Partial<Record<string, ReactNode>> = Object.fromEntries(
       [
         ruta,
         <Suspense key={ruta} fallback={<Skeleton className="h-64" />}>
-          <Vista />
+          <ConFormato Vista={Vista} />
         </Suspense>,
       ],
     ];
@@ -64,14 +80,10 @@ const DIFERIDAS: Partial<Record<string, ReactNode>> = Object.fromEntries(
 /** Vistas ya construidas por ruta; la ausencia de entrada es la única señal de «sin vista». */
 const VISTAS: Partial<Record<string, ReactNode>> = {
   ...DIFERIDAS,
-  "/panel": (
-    <SpaceGate>
-      <PanelView />
-    </SpaceGate>
-  ),
+  "/panel": <Panel />,
   "/ops/devices": (
     <Suspense fallback={<Skeleton className="h-64" />}>
-      <DevicesView />
+      <ConFormato Vista={DevicesView} />
     </Suspense>
   ),
 };

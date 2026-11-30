@@ -11,13 +11,12 @@ import { ConfirmDialog } from "../comms/ConfirmDialog";
 import { notificationsMessages } from "./messages";
 import { Module, Toast } from "./parts";
 import { telegramFailure, useTelegram, useTelegramActions, type TelegramLinkCode } from "./telegram";
+import { formatDate, LIMA } from "../../lib/datetime";
 
 registerMessages(notificationsMessages);
 
 /** Vigencia del código de vinculación (FE-37, SPEC-026). */
 const CODE_MINUTES = 10;
-
-const SINCE = new Intl.DateTimeFormat("es-PE", { dateStyle: "medium", timeZone: "America/Lima" });
 
 function Code({ code, now, onCheck }: { code: TelegramLinkCode; now: number; onCheck: () => void }) {
   const [copied, setCopied] = useState(false);
@@ -76,7 +75,7 @@ export function TelegramCard() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-sm text-fg">
             {data.linked_at
-              ? t("notif.telegram.since", { date: SINCE.format(new Date(data.linked_at)) })
+              ? t("notif.telegram.since", { date: formatDate(data.linked_at, { tz: LIMA }) })
               : t("notif.telegram.linked")}
           </p>
           <Button variant="outline" disabled={unlink.isPending} onClick={() => setConfirm(true)}>

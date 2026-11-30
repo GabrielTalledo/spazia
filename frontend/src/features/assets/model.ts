@@ -3,6 +3,7 @@ import { ApiError, ProblemError } from "../../api/http";
 import type { Key } from "../../i18n";
 import type { Tone } from "../bookings/model";
 import type { Asset, AssetKind, AssetStatus } from "./api";
+import { formatDate } from "../../lib/datetime";
 
 export const KIND_KEY: Record<AssetKind, Key> = {
   furniture: "assets.kind.furniture",
@@ -122,10 +123,7 @@ export function problemKey(e: unknown): Key {
   return "assets.err.server";
 }
 
-const DAY = new Intl.DateTimeFormat("es-PE", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
-const MOMENT = new Intl.DateTimeFormat("es-PE", { day: "numeric", month: "short", year: "numeric" });
-
 /** Fecha de calendario (sin hora): se lee en UTC para que la zona del navegador no la retroceda un día. */
-export const formatDay = (iso: string) => DAY.format(new Date(`${iso}T00:00:00Z`));
+export const formatDay = (iso: string) => formatDate(iso);
 /** Fecha local de un instante. */
-export const formatMoment = (iso: string) => MOMENT.format(new Date(iso));
+export const formatMoment = (iso: string) => formatDate(iso);

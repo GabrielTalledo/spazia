@@ -1,5 +1,6 @@
-// Formato de instantes (FE-95): hora de Lima, mes abreviado y la preferencia de 12 o 24 horas.
-import { describe, expect, it } from "vitest";
+// Formato de instantes (FE-95): hora de Lima y las preferencias de fecha y de 12 o 24 horas.
+import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { withPrefs } from "../../lib/prefsForTest";
 import { formatInstant } from "../comms/model";
 import { formatLima } from "./format";
 
@@ -7,7 +8,16 @@ const NOW = Date.parse("2026-11-30T23:00:00Z");
 const plain = (text: string) => text.replace(/\s/g, " ");
 
 describe("instantes en hora de Lima", () => {
-  it("usa mes abreviado y 24 horas por omisión", () => {
+  beforeEach(() => withPrefs({ dateFormat: "short" }));
+  afterAll(() => withPrefs());
+
+  it("usa fecha numérica y 24 horas por omisión", () => {
+    withPrefs();
+    expect(plain(formatLima("2026-11-30T21:33:00Z", false, NOW))).toBe("30/11, 16:33");
+    expect(plain(formatLima("2026-12-06T09:05:00Z", false, NOW))).toBe("06/12, 04:05");
+  });
+
+  it("con la fecha corta usa el mes abreviado", () => {
     expect(plain(formatLima("2026-11-30T21:33:00Z", false, NOW))).toBe("30 nov., 16:33");
     expect(plain(formatLima("2026-12-06T09:05:00Z", false, NOW))).toBe("6 dic., 04:05");
   });

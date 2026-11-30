@@ -11,6 +11,7 @@ import { Module } from "../notifications/parts";
 import { getCountQuality } from "./api";
 import { num, pct, qualitySummary, QUALITY_FLAGS } from "./model";
 import { tx } from "./text";
+import { formatDayMonth } from "../../lib/datetime";
 
 const DIAS = [7, 14, 30] as const;
 const COLOR = [
@@ -22,8 +23,7 @@ const COLOR = [
   "bg-critical-fg",
   "bg-border-strong",
 ] as const;
-const dia = (iso: string) =>
-  new Date(`${iso}T12:00:00`).toLocaleDateString("es-PE", { day: "2-digit", month: "short" });
+const dia = (iso: string) => formatDayMonth(iso);
 const isoDia = (d: Date) => d.toISOString().slice(0, 10);
 
 export function QualityPanel({ spaceId, nodeId }: { spaceId: string; nodeId: string }) {

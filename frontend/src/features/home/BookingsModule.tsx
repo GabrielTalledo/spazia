@@ -5,15 +5,16 @@ import { Link } from "react-router";
 import { Badge } from "../../components/ui/Badge";
 import { t } from "../../i18n";
 import { useNow } from "../../routes/panel/hooks/useNow";
-import { formatDay, formatTime, splitMine, zoneDate } from "../bookings/model";
+import { formatDay, splitMine, zoneDate } from "../bookings/model";
 import { Module } from "../notifications/parts";
 import { useMyReservations } from "./api";
 import { Empty, Failed, Loading, ModuleLink } from "./parts";
+import { formatClock } from "../../lib/datetime";
 
 const TZ = "America/Lima";
 
 const detail = (r: { starts_at: string; ends_at: string; party_size: number }, dia: string) => {
-  const horas = `${formatTime(r.starts_at, TZ, false)}–${formatTime(r.ends_at, TZ, false)}`;
+  const horas = `${formatClock(r.starts_at, { tz: TZ })}–${formatClock(r.ends_at, { tz: TZ })}`;
   const gente = r.party_size === 1 ? t("home.bookings.person") : t("home.bookings.people", { n: r.party_size });
   return `${formatDay(dia, "short")}, ${horas} · ${gente}`;
 };

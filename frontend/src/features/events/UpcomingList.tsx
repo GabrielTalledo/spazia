@@ -4,6 +4,8 @@ import { PartyPopper } from "lucide-react";
 import { Button } from "../../components/ui/Button";
 import { Skeleton } from "../../components/ui/Skeleton";
 import { t } from "../../i18n";
+import { cn } from "../../lib/cn";
+import { prefersLongDate } from "../../lib/datetime";
 import { formatDay, zoneDate } from "../bookings/model";
 import { Tag } from "../bookings/parts";
 import { Module, ModuleNote } from "../../routes/panel/Module";
@@ -71,7 +73,10 @@ export function UpcomingList(p: Props) {
                   <span
                     aria-hidden="true"
                     data-testid="event-date"
-                    className="flex w-11 shrink-0 flex-col items-center rounded-inner bg-sunken py-0.5 leading-tight"
+                    className={cn(
+                      "flex shrink-0 flex-col items-center rounded-inner bg-sunken py-0.5 leading-tight",
+                      prefersLongDate() ? "w-18" : "w-11",
+                    )}
                   >
                     <span className="text-xs text-fg-2">{formatDay(dia, "weekday")}</span>
                     <span className="num text-base font-semibold text-fg">{formatDay(dia, "number")}</span>

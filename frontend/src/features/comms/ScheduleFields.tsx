@@ -8,6 +8,7 @@ import { NativeSelect } from "../spaces/NativeSelect";
 import type { Errors } from "./model";
 import { isQuiet, scheduleOf, scheduleText, weekdayKey, type Frequency, type NewsletterDraft } from "./newsletterModel";
 import { ONE_LINE } from "./parts";
+import { localizeTimes } from "../../lib/datetime";
 
 const WEEK = [1, 2, 3, 4, 5, 6, 7];
 const MONTH = Array.from({ length: 28 }, (_, i) => i + 1);
@@ -73,7 +74,7 @@ export function ScheduleFields({
       {isQuiet(draft.time) ? (
         <p className="flex items-start gap-1.5 text-xs text-fg-2">
           <MoonStar size={14} aria-hidden="true" className="shrink-0" />
-          {t("news.form.quiet")}
+          {localizeTimes(t("news.form.quiet"))}
         </p>
       ) : null}
     </div>

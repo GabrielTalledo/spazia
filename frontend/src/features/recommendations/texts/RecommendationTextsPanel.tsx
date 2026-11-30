@@ -14,11 +14,11 @@ import { recommendationsMessages } from "../messages";
 import { listTexts, saveTexts, type RecommendationText } from "./api";
 import { recommendationTextsMessages } from "./messages";
 import { MAX_LENGTH, changed, segments, validateText } from "./model";
+import { formatDateTime } from "../../../lib/datetime";
 
 registerMessages(recommendationsMessages);
 registerMessages(recommendationTextsMessages);
 
-const FECHA = new Intl.DateTimeFormat("es-PE", { dateStyle: "medium", timeStyle: "short" });
 const FIELD =
   "min-h-16 w-full min-w-0 resize-y rounded-control border border-border-strong bg-surface px-2 py-1.5 text-sm text-fg transition-colors duration-(--dur-fast) ease-spazia outline-none hover:bg-hover focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-(--ring) aria-invalid:border-critical";
 
@@ -162,7 +162,9 @@ function TextItem({
           ),
         )}
       </p>
-      <p className="num text-xs text-fg-3">{t("recsTexts.updated", { date: FECHA.format(new Date(r.updated_at)) })}</p>
+      <p className="num text-xs text-fg-3">
+        {t("recsTexts.updated", { date: formatDateTime(r.updated_at, { year: "always" }) })}
+      </p>
     </li>
   );
 }

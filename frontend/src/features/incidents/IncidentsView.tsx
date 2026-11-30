@@ -20,7 +20,7 @@ registerMessages(boardMessages);
 export default function IncidentsView() {
   const { role } = useMe();
   const team = role !== "user";
-  const { espacios, status } = useSpaces();
+  const { espacios, todos, status } = useSpaces();
   const [params, setParams] = useSearchParams();
   const space = espacios.find((e) => e.slug === params.get(SPACE_PARAM)) ?? espacios[0];
   const tab = params.get("tab") === "report" ? "report" : "inbox";
@@ -39,7 +39,7 @@ export default function IncidentsView() {
   const report = space ? (
     <div className="grid items-start gap-(--gap) lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
       <ReportForm key={space.space_id} spaces={espacios} initial={space.space_id} />
-      <MyIncidents spaceName={(id) => espacios.find((e) => e.space_id === id)?.name} />
+      <MyIncidents spaceName={(id) => todos.find((e) => e.space_id === id)?.name} />
     </div>
   ) : null;
 

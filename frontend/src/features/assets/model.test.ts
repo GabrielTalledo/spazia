@@ -1,6 +1,7 @@
 // Reglas de presentación de los activos (FE-26).
 import { describe, expect, it } from "vitest";
 import { ProblemError } from "../../api/http";
+import { withPrefs } from "../../lib/prefsForTest";
 import type { Asset } from "./api";
 import {
   bodyOf,
@@ -56,7 +57,10 @@ describe("modelo de activos (FE-26)", () => {
     expect(problemKey(new ProblemError(409, { code: "asset_name_taken" }))).toBe("assets.err.taken");
     expect(problemKey(new ProblemError(429, {}))).toBe("assets.err.busy");
     expect(problemKey(new Error("x"))).toBe("assets.err.server");
+    expect(formatDay("2026-03-01")).toBe("01/03/2026");
+    withPrefs({ dateFormat: "short" });
     expect(formatDay("2026-03-01")).toMatch(/^1 /);
+    withPrefs();
   });
 });
 
