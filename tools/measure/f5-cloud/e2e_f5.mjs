@@ -42,7 +42,7 @@ const session = (role) => JSON.parse(execFileSync("aws", ["--profile", "spazia-d
 const browser = await chromium.launch();
 async function open(role, width = 1366, theme = "light") {
   const s = session(role);
-  const ctx = await browser.newContext({ viewport: { width, height: width === 390 ? 800 : 900 }, locale: "es-PE", timezoneId: "America/Lima", colorScheme: theme, acceptDownloads: true });
+  const ctx = await browser.newContext({ viewport: { width, height: width === 390 ? 800 : width === 1920 ? 1080 : 900 }, locale: "es-PE", timezoneId: "America/Lima", colorScheme: theme, acceptDownloads: true });
   await ctx.addCookies([{ name: "__Host-session", value: s.session, url: BASE, secure: true, httpOnly: true }, { name: "XSRF-TOKEN", value: s.csrf, url: BASE, secure: true }]);
   await ctx.addInitScript(() => localStorage.setItem("spazia.session", "1"));
   await ctx.route("**/api/v1/auth/sessions/current", (r) => (r.request().method() === "DELETE" ? r.abort() : r.continue()));
@@ -55,12 +55,10 @@ async function open(role, width = 1366, theme = "light") {
     return body;
   };
   const go = async (path, space) => {
-    await page.goto(BASE + path + (space ? `?space=${space}` : ""), { waitUntil: "load" });
+    // La vista elige el espacio por su identificador legible (`slug`) en la dirección.
+    const slug = space ? (await api("GET", "/spaces?limit=100")).items.find((x) => x.space_id === space)?.slug : null;
+    await page.goto(BASE + path + (slug ? `${path.includes("?") ? "&" : "?"}space=${slug}` : ""), { waitUntil: "load" });
     await page.waitForTimeout(2000);
-    if (space) {
-      const pick = page.locator("select").filter({ has: page.locator(`option[value="${space}"]`) }).first();
-      if (await pick.count()) await pick.selectOption(space);
-    }
   };
   const click = (name) => page.getByRole("button", { name, exact: typeof name === "string" }).first().click();
   const sees = async (text) => page.getByText(text, { exact: false }).first().waitFor({ state: "visible" }).then(() => true, () => false);
@@ -90,21 +88,22 @@ const JOURNEYS = {
   async 1() {
     const op = await open("operator"), u = await open("user");
     const title = `Torneo del barrio ${STAMP}`, full = `Clase abierta ${STAMP}`;
-    const ev = (name, hour, capacity) => op.api("POST", `/spaces/${S.booking}/events`, { starts_at: soon(2, hour), ends_at: soon(2, hour + 1), title: name, description: "Evento del barrio.", is_public: true, capacity, registration_open: true });
+    const d = 3 + (Math.floor(Date.now() / 1000) % 8); // franja distinta en cada corrida: dos eventos no se superponen
+    const ev = (name, hour, capacity) => op.api("POST", `/spaces/${S.booking}/events`, { starts_at: soon(d, hour), ends_at: soon(d, hour + 1),title: name, description: "Evento del barrio.", is_public: true, capacity, registration_open: true });
     await ev(title, 11, 10);
     const f = await ev(full, 13, 1);
     await op.api("POST", `/spaces/${S.booking}/events/${f.event_id || f.calendar_slot_id}/registrations`, {});
     await step("FE-10", "R1 inscripción a evento con cupo", u, async () => { await u.go("/events", S.booking); await u.page.getByRole("button", { name: new RegExp(title) }).first().click(); await u.click("Inscribirme"); return u.sees("Cancelar inscripción"); });
     await step("FE-05", "R1 lista de espera en evento lleno", u, async () => { await u.go("/events", S.booking); await u.page.getByRole("button", { name: new RegExp(full) }).first().click(); await u.click("Unirme a la lista de espera"); return u.sees(/lista de espera/i); });
-    await step("FE-11", "R1 exportar calendario", u, async () => { await u.go("/bookings"); const d = u.page.waitForEvent("download"); await u.page.getByText(/calendario|\.ics/i).first().click(); return (await d).suggestedFilename().endsWith(".ics"); });
+    await step("FE-11", "R1 exportar calendario", u, async () => { await u.go("/bookings?tab=mine", S.booking); const d = u.page.waitForEvent("download"); await u.page.getByText("Exportar a mi calendario").first().click(); return (await d).suggestedFilename().endsWith(".ics"); });
   },
   async 2() {
     const op = await open("operator"), u = await open("user");
     const title = `Opinión del parque ${STAMP}`;
     const v = await op.api("POST", `/spaces/${S.fleet2}/surveys`, { title, questions: [{ kind: "single_choice", prompt: "¿Cuándo prefieres venir?", options: ["Mañana", "Tarde"] }] });
     await op.api("POST", `/spaces/${S.fleet2}/surveys/${v.survey_id}/publish`, {});
-    await step("FE-38", "R2 responder encuesta", u, async () => { await u.go(`/spaces/${S.fleet2}`); await u.page.getByText(title).first().click(); await u.page.getByLabel("Tarde").check(); await u.page.getByRole("button", { name: /Enviar/ }).first().click(); return u.sees(/gracias|respuesta/i); });
-    await step("FE-20", "R2 reportar incidencia", u, async () => { await u.go(`/spaces/${S.fleet2}`); await u.page.getByRole("link", { name: /Reportar/ }).or(u.page.getByRole("button", { name: /Reportar/ })).first().click(); await u.page.getByLabel(t("incident.form.description")).fill("Un tacho está lleno junto a la entrada principal."); await u.click(t("incident.form.send")); return u.sees(/reporte|incidencia/i); });
+    await step("FE-38", "R2 responder encuesta", u, async () => { await u.go("/ops/surveys", S.fleet2); await u.page.getByRole("button", { name: new RegExp(title) }).first().click(); await u.page.getByLabel("Tarde").check(); await u.page.getByRole("button", { name: /Enviar/ }).first().click(); return u.sees(/gracias|respuesta/i); });
+    await step("FE-20", "R2 reportar incidencia", u, async () => { await u.go("/ops/incidents", S.fleet2); await u.page.getByLabel(t("incident.form.description")).fill("Un tacho está lleno junto a la entrada principal."); await u.click(t("incident.form.send")); return u.sees(/reporte|incidencia/i); });
   },
   async 3() {
     const op = await open("operator");
@@ -112,12 +111,14 @@ const JOURNEYS = {
     if (!alerts.length) throw new Error("sin alerta en fleet1: correr cp_f5.py ONLY=CP-26 antes");
     let title;
     await step("FE-21", "R3 tarea desde alerta", op, async () => {
-      await op.go(`/ops/alerts/${alerts[0].alert_id}`, S.fleet1);
+      await op.go(`/ops/alerts?alert=${alerts[0].alert_id}`, S.fleet1);
       await op.click(t("board.alert.create"));
       const dialog = op.page.getByRole("dialog");
+      // El primer toque abre el formulario en la misma ficha; el segundo lo envía.
       if (await dialog.count()) await dialog.getByRole("button", { name: /Crear/ }).click();
+      else await op.click(t("board.alert.create"));
       await op.page.waitForTimeout(1500);
-      const w = (await op.api("GET", `/spaces/${S.fleet1}/work-items`)).items.filter((x) => x.alert_id === alerts[0].alert_id && x.status !== "done");
+      const w = (await op.api("GET", `/spaces/${S.fleet1}/work-items`)).filter((x) => x.alert_id === alerts[0].alert_id && x.status !== "done");
       title = w.at(-1)?.title;
       return !!title;
     });
@@ -126,12 +127,13 @@ const JOURNEYS = {
       await op.api("POST", `/spaces/${S.fleet1}/work-items`, { title: own, status: "todo", priority: "medium", checks: ["Revisar los anclajes"] });
       await op.go("/ops/board", S.fleet1);
       await op.click(t("board.card.open", { title: own }));
-      await op.page.getByRole("checkbox", { name: "Revisar los anclajes" }).check();
+      await op.page.getByRole("checkbox", { name: "Revisar los anclajes" }).click();
+      await op.page.waitForTimeout(2000);
       await op.page.getByLabel(t("board.detail.status")).selectOption("done");
       const apply = op.page.getByRole("button", { name: /Guardar|Aplicar/ }).first();
       if (await apply.count()) await apply.click();
       await op.page.waitForTimeout(2000);
-      return (await op.api("GET", `/spaces/${S.fleet1}/work-items`)).items.find((x) => x.title === own)?.status === "done";
+      return (await op.api("GET", `/spaces/${S.fleet1}/work-items`)).find((x) => x.title === own)?.status === "done";
     });
   },
   async 4() {
@@ -157,21 +159,20 @@ const JOURNEYS = {
     execFileSync("python", ["-X", "utf8", "tools/measure/f5-cloud/seed.py", "audience", "201"], { stdio: "ignore" });
     const title = `Cambio de horario ${STAMP}`;
     await op.api("POST", `/spaces/${S.booking}/notices`, { kind: "info", title, body: "El espacio amplía su horario.", status: "published", audience: { kind: "space_users" }, send_email: false });
-    await step("FE-34", "R5 admin aprueba envío a 201", ad, async () => { await ad.go("/admin/send-approvals"); const item = ad.page.locator("li, tr, article").filter({ hasText: title }).first(); await item.getByRole("button", { name: /Aprobar/ }).click(); const d = ad.page.getByRole("dialog").or(ad.page.getByRole("alertdialog")); if (await d.count()) await d.getByRole("button", { name: /Aprobar|Sí/ }).click(); await ad.page.waitForTimeout(1500); return !(await ad.api("GET", "/send-approvals?status=pending")).items.some((x) => x.title === title); });
+    await step("FE-34", "R5 admin aprueba envío a 201", ad, async () => { await ad.go("/admin/send-approvals"); await ad.page.getByText(title).first().click(); await ad.page.getByRole("button", { name: /^Aprobar/ }).first().click(); const d = ad.page.getByRole("dialog").or(ad.page.getByRole("alertdialog")); if (await d.count()) await d.getByRole("button", { name: /Aprobar|Sí/ }).click(); await ad.page.waitForTimeout(1500); return !(await ad.api("GET", "/send-approvals?status=pending")).items.some((x) => x.title === title); });
     if (process.env.AGENT_VERSION) await step("FE-57", "R5 admin lanza actualización por etapas", ad, async () => {
-      await ad.go("/admin/fleet");
-      await ad.page.getByRole("button", { name: new RegExp(process.env.AGENT_VERSION.replace(/\./g, "\\.")) }).first().click();
+      await ad.go("/admin/nodes");
+      await ad.click("Nueva actualización");
       return ad.sees(t("fleetOps.deploy.plan"));  // lanzamiento real y aborto: fleet_f5.py deploy (aquí solo se abre el plan)
     });
   },
   async 6() {
     const ad = await open("admin");
-    const nodeName = `Nodo ${"Parque Sur"}`;
-    await step("FE-54", "R6 rotar certificado desde la consola", ad, async () => { await ad.go("/admin/fleet"); await ad.click(t("fleetOps.certs.rotateName", { name: nodeName })); await ad.click(t("fleetOps.certs.confirm")); await ad.page.waitForTimeout(2000); return true; });
-    await step("FE-62", "R6 abrir sesión de mantenimiento", ad, async () => { await ad.go(`/ops/devices/${C.nodes.n1}`); await ad.page.getByRole("tab", { name: /Mantenimiento/ }).click(); await ad.page.getByLabel(/Motivo/).fill("Revisión programada"); await ad.page.getByRole("button", { name: /Abrir/ }).first().click(); return ad.sees(/vence|Cerrar sesión de mantenimiento|restante/i); });
+    // FE-54 en la consola solo ofrece certificados próximos a vencer; los emulados vencen en 2049 y la rotación se mide por la API (fleet_f5.py).
+    await step("FE-62", "R6 abrir sesión de mantenimiento", ad, async () => { await ad.go(`/ops/devices/${C.nodes.n1}`); await ad.page.getByRole("tab", { name: /Mantenimiento/ }).click(); if (!(await ad.page.getByRole("button", { name: /Cerrar sesión de mantenimiento/ }).first().waitFor({ timeout: 8000 }).then(() => true, () => false))) { await ad.page.getByLabel(/Motivo/).fill("Revisión programada"); await ad.page.getByRole("button", { name: /Abrir/ }).first().click(); } return ad.sees(/vence|Cerrar sesión de mantenimiento|restante/i); });
     await step("FE-81", "R6 crear espacio desde plantilla", ad, async () => {
       const name = `Losa del barrio ${STAMP}`;
-      await ad.api("POST", "/space-templates", { name, template_kind: "slab_or_court", profile: { space_kind: "slab", capacity: 24, timezone: "America/Lima", opening_hours: Object.fromEntries(["mon", "tue", "wed", "thu", "fri", "sat", "sun"].map((d) => [d, [["08:00", "20:00"]]])), reservable: true, variables: ["temperature"], alert_rules: [], booking_policy: null } });
+      await ad.api("POST", "/space-templates", { name, template_kind: "slab_or_court", profile: { space_kind: "slab", capacity: 24, timezone: "America/Lima", opening_hours: Object.fromEntries(["mon", "tue", "wed", "thu", "fri", "sat", "sun"].map((d) => [d, [["08:00", "20:00"]]])), reservable: true, variables: ["temperature"], alert_rules: [], booking_policy: { slot_minutes: 60, min_minutes: 60, max_minutes: 120, max_advance_days: 60, max_active_per_user: 20, cancel_deadline_minutes: 60, no_show_release_minutes: 15, waitlist_enabled: true, check_in_required: false, waitlist_offer_minutes: 30 } } });
       await ad.go("/admin/space-templates");
       await ad.page.locator("li, article").filter({ hasText: name }).first().getByRole("button", { name: /Crear/ }).click();
       await ad.page.getByRole("dialog").getByLabel(/Nombre/).fill(`Losa Los Cedros ${STAMP}`);
@@ -193,7 +194,7 @@ if (MODE === "journeys") {
 } else {
   fresh();
   for (const [name, role, path, space] of FIGS)
-    for (const width of [1366, 390]) for (const theme of ["light", "dark"]) {
+    for (const width of [1366, 390, 1920]) for (const theme of ["light", "dark"]) {
       const w = await open(role, width, theme);
       try {
         await w.go(path, space);

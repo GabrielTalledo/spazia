@@ -5,6 +5,7 @@ Uso: python -X utf8 fleet_f5.py run <segundos>      (en segundo plano; mantiene 
 El agente corre desde el árbol (`edge/`) del repositorio, así que `main` debe tener ya el código de F5.
 """
 import json
+import os
 import subprocess
 import sys
 import time
@@ -15,6 +16,8 @@ C = ctx()
 N = C["nodes"]
 KEYS = ("history", "n1", "n2", "n3")
 AGENT = ROOT / "tools/measure/f4-cloud/node_agent.py"
+# La prueba de humo del agente aísla el intérprete (`-I`): las dependencias deben vivir en su propio entorno.
+PYTHON = os.environ.get("SPAZIA_AGENT_PYTHON", sys.executable)
 
 
 def run(seconds):
@@ -29,7 +32,7 @@ def run(seconds):
             if k in procs:
                 print(f"{time.strftime('%H:%M:%S')} {k} terminó ({procs[k].returncode}); se relanza", flush=True)
             with open(d / "stdout.log", "ab") as f:
-                procs[k] = subprocess.Popen([sys.executable, "-X", "utf8", str(AGENT), str(d), str(end - time.time())], stdout=f, stderr=f)
+                procs[k] = subprocess.Popen([PYTHON, "-X", "utf8", str(AGENT), str(d), str(end - time.time())], stdout=f, stderr=f)
         if all((F5_DIR / "nodes" / k / "stop").exists() for k in KEYS):
             break
         time.sleep(5)
@@ -88,10 +91,11 @@ def rotate(r, ids):
 
 
 def deploy(r, ids, version):
+    resume = node("n1").get("agent_version") == version
     stages = [[N["n1"]], [N["n2"]], [N["n3"]]]
 
     def launch(promotion):
-        return r.expect(ids, f"despliegue {promotion} de 3 etapas", call("admin", "POST", "/agent-deployments",
+        return r.expect(ids, f"despliegue {promotion} de {len(stages)} etapas", call("admin", "POST", "/agent-deployments",
                         {"version": version, "stages": stages, "promotion": promotion}), (200, 201, 202))["agent_deployment_id"]
 
     def state(did, wanted, timeout=900):
@@ -103,16 +107,19 @@ def deploy(r, ids, version):
     def brief(x):
         return f"{x.get('state')} etapa={x.get('current_stage')} motivo={x.get('abort_reason')} razón={x.get('failure_ratio')} " + json.dumps(x.get("stages"))[:150]
 
-    did = launch("manual")
-    x = state(did, ("awaiting_promotion", "failed", "aborted"))
-    r.check(ids, "etapa 1 termina y espera promoción", x["state"] == "awaiting_promotion", brief(x))
-    if x["state"] == "awaiting_promotion":
-        r.expect(ids, "aborto provocado", call("admin", "POST", f"/agent-deployments/{did}/abort", {"reason": "Aborto de verificación"}), (200, 202, 204))
-        x = state(did, ("aborted", "failed"), 120)
-    r.check(ids, "queda abortado", x["state"] == "aborted", brief(x))
-    for k in ("n2", "n3"):
-        r.check(ids, f"{k} no recibió la versión", node(k).get("agent_version") != version, node(k).get("agent_version"))
-    publishing(r, "FE-57,INV-12", KEYS, "tras abortar")
+    if not resume:  # ya hecho: etapa 1, promoción detenida y aborto
+        did = launch("manual")
+        x = state(did, ("awaiting_promotion", "failed", "aborted"))
+        r.check(ids, "etapa 1 termina y espera promoción", x["state"] == "awaiting_promotion", brief(x))
+        if x["state"] == "awaiting_promotion":
+            r.expect(ids, "aborto provocado", call("admin", "POST", f"/agent-deployments/{did}/abort", {"reason": "Aborto de verificación"}), (200, 202, 204))
+            x = state(did, ("aborted", "failed"), 120)
+        r.check(ids, "queda abortado", x["state"] == "aborted", brief(x))
+        for k in ("n2", "n3"):
+            r.check(ids, f"{k} no recibió la versión", node(k).get("agent_version") != version, node(k).get("agent_version"))
+        publishing(r, "FE-57,INV-12", KEYS, "tras abortar")
+    # el nodo rechaza volver a instalar el mismo contador (anti-reversión): el segundo despliegue va solo a los pendientes
+    stages = [s for s in stages if node(next(k for k in N if N[k] == s[0])).get("agent_version") != version]
     did = launch("auto")
     x = state(did, ("succeeded", "failed", "aborted"), 1500)
     r.check(ids, "segundo despliegue completo", x["state"] == "succeeded", brief(x))
