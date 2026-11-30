@@ -171,6 +171,10 @@ export function BookTab({ space, tz, capacity, policy, today, day, now, onDay, o
                   <span className="sr-only"> </span>
                   {formatDay(fecha, "number")}
                 </span>
+                {/* El mes junto al número: «mar. 1» sola se lee como martes o como marzo. */}
+                <span aria-hidden="true" className={cn("text-xs", activo ? "text-on-accent" : "text-fg-2")}>
+                  {formatDay(fecha, "month")}
+                </span>
                 {/* Nombre accesible = texto visible + la fecha completa, solo para lectores de pantalla (WCAG 2.5.3). */}
                 <span className="sr-only">{`, ${formatDay(fecha, "long")}`}</span>
               </button>

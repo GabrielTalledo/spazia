@@ -20,6 +20,7 @@ import {
   STATE_FILTER_KEY,
   summarize,
   upsertAlert,
+  withFocused,
 } from "./model";
 
 const alerta = (p: Partial<Alert> = {}): Alert => ({
@@ -174,5 +175,19 @@ describe("alarma local de la regla", () => {
     expect(localAlarmOf(regla())).toBe("none");
     expect(localAlarmOf(undefined)).toBe("none");
     expect(localAlarmOf(regla({ local_alarm: "siren" as never }))).toBe("none");
+  });
+});
+
+describe("alerta abierta por enlace", () => {
+  const lista = [alerta({ alert_id: "x" }), alerta({ alert_id: "y" })];
+  it("aparece al inicio aunque el filtro la excluya", () => {
+    const cerrada = alerta({ alert_id: "z", state: "closed" });
+    expect(withFocused(lista, cerrada).map((a) => a.alert_id)).toEqual(["z", "x", "y"]);
+  });
+  it("no se duplica si ya está en la lista", () => {
+    expect(withFocused(lista, alerta({ alert_id: "y" })).map((a) => a.alert_id)).toEqual(["x", "y"]);
+  });
+  it("sin alerta enlazada la lista no cambia", () => {
+    expect(withFocused(lista, undefined)).toEqual(lista);
   });
 });

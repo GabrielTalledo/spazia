@@ -49,11 +49,13 @@ export function BookingsModule() {
                   to="/bookings"
                   className="flex items-center gap-2 rounded-control p-1 transition-colors duration-(--dur-fast) hover:bg-hover motion-reduce:transition-none"
                 >
-                  <span className="flex size-11 shrink-0 flex-col items-center justify-center rounded-control bg-accent-soft">
+                  {/* Día, número y mes: «mar. 1» sola se lee como martes o como marzo. */}
+                  <span className="flex min-h-11 w-11 shrink-0 flex-col items-center justify-center rounded-control bg-accent-soft py-0.5">
                     <span className="text-xs leading-none text-fg-2">{formatDay(dia, "weekday")}</span>
                     <span className="num text-base leading-tight font-semibold text-fg">
                       {formatDay(dia, "number")}
                     </span>
+                    <span className="text-xs leading-none text-fg-2">{formatDay(dia, "month")}</span>
                   </span>
                   <span className="grid min-w-0 flex-1">
                     <span className="truncate text-sm font-medium text-fg">{r.space_name}</span>

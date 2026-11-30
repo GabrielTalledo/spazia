@@ -125,6 +125,8 @@ export function formatAxisDate(value: Moment, tz?: string): string {
 export const formatWeekday = (value: Moment, style: Weekday = "long", tz?: string) =>
   render(value, { weekday: style }, tz);
 export const formatDayNumber = (value: Moment, tz?: string) => render(value, { day: "numeric" }, tz);
+/** Mes abreviado de una ficha de día («dic.»): junto al número evita leer «mar 1» como martes o marzo. */
+export const formatMonthShort = (value: Moment, tz?: string) => render(value, { month: "short" }, tz);
 /** Mes de una ficha de calendario: con la fecha larga va completo. */
 export const formatMonthTag = (value: Moment, tz?: string) =>
   render(value, { month: prefersLongDate() ? "long" : "short" }, tz);

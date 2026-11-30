@@ -39,11 +39,15 @@ export function MyIncidents({ spaceName }: { spaceName: (id: string) => string |
               key={i.incident_id}
               className="motion-fade flex flex-col gap-0.5 border-b border-border py-2 last:border-b-0 starting:opacity-0"
             >
-              <div className="flex flex-wrap items-center gap-2">
-                <IncidentBadge status={i.status} />
-                <span className="text-sm font-medium text-fg">{t(CATEGORY_KEY[i.category])}</span>
-                <span className="text-xs text-fg-2">{spaceName(i.space_id)}</span>
-                <time dateTime={i.created_at} className="num ml-auto text-xs text-fg-2">
+              <div className="grid grid-cols-[6.5rem_minmax(0,1fr)_auto] items-center gap-x-2">
+                <span className="justify-self-start">
+                  <IncidentBadge status={i.status} />
+                </span>
+                <span className="flex min-w-0 items-baseline gap-2">
+                  <span className="truncate text-sm font-medium text-fg">{t(CATEGORY_KEY[i.category])}</span>
+                  <span className="truncate text-xs text-fg-2">{spaceName(i.space_id)}</span>
+                </span>
+                <time dateTime={i.created_at} className="num text-xs text-fg-2">
                   {formatLima(i.created_at, hour12)}
                 </time>
               </div>

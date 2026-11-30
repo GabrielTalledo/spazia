@@ -142,7 +142,8 @@ class NotificationPlanner {
                 List.of("Descripción", String.valueOf(m.get("body"))),
                 List.of("Acción recomendada", "high".equals(e.severity()) ? "Revisa el espacio de inmediato y registra la atención."
                         : "Revisa la alerta en el panel y reconócela.")));
-        m.put("path", "/notificaciones");
+        // CAMBIO-011: el botón del correo abre la alerta en la consola de operación, no la bandeja.
+        m.put("path", NotificationLinks.alertPath(e.spaceId(), e.alertId()));
         return json.writeValueAsString(m);
     }
 

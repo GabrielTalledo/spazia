@@ -109,3 +109,25 @@ html[data-backdrop="subtle"] body {
     animation: none;
   }
 }
+
+/* Destaque de la fila abierta por un enlace: se mantiene y luego se desvanece (solo opacity). */
+@keyframes link-focus {
+  0%,
+  60% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+.link-focus {
+  animation: link-focus 3s var(--ease) forwards;
+}
+[data-motion="reduced"] .link-focus {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .link-focus {
+    animation: none;
+  }
+}

@@ -109,6 +109,8 @@ class TelegramAlertTest {
         assertThat(bot.to(chat)).hasSize(1);
         String text = bot.to(chat).getFirst();
         assertThat(text).contains("https://spazia.example/").doesNotContain(NAME).doesNotContain("@").doesNotContain(PHONE);
+        // CAMBIO-011: el enlace abre la alerta en la consola de operación con su espacio.
+        assertThat(text).endsWith("https://spazia.example/ops/alerts?space=" + space + "&alert=" + first);
         assertThat(telegramRows(first, unlinked)).isZero();
 
         UUID second = alert(space);
