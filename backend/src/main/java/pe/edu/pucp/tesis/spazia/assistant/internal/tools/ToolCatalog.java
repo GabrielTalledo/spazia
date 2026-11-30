@@ -51,14 +51,18 @@ public class ToolCatalog {
         }
     }
 
-    /** Acepta «v2», «2» o «V2»; cualquier otra versión no publicada falla al arrancar. */
+    /**
+     * Catálogo de la versión de instrucciones pedida («v2», «2» o «V2»): v3 reutiliza el de v2, sin copiarlo. Cualquier otra
+     * versión no publicada falla al arrancar.
+     */
     static String resolve(String promptVersion) {
         String v = promptVersion == null || promptVersion.isBlank() ? "v1" : promptVersion.trim().toLowerCase();
         v = v.startsWith("v") ? v : "v" + v;
-        if (!v.equals("v1") && !v.equals("v2")) {
-            throw new IllegalStateException("spazia.assistant.prompt-version no publicada: " + promptVersion);
-        }
-        return v;
+        return switch (v) {
+            case "v1" -> "v1";
+            case "v2", "v3" -> "v2";
+            default -> throw new IllegalStateException("spazia.assistant.prompt-version no publicada: " + promptVersion);
+        };
     }
 
     @SuppressWarnings("unchecked")
@@ -67,7 +71,7 @@ public class ToolCatalog {
                 (String) t.get("description"), (Map<String, Object>) t.get("input_schema"));
     }
 
-    /** Versión cargada ({@code v1} o {@code v2}). */
+    /** Versión del catálogo cargado ({@code v1} o {@code v2}), la misma que describe {@link #digest()}. */
     public String version() {
         return version;
     }

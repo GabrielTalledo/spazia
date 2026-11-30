@@ -187,6 +187,39 @@ class ProposedActionFlowTest {
         assertThat(count("SELECT count(*) FROM ai_proposed_action WHERE app_user_id = ? AND status = 'pending'", user)).isZero();
     }
 
+    @Test
+    @DisplayName("INV-05: sin space_id la propuesta usa el espacio del turno, que el modelo no recibe; con uno ajeno sigue bloqueada")
+    void omittedSpaceUsesTheTurnSpaceAndAForeignOneStaysBlocked() throws Exception {
+        UUID own = space();
+        UUID foreign = space();
+        UUID operator = person("operator");
+        jdbc.sql("INSERT INTO space_assignment (app_user_id, space_id) VALUES (?, ?)").params(operator, own).update();
+        Map<String, Object> closure = Map.of("starts_at", "2030-01-01T17:00:00Z", "ends_at", "2030-01-01T20:00:00Z",
+                "reason", "environmental");
+        Map<String, Object> elsewhere = new java.util.HashMap<>(closure);
+        elsewhere.put("space_id", foreign.toString());
+        List<ModelPort.ModelRequest> requests = new ArrayList<>();
+
+        for (Map<String, Object> input : List.of(closure, elsewhere)) {
+            int[] step = {0};
+            model.script(request -> {
+                requests.add(request);
+                return ++step[0] == 1
+                        ? response(new ModelPort.ToolUse("c1", "propose_space_closure", input), ModelPort.StopReason.TOOL_USE)
+                        : response(new ModelPort.Text("Listo."), ModelPort.StopReason.END_TURN);
+            });
+            ask(operator, "operator", conversation(operator, "operator", own), "Cierra la cancha por calor");
+        }
+
+        assertThat(requests.get(0).messages().toString()).doesNotContain(own.toString());
+        assertThat(requests.get(0).tools()).filteredOn(t -> t.name().startsWith("propose_")).isNotEmpty()
+                .allSatisfy(t -> assertThat((List<?>) t.inputSchema().get("required")).extracting(Object::toString)
+                        .doesNotContain("space_id"));
+        assertThat(jdbc.sql("SELECT space_id FROM ai_proposed_action WHERE app_user_id = ?").param(operator).query(UUID.class)
+                .list()).containsExactly(own);
+        assertThat(count("SELECT count(*) FROM ai_block_event WHERE app_user_id = ? AND layer = 'authorization'", operator)).isOne();
+    }
+
     private MockHttpServletResponse confirm(UUID user, String role, UUID action) {
         try {
             return mvc.perform(auth(post("/api/v1/assistant/proposed-actions/{id}/confirm", action), user, role)).andReturn()

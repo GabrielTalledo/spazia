@@ -88,7 +88,8 @@ class ProposalService implements ProposalPort {
         if (!input.containsKey("space_id") && ctx.spaceId() != null) {
             input.put("space_id", ctx.spaceId().toString());
         }
-        if (!SchemaCheck.valid(tool.inputSchema(), input) || ctx.conversationId() == null) {
+        // El esquema del modelo no exige el espacio: sin el suyo ni el del turno no hay propuesta.
+        if (!input.containsKey("space_id") || !SchemaCheck.valid(tool.inputSchema(), input) || ctx.conversationId() == null) {
             return error("invalid_input", false);
         }
         UUID space = UUID.fromString((String) input.get("space_id"));

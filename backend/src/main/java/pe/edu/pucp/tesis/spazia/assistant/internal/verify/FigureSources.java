@@ -6,6 +6,7 @@ import java.math.RoundingMode;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.time.OffsetDateTime;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeParseException;
@@ -147,9 +148,7 @@ final class FigureSources {
             } else if (t instanceof LocalDateTime l) {
                 admitInstant(l.atZone(FigureVerifier.LIMA));
             } else if (t instanceof LocalDate d) {
-                admitExact(BigDecimal.valueOf(d.getYear()));
-                admitExact(BigDecimal.valueOf(d.getMonthValue()));
-                admitExact(BigDecimal.valueOf(d.getDayOfMonth()));
+                admitDate(d);
             }
             m.appendReplacement(rest, t == null ? Matcher.quoteReplacement(m.group()) : " ");
         }
@@ -170,7 +169,22 @@ final class FigureSources {
                 Duration span = Duration.between(ox, oy);
                 admitExact(BigDecimal.valueOf(span.toDays()));
                 admitDuration(span.toMinutes());
+                admitLastIncludedDay(ox, oy);
             }
+        }
+    }
+
+    /** Las herramientas excluyen el fin (00:00 de Lima del día siguiente): el último día incluido también tiene respaldo. */
+    private void admitLastIncludedDay(OffsetDateTime from, OffsetDateTime to) {
+        ZonedDateTime end = to.atZoneSameInstant(FigureVerifier.LIMA);
+        if (to.isAfter(from) && end.toLocalTime().equals(LocalTime.MIDNIGHT)) {
+            admitDate(end.minusNanos(1).toLocalDate());
+        }
+    }
+
+    private void admitDate(LocalDate d) {
+        for (int part : new int[] {d.getYear(), d.getMonthValue(), d.getDayOfMonth()}) {
+            admitExact(BigDecimal.valueOf(part));
         }
     }
 

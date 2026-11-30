@@ -22,8 +22,9 @@ import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Catálogo de T-21 a T-24 (copia de los esquemas Tool* del contrato, SPEC-028 §2.1) y su traducción a parámetros canónicos: claves
- * ordenadas y horas en UTC, para que {@code params_hash} detecte cualquier cambio entre proponer y confirmar (R16).
+ * Catálogo de T-21 a T-24 (esquemas Tool* del contrato, SPEC-028 §2.1, con el espacio opcional para el modelo porque la plataforma
+ * pone el del turno) y su traducción a parámetros canónicos: claves ordenadas y horas en UTC, para que {@code params_hash} detecte
+ * cualquier cambio entre proponer y confirmar (R16).
  */
 @Component
 class ActionTools {
