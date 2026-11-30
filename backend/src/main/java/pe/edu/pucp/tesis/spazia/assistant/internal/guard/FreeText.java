@@ -55,7 +55,6 @@ public final class FreeText {
         return OPEN + (clean.length() > MAX_CHARS ? clean.substring(0, MAX_CHARS) : clean) + CLOSE;
     }
 
-    /** Recorre el resultado de una herramienta y trata cada campo de texto libre. */
     /**
      * El nombre del espacio es dato de catálogo que fija la administración, no texto de terceros: se entrega sin marca para que
      * consultar las reservas propias no retire las herramientas de propuesta. Lo retenido por el filtro de instrucciones se conserva.
@@ -75,6 +74,7 @@ public final class FreeText {
         return value;
     }
 
+    /** Recorre el resultado de una herramienta y trata cada campo de texto libre. */
     public static Object sanitize(Object value) {
         if (value instanceof Map<?, ?> map) {
             Map<String, Object> out = new LinkedHashMap<>();
