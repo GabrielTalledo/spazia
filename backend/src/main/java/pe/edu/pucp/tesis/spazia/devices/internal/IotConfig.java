@@ -5,9 +5,11 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
 import software.amazon.awssdk.regions.Region;
+import software.amazon.awssdk.services.cloudwatch.CloudWatchClient;
 import software.amazon.awssdk.services.iot.IotClient;
 import software.amazon.awssdk.services.iot.IotClientBuilder;
 import software.amazon.awssdk.services.iotdataplane.IotDataPlaneClient;
@@ -48,6 +50,13 @@ class IotConfig {
     @Bean(destroyMethod = "close")
     LambdaClient lambdaClient(IotProperties props) {
         return LambdaClient.builder().region(Region.of(props.region())).build();
+    }
+
+    /** Métrica de la alarma de cuarentena (CP-39); con un punto de conexión local no hay CloudWatch al que publicar. */
+    @Bean
+    QuarantineMetric quarantineMetric(JdbcClient jdbc, IotProperties props) {
+        return new QuarantineMetric(jdbc, local(props.dataEndpoint()) ? null
+                : CloudWatchClient.builder().region(Region.of(props.region())).build());
     }
 
     @Bean
