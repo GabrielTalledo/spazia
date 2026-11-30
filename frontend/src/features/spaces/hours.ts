@@ -31,6 +31,10 @@ export const formatIntervals = (tramos: readonly Interval[] | undefined) =>
 export const showIntervals = (tramos: readonly Interval[] | undefined) =>
   (tramos ?? []).map(([a, b]) => `${formatWallTime(a)}–${formatWallTime(b)}`).join(", ");
 
+/** Un solo tramo de 00:00 a 00:00 (o a 24:00 o 23:59) es «abierto todo el día», no un tramo vacío (H7 de la crítica de F6). */
+export const isAllDay = (tramos: readonly Interval[] | undefined) =>
+  tramos?.length === 1 && tramos[0][0] === "00:00" && ["00:00", "24:00", "23:59"].includes(tramos[0][1]);
+
 export type HoursProblem = "format" | "order" | "overlap";
 
 /** Convierte «06:00–12:00, 14:00–22:00» (guion o raya) en tramos; vacío significa cerrado. */

@@ -4,9 +4,10 @@ import { ChartDataTable } from "../../charts/ChartDataTable";
 import { LazyChart } from "../../charts/LazyChart";
 import { Button } from "../../components/ui/Button";
 import { Skeleton } from "../../components/ui/Skeleton";
-import { t, type MessageKey } from "../../i18n";
+import { t } from "../../i18n";
 import { cn } from "../../lib/cn";
-import { RANGOS, useOccupancySeries, type RangeId } from "./hooks/usePanelData";
+import { useOccupancySeries, type RangeId } from "./hooks/usePanelData";
+import { RangeSelector } from "./RangeSelector";
 import { formatClock, formatDateTime, formatNumber } from "./lib/format";
 import { completeness, isGap, occupancyChart, occupancySummary } from "./lib/occupancy";
 import { Module, ModuleNote } from "./Module";
@@ -48,26 +49,7 @@ export function HistoryModule({ spaceId, range, onRange }: Props) {
   const gran = consulta.data ? t(`hist.gran.${consulta.data.granularity}`) : "";
   const formatoHora = range === "1h" || range === "1d" ? formatClock : formatDateTime;
 
-  const selector = (
-    <div role="group" aria-label={t("hist.range")} className="flex gap-1 overflow-x-auto">
-      {(Object.keys(RANGOS) as RangeId[]).map((r) => (
-        <button
-          key={r}
-          type="button"
-          aria-pressed={r === range}
-          onClick={() => onRange(r)}
-          className={cn(
-            "motion-fade h-(--control-h) shrink-0 rounded-control border px-2 text-sm",
-            r === range
-              ? "border-accent bg-accent-soft font-medium text-fg"
-              : "border-border bg-surface text-fg-2 hover:bg-hover",
-          )}
-        >
-          {t(`hist.range.${r}` as MessageKey)}
-        </button>
-      ))}
-    </div>
-  );
+  const selector = <RangeSelector range={range} onRange={onRange} />;
 
   let cuerpo;
   let lleno = false;

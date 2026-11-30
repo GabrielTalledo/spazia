@@ -6,13 +6,19 @@ import { t } from "../../i18n";
 import { cn } from "../../lib/cn";
 import { centroid, googleMapsUrl, ringOf } from "../map/geo";
 import type { Space } from "./api";
-import { DAYS, readHours, showIntervals, todayIn } from "./hours";
+import { DAYS, isAllDay, readHours, showIntervals, todayIn, type Interval } from "./hours";
+
+const textoDia = (tramos: readonly Interval[] | undefined) =>
+  !tramos?.length ? t("spaces.closed") : isAllDay(tramos) ? t("spaces.allDay") : showIntervals(tramos);
 
 export function SpaceSheet({ space, now }: { space: Space; now?: number }) {
   const reloj = useNow();
   const horario = readHours(space.opening_hours);
   const hoy = todayIn(space.timezone ?? "America/Lima", now ?? reloj);
   const centro = centroid(ringOf(space.boundary_geojson));
+  const textos = DAYS.map((d) => textoDia(horario[d]));
+  // Si los siete días dicen lo mismo, una sola línea «Todos los días: …» en vez de siete iguales.
+  const iguales = textos.every((x) => x === textos[0]);
   return (
     <div className="flex flex-col gap-3">
       <p className={cn("text-sm", space.description ? "text-fg" : "text-fg-2")}>
@@ -29,21 +35,28 @@ export function SpaceSheet({ space, now }: { space: Space; now?: number }) {
       <div className="flex flex-col gap-1">
         <h3 className="text-sm font-semibold text-fg">{t("spaces.sheet.hours")}</h3>
         <dl className="grid grid-cols-[auto_1fr] gap-x-3 text-sm">
-          {DAYS.map((d) => (
-            <div
-              key={d}
-              className={cn(
-                "col-span-2 grid grid-cols-subgrid rounded-inner px-1.5 py-0.5",
-                d === hoy && "bg-accent-soft",
-              )}
-            >
-              <dt className={cn(d === hoy ? "font-semibold text-fg" : "text-fg-2")}>
-                {t(`spaces.day.${d}`)}
-                {d === hoy ? <span className="sr-only">{`, ${t("spaces.today")}`}</span> : null}
-              </dt>
-              <dd className="num text-fg">{horario[d]?.length ? showIntervals(horario[d]) : t("spaces.closed")}</dd>
+          {iguales ? (
+            <div className="col-span-2 grid grid-cols-subgrid rounded-inner bg-accent-soft px-1.5 py-0.5">
+              <dt className="font-semibold text-fg">{t("spaces.everyDay")}</dt>
+              <dd className="num text-fg">{textos[0]}</dd>
             </div>
-          ))}
+          ) : (
+            DAYS.map((d, i) => (
+              <div
+                key={d}
+                className={cn(
+                  "col-span-2 grid grid-cols-subgrid rounded-inner px-1.5 py-0.5",
+                  d === hoy && "bg-accent-soft",
+                )}
+              >
+                <dt className={cn(d === hoy ? "font-semibold text-fg" : "text-fg-2")}>
+                  {t(`spaces.day.${d}`)}
+                  {d === hoy ? <span className="sr-only">{`, ${t("spaces.today")}`}</span> : null}
+                </dt>
+                <dd className="num text-fg">{textos[i]}</dd>
+              </div>
+            ))
+          )}
         </dl>
       </div>
       {centro ? (

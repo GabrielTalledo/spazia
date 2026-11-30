@@ -33,9 +33,9 @@ export function InboxDetail({
     return (
       <aside
         aria-label={t("notif.detail.label")}
-        className="flex items-center gap-2 rounded-card border border-dashed border-border p-(--pad-card) text-sm text-fg-3 max-lg:hidden"
+        className="flex min-h-40 flex-col items-center justify-center gap-2 rounded-card border border-dashed border-border p-(--pad-card) text-center text-sm text-fg-3 max-lg:hidden lg:flex-1"
       >
-        <MailOpen size={16} aria-hidden="true" />
+        <MailOpen size={20} aria-hidden="true" />
         {t("notif.detail.empty")}
       </aside>
     );
@@ -46,7 +46,7 @@ export function InboxDetail({
     <aside
       key={n.notification_id}
       aria-label={t("notif.detail.label")}
-      className="flex min-w-0 transition-[opacity,transform] duration-(--dur-base) ease-spazia starting:translate-x-2 starting:opacity-0 motion-reduce:transition-none flex-col gap-3 rounded-card border border-border bg-surface p-(--pad-card) shadow-card lg:sticky lg:top-0"
+      className="flex min-w-0 transition-[opacity,transform] duration-(--dur-base) ease-spazia starting:translate-x-2 starting:opacity-0 motion-reduce:transition-none flex-col gap-3 rounded-card border border-border bg-surface p-(--pad-card) shadow-card lg:min-h-40 lg:flex-1 lg:overflow-y-auto"
     >
       <div className="flex items-start gap-2">
         <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-control bg-accent-soft text-accent">

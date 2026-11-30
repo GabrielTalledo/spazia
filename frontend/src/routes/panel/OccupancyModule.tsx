@@ -1,7 +1,7 @@
 // Ocupación actual (FE-45, RF-14, SPEC-008 R5, R6): nivel con icono y palabra, rango, calidad del conteo, anillo sobre aforo y perfil del día;
 // sin conteo, «Sin dato» con su edad y su causa (IUI-F1-16).
 import { CircleAlert, CircleCheck, OctagonAlert } from "lucide-react";
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
 import type { OccupancySeries, OccupancyState } from "../../api/endpoints";
 import { ChartDataTable } from "../../charts/ChartDataTable";
 import { LazyChart } from "../../charts/LazyChart";
@@ -18,6 +18,9 @@ interface Props {
   perfil: OccupancySeries | undefined;
   /** Estado del nodo para explicar la causa del «Sin dato» (IUI-F1-16). */
   nodeOnline?: boolean;
+  /** Acciones del encabezado (el selector de rango cuando el módulo absorbe al historial sin conteos). */
+  actions?: ReactNode;
+  className?: string;
 }
 
 const NIVEL = {
@@ -61,8 +64,10 @@ function causa(estado: OccupancyState | undefined, nodeOnline: boolean | undefin
   return estado?.ts ? t("spaces.occ.cause.stale") : t("spaces.occ.cause.noCount");
 }
 
-export function OccupancyModule({ estado, now, capacity, perfil, nodeOnline }: Props) {
+export function OccupancyModule({ estado, now, capacity, perfil, nodeOnline, actions, className }: Props) {
   const puntos = perfil?.points;
+  // Un perfil hecho solo de huecos no se dibuja: serían ejes vacíos (H4 de la crítica de F6).
+  const conPerfil = (puntos ?? []).some((p) => !isGap(p));
   const grafico = useMemo(() => {
     if (!puntos) return null;
     const { times, values } = occupancyChart(puntos);
@@ -81,8 +86,17 @@ export function OccupancyModule({ estado, now, capacity, perfil, nodeOnline }: P
 
   const Icono = estado?.level ? NIVEL[estado.level].icon : CircleCheck;
   return (
-    <Module title={t("occ.title")} className={hayConteo || (puntos?.length ?? 0) > 0 ? "min-h-60" : undefined}>
-      <div className="@container grid min-h-0 flex-1 content-center gap-3 @lg:grid-cols-[auto_minmax(12rem,1fr)] @lg:items-center">
+    <Module
+      title={t("occ.title")}
+      actions={actions}
+      className={cn(hayConteo || conPerfil ? "min-h-60" : undefined, className)}
+    >
+      <div
+        className={cn(
+          "@container grid min-h-0 flex-1 content-center gap-3",
+          (hayConteo || conPerfil) && "@lg:grid-cols-[auto_minmax(12rem,1fr)] @lg:items-center",
+        )}
+      >
         {hayConteo && estado.level ? (
           <div className="flex items-center gap-3">
             {capacity ? (
@@ -124,9 +138,10 @@ export function OccupancyModule({ estado, now, capacity, perfil, nodeOnline }: P
               {edad !== null ? t("panel.lastData", { age: formatAge(edad) }) : t("occ.noData")}
             </span>
             <span className="text-xs text-fg-2">{causa(estado, nodeOnline)}</span>
+            {!conPerfil && actions ? <span className="text-xs text-fg-2">{t("occ.emptyDay")}</span> : null}
           </div>
         )}
-        {grafico && puntos && puntos.length > 0 ? (
+        {grafico && conPerfil ? (
           <LazyChart
             times={grafico.times}
             series={grafico.series}
@@ -138,7 +153,7 @@ export function OccupancyModule({ estado, now, capacity, perfil, nodeOnline }: P
           />
         ) : null}
       </div>
-      {grafico && puntos && puntos.length > 0 ? (
+      {grafico && puntos && conPerfil ? (
         <ChartDataTable
           caption={t("occ.profile")}
           columns={[

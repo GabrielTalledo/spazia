@@ -31,6 +31,8 @@ import {
 import { formatAge } from "./panel/lib/format";
 import { ModuleNote } from "./panel/Module";
 import { OccupancyModule } from "./panel/OccupancyModule";
+import { isGap } from "./panel/lib/occupancy";
+import { RangeSelector } from "./panel/RangeSelector";
 
 registerMessages(spacesShellMessages);
 
@@ -39,8 +41,11 @@ const HistoryModule = lazy(() => import("./panel/HistoryModule").then((m) => ({ 
 const ChartBands = lazy(() => import("../features/map/ChartBands"));
 const PanelSide = lazy(() => import("./panel/PanelSide"));
 
-const REJILLA =
-  "flex flex-col gap-(--gap) lg:grid lg:h-full lg:grid-cols-[minmax(0,7fr)_minmax(0,3fr)] lg:grid-rows-[auto_auto_minmax(15rem,1fr)_auto] min-[1600px]:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]";
+// Dos columnas independientes (H1 y H4 de la crítica de F6): cada una apila sus módulos a su alto natural, sin posiciones
+// absolutas; desde lg ambas llenan el alto visible y se desplazan por dentro, y el gráfico del día absorbe lo que sobra.
+// Cada columna es «relative»: lo posicionado dentro (textos para lectores, tablas plegadas) no alarga el área principal.
+const COLUMNAS =
+  "flex flex-col gap-(--gap) lg:grid lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,7fr)_minmax(0,3fr)] lg:grid-rows-[minmax(0,1fr)] min-[1600px]:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]";
 
 /** Texto del error según su causa: el servidor respondió mal o no hubo red (IUI-F1-07). */
 const errorText = (e: unknown) => t(e instanceof ApiError ? "spaces.panel.errorServer" : "spaces.panel.errorNetwork");
@@ -48,17 +53,21 @@ const errorText = (e: unknown) => t(e instanceof ApiError ? "spaces.panel.errorS
 /** Esqueleto con la rejilla del panel y tantas celdas como variables conocidas (IUI-F1-08). */
 function PanelLoading({ name, cells }: { name: string; cells: number }) {
   return (
-    <div role="status" className={REJILLA}>
+    <div role="status" className="flex flex-col gap-(--gap)">
       <h1 className="sr-only">{name}</h1>
-      <Skeleton className="h-8 w-64 lg:col-span-2" />
-      <div className="grid grid-cols-1 gap-(--gap) sm:grid-cols-[repeat(auto-fit,minmax(180px,1fr))] lg:col-span-2">
+      <Skeleton className="h-8 w-64" />
+      <div className="grid grid-cols-1 gap-(--gap) sm:grid-cols-[repeat(auto-fit,minmax(180px,1fr))]">
         {Array.from({ length: Math.max(1, cells) }, (_, i) => (
           <Skeleton key={i} className="h-11 sm:h-(--tile-h)" />
         ))}
       </div>
-      <Skeleton className="h-64 lg:h-auto" />
-      <Skeleton className="h-60 lg:row-span-2 lg:h-auto" />
-      <Skeleton className="h-60" />
+      <div className={COLUMNAS}>
+        <div className="flex flex-col gap-(--gap)">
+          <Skeleton className="h-64" />
+          <Skeleton className="h-40" />
+        </div>
+        <Skeleton className="h-80" />
+      </div>
       <span className="sr-only">{t("state.loading")}</span>
     </div>
   );
@@ -119,17 +128,32 @@ export function PanelView() {
   }
 
   const fetchedAt = actual.dataUpdatedAt;
+  const occ = actual.data?.occupancy;
+  const hayConteo = occ !== undefined && occ.count !== null && occ.level !== null;
+  // Sin conteo actual ni en 24 h, ocupación e historial se unen en un módulo compacto (H4); otro rango los separa.
+  const combinar =
+    rango === "1d" && !hayConteo && perfil.isSuccess && !(perfil.data?.points ?? []).some((p) => !isGap(p));
   const edad = Math.max(0, (now - fetchedAt) / 1000);
   const espacioFull = detalle.data;
+  const ocupacion = (
+    <OccupancyModule
+      estado={occ}
+      now={now}
+      capacity={espacioFull?.capacity}
+      perfil={perfil.data}
+      nodeOnline={actual.data?.node_online}
+      actions={combinar ? <RangeSelector range={rango} onRange={(r) => cambiar("range", r)} /> : undefined}
+    />
+  );
   return (
-    <div className={REJILLA}>
-      <div className="flex min-h-8 flex-wrap items-baseline gap-x-3 lg:col-span-2">
+    <div className="flex flex-col gap-(--gap) lg:h-full">
+      <div className="flex min-h-8 flex-wrap items-baseline gap-x-3">
         <h1 className="text-title text-fg">{espacio.name}</h1>
         {actual.data ? (
           <span className="num text-sm text-fg-2">{t("panel.updated", { age: formatAge(edad) })}</span>
         ) : null}
       </div>
-      <div className="lg:col-span-2">
+      <div>
         {actual.isError && !actual.data ? (
           <div className="rounded-card border border-border bg-surface px-(--pad-card)">
             <ModuleNote
@@ -165,46 +189,45 @@ export function PanelView() {
           </ul>
         )}
       </div>
-      <div className="order-2 lg:order-none lg:col-start-1 lg:row-start-3 lg:flex lg:min-h-0 lg:flex-col">
-        {espacioFull?.boundary_geojson ? (
-          <Suspense fallback={null}>
-            <ChartBands
+      <div className={COLUMNAS}>
+        {/* En móvil la columna principal se disuelve para ordenar: ocupación, gráfico, historial y lateral. */}
+        <div className="contents lg:flex lg:relative lg:min-h-0 lg:min-w-0 lg:flex-col lg:gap-(--gap) lg:overflow-y-auto lg:overscroll-contain">
+          <div className="order-2 flex flex-col lg:order-none lg:min-h-0 lg:flex-1">
+            {espacioFull?.boundary_geojson ? (
+              <Suspense fallback={null}>
+                <ChartBands
+                  spaceId={espacio.space_id}
+                  boundary={espacioFull.boundary_geojson}
+                  code={activa?.code}
+                  onChange={setBandas}
+                />
+              </Suspense>
+            ) : null}
+            <DayChartModule
               spaceId={espacio.space_id}
-              boundary={espacioFull.boundary_geojson}
-              code={activa?.code}
-              onChange={setBandas}
+              variable={activa}
+              occupancy={perfil.data}
+              low={espacioFull?.occupancy_low}
+              high={espacioFull?.occupancy_high}
+              now={now}
+              bands={bandas}
+              className="lg:min-h-0 lg:flex-1"
             />
-          </Suspense>
-        ) : null}
-        <DayChartModule
-          spaceId={espacio.space_id}
-          variable={activa}
-          occupancy={perfil.data}
-          low={espacioFull?.occupancy_low}
-          high={espacioFull?.occupancy_high}
-          now={now}
-          bands={bandas}
-        />
-      </div>
-      <div className="contents gap-(--gap) lg:col-start-1 lg:row-start-4 lg:grid lg:min-h-0 lg:grid-cols-[minmax(0,4fr)_minmax(0,6fr)]">
-        <div className="order-1 lg:order-none lg:contents">
-          <OccupancyModule
-            estado={actual.data?.occupancy}
-            now={now}
-            capacity={espacioFull?.capacity}
-            perfil={perfil.data}
-            nodeOnline={actual.data?.node_online}
-          />
+          </div>
+          {combinar ? (
+            <div className="order-1 lg:order-none">{ocupacion}</div>
+          ) : (
+            <div className="contents lg:grid lg:grid-cols-[minmax(0,4fr)_minmax(0,6fr)] lg:items-stretch lg:gap-(--gap)">
+              <div className="order-1 flex flex-col lg:order-none">{ocupacion}</div>
+              <div className="order-3 flex flex-col lg:order-none">
+                <Suspense fallback={<Skeleton className="min-h-60" />}>
+                  <HistoryModule spaceId={espacio.space_id} range={rango} onRange={(r) => cambiar("range", r)} />
+                </Suspense>
+              </div>
+            </div>
+          )}
         </div>
-        <div className="order-3 lg:order-none lg:contents">
-          <Suspense fallback={<Skeleton className="min-h-60" />}>
-            <HistoryModule spaceId={espacio.space_id} range={rango} onRange={(r) => cambiar("range", r)} />
-          </Suspense>
-        </div>
-      </div>
-      {/* La lateral se posiciona dentro de su celda: no fija la altura de las filas y se desplaza por dentro. */}
-      <div className="order-4 lg:relative lg:order-none lg:col-start-2 lg:row-span-2 lg:row-start-3 lg:min-h-0">
-        <div className="flex flex-col gap-(--gap) lg:absolute lg:inset-0 lg:overflow-y-auto lg:overscroll-contain min-[1600px]:grid min-[1600px]:grid-cols-2 min-[1600px]:content-start min-[1600px]:items-start">
+        <div className="order-4 flex min-w-0 flex-col gap-(--gap) lg:relative lg:order-none lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain min-[1600px]:grid min-[1600px]:grid-cols-2 min-[1600px]:content-start min-[1600px]:items-start">
           <Suspense fallback={<Skeleton className="h-60" />}>
             <PanelSide spaceId={espacio.space_id} slug={espacio.slug} />
           </Suspense>

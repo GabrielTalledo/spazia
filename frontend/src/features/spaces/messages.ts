@@ -55,6 +55,8 @@ export const spacesMessages = {
   "spaces.day.sat": "Sábado",
   "spaces.day.sun": "Domingo",
   "spaces.closed": "Cerrado",
+  "spaces.allDay": "Abierto todo el día",
+  "spaces.everyDay": "Todos los días",
   "spaces.today": "Hoy",
   "spaces.sheet.title": "Ficha del espacio",
   "spaces.sheet.capacity": "Aforo",

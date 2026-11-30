@@ -13,6 +13,8 @@ import { ViewSwitch } from "./ViewSwitch";
 import { FleetSummary } from "./FleetSummary";
 import { DevicesList } from "./DevicesList";
 import { FleetHealthPanel } from "./FleetHealthPanel";
+import { RecentLinks } from "./RecentLinks";
+import { SpaceHealth } from "./SpaceHealth";
 import { ModesBoard } from "./ModesBoard";
 import { useDeviceNodes } from "./hooks";
 import { NodeSheet } from "./NodeSheet";
@@ -111,7 +113,20 @@ export default function DevicesView() {
             : "lg:min-h-0 lg:flex-1"
         }
       >
-        {fichaSola ? null : <div className="lg:h-full lg:min-h-0 lg:overflow-y-auto">{lista}</div>}
+        {fichaSola ? null : (
+          <div className="flex flex-col gap-(--gap) lg:h-full lg:min-h-0 lg:overflow-y-auto">
+            {lista}
+            {/* Sin ficha abierta, la lista se acompaña de la salud por espacio y las últimas conexiones, como en la flota. */}
+            {!nodeId && status === "success" && nodes.length > 0 ? (
+              <div className="@container">
+                <div className="grid items-start gap-(--gap) @4xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+                  <SpaceHealth nodes={nodes} spaces={todos} />
+                  <RecentLinks nodes={nodes} names={names} />
+                </div>
+              </div>
+            ) : null}
+          </div>
+        )}
         {nodeId ? (
           <div className="lg:h-full lg:min-h-0">
             <NodeSheet

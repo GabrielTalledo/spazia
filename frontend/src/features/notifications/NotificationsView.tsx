@@ -62,7 +62,7 @@ export default function NotificationsView() {
   };
 
   return (
-    <section className="flex min-h-0 flex-col gap-(--gap) pb-(--gap)">
+    <section className={cn("flex min-h-0 flex-col gap-(--gap) pb-(--gap)", tab === "inbox" && "lg:h-full")}>
       <header className="flex flex-wrap items-end gap-2">
         <div className="min-w-0 flex-1">
           <h1 className="text-title font-semibold text-fg">{t("route.notices")}</h1>
@@ -119,25 +119,30 @@ export default function NotificationsView() {
         role={tabs.length > 1 ? "tabpanel" : undefined}
         id="nt-panel"
         aria-labelledby={tabs.length > 1 ? `nt-tab-${tab}` : undefined}
-        className="min-w-0"
+        className={cn("min-w-0", tab === "inbox" && "lg:flex lg:min-h-0 lg:flex-1 lg:flex-col")}
       >
         {tab === "inbox" ? (
-          <div className="grid items-start gap-(--gap) 2xl:grid-cols-[minmax(0,1fr)_340px]">
-            <Inbox role={me.role} slugOf={slugOf} nameOf={nameOf} />
-            <div className="grid items-start gap-(--gap) md:grid-cols-2 2xl:grid-cols-1">
-              <Module
-                title={t("notif.channel.title")}
-                hint={t("notif.channel.moved")}
-                icon={MailCheck}
-                action={
-                  <Button asChild variant="outline">
+          <Inbox
+            role={me.role}
+            slugOf={slugOf}
+            nameOf={nameOf}
+            aside={
+              <>
+                {/* El botón va bajo el texto: al lado, la columna de 360 px partía el texto en líneas muy cortas (H5). */}
+                <Module
+                  title={t("notif.channel.title")}
+                  hint={t("notif.channel.moved")}
+                  icon={MailCheck}
+                  className="shrink-0"
+                >
+                  <Button asChild variant="outline" className="self-start">
                     <Link to="/profile">{t("notif.channel.go")}</Link>
                   </Button>
-                }
-              />
-              {me.role === "admin" ? <BudgetCard /> : null}
-            </div>
-          </div>
+                </Module>
+                {me.role === "admin" ? <BudgetCard /> : null}
+              </>
+            }
+          />
         ) : status === "pending" ? (
           <Skeleton className="h-48" />
         ) : !espacio ? (

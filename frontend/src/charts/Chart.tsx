@@ -27,6 +27,8 @@ interface Props {
   step?: boolean;
   /** Tramos de nivel de fondo; `color` es `var(--token)`. Su texto va en la leyenda del módulo. */
   bands?: ChartBand[];
+  /** Valores que el eje Y debe abarcar siempre (p. ej. el mínimo y el máximo del resumen). */
+  include?: readonly number[];
 }
 
 export interface ChartBand {
@@ -46,11 +48,14 @@ export default function Chart({
   formatTime,
   step = false,
   bands,
+  include,
 }: Props) {
   const caja = useRef<HTMLDivElement>(null);
   const grafico = useRef<uPlot | null>(null);
   const [lectura, setLectura] = useState("");
   const prefs = usePrefs();
+  // Clave estable de los valores a incluir: un arreglo nuevo con las mismas cifras no repinta el gráfico.
+  const incluir = include?.filter(Number.isFinite).join(",") ?? "";
   const formatos = useRef({ formatValue, formatTime });
   useEffect(() => {
     formatos.current = { formatValue, formatTime };
@@ -71,7 +76,20 @@ export default function Chart({
         height: Math.max(nodo.clientHeight, height),
         legend: { show: false },
         cursor: { drag: { x: false, y: false }, points: { size: 6 } },
-        scales: { x: { time: true } },
+        scales: {
+          x: { time: true },
+          // El dominio abarca los datos y los valores pedidos (mín y máx del resumen), con un margen del 5 %.
+          y: {
+            range: (_u, dmin, dmax) => {
+              const extra = incluir ? incluir.split(",").map(Number) : [];
+              const lo = Math.min(...[dmin, ...extra].filter(Number.isFinite));
+              const hi = Math.max(...[dmax, ...extra].filter(Number.isFinite));
+              if (!Number.isFinite(lo) || !Number.isFinite(hi)) return [0, 1];
+              const pad = (hi - lo || Math.abs(hi) || 1) * 0.05;
+              return [lo - pad, hi + pad];
+            },
+          },
+        },
         axes: [
           { ...eje, size: 28, space: 80, values: timeAxisValues },
           { ...eje, size: 44, splits: (_u, _i, min, max) => ySplits(min, max) },
@@ -135,7 +153,7 @@ export default function Chart({
       grafico.current = null;
     };
     // `prefs` fuerza el repintado con los tokens nuevos (modo, acento, densidad).
-  }, [times, series, height, step, prefs, bands]);
+  }, [times, series, height, step, prefs, bands, incluir]);
 
   /** Flechas: mueven el cursor punto a punto, como alternativa al puntero. */
   const alTeclear = (e: React.KeyboardEvent) => {

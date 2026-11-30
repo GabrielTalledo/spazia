@@ -214,29 +214,59 @@ function OneSpace({ spaceId, layer }: { spaceId: string; layer: LayerId }) {
           }
         : null;
 
+  const ficha = (
+    <Module title={t("spaces.sheet.title")}>
+      <SpaceSheet space={espacio} />
+    </Module>
+  );
+  const fotos = (
+    <Module title={t("spaces.photos.title")}>
+      <PhotoGallery spaceId={spaceId} canEdit={editor} />
+    </Module>
+  );
+  const zonasMod = editor ? (
+    <Module title={t("map.zones.title")}>
+      <ZonesList zones={zonas.data} />
+    </Module>
+  ) : null;
+
+  // Sin contorno no hay nada que dibujar: un aviso compacto y la ficha y las fotos reparten el ancho (H7 de la crítica de F6).
+  if (!shapes.length)
+    return (
+      <div className="flex flex-col gap-(--gap)">
+        {herramientas}
+        <div className="flex items-start gap-3 rounded-card border border-dashed border-border-strong bg-surface px-(--pad-card) py-3">
+          <MapPinned size={18} aria-hidden="true" className="mt-0.5 shrink-0 text-fg-3" />
+          <div className="min-w-0">
+            <p className="text-base font-medium text-fg">{t("map.noBoundary.title")}</p>
+            <p className="text-sm text-fg-2">
+              {editor ? t("map.noBoundary.hintEditor") : t("map.noBoundary.hintUser")}
+            </p>
+          </div>
+        </div>
+        <div className="grid items-start gap-(--gap) lg:grid-cols-2 2xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+          {ficha}
+          <div className="flex min-w-0 flex-col gap-(--gap)">
+            {fotos}
+            {zonasMod}
+          </div>
+        </div>
+      </div>
+    );
+
   return (
     <div className="grid gap-(--gap) lg:grid-cols-[minmax(0,1fr)_22rem]">
       <div className="flex min-w-0 flex-col gap-(--gap)">
         {herramientas}
-        {shapes.length ? (
-          <MapCanvas
-            shapes={shapes}
-            fitTo={modo === "boundary" ? borrador : anillo}
-            ariaLabel={t("map.aria", { name: espacio.name })}
-            node={nodoMapa}
-            edit={modo === "boundary" ? { ring: borrador, onChange: setBorrador } : null}
-            nodeEdit={modo === "node" ? { onChange: setNodoPos } : null}
-            className="h-[min(36rem,70vh)] min-h-80"
-          />
-        ) : (
-          <div className="grid min-h-80 place-items-center rounded-card border border-dashed border-border-strong bg-surface">
-            <EmptyState
-              icon={MapPinned}
-              title={t("map.noBoundary.title")}
-              hint={editor ? t("map.noBoundary.hintEditor") : t("map.noBoundary.hintUser")}
-            />
-          </div>
-        )}
+        <MapCanvas
+          shapes={shapes}
+          fitTo={modo === "boundary" ? borrador : anillo}
+          ariaLabel={t("map.aria", { name: espacio.name })}
+          node={nodoMapa}
+          edit={modo === "boundary" ? { ring: borrador, onChange: setBorrador } : null}
+          nodeEdit={modo === "node" ? { onChange: setNodoPos } : null}
+          className="h-[min(36rem,70vh)] min-h-80"
+        />
         {conContorno ? <LayerReadout layer={layer} reading={lectura} band={banda} unit={datosCapa?.unit} /> : null}
         {conContorno ? <Legend layer={layer} data={datosCapa} /> : null}
       </div>
@@ -265,17 +295,9 @@ function OneSpace({ spaceId, layer }: { spaceId: string; layer: LayerId }) {
             onDone={() => setModo("view")}
           />
         ) : null}
-        <Module title={t("spaces.sheet.title")}>
-          <SpaceSheet space={espacio} />
-        </Module>
-        <Module title={t("spaces.photos.title")}>
-          <PhotoGallery spaceId={spaceId} canEdit={editor} />
-        </Module>
-        {editor ? (
-          <Module title={t("map.zones.title")}>
-            <ZonesList zones={zonas.data} />
-          </Module>
-        ) : null}
+        {ficha}
+        {fotos}
+        {zonasMod}
       </div>
     </div>
   );
