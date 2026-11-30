@@ -70,6 +70,7 @@ export function HistoryModule({ spaceId, range, onRange }: Props) {
   );
 
   let cuerpo;
+  let lleno = false;
   if (consulta.isPending) cuerpo = <Skeleton style={{ height: ALTO }} />;
   else if (consulta.isError)
     cuerpo = (
@@ -82,6 +83,7 @@ export function HistoryModule({ spaceId, range, onRange }: Props) {
   else if (!puntos || !datos || !resumen || resumen.n === 0)
     cuerpo = <ModuleNote title={t("hist.empty")} hint={t("hist.emptyHint")} />;
   else {
+    lleno = true;
     cuerpo = (
       <>
         <p className="num flex flex-wrap gap-x-2 text-xs text-fg-2">
@@ -145,7 +147,7 @@ export function HistoryModule({ spaceId, range, onRange }: Props) {
     );
   }
   return (
-    <Module title={t("hist.title")} actions={selector} className="min-h-60">
+    <Module title={t("hist.title")} actions={selector} className={lleno ? "min-h-60" : undefined}>
       {cuerpo}
     </Module>
   );

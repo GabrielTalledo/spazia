@@ -40,7 +40,7 @@ const ChartBands = lazy(() => import("../features/map/ChartBands"));
 const PanelSide = lazy(() => import("./panel/PanelSide"));
 
 const REJILLA =
-  "flex flex-col gap-(--gap) lg:grid lg:h-full lg:grid-cols-[minmax(0,7fr)_minmax(0,3fr)] lg:grid-rows-[auto_auto_minmax(15rem,1fr)_minmax(15rem,1fr)] min-[1600px]:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]";
+  "flex flex-col gap-(--gap) lg:grid lg:h-full lg:grid-cols-[minmax(0,7fr)_minmax(0,3fr)] lg:grid-rows-[auto_auto_minmax(15rem,1fr)_auto] min-[1600px]:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]";
 
 /** Texto del error según su causa: el servidor respondió mal o no hubo red (IUI-F1-07). */
 const errorText = (e: unknown) => t(e instanceof ApiError ? "spaces.panel.errorServer" : "spaces.panel.errorNetwork");
@@ -58,7 +58,7 @@ function PanelLoading({ name, cells }: { name: string; cells: number }) {
       </div>
       <Skeleton className="h-64 lg:h-auto" />
       <Skeleton className="h-60 lg:row-span-2 lg:h-auto" />
-      <Skeleton className="h-60 lg:h-auto" />
+      <Skeleton className="h-60" />
       <span className="sr-only">{t("state.loading")}</span>
     </div>
   );
@@ -202,10 +202,13 @@ export function PanelView() {
           </Suspense>
         </div>
       </div>
-      <div className="order-4 flex flex-col gap-(--gap) lg:order-none lg:col-start-2 lg:row-span-2 lg:row-start-3 lg:min-h-0 lg:overflow-y-auto lg:relative min-[1600px]:grid min-[1600px]:grid-cols-2 min-[1600px]:content-start">
-        <Suspense fallback={<Skeleton className="h-60" />}>
-          <PanelSide spaceId={espacio.space_id} slug={espacio.slug} />
-        </Suspense>
+      {/* La lateral se posiciona dentro de su celda: no fija la altura de las filas y se desplaza por dentro. */}
+      <div className="order-4 lg:relative lg:order-none lg:col-start-2 lg:row-span-2 lg:row-start-3 lg:min-h-0">
+        <div className="flex flex-col gap-(--gap) lg:absolute lg:inset-0 lg:overflow-y-auto lg:overscroll-contain min-[1600px]:grid min-[1600px]:grid-cols-2 min-[1600px]:content-start min-[1600px]:items-start">
+          <Suspense fallback={<Skeleton className="h-60" />}>
+            <PanelSide spaceId={espacio.space_id} slug={espacio.slug} />
+          </Suspense>
+        </div>
       </div>
     </div>
   );

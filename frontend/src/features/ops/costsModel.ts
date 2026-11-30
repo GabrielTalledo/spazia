@@ -13,6 +13,7 @@ const SERVICIOS: [RegExp, Key][] = [
   [/s3|storage/i, "costs.service.storage"],
   [/cloudfront|cdn/i, "costs.service.web"],
   [/iot/i, "costs.service.nodes"],
+  [/inteligencia artificial/i, "costs.service.ai"],
   [/bedrock|\bai\b|assistant/i, "costs.service.assistant"],
   [/ecs|fargate|ec2|compute|app ?runner/i, "costs.service.platform"],
   [/\bses\b|email|mail/i, "costs.service.mail"],

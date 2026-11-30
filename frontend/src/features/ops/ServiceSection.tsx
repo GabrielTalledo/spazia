@@ -1,11 +1,13 @@
 // Salud del servicio (FE-92, FE-97, D-19): indicadores en vivo, objetivos de servicio con su veredicto y alarmas ordenadas.
 // Base: MetricCard de la vista de estado del MVP (cifra, criterio, veredicto con icono y texto), DLT-029.
+import { useQuery } from "@tanstack/react-query";
 import { Activity, BellRing, CircleCheck, CircleHelp, CircleX, Gauge, Radio, ShieldCheck } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { Badge } from "../../components/ui/Badge";
 import { Skeleton } from "../../components/ui/Skeleton";
 import { t } from "../../i18n";
 import { cn } from "../../lib/cn";
+import { getFleetHealth } from "../devices/fleetApi";
 import { Module } from "../notifications/parts";
 import type { PlatformHealth, SloStatus } from "./api";
 import {
@@ -81,6 +83,13 @@ function SloCard({ slo }: { slo: SloStatus }) {
 }
 
 export function ServiceSection({ data, failed }: { data: PlatformHealth | undefined; failed?: boolean }) {
+  // Sin la cifra de la plataforma, los nodos en línea salen de la misma lectura que «Flota» (comparte su caché).
+  const sinNodos = data !== undefined && data.metrics.nodes_online === null;
+  const flota = useQuery({
+    queryKey: ["devices", "fleet-health"],
+    queryFn: ({ signal }) => getFleetHealth({ signal }),
+    enabled: sinNodos,
+  }).data;
   if (!data && failed)
     return (
       <p role="alert" className="text-sm text-critical-fg">
@@ -98,6 +107,8 @@ export function ServiceSection({ data, failed }: { data: PlatformHealth | undefi
   const sonda = PROBE[data.probe.status];
   const sonando = data.alarms.filter((a) => a.state === "alarm").length;
   const lag = m.ingest_lag_p95_s;
+  const nodosEnLinea = m.nodes_online ?? flota?.online ?? null;
+  const nodosTotal = m.nodes_online === null && flota ? flota.total : m.nodes_total;
   return (
     <div className="grid min-w-0 content-start gap-(--gap)">
       <ul aria-label={t("ops.metrics.label")} className="grid grid-cols-2 gap-(--gap) lg:grid-cols-3">
@@ -125,8 +136,8 @@ export function ServiceSection({ data, failed }: { data: PlatformHealth | undefi
         <Tile
           icon={ShieldCheck}
           label={t("ops.metric.nodes")}
-          hint={m.nodes_total === null ? t("ops.metric.none") : t("ops.metric.nodesOf", { total: m.nodes_total })}
-          value={m.nodes_online === null ? null : num(m.nodes_online, 0)}
+          hint={nodosTotal === null ? t("ops.metric.none") : t("ops.metric.nodesOf", { total: nodosTotal })}
+          value={nodosEnLinea === null ? null : num(nodosEnLinea, 0)}
         />
         <Tile
           icon={BellRing}
