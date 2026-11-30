@@ -9,7 +9,8 @@ import { AboutModule } from "./AboutModule";
 
 const MapPanel = lazy(() => import("../../features/map/panel").then((m) => ({ default: m.MapPanel })));
 
-const COLUMNA = "flex min-h-0 flex-col gap-(--gap)";
+// Sin «min-h-0»: dentro de la lateral con desplazamiento, una columna encogible desbordaba sobre la siguiente.
+const COLUMNA = "flex shrink-0 flex-col gap-(--gap)";
 
 export default function PanelSide({ spaceId, slug }: { spaceId: string; slug: string }) {
   return (
