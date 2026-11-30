@@ -24,7 +24,11 @@ export function FleetSummary({ nodes: todos }: { nodes: DeviceNode[] }) {
           key={clave}
           className="flex items-baseline justify-between gap-2 rounded-card border border-border bg-surface px-(--pad-card) py-1.5"
         >
-          <span className="text-sm text-fg-2">{t(clave)}</span>
+          <span className="flex min-w-0 flex-col">
+            <span className="text-sm text-fg-2">{t(clave)}</span>
+            {/* «—» no se deja sin explicar: los nodos aún no informan su configuración. */}
+            {valor === null ? <span className="text-xs text-fg-3">{t("devices.summary.pendingUnknown")}</span> : null}
+          </span>
           <span
             className={alerta ? "num text-base font-semibold text-critical-fg" : "num text-base font-semibold text-fg"}
           >

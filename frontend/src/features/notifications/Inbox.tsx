@@ -3,7 +3,7 @@
 // Base: NotificationCenter del MVP (feat/panel-moderno), llevado de ventana emergente a vista con detalle (DLT-029).
 import { useQueryClient } from "@tanstack/react-query";
 import { CheckCheck, Inbox as InboxIcon, RotateCw, TriangleAlert } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router";
 import { Button } from "../../components/ui/Button";
 import { EmptyState } from "../../components/ui/EmptyState";
@@ -25,10 +25,13 @@ export function Inbox({
   role,
   slugOf,
   nameOf,
+  aside,
 }: {
   role: Role;
   slugOf: (id: string) => string | undefined;
   nameOf: (id: string) => string | undefined;
+  /** Módulos de la columna lateral bajo el detalle (p. ej. «Cómo te avisamos»). */
+  aside?: ReactNode;
 }) {
   const [params, setParams] = useSearchParams();
   const soloSinLeer = params.get("show") === "unread";
@@ -72,7 +75,7 @@ export function Inbox({
     });
 
   return (
-    <div className="flex min-h-0 flex-col gap-(--gap)">
+    <div className="flex min-h-0 flex-col gap-(--gap) lg:flex-1">
       <div className="flex flex-wrap items-center gap-2">
         <div
           role="radiogroup"
@@ -108,8 +111,10 @@ export function Inbox({
         </Button>
       </div>
       <Toast text={aviso?.text ?? null} error={aviso?.error} />
-      <div className="grid min-h-0 items-start gap-(--gap) lg:grid-cols-[minmax(0,1fr)_minmax(280px,360px)]">
-        <div className="min-w-0 rounded-card border border-border bg-surface shadow-card">
+      {/* Desde lg la vista ocupa el alto disponible: la lista se desplaza por dentro y la lateral (360 px) lleva el
+          detalle a todo el alto con sus módulos debajo (H5 de la crítica de F6). */}
+      <div className="grid min-h-0 gap-(--gap) lg:flex-1 lg:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="min-w-0 rounded-card border border-border bg-surface shadow-card lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain">
           {bandeja.status === "pending" ? (
             <div aria-hidden="true" className="grid gap-1 p-2">
               {[0, 1, 2, 3, 4, 5].map((i) => (
@@ -133,7 +138,7 @@ export function Inbox({
             <div aria-label={t("notif.list.label")} role="region" className="flex flex-col">
               {grupos.map((g) => (
                 <div key={g.key} className="flex flex-col">
-                  <h3 className="border-b border-border bg-sunken px-3 py-1 text-xs font-medium text-fg-2 first-letter:uppercase">
+                  <h3 className="sticky top-0 z-10 border-b border-border bg-sunken px-3 py-1 text-xs font-medium text-fg-2 first-letter:uppercase">
                     {t(g.label.key, g.label.params)}
                   </h3>
                   <ul className="flex flex-col divide-y divide-border">
@@ -169,13 +174,16 @@ export function Inbox({
             </div>
           )}
         </div>
-        <InboxDetail
-          n={actual}
-          role={role}
-          slugOf={slugOf}
-          spaceName={actual?.space_id ? nameOf(actual.space_id) : undefined}
-          onClose={() => poner({ n: null })}
-        />
+        <div className="flex min-h-0 min-w-0 flex-col gap-(--gap)">
+          <InboxDetail
+            n={actual}
+            role={role}
+            slugOf={slugOf}
+            spaceName={actual?.space_id ? nameOf(actual.space_id) : undefined}
+            onClose={() => poner({ n: null })}
+          />
+          {aside}
+        </div>
       </div>
     </div>
   );
@@ -222,7 +230,8 @@ function Row({
           {t("notif.escalated")}
         </span>
       ) : null}
-      {space ? <span className="max-w-32 shrink-0 truncate text-xs text-fg-3 max-sm:hidden">{space}</span> : null}
+      {/* Columna fija del espacio: las horas quedan alineadas aunque un aviso general no tenga espacio. */}
+      <span className="w-36 shrink-0 truncate text-right text-xs text-fg-3 max-sm:hidden">{space ?? ""}</span>
       <span className="num shrink-0 text-xs text-fg-2">{formatClock(n.created_at)}</span>
     </button>
   );

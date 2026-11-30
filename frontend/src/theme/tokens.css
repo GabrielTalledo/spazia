@@ -156,7 +156,7 @@
   --header-h: 48px;
   --chip-h: 24px;
   --sidebar-w: 224px;
-  --content-max: none;
+  --content-max: 1760px;
   --shadow-card: none;
   --shadow-overlay: 0 4px 12px rgb(0 0 0 / 0.12);
   --dur-fast: 80ms;

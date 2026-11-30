@@ -103,7 +103,9 @@ export function DevicesList({ nodes, names, spaces, selectedId, admin, compact }
   const sinSenal = nodes.filter((n) => linkState(n).attention).length;
   // Columnas según el ancho de la tarjeta (consultas de contenedor), no de la ventana: en la flota la lista comparte fila
   // con otros módulos y a 1366 px no caben las siete columnas (crítica F4, bloqueante 1).
-  const cfg = compact ? "hidden" : "hidden @lg:table-cell";
+  // Si ningún nodo informa su configuración, la columna solo diría «Sin datos»: se oculta (H6 de la crítica de F6).
+  const sinConfig = nodes.every((n) => !n.config_sync);
+  const cfg = compact || sinConfig ? "hidden" : "hidden @lg:table-cell";
   const extra = (min: "lg" | "xl" | "2xl") =>
     compact ? "hidden" : min === "lg" ? "hidden @2xl:table-cell" : "hidden @3xl:table-cell";
   // En la lista compacta junto a la ficha, «Última conexión» cede su ancho al nombre si la columna es angosta (1366 px).

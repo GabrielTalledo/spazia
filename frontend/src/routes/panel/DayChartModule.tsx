@@ -8,7 +8,7 @@ import { summarize } from "../../charts/summarize";
 import type { OccupancySeries, SpaceVariable } from "../../api/endpoints";
 import { t } from "../../i18n";
 import { useVariableSeries } from "./hooks/usePanelData";
-import { formatDateTime, formatClock, formatNumber, variableName } from "./lib/format";
+import { formatDateTime, formatClock, formatFixed, formatNumber, variableName } from "./lib/format";
 import { DayStrip } from "./DayStrip";
 import { Module, ModuleNote } from "./Module";
 import { Button } from "../../components/ui/Button";
@@ -23,11 +23,12 @@ interface Props {
   now: number;
   /** Rangos de nivel de la variable activa y su referencia, para el fondo del gráfico. */
   bands?: { items: ChartBand[]; note: string };
+  className?: string;
 }
 
 const ALTO = 120;
 
-export function DayChartModule({ spaceId, variable, occupancy, low, high, now, bands }: Props) {
+export function DayChartModule({ spaceId, variable, occupancy, low, high, now, bands, className }: Props) {
   const consulta = useVariableSeries(spaceId, variable?.code);
   const nombre = variable ? variableName(variable.code) : "";
   const unidad = variable?.unit ?? "";
@@ -42,6 +43,8 @@ export function DayChartModule({ spaceId, variable, occupancy, low, high, now, b
   const resumen = useMemo(() => (puntos ? summarize(puntos) : null), [puntos]);
   const dig = variable?.precision ?? 1;
   const fmt = (v: number | null) => (v === null ? t("panel.noData") : formatNumber(v, dig));
+  // El resumen va siempre con un decimal para que cuadre con las marcas del eje (H8 de la crítica de F6).
+  const fmt1 = (v: number | null) => (v === null ? t("panel.noData") : formatFixed(v, 1));
 
   let cuerpo;
   if (!variable) cuerpo = <ModuleNote title={t("panel.emptyConditions")} hint={t("panel.emptyConditionsHint")} />;
@@ -66,6 +69,7 @@ export function DayChartModule({ spaceId, variable, occupancy, low, high, now, b
           formatValue={(v) => `${formatNumber(v, dig)} ${unidad}`}
           formatTime={formatClock}
           bands={bands?.items}
+          include={[resumen.min ?? NaN, resumen.max ?? NaN]}
         />
         {bands ? <p className="text-xs text-fg-2">{bands.note}</p> : null}
         <ChartDataTable
@@ -86,14 +90,19 @@ export function DayChartModule({ spaceId, variable, occupancy, low, high, now, b
       actions={
         resumen && resumen.n > 0 ? (
           <span className="num text-sm text-fg-2">
-            {t("day.summary", { min: fmt(resumen.min), mean: fmt(resumen.mean), max: fmt(resumen.max), unit: unidad })}
+            {t("day.summary", {
+              min: fmt1(resumen.min),
+              mean: fmt1(resumen.mean),
+              max: fmt1(resumen.max),
+              unit: unidad,
+            })}
             {puntos && puntos.length > 0
               ? ` · ${t("day.completeness", { pct: Math.round((resumen.n / puntos.length) * 100) })}`
               : ""}
           </span>
         ) : undefined
       }
-      className="min-h-64"
+      className={className}
     >
       {cuerpo}
       <DayStrip occupancy={occupancy} low={low} high={high} now={now} />

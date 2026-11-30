@@ -1,5 +1,9 @@
 // Mini gráfico de 64 px de una celda: línea SVG que se corta en los huecos y nunca baja a cero (INV-03); solo decorativo.
 import type { SeriesPoint } from "../../api/endpoints";
+import { t } from "../../i18n";
+
+/** Con menos lecturas un trazo parece un error de dibujo: se dice «Pocas lecturas» (H8 de la crítica de F6). */
+export const MIN_SPARK_POINTS = 4;
 
 interface Props {
   points: Pick<SeriesPoint, "mean">[];
@@ -12,6 +16,20 @@ interface Props {
 export function Sparkline({ points, fluid = false, width = fluid ? 300 : 64, height = fluid ? 100 : 24 }: Props) {
   const valores = points.map((p) => p.mean);
   const reales = valores.filter((v): v is number => v !== null);
+  if (reales.length > 0 && reales.length < MIN_SPARK_POINTS) {
+    return (
+      <span
+        aria-hidden="true"
+        className={
+          fluid
+            ? "absolute inset-x-0 bottom-1 text-xs text-fg-3"
+            : "w-(--spark-w) shrink-0 text-right text-xs text-fg-3"
+        }
+      >
+        {t("chart.fewReadings")}
+      </span>
+    );
+  }
   if (reales.length < 2) {
     const ancho = fluid ? "absolute inset-x-0 bottom-1" : "w-(--spark-w)";
     return <div aria-hidden="true" className={`${ancho} border-t border-dashed border-nodata`} />;

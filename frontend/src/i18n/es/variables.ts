@@ -28,6 +28,7 @@ export const variables = {
   "chart.colReadings": "Lecturas",
   "chart.rows": "{shown} de {total} filas",
   "chart.loading": "Cargando gráfico…",
+  "chart.fewReadings": "Pocas lecturas",
 
   "occ.title": "Ocupación",
   "occ.level.low": "Libre",
@@ -46,6 +47,7 @@ export const variables = {
   "occ.ring": "{pct} % del aforo de {capacity} personas",
   "occ.profile": "Perfil de ocupación, últimas 24 horas",
   "occ.noData": "Sin conteo",
+  "occ.emptyDay": "Sin conteos en las últimas 24 horas; elige otro rango para ver el historial.",
 
   "hist.title": "Historial de ocupación",
   "hist.range": "Rango del historial",

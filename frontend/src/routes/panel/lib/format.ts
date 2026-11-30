@@ -16,6 +16,10 @@ export function formatAge(segundos: number): string {
 const numero = (digitos: number) => new Intl.NumberFormat("es-PE", { maximumFractionDigits: digitos });
 export const formatNumber = (valor: number, digitos = 1) => numero(digitos).format(valor);
 
+/** Cifra con un número fijo de decimales (resúmenes que deben cuadrar con el eje). */
+export const formatFixed = (valor: number, digitos = 1) =>
+  new Intl.NumberFormat("es-PE", { minimumFractionDigits: digitos, maximumFractionDigits: digitos }).format(valor);
+
 const NOMBRES: Record<string, MessageKey> = {
   uv_index: "variable.uvIndex",
   temp_c: "variable.tempC",
