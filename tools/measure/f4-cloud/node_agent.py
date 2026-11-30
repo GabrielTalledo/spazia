@@ -8,6 +8,10 @@ import asyncio, os, sys, threading, time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "edge"))
+# Tras un despliegue, el nodo corre el código de su ranura activa (como la unidad real con `PYTHONPATH`).
+_CURRENT = Path(sys.argv[1]) / "state/artifacts/agent/current"
+if _CURRENT.exists():
+    sys.path.insert(0, str(_CURRENT.parent / _CURRENT.read_text().strip() if _CURRENT.is_file() else _CURRENT.resolve()))
 from spazia_node import service  # noqa: E402
 from spazia_node.transport import aws_iot, link as link_mod  # noqa: E402
 

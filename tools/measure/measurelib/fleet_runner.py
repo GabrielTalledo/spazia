@@ -197,12 +197,17 @@ async def amain(a, transport_factory=None) -> int:
         msg = n.agent._build("event", {"code": "node_started", "ts": start.strftime("%Y-%m-%dT%H:%M:%SZ"),
                                        "detail": {"agent": "spazia_node", "probe": "repeat"}}, "on_change")
         topic = f"$aws/rules/tesis_spazia_{a.env}_ingest/v1/{n.node_id}/event"
-        sent = 0
-        for _ in range(a.inject_repeat + 1):
-            sent += int(await n.publisher.inner.publish(topic, msg))
-            await asyncio.sleep(1.0 / a.inject_rate)
+        # Sin esperar cada acuse: la espera limitaba la tasa real a la latencia de ida y vuelta.
+        loop = asyncio.get_running_loop()
+        began, pending = loop.time(), []
+        for i in range(a.inject_repeat + 1):
+            await asyncio.sleep(max(0.0, began + i / a.inject_rate - loop.time()))
+            pending.append(asyncio.create_task(n.publisher.inner.publish(topic, msg)))
+        elapsed = round(loop.time() - began, 2)
+        sent = sum(int(ok) for ok in await asyncio.gather(*pending))
         (a.out / "inject.json").write_text(json.dumps({"node_id": n.node_id, "msg_id": msg["msg_id"], "published": sent,
-                                                       "repeats": a.inject_repeat}), encoding="utf-8")
+                                                       "repeats": a.inject_repeat,
+                                                       "send_seconds": elapsed}), encoding="utf-8")
 
     aux = []
     if a.cut_at is not None:

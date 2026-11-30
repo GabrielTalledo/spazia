@@ -47,6 +47,8 @@ def node(key, space_id):
         raise SystemExit(f"alta {key} sin certificado: {view.get('status')} {view.get('step')} {view.get('error_code')}")
     (w / "device.crt").write_text(view["certificate_pem"])
     nid = view["node_id"]
+    # El alta guiada es la del equipo físico y no marca emulados: estos lo son y la consola debe rotularlos.
+    sql(f"UPDATE node SET is_emulated=true WHERE node_id='{nid}';")
     if key == "victim":  # fleet_runner (ráfaga de CP-39) espera <id>.cert.pem y <id>.private.key en SPAZIA_NODE_CERT_DIR
         certs = F5_DIR / "certs"
         certs.mkdir(exist_ok=True)
@@ -74,9 +76,13 @@ def history_sql(space, nid):
    FROM variable_catalog v, generate_series(1,57) d, generate_series(6,18) h, generate_series(0,59) i,
         LATERAL (SELECT (CASE WHEN d = 1 AND h = 12 AND '{code}' = 'uv_index' THEN 9
                               WHEN d = 1 AND h = 9 AND '{code}' = 'relative_humidity' AND i = 5 THEN 140
-                              WHEN d = 1 AND h = 10 AND '{code}' = 'temperature' AND i >= 5 THEN 28
                               ELSE {expr} END)::real AS val) x
   WHERE v.code='{code}' ON CONFLICT DO NOTHING;""")
+    # El salto va a las 19:00, hora sin historial: con historial prevalece el desvío (SPEC-028 R1 y R2).
+    out.append(f"""INSERT INTO reading_minute (space_id,variable_id,ts,mean,min,max,n,node_id,msg_id)
+ SELECT '{space}', v.variable_id, {day.replace('d)', '1)')} + make_interval(hours => 19, mins => i), x.val, x.val, x.val, 1, '{nid}', gen_random_uuid()
+   FROM variable_catalog v, generate_series(0,14) i, LATERAL (SELECT (CASE WHEN i >= 5 THEN 28 ELSE 20 END)::real AS val) x
+  WHERE v.code='temperature' ON CONFLICT DO NOTHING;""")
     out.append(f"""INSERT INTO reading_hour (space_id,variable_id,hour,sum,min,max,mean,n,computed_at)
  SELECT space_id, variable_id, date_trunc('hour', ts), sum(mean), min(min), max(max), avg(mean), count(*), now()
    FROM reading_minute WHERE space_id='{space}' GROUP BY 1,2,3 ON CONFLICT DO NOTHING;""")

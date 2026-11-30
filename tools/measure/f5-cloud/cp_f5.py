@@ -30,7 +30,7 @@ def reserve(role, days, hour, size=1):
 
 
 def cp34(r, ids):
-    base = 10 + int(time.time()) % 30  # franjas nuevas en cada corrida
+    base = 40 + int(time.time()) % 16  # franjas nuevas en cada corrida, dentro de la anticipación máxima
     for i in range(3):
         d = base + i
         # Recordatorio: se programa al reservar y sale una sola vez.
@@ -81,7 +81,7 @@ UPDATE reservation SET starts_at={start}, ends_at={start}+interval '60 minutes',
 def cp25(r, ids):
     force("anomaly_scan")
     exp = {"uv_index": "hour_of_week_deviation", "relative_humidity": "impossible_value", "temperature": "abrupt_jump"}
-    frm, to = at(-1, 0), at(0, 0)
+    frm = to = day(-1)  # el contrato pide días locales, ambos incluidos
 
     def items(var):
         return call("operator", "GET", f"/spaces/{HIST}/anomalies?variable={var}&from={frm}&to={to}")[1].get("items", [])
@@ -91,10 +91,10 @@ def cp25(r, ids):
         got = items(var)
         kinds = sorted({x.get("kind") or x.get("rule") or x.get("type") for x in got}, key=str)
         r.check(ids, f"anomalía sembrada en {var}: {kind} y ninguna otra regla", kinds == [kind] and len(got) == 1, f"n={len(got)} reglas={kinds}")
-    code, f, _, _ = call("user", "GET", f"/spaces/{HIST}/forecast?date={day(1)}")
+    code, f, _, _ = call("operator", "GET", f"/spaces/{HIST}/forecast?date={day(1)}")
     r.check(ids, "pronóstico rotulado como referencial", code == 200 and f.get("label") == "Referencial, no confiable" and f.get("available"),
             f"{code} etiqueta={f.get('label')} disponible={f.get('available')} puntos={len(f.get('points') or [])}")
-    code, f, _, _ = call("user", "GET", f"/spaces/{S['victim']}/forecast?date={day(1)}")
+    code, f, _, _ = call("operator", "GET", f"/spaces/{S['victim']}/forecast?date={day(1)}")
     r.check(ids, "sin 4 semanas no hay curva (FE-77)", code == 200 and f.get("available") is False and not f.get("points"),
             f"{code} disponible={f.get('available')} motivo={f.get('reason')} días={f.get('days_with_data')}")
 
@@ -110,9 +110,24 @@ def open_alert(space):
     return wait("alerta abierta (¿está publicando el nodo n1? fleet_f5.py run)", first, 240, 10)
 
 
+def close_tasks(space, alert_id):
+    """Una alerta admite una sola tarea abierta: cierra las que dejó una corrida anterior."""
+    for w in call("operator", "GET", f"/spaces/{space}/work-items?limit=100")[1]:
+        if w.get("alert_id") != alert_id or w.get("status") == "done":
+            continue
+        path = f"/spaces/{space}/work-items/{w['work_item_id']}"
+        checks = call("operator", "GET", f"{path}/checks")[1]
+        for c in (checks.get("items", []) if isinstance(checks, dict) else checks):
+            call("operator", "PATCH", f"{path}/checks/{c['check_id']}", {"done": True})
+        cur = call("operator", "GET", path)[1]
+        body = {k: cur.get(k) for k in ("title", "description", "priority", "assignee_id", "alert_id", "due_on", "incident_id", "asset_id") if cur.get(k) is not None}
+        call("operator", "PATCH", path, {**body, "status": "done"})
+
+
 def cp26(r, ids):
     space = S["fleet1"]
     alert = open_alert(space)
+    close_tasks(space, alert["alert_id"])
     for i in range(3):
         item = r.expect(ids, f"rep {i + 1}: tarea desde la alerta",
                         call("operator", "POST", f"/spaces/{space}/alerts/{alert['alert_id']}/work-items", {}), 201) if i == 0 else \
@@ -124,13 +139,14 @@ def cp26(r, ids):
         for state in ("in_progress", "done"):
             cur = call("operator", "GET", path)[1]
             if state == "done":
-                for c in cur.get("checks") or []:
-                    call("operator", "PATCH", f"{path}/checks/{c.get('check_id') or c.get('work_item_check_id')}", {"done": True})
+                checks = call("operator", "GET", f"{path}/checks")[1]
+                for c in (checks.get("items", []) if isinstance(checks, dict) else checks):
+                    call("operator", "PATCH", f"{path}/checks/{c['check_id']}", {"done": True})
                 cur = call("operator", "GET", path)[1]
             body = {k: cur.get(k) for k in ("title", "description", "priority", "assignee_id", "alert_id", "due_on", "incident_id", "asset_id") if cur.get(k) is not None}
             r.expect(ids, f"rep {i + 1}: mover a {state}", call("operator", "PATCH", path, {**body, "status": state}))
-        a = call("operator", "GET", f"/spaces/{space}/alerts/{alert['alert_id']}")[1]
-        linked = [str(x) for x in a.get("work_items") or []]
+        a = call("operator", "GET", f"/spaces/{space}/alerts/{alert['alert_id']}/work-items")[1]
+        linked = [str(x) for x in (a.get("items", []) if isinstance(a, dict) else a)]
         r.check(ids, f"rep {i + 1}: la alerta muestra la tarea", any(wid in x for x in linked), f"enlazadas={len(linked)}")
     r.check(ids, "usuario sin acceso al tablero", call("user", "GET", f"/spaces/{space}/work-items")[0] in (403, 404)
             or "items" not in call("user", "GET", f"/spaces/{space}/work-items")[1], "")
@@ -144,9 +160,9 @@ def cp41(r, ids):
     things = call(None, "GET", "/sensorthings/v1.1/Things", headers=h)
     r.check(ids, "Things incluye el espacio", things[0] == 200 and HIST in [t.get("@iot.id") for t in things[1].get("value", [])], things[0])
     for i, d in enumerate((-2, -3, -4)):
-        frm, to = at(d, 6), at(d, 19)
+        frm, to = at(d, 6), at(d, 19)  # `to` de la API propia es excluyente; `le` de la fachada incluye la hora 18
         own = call(None, "GET", f"/api/public/v1/spaces/{HIST}/series?variable=temperature&step=hour&from={frm}&to={to}", headers=h)
-        obs = call(None, "GET", f"/sensorthings/v1.1/Datastreams('{HIST}~temperature')/Observations?$count=true&$filter=phenomenonTime%20ge%20{frm}%20and%20phenomenonTime%20le%20{to}", headers=h)
+        obs = call(None, "GET", f"/sensorthings/v1.1/Datastreams('{HIST}~temperature')/Observations?$count=true&$filter=phenomenonTime%20ge%20{frm}%20and%20phenomenonTime%20le%20{at(d, 18)}", headers=h)
         a = own[1].get("points", []) if own[0] == 200 else []
         b = obs[1].get("value", []) if obs[0] == 200 else []
         same = len(a) > 0 and len(a) == len(b)
@@ -180,13 +196,13 @@ def cp39(r, ids):
            "SPAZIA_IOT_ENDPOINT": __import__("json").loads((F5_DIR / "nodes" / "n1" / "node.json").read_text())["endpoint"]}
     start = iso()
     p = subprocess.run([sys.executable, "-X", "utf8", str(ROOT / "tools/measure/measurelib/fleet_runner.py"), "--sink", "iot", "--env", "prod",
-                        "--node-ids", nid, "--minutes", "3", "--inject-repeat", "1500", "--inject-at", "30", "--inject-rate", "100",
+                        "--node-ids", nid, "--minutes", "3", "--inject-repeat", "3000", "--inject-at", "30", "--inject-rate", "100",
                         "--no-align", "--out", str(out)], env=env, capture_output=True, text=True, timeout=420)
     sent = (out / "inject.json").read_text() if (out / "inject.json").exists() else (p.stderr or p.stdout)[-200:]
     r.check(ids, "ráfaga publicada", (out / "inject.json").exists(), sent)
     state = wait("estado de cuarentena", lambda: call("admin", "GET", f"/nodes/{nid}")[1].get("quarantine_state"), 180, 10)
     r.check(ids, "el núcleo corta el nodo", state == "cut", f"estado={state}")
-    audit = scalar(f"SELECT count(*) FROM audit_log WHERE entity_id='{nid}' AND ts >= '{start}'")
+    audit = scalar(f"SELECT count(*) FROM audit_log WHERE entity_id='{nid}' AND action='node.cut' AND ts >= '{start}'")
     r.check(ids, "una fila de auditoría del corte", audit == "1", f"filas={audit}")
 
     def alarm():
