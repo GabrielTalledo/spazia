@@ -42,16 +42,13 @@ class RateGuard {
     private final RateBuckets.Limit burst;
     private final RateBuckets.Limit fleetCuts;
     private final Duration calmBeforeRelease;
-    private final Duration reorderTolerance;
 
     RateGuard(JdbcClient jdbc, TransactionTemplate transaction, DeviceGateway gateway, AuditTrail audit,
               ApplicationEventPublisher events, QuarantineLedger ledger, MeterRegistry registry,
               @Value("${spazia.ingest.rate.per-node-per-second:5}") double perNodeRate,
               @Value("${spazia.ingest.rate.burst-per-second:100}") double burstRate,
               @Value("${spazia.ingest.rate.burst-seconds:10}") double burstSeconds,
-              @Value("${spazia.ingest.rate.release-after-s:60}") long releaseAfterSeconds,
-              @Value("${spazia.ingest.rate.reorder-tolerance-s:120}") long reorderToleranceSeconds) {
-        this.reorderTolerance = Duration.ofSeconds(reorderToleranceSeconds);
+              @Value("${spazia.ingest.rate.release-after-s:60}") long releaseAfterSeconds) {
         this.jdbc = jdbc;
         this.transaction = transaction;
         this.gateway = gateway;
@@ -88,7 +85,8 @@ class RateGuard {
         }
         RateBuckets buckets = new RateBuckets(jdbc);
         boolean withinRate = buckets.countInSecond(perNode.scope(), nodeId.toString(), at, (int) perNode.capacity());
-        boolean burstLeft = buckets.take(burst, nodeId.toString(), at, reorderTolerance);
+        // Sin tolerancia: con desorden, la entrada gratuita impedía vaciar el cubo ante una ráfaga sostenida.
+        boolean burstLeft = buckets.take(burst, nodeId.toString(), at);
         if (!burstLeft && buckets.take(fleetCuts, FLEET, at)) {
             cut(nodeId, at);
             return false;

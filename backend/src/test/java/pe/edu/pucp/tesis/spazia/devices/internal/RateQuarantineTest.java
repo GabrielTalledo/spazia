@@ -140,4 +140,22 @@ class RateQuarantineTest {
         assertThat(gatewayCalls(second)).isZero();
         assertThat(cutAudits(second)).isZero();
     }
+
+    @Test
+    @DisplayName("INV-15/CP-39: una ráfaga sostenida de 80 msg/s entregada en desorden corta el nodo")
+    void shuffledSustainedBurstCutsNode() {
+        jdbc.sql("DELETE FROM rate_bucket WHERE scope = 'node_burst' AND subject_key = 'fleet'").update();
+        UUID node = node();
+        Instant start = Instant.now().truncatedTo(ChronoUnit.SECONDS);
+        java.util.List<Integer> order = new java.util.ArrayList<>();
+        for (int i = 0; i < 2400; i++) {
+            order.add(i);
+        }
+        java.util.Collections.shuffle(order, new java.util.Random(11));
+        for (int i : order) {
+            send(node, start, start.plusNanos(12_500_000L * i).truncatedTo(ChronoUnit.MILLIS));
+        }
+        assertThat(state(node)).isEqualTo("cut");
+        assertThat(cutAudits(node)).isEqualTo(1);
+    }
 }
