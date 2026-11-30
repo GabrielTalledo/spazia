@@ -1,0 +1,25 @@
+{
+ "nota": "Verificación de las correcciones de interfaz de la fase 5 antes y después de integrarlas.",
+ "fecha": "2026-11-30",
+ "commit": "628afb2",
+ "local": {
+  "unitarias": "417 sin fallas",
+  "e2e_dirigidas_eventos_y_horarios": "19 sin fallas",
+  "lint_tipos_compilacion": "sin errores",
+  "presupuesto_panel_kB": {
+   "js": 129.35,
+   "css": 18.49,
+   "tipografia": 26.86,
+   "js_y_css": 147.84
+  }
+ },
+ "ci": {
+  "pull_request": 126,
+  "comprobaciones": "5/5 en verde"
+ },
+ "despliegue": {
+  "resultado": "success (web y núcleo)",
+  "hora_lima": "08:02:25",
+  "hoja_de_estilos_publicada": "index-CIeijwy1.css, igual a la compilación local"
+ }
+}
