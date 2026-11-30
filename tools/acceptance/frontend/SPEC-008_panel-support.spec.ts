@@ -83,6 +83,7 @@ export async function withPanel(
     const browser = await chromium.launch();
     try {
       const ctx = await browser.newContext({ viewport, locale: "es-PE" });
+      await ctx.addInitScript(() => window.localStorage.setItem("spazia.session", "1")); // marca de sesión que la web exige antes de consultar /me
       const page = await ctx.newPage();
       await page.route("**/api/v1/**", (route: any) => {
         const u = new URL(route.request().url());

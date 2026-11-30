@@ -24,6 +24,7 @@ export async function instalar(page: Page, o: {
   role: "operator" | "admin"; visible: FakeNode[]; hidden?: string[]; converge_ms?: number; reject422_once?: boolean;
 }) {
   const calls: Call[] = [];
+  await page.addInitScript(() => window.localStorage.setItem("spazia.session", "1")); // marca de sesión que la web exige antes de consultar /me
   let desired: any = { schema: "node-config/2", version: 3, sampling: { read_every_s: 10 }, publishing: { every_s: 60, idle_every_s: 300, on_change: true, heartbeat_every_s: 300 } };
   let reportedVersion = 3, putAt = 0, rejected = false;
   const reported = () => ({ config_version: reportedVersion, agent_version: "1.2.0", config_error: null });
