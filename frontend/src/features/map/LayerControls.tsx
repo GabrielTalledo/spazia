@@ -1,5 +1,6 @@
 // Selector de capa y leyenda del mapa (FE-50, SD-02): segmentado como el del historial y rangos con color y texto, nunca solo color.
 // Base: el selector de rango de HistoryModule y la leyenda de capas del mapa del MVP (feat/panel-moderno, features/mapa).
+import { useId } from "react";
 import { formatNumber } from "../../routes/panel/lib/format";
 import { t } from "../../i18n";
 import { cn } from "../../lib/cn";
@@ -22,25 +23,50 @@ export function formatLayerValue(layer: LayerId, value: number, unit = ""): stri
   return `${formatNumber(value, digitos)}${unit ? (unit === "%" ? " %" : ` ${unit}`) : ""}`;
 }
 
-export function LayerSelector({ value, onChange }: { value: LayerId; onChange: (l: LayerId) => void }) {
+/** Sin contorno las capas no tienen dónde verse: se deshabilitan con el motivo en texto visible y enlazado (CAMBIO-016). */
+export function LayerSelector({
+  value,
+  onChange,
+  disabledReason,
+}: {
+  value: LayerId;
+  onChange: (l: LayerId) => void;
+  disabledReason?: string;
+}) {
+  const motivoId = useId();
+  const apagado = Boolean(disabledReason);
   return (
-    <div role="group" aria-label={t("map.layer.group")} className="flex flex-wrap gap-1">
-      {LAYERS.map((l) => (
-        <button
-          key={l}
-          type="button"
-          aria-pressed={l === value}
-          onClick={() => onChange(l)}
-          className={cn(
-            "h-(--control-h) rounded-control border px-2.5 text-sm font-medium transition-colors duration-(--dur-fast) ease-spazia motion-reduce:transition-none",
-            l === value
-              ? "border-accent bg-accent-soft text-fg"
-              : "border-border text-fg-2 hover:bg-hover hover:text-fg",
-          )}
-        >
-          {layerName(l)}
-        </button>
-      ))}
+    <div className="flex flex-col gap-1">
+      <div
+        role="group"
+        aria-label={t("map.layer.group")}
+        aria-describedby={apagado ? motivoId : undefined}
+        className="flex flex-wrap gap-1"
+      >
+        {LAYERS.map((l) => (
+          <button
+            key={l}
+            type="button"
+            aria-pressed={!apagado && l === value}
+            disabled={apagado}
+            aria-describedby={apagado ? motivoId : undefined}
+            onClick={() => onChange(l)}
+            className={cn(
+              "h-(--control-h) rounded-control border px-2.5 text-sm font-medium transition-colors duration-(--dur-fast) ease-spazia motion-reduce:transition-none disabled:cursor-not-allowed disabled:border-dashed disabled:text-fg-3",
+              !apagado && l === value
+                ? "border-accent bg-accent-soft text-fg"
+                : "border-border text-fg-2 enabled:hover:bg-hover enabled:hover:text-fg",
+            )}
+          >
+            {layerName(l)}
+          </button>
+        ))}
+      </div>
+      {apagado ? (
+        <p id={motivoId} className="text-xs text-fg-2">
+          {disabledReason}
+        </p>
+      ) : null}
     </div>
   );
 }

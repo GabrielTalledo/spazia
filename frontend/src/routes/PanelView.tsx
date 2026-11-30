@@ -1,6 +1,6 @@
 // Vista del Panel (SD-01, FE-39, FE-42, FE-45, FE-50; SPEC-008 R3 a R12; 06 §8 crit. 1): condiciones, gráfico del día, ocupación,
 // historial, mapa y ranuras de alertas y recomendaciones del espacio activo. Variable y rango viven en la URL; el espacio, en SpaceGate.
-// Desde 1600 px la columna lateral se abre en dos (IUI-F1-05); cada módulo muestra su propio error (IUI-F1-07).
+// Desde 1280 px la columna lateral se abre en dos (IUI-F1-05, CAMBIO-016); cada módulo muestra su propio error (IUI-F1-07).
 import { useQueries } from "@tanstack/react-query";
 import { TriangleAlert } from "lucide-react";
 import { lazy, Suspense, useState } from "react";
@@ -42,10 +42,11 @@ const ChartBands = lazy(() => import("../features/map/ChartBands"));
 const PanelSide = lazy(() => import("./panel/PanelSide"));
 
 // Dos columnas independientes (H1 y H4 de la crítica de F6): cada una apila sus módulos a su alto natural, sin posiciones
-// absolutas; desde lg ambas llenan el alto visible y se desplazan por dentro, y el gráfico del día absorbe lo que sobra.
+// absolutas; desde lg ambas quedan dentro del alto visible. El gráfico del día tiene alto acotado (CAMBIO-016) y la ocupación
+// va justo debajo; desde xl la lateral se abre en dos columnas para que todo quepa a 1366 × 768 sin desplazarse.
 // Cada columna es «relative»: lo posicionado dentro (textos para lectores, tablas plegadas) no alarga el área principal.
 const COLUMNAS =
-  "flex flex-col gap-(--gap) lg:grid lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,7fr)_minmax(0,3fr)] lg:grid-rows-[minmax(0,1fr)] min-[1600px]:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]";
+  "flex flex-col gap-(--gap) lg:grid lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,7fr)_minmax(0,3fr)] lg:grid-rows-[minmax(0,1fr)] xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]";
 
 /** Texto del error según su causa: el servidor respondió mal o no hubo red (IUI-F1-07). */
 const errorText = (e: unknown) => t(e instanceof ApiError ? "spaces.panel.errorServer" : "spaces.panel.errorNetwork");
@@ -192,7 +193,7 @@ export function PanelView() {
       <div className={COLUMNAS}>
         {/* En móvil la columna principal se disuelve para ordenar: ocupación, gráfico, historial y lateral. */}
         <div className="contents lg:flex lg:relative lg:min-h-0 lg:min-w-0 lg:flex-col lg:gap-(--gap) lg:overflow-y-auto lg:overscroll-contain">
-          <div className="order-2 flex flex-col lg:order-none lg:min-h-0 lg:flex-1">
+          <div className="order-2 flex flex-col lg:order-none lg:min-h-0 lg:flex-1 lg:max-h-80 lg:has-[details[open]]:max-h-none">
             {espacioFull?.boundary_geojson ? (
               <Suspense fallback={null}>
                 <ChartBands
@@ -211,13 +212,13 @@ export function PanelView() {
               high={espacioFull?.occupancy_high}
               now={now}
               bands={bandas}
-              className="lg:min-h-0 lg:flex-1"
+              className="lg:min-h-66 lg:flex-1 2xl:min-h-80"
             />
           </div>
           {combinar ? (
             <div className="order-1 lg:order-none">{ocupacion}</div>
           ) : (
-            <div className="contents lg:grid lg:grid-cols-[minmax(0,4fr)_minmax(0,6fr)] lg:items-stretch lg:gap-(--gap)">
+            <div className="contents lg:grid lg:grid-cols-[minmax(0,4fr)_minmax(0,6fr)] lg:items-stretch xl:grid-cols-2 lg:gap-(--gap)">
               <div className="order-1 flex flex-col lg:order-none">{ocupacion}</div>
               <div className="order-3 flex flex-col lg:order-none">
                 <Suspense fallback={<Skeleton className="min-h-60" />}>
@@ -227,7 +228,7 @@ export function PanelView() {
             </div>
           )}
         </div>
-        <div className="order-4 flex min-w-0 flex-col gap-(--gap) lg:relative lg:order-none lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain min-[1600px]:grid min-[1600px]:grid-cols-2 min-[1600px]:content-start min-[1600px]:items-start">
+        <div className="order-4 flex min-w-0 flex-col gap-(--gap) lg:relative lg:order-none lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain xl:grid xl:grid-cols-2 xl:content-start xl:items-start">
           <Suspense fallback={<Skeleton className="h-60" />}>
             <PanelSide spaceId={espacio.space_id} slug={espacio.slug} />
           </Suspense>

@@ -26,7 +26,8 @@ interface Props {
   className?: string;
 }
 
-const ALTO = 120;
+// Alto mínimo del trazo; el módulo tiene un alto mínimo acotado (280 a 320 px) y no se estira con la ventana (CAMBIO-016).
+const ALTO = 96;
 
 export function DayChartModule({ spaceId, variable, occupancy, low, high, now, bands, className }: Props) {
   const consulta = useVariableSeries(spaceId, variable?.code);
@@ -64,7 +65,7 @@ export function DayChartModule({ spaceId, variable, occupancy, low, high, now, b
         <LazyChart
           times={datos.times}
           series={datos.series}
-          height={96}
+          height={ALTO}
           ariaLabel={t("day.aria", { name: nombre, min: fmt(resumen.min), max: fmt(resumen.max), gaps: resumen.gaps })}
           formatValue={(v) => `${formatNumber(v, dig)} ${unidad}`}
           formatTime={formatClock}

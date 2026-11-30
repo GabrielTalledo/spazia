@@ -27,7 +27,7 @@ export function AboutModule({ spaceId }: { spaceId: string }) {
       ].filter((f): f is [string, string] => f[1] !== "")
     : [];
   return (
-    <Module title={t("about.title")} className="self-start">
+    <Module title={t("about.title")} className="w-full">
       {consulta.isPending ? (
         <Skeleton className="h-20" />
       ) : espacio ? (
