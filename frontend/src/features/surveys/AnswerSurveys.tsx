@@ -25,10 +25,10 @@ registerMessages(boardMessages);
 
 /** El otro canal para opinar: lo que la persona ya reportó y cómo se atendió (FE-20). */
 function MyReports({ slug }: { slug: string }) {
-  const { espacios } = useSpaces();
+  const { todos } = useSpaces();
   return (
     <>
-      <MyIncidents spaceName={(id) => espacios.find((e) => e.space_id === id)?.name} />
+      <MyIncidents spaceName={(id) => todos.find((e) => e.space_id === id)?.name} />
       <Button asChild variant="outline" className="self-start">
         <Link to={`/ops/incidents?${SPACE_PARAM}=${encodeURIComponent(slug)}`}>
           <MessageSquareWarning size={14} aria-hidden="true" />

@@ -11,15 +11,15 @@ import type { DailyReport } from "./api";
 import { useDailyReport, useDailyReports } from "./hooks";
 import { formatInstant } from "./model";
 import { Box, Rows } from "./parts";
+import { formatDayMonth, localizeTimes } from "../../lib/datetime";
 
-const DAY = new Intl.DateTimeFormat("es-PE", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" });
-const formatDate = (date: string) => DAY.format(new Date(`${date}T12:00:00Z`));
+const reportDay = (date: string) => formatDayMonth(date, { weekday: "short" });
 const limaDate = (ms: number) => new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Lima" }).format(new Date(ms));
 
 /** Rótulo y su texto, o el valor con su unidad; lo que no se midió se declara, nunca se muestra como cero. */
 function Fact({ fact }: { fact: DailyReport["sections"][number]["facts"][number] }) {
   const cifra = fact.value === null ? null : `${formatNumber(fact.value)}${fact.unit ? ` ${fact.unit}` : ""}`;
-  const valor = fact.text ?? cifra;
+  const valor = fact.text ? localizeTimes(fact.text) : cifra;
   return (
     <li className="flex flex-wrap items-baseline justify-between gap-x-3 border-b border-border py-1 text-sm last:border-0">
       <span className="text-fg-2">{fact.label}</span>
@@ -33,7 +33,7 @@ function Fact({ fact }: { fact: DailyReport["sections"][number]["facts"][number]
 function Detail({ report }: { report: DailyReport }) {
   return (
     <Box
-      title={formatDate(report.report_date)}
+      title={reportDay(report.report_date)}
       aside={
         <span className="num text-xs text-fg-2">
           {t("comms.daily.generated", { date: formatInstant(report.generated_at) })}
@@ -45,7 +45,7 @@ function Detail({ report }: { report: DailyReport }) {
           <h3 className="text-sm font-semibold text-fg">{t("comms.daily.summary")}</h3>
           {report.narrative.map((p, i) => (
             <p key={i} className="text-sm text-fg">
-              {p.text}
+              {localizeTimes(p.text)}
             </p>
           ))}
           <p className="text-xs text-fg-2">{t("comms.daily.aiNote")}</p>
@@ -112,7 +112,7 @@ export function DailyOpsTab({ spaceId }: { spaceId: string }) {
                   p.report_date === fecha ? "border-accent bg-accent-soft" : "border-transparent hover:bg-hover",
                 )}
               >
-                <span className="num whitespace-nowrap">{formatDate(p.report_date)}</span>
+                <span className="num whitespace-nowrap">{reportDay(p.report_date)}</span>
                 <Badge tone={p.status === "ready" ? "ok" : "warn"}>
                   {t(p.status === "ready" ? "comms.daily.ready" : "comms.daily.partial")}
                 </Badge>

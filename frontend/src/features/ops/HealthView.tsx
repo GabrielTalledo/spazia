@@ -12,10 +12,9 @@ import { BackupSection } from "./BackupSection";
 import { useBackups, useHealth } from "./hooks";
 import { opsMessages } from "./messages";
 import { ServiceSection } from "./ServiceSection";
+import { formatClock } from "../../lib/datetime";
 
 registerMessages(opsMessages);
-
-const hora = new Intl.DateTimeFormat("es-PE", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 
 /** Esqueleto con la rejilla de la vista cargada: seis indicadores, objetivos y alarmas; copias y ensayos. */
 function HealthSkeleton() {
@@ -67,7 +66,7 @@ export default function HealthView() {
         </div>
         {/* Ancho fijo: la hora de la lectura llega tarde y no debe mover el título ni el botón (RNF-17). */}
         <span className="num w-full text-xs text-fg-3 sm:ml-auto sm:w-44 sm:text-right" role="status">
-          {salud.dataUpdatedAt ? t("ops.updated", { time: hora.format(new Date(salud.dataUpdatedAt)) }) : null}
+          {salud.dataUpdatedAt ? t("ops.updated", { time: formatClock(salud.dataUpdatedAt, { seconds: true }) }) : null}
         </span>
         <Button variant="outline" className="max-sm:w-full" onClick={refrescar} disabled={actualizando}>
           <RefreshCw

@@ -13,13 +13,14 @@ import { useRuleInsights, useSummary, useSummaryActions } from "./hooks";
 import { Insights } from "./Insights";
 import { periodOf } from "./ReportList";
 import { canPublish, pieces, STATUS, summaryError } from "./summaryModel";
+import { localizeTimes } from "../../lib/datetime";
 
 function Paragraph({ text, figures }: ReportSummary["paragraphs"][number]) {
   return (
     <p className="text-sm leading-relaxed text-fg">
       {pieces({ text, figures }).map((p, i) =>
         p.verified === undefined ? (
-          p.text
+          localizeTimes(p.text)
         ) : (
           <span
             key={i}
@@ -30,7 +31,7 @@ function Paragraph({ text, figures }: ReportSummary["paragraphs"][number]) {
                 : "num rounded-chip bg-critical-bg px-0.5 font-medium whitespace-nowrap text-critical-fg underline decoration-wavy underline-offset-2"
             }
           >
-            {p.text}
+            {localizeTimes(p.text)}
             <span className="sr-only">
               {t(p.verified ? "reports.summary.figure.ok" : "reports.summary.figure.bad")}
             </span>

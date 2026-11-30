@@ -2,6 +2,7 @@
 // por qué no, y qué medidores mostrar a cada rol. El aviso de tope cercano usa el 80 % de FE-85.
 import type { MessageKey } from "../../i18n";
 import type { Quota, QuotaReason } from "./api";
+import { formatDateTime } from "../../lib/datetime";
 
 export const NEAR_LIMIT = 0.8;
 
@@ -79,12 +80,4 @@ export function budgetMeters(quota: Quota): Meter[] {
 const MONEY = new Intl.NumberFormat("es-PE", { minimumFractionDigits: 2, maximumFractionDigits: 4 });
 export const money = (value: number) => MONEY.format(value);
 
-const WHEN = new Intl.DateTimeFormat("es-PE", {
-  weekday: "short",
-  day: "numeric",
-  month: "short",
-  hour: "2-digit",
-  minute: "2-digit",
-  hour12: false,
-});
-export const formatWhen = (iso: string) => WHEN.format(new Date(iso));
+export const formatWhen = (iso: string) => formatDateTime(iso, { weekday: "short" });

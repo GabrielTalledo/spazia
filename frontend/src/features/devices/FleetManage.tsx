@@ -109,11 +109,14 @@ export function FleetManage({ nodes, names, spaces, run }: Props) {
             className={CAMPO}
           >
             <option value="">{t("fleet.manage.noSpace")}</option>
-            {spaces.map((s) => (
-              <option key={s.space_id} value={s.space_id}>
-                {s.name}
-              </option>
-            ))}
+            {/* Un espacio archivado no se elige como destino; solo se nombra si el nodo sigue en él. */}
+            {spaces
+              .filter((s) => s.status !== "archived" || s.space_id === nodo?.space_id)
+              .map((s) => (
+                <option key={s.space_id} value={s.space_id}>
+                  {s.name}
+                </option>
+              ))}
           </select>
         </Field>
         <div className="sm:col-span-2">

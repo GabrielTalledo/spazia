@@ -22,18 +22,18 @@ import {
 /** Datos comunes de una entrada: nombre del espacio, de qué se espera y enlace al evento si lo es. */
 function useDescribe(tz: string) {
   const hour12 = usePrefs().hourFormat === "12h";
-  const { espacios } = useSpaces();
+  const { todos } = useSpaces();
   const hora = (iso: string) => formatTime(iso, tz, hour12);
   return {
     hora,
     describir: (e: WaitlistEntry) => {
-      const espacio = espacios.find((s) => s.space_id === e.space_id);
+      const espacio = todos.find((s) => s.space_id === e.space_id);
       const que =
         e.starts_at && e.ends_at
           ? `${formatDay(zoneDate(Date.parse(e.starts_at), tz), "short")}, ${t("bookings.summary.range", { from: hora(e.starts_at), to: hora(e.ends_at) })}`
           : t("bookings.wait.event");
       const enlace =
-        e.event_id && espacio
+        e.event_id && espacio && espacio.status !== "archived"
           ? `/events?${new URLSearchParams({ [SPACE_PARAM]: espacio.slug, event: e.event_id })}`
           : null;
       return { espacio: espacio?.name ?? "", que, enlace };

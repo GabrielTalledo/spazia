@@ -3,6 +3,7 @@
 import type { Key } from "../../i18n";
 import { formatDateTime, formatNumber } from "../../routes/panel/lib/format";
 import type { GoalDirection, Granularity, IndicatorGoalStatus, IndicatorValue, PatternCell, Range } from "./api";
+import { formatHourOfDay } from "../../lib/datetime";
 
 export const RANGES = ["24h", "7d", "30d", "90d"] as const;
 export type RangeKey = (typeof RANGES)[number] | "custom";
@@ -169,7 +170,7 @@ const ESTADOS: Record<string, Key> = {
 export const stateKey = (estado: string): Key => ESTADOS[estado] ?? "stats.res.state.other";
 
 /** Hora del día «07:00». */
-export const hourLabel = (h: number) => `${String(h).padStart(2, "0")}:00`;
+export const hourLabel = (h: number) => formatHourOfDay(h);
 
 /** Fecha y hora legibles de un instante ISO. */
 export const formatWhen = (iso: string) => formatDateTime(Date.parse(iso) / 1000);

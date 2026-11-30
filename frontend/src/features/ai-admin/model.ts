@@ -3,6 +3,7 @@
 import { registerMessages, t } from "../../i18n";
 import type { AiBlock, AiCall, AiUsageBucket, BlockLayer, CallFeature, CallStatus, SwitchKey } from "./api";
 import { aiAdminMessages } from "./messages";
+import { formatDateTime, formatDayMonth, LIMA } from "../../lib/datetime";
 
 registerMessages(aiAdminMessages);
 
@@ -99,16 +100,11 @@ export const reasonText = (b: Pick<AiBlock, "reason_code"> & { layer?: BlockLaye
   t(reasonKey(b.reason_code, b.layer));
 
 /** Hora de la llamada en Lima, corta. */
-const WHEN = new Intl.DateTimeFormat("es-PE", { dateStyle: "short", timeStyle: "short", timeZone: "America/Lima" });
-export const when = (iso: string) => WHEN.format(new Date(iso));
+export const when = (iso: string) => formatDateTime(iso, { tz: LIMA });
 
 /** Rótulo de un grupo del resumen: la fecha se escribe corta y el resto viene legible del servidor. */
 export const groupLabel = (by: (typeof GROUPS)[number], key: string, label: string) =>
-  by === "day" && /^\d{4}-\d{2}-\d{2}$/.test(key)
-    ? new Intl.DateTimeFormat("es-PE", { day: "2-digit", month: "short", timeZone: "UTC" }).format(
-        new Date(`${key}T00:00:00Z`),
-      )
-    : label;
+  by === "day" && /^\d{4}-\d{2}-\d{2}$/.test(key) ? formatDayMonth(key) : label;
 
 export interface SettingsDraft {
   user: string;

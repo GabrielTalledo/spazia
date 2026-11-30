@@ -6,6 +6,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { registerMessages, t } from "../../../i18n";
 import { assistantMessages } from "../../../i18n/es/assistant";
+import { withPrefs } from "../../../lib/prefsForTest";
 import type { ProposedAction } from "./api";
 import { statusOf, whenLabel } from "./model";
 import { ProposalCard } from "./ProposalCard";
@@ -134,9 +135,11 @@ describe("tarjeta de acción propuesta", () => {
   });
 
   it("la fecha sale en la hora del espacio y nombra los dos días si cambia", () => {
+    withPrefs({ dateFormat: "long" });
     const label = whenLabel({ starts_at: "2026-12-05T21:00:00Z", ends_at: "2026-12-07T22:00:00Z" });
     expect(label).toContain("16:00");
     expect(label).toContain("17:00");
     expect(label).toMatch(/5 de diciembre.*7 de diciembre/);
+    withPrefs();
   });
 });

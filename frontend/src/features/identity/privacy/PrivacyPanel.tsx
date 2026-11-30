@@ -9,10 +9,9 @@ import { problemCode } from "../http";
 import { TotpCancelled, useTotpGuard } from "../TotpDialog";
 import { eraseMyAccount, prepareExport, type DataExport } from "./api";
 import { privacyMessages } from "./messages";
+import { formatDateTime } from "../../../lib/datetime";
 
 registerMessages(privacyMessages);
-
-const VIGENCIA = new Intl.DateTimeFormat("es-PE", { dateStyle: "medium", timeStyle: "short" });
 
 function Exportar() {
   const [estado, setEstado] = useState<"idle" | "working" | "error">("idle");
@@ -49,7 +48,7 @@ function Exportar() {
         ) : null}
       </div>
       <p role="status" aria-live="polite" className="text-xs text-fg-2">
-        {listo ? t("privacy.export.ready", { when: VIGENCIA.format(new Date(listo.expires_at)) }) : ""}
+        {listo ? t("privacy.export.ready", { when: formatDateTime(listo.expires_at, { year: "always" }) }) : ""}
       </p>
       {estado === "error" ? (
         <p role="alert" className="text-xs text-critical-fg">

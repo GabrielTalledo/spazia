@@ -76,7 +76,7 @@ export default function ModelsView() {
   const [params, setParams] = useSearchParams();
   const consulta = useVersions();
   const despliegues = useDeployments();
-  const { espacios } = useSpaces();
+  const { todos } = useSpaces();
   const nodos = useQuery({ queryKey: dkeys.nodes, queryFn: ({ signal }) => listNodes({ signal }), staleTime: 15_000 });
   const { run, dialog } = useTotpGuard();
   const [registrando, setRegistrando] = useState(false);
@@ -86,7 +86,7 @@ export default function ModelsView() {
 
   const versiones = sortVersions(consulta.data ?? []);
   const historial = despliegues.data?.pages.flatMap((p) => p.items) ?? [];
-  const nombres = nodeNames(nodos.data ?? [], espacios);
+  const nombres = nodeNames(nodos.data ?? [], todos);
   const nodeName = (id: string) => nombres.get(id) ?? t("models.nodeGone");
   const versionLabel = (id: string) => {
     const v = versiones.find((x) => x.model_version_id === id);

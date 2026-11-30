@@ -1,5 +1,6 @@
 // Formatos del panel: edad relativa, cifras con coma decimal y nombres de variable desde el catálogo de textos (FE-96).
 import { t, type MessageKey } from "../../../i18n";
+import { formatClock as clock, formatDateTime as dateTime } from "../../../lib/datetime";
 
 export function formatAge(segundos: number): string {
   const s = Math.max(0, Math.round(segundos));
@@ -36,13 +37,5 @@ export const variableName = (codigo: string) => t(NOMBRES[codigo] ?? "variable.o
 /** UV y calor son categorías oficiales orientativas (SPEC-004 §2.10). */
 export const isOrientative = (codigo: string) => codigo === "uv_index" || codigo === "heat_index";
 
-const HORA = new Intl.DateTimeFormat("es-PE", { hour: "2-digit", minute: "2-digit", hour12: false });
-const FECHA_HORA = new Intl.DateTimeFormat("es-PE", {
-  day: "2-digit",
-  month: "short",
-  hour: "2-digit",
-  minute: "2-digit",
-  hour12: false,
-});
-export const formatClock = (segundos: number) => HORA.format(new Date(segundos * 1000));
-export const formatDateTime = (segundos: number) => FECHA_HORA.format(new Date(segundos * 1000));
+export const formatClock = (segundos: number) => clock(segundos * 1000);
+export const formatDateTime = (segundos: number) => dateTime(segundos * 1000);

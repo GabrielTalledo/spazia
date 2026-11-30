@@ -6,7 +6,7 @@ import { t } from "../../i18n";
 import { cn } from "../../lib/cn";
 import { centroid, googleMapsUrl, ringOf } from "../map/geo";
 import type { Space } from "./api";
-import { DAYS, formatIntervals, readHours, todayIn } from "./hours";
+import { DAYS, readHours, showIntervals, todayIn } from "./hours";
 
 export function SpaceSheet({ space, now }: { space: Space; now?: number }) {
   const reloj = useNow();
@@ -41,7 +41,7 @@ export function SpaceSheet({ space, now }: { space: Space; now?: number }) {
                 {t(`spaces.day.${d}`)}
                 {d === hoy ? <span className="sr-only">{`, ${t("spaces.today")}`}</span> : null}
               </dt>
-              <dd className="num text-fg">{horario[d]?.length ? formatIntervals(horario[d]) : t("spaces.closed")}</dd>
+              <dd className="num text-fg">{horario[d]?.length ? showIntervals(horario[d]) : t("spaces.closed")}</dd>
             </div>
           ))}
         </dl>

@@ -14,6 +14,7 @@ import type {
   SourceKind,
   TargetRole,
 } from "./api";
+import { formatDayMonth, formatWallTime } from "../../lib/datetime";
 
 export { unreadCount, withRead } from "./unread";
 
@@ -103,7 +104,6 @@ export function originOf(n: Notification, role: Role, slugOf: (spaceId: string) 
 
 export type DayGroup = { key: string; label: Message; items: Notification[] };
 
-const DIA = new Intl.DateTimeFormat("es-PE", { weekday: "long", day: "numeric", month: "long" });
 const claveDia = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
 
 /** Agrupa por día local, del más reciente al más antiguo, con «Hoy» y «Ayer» (reconocimiento antes que recuerdo). */
@@ -121,7 +121,7 @@ export function groupByDay(items: readonly Notification[], now: number): DayGrou
           ? { key: "notif.day.today" }
           : k === claveDia(ayer)
             ? { key: "notif.day.yesterday" }
-            : { key: "notif.day.other", params: { date: DIA.format(d) } };
+            : { key: "notif.day.other", params: { date: formatDayMonth(d, { weekday: "long" }) } };
       grupos.set(k, { key: k, label, items: [] });
     }
     grupos.get(k)?.items.push(n);
@@ -163,7 +163,10 @@ export function quietOf(r: RecipientRule): Message {
   if (r.quiet_enabled === false) return { key: "notif.quiet.off" };
   return {
     key: "notif.quiet.range",
-    params: { start: r.quiet_start ?? DEFAULT_QUIET.start, end: r.quiet_end ?? DEFAULT_QUIET.end },
+    params: {
+      start: formatWallTime(r.quiet_start ?? DEFAULT_QUIET.start),
+      end: formatWallTime(r.quiet_end ?? DEFAULT_QUIET.end),
+    },
   };
 }
 

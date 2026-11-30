@@ -3,6 +3,7 @@
 import type { BadgeTone } from "../../components/ui/Badge";
 import type { Key } from "../../i18n";
 import type { CostSummary } from "./api";
+import { formatDate, formatMonthYear, LIMA } from "../../lib/datetime";
 
 type Servicio = CostSummary["items"][number];
 
@@ -31,13 +32,10 @@ export const currentMonth = (hoy = new Date()) => `${hoy.getFullYear()}-${String
 
 export const MONTH_FORMAT = /^\d{4}-(0[1-9]|1[0-2])$/;
 
-const MES = new Intl.DateTimeFormat("es-PE", { month: "long", year: "numeric", timeZone: "UTC" });
-
 /** «Noviembre de 2026» a partir de «2026-11», con el formato del Perú y no el del navegador. */
 export function monthLabel(month: string): string {
   if (!MONTH_FORMAT.test(month)) return month;
-  const [y, m] = month.split("-").map(Number) as [number, number];
-  const texto = MES.format(new Date(Date.UTC(y, m - 1, 1)));
+  const texto = formatMonthYear(`${month}-01`);
   return texto.charAt(0).toUpperCase() + texto.slice(1);
 }
 
@@ -74,10 +72,7 @@ export const closing = (resumen: CostSummary, hoy = new Date()): number | null =
   resumen.projected_total_usd ?? projection(resumen, hoy);
 
 /** Fecha de actualización del dato (Lima): la facturación llega con hasta un día de retraso. */
-export const asOf = (iso: string | null | undefined): string | null =>
-  iso
-    ? new Intl.DateTimeFormat("es-PE", { dateStyle: "medium", timeZone: "America/Lima" }).format(new Date(iso))
-    : null;
+export const asOf = (iso: string | null | undefined): string | null => (iso ? formatDate(iso, { tz: LIMA }) : null);
 
 /** Fracción consumida del presupuesto; nula si no hay total o el presupuesto es cero. */
 export const budgetUse = (valor: number | null, presupuesto: number): number | null =>

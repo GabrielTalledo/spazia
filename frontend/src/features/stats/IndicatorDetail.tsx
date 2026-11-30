@@ -10,6 +10,7 @@ import type { IndicatorDefinition, IndicatorValue, Range } from "./api";
 import { Comparison } from "./Comparison";
 import { formatValue, granularityKey, percent } from "./model";
 import { Callout } from "./parts";
+import { formatDayMonth } from "../../lib/datetime";
 
 interface Props {
   def: IndicatorDefinition;
@@ -19,8 +20,7 @@ interface Props {
   spaces: { id: string; name: string }[];
 }
 
-const DIA = new Intl.DateTimeFormat("es-PE", { day: "numeric", month: "short", timeZone: "UTC" });
-const dia = (d: string) => DIA.format(Date.parse(`${d}T12:00:00Z`));
+const dia = (d: string) => formatDayMonth(d);
 
 export function IndicatorDetail({ def, values, spaceId, range, spaces }: Props) {
   const g = granularityKey(def.granularity);

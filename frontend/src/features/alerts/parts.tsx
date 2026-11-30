@@ -7,6 +7,7 @@ import { cn } from "../../lib/cn";
 import { formatAge } from "../../routes/panel/lib/format";
 import type { Alert, AlertSeverity, AlertState } from "./api";
 import { SEVERITY, STATE, ageSeconds, isSilenced, type Message } from "./model";
+import { formatClock } from "../../lib/datetime";
 
 export const text = (m: Message) => t(m.key, m.params);
 
@@ -36,8 +37,7 @@ export const SEVERITY_EDGE = {
   low: "border-l-nodata",
 } as const satisfies Record<AlertSeverity, string>;
 
-const HORA = new Intl.DateTimeFormat("es-PE", { hour: "2-digit", minute: "2-digit", hour12: false });
-export const formatTime = (iso: string) => HORA.format(new Date(iso));
+export const formatTime = (iso: string) => formatClock(iso);
 
 /** Fila de una línea: severidad, causa, estado y edad; el contenedor decide si es enlace o botón. */
 export function AlertLine({

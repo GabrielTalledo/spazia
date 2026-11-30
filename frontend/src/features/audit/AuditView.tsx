@@ -61,13 +61,13 @@ export default function AuditView() {
   const id = useId();
   const [borrador, setBorrador] = useState<Borrador>(VACIO);
   const [aplicado, setAplicado] = useState<Borrador>(VACIO);
-  const { espacios } = useSpaces();
+  const { espacios, todos } = useSpaces();
   const personas = useQuery({ queryKey: ["audit", "people"], queryFn: listAllUsers, staleTime: 60_000 });
   const nombres = useMemo(
     () => new Map((personas.data ?? []).flatMap((u) => (u.user_id ? [[u.user_id, u.display_name] as const] : []))),
     [personas.data],
   );
-  const lugares = useMemo(() => new Map(espacios.map((s) => [s.space_id, s.name])), [espacios]);
+  const lugares = new Map(todos.map((s) => [s.space_id, s.name]));
   const desordenado = Boolean(borrador.from && borrador.to && borrador.from > borrador.to);
 
   const filtros: AuditFilters = {

@@ -5,6 +5,7 @@ import { t, type Key } from "../../i18n";
 import type { Stage, StageTone } from "../models/StageChain";
 import type { AgentDeployment, CertificateRotation, DeviceNode, FleetHealth, NodeCertificate } from "./fleetApi";
 import { formatAge, linkState } from "./model";
+import { formatDate as calendarDate } from "../../lib/datetime";
 
 export const VERSION_FORMAT = /^\d+\.\d+\.\d+$/;
 
@@ -86,8 +87,7 @@ export const DEPLOY_STATE: Record<AgentDeployment["state"], { key: Key; tone: Ba
   awaiting_promotion: { key: "fleet.jobs.state.awaiting_promotion", tone: "warn" },
 };
 
-export const formatDate = (iso: string) =>
-  new Date(iso).toLocaleDateString("es-PE", { day: "2-digit", month: "short", year: "numeric" });
+export const formatDate = (iso: string) => calendarDate(iso);
 
 /** Umbrales de aviso de FE-54: crítico a 7 días o menos, aviso a 30. */
 export const certTone = (days: number): StatusTone => (days <= 7 ? "alert" : days <= 30 ? "warn" : "ok");

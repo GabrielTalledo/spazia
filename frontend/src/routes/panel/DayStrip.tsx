@@ -2,6 +2,7 @@
 // Los rótulos de hora quedan a 4 px del contorno de «ahora» (IUI-F1-15). El color nunca va solo: cada casilla lleva su texto para lectores y su ayuda al pasar el cursor.
 import type { OccupancySeries } from "../../api/endpoints";
 import { t } from "../../i18n";
+import { formatHourOfDay, prefersHour12 } from "../../lib/datetime";
 
 interface Props {
   occupancy: OccupancySeries | undefined;
@@ -28,6 +29,15 @@ function porHora(occupancy: OccupancySeries): Map<number, number> {
   return horas;
 }
 
+/** Rótulo de una hora: en 24 h manda el texto del catálogo («6 h»); en 12 h, el formateador («6 a. m.»). */
+const rotulo = (hour: number) =>
+  prefersHour12() ? formatHourOfDay(hour, { compact: true }) : t("day.stripHour", { hour });
+
+function celda(hour: number, level: string | null) {
+  if (prefersHour12()) return `${rotulo(hour)} · ${level ?? t("panel.noData")}`;
+  return level === null ? t("day.stripNoData", { hour }) : t("day.stripCell", { hour, level });
+}
+
 export function DayStrip({ occupancy, low, high, now }: Props) {
   if (!occupancy || low === undefined || high === undefined) return null;
   const horas = porHora(occupancy);
@@ -38,10 +48,7 @@ export function DayStrip({ occupancy, low, high, now }: Props) {
       <ol className="flex h-(--strip-h) gap-px" aria-label={t("day.strip")}>
         {Array.from({ length: 24 }, (_, h) => {
           const media = horas.get(h);
-          const texto =
-            media === undefined
-              ? t("day.stripNoData", { hour: h })
-              : t("day.stripCell", { hour: h, level: t(`occ.level.${nivelDe(media, low, high)}`) });
+          const texto = celda(h, media === undefined ? null : t(`occ.level.${nivelDe(media, low, high)}`));
           return (
             <li
               key={h}
@@ -57,7 +64,7 @@ export function DayStrip({ occupancy, low, high, now }: Props) {
       <div aria-hidden="true" className="num relative mt-1 h-4 text-xs text-fg-3">
         {[0, 6, 12, 18].map((h) => (
           <span key={h} className="absolute" style={{ left: `${(h / 24) * 100}%` }}>
-            {t("day.stripHour", { hour: h })}
+            {rotulo(h)}
           </span>
         ))}
       </div>

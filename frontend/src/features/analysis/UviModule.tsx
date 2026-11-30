@@ -11,6 +11,7 @@ import type { UviComparison } from "./api";
 import type { useUvi } from "./hooks";
 import { dateFrom, dayStart, hourLabel, moment, value } from "./model";
 import { Failed } from "./parts";
+import { formatDate } from "../../lib/datetime";
 
 const forecastName = (data: UviComparison) =>
   t(data.source?.kind === "fallback" ? "analysis.uvi.fallback" : "analysis.uvi.official");
@@ -113,7 +114,7 @@ export function UviModule({ query, offset, onOffset }: Props) {
     <Module
       icon={Sun}
       title={t("analysis.uvi.title")}
-      hint={dateFrom(offset).split("-").reverse().join("/")}
+      hint={formatDate(dateFrom(offset))}
       action={
         <Segmented
           label={t("analysis.uvi.date")}
