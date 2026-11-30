@@ -6937,6 +6937,11 @@ export interface components {
             /** @enum {string} */
             severity: "info" | "warning" | "critical";
             /**
+             * @description Tipo de mensaje para el estilo o la animación en la pantalla del nodo; sin él, el nodo usa la severidad.
+             * @enum {string}
+             */
+            style?: "announcement" | "info" | "caution" | "warning" | "alert";
+            /**
              * Format: uuid
              * @description Un nodo del espacio; sin él, todos los asignados.
              */
@@ -6959,6 +6964,11 @@ export interface components {
             text: string;
             /** @enum {string} */
             severity: "info" | "warning" | "critical";
+            /**
+             * @description Tipo de mensaje para el estilo o la animación en la pantalla del nodo; sin él, el nodo usa la severidad.
+             * @enum {string|null}
+             */
+            style?: "announcement" | "info" | "caution" | "warning" | "alert" | null;
             /** Format: date-time */
             starts_at: string;
             /** Format: date-time */

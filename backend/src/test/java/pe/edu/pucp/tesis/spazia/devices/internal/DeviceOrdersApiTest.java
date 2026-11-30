@@ -138,4 +138,26 @@ class DeviceOrdersApiTest {
         assertThat(done.path("step").asString()).isEqualTo("done");
         assertThat(jdbc.sql("SELECT status FROM node WHERE node_id = ?").param(node).query(String.class).single()).isEqualTo("active");
     }
+
+    @Test
+    @DisplayName("CAMBIO-017: style se guarda, se devuelve y va en la orden solo si viene; fuera del catálogo es 400")
+    void displayMessageStyleTravelsOnlyWhenGiven() throws Exception {
+        IngestFixture fx = new IngestFixture(jdbc);
+        UUID space = fx.space(1);
+        fx.node(space);
+        String admin = admin();
+        String base = "/api/v1/spaces/" + space + "/display-messages";
+        String ends = Instant.now().plusSeconds(300).toString();
+        JsonNode styled = send(admin, true, base,
+                "{\"text\":\"Torneo\",\"severity\":\"info\",\"style\":\"announcement\",\"ends_at\":\"" + ends + "\"}", 201);
+        assertThat(styled.path("style").asString()).isEqualTo("announcement");
+        JsonNode plain = send(admin, true, base, "{\"text\":\"Hola\",\"severity\":\"info\",\"ends_at\":\"" + ends + "\"}", 201);
+        assertThat(plain.path("style").isNull()).isTrue();
+        String styleOf = "SELECT params->>'style' FROM command WHERE command_id = ?::uuid";
+        assertThat(jdbc.sql(styleOf).param(styled.path("last_command_id").asString()).query(String.class).single())
+                .isEqualTo("announcement");
+        assertThat(jdbc.sql("SELECT params->'style' IS NOT NULL FROM command WHERE command_id = ?::uuid")
+                .param(plain.path("last_command_id").asString()).query(Boolean.class).single()).isFalse();
+        send(admin, true, base, "{\"text\":\"x\",\"severity\":\"info\",\"style\":\"loud\",\"ends_at\":\"" + ends + "\"}", 400);
+    }
 }

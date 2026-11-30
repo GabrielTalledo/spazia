@@ -95,11 +95,16 @@ try {
     await who.page.screenshot({ path: join(SHOTS, `fondo_${backdrop}_1920.png`) });
     check(`fondo ${backdrop}`, r.ok() && live && !who.errors.length, `guardado=${r.status()} activo=${live} consola=${who.errors[0] || 0}`);
   }
-  await who.go("/notices");
-  const text = await who.page.locator("main").innerText();
+  // El buzón puede estar vacío (sin fechas): se leen también reservas y eventos, que muestran fechas absolutas.
+  let text = "";
+  for (const path of ["/notices", "/bookings", "/events"]) {
+    await who.go(path);
+    await who.page.waitForLoadState("networkidle").catch(() => {});
+    text += "\n" + (await who.page.locator("main").innerText());
+  }
   const long = /\d{1,2} de [a-záéíóú]+/i.test(text);
   const h24 = text.match(/\b(1[3-9]|2[0-3]):[0-5]\d\b/)?.[0];
-  check("formatos 12 h y fecha larga en avisos", long && !h24, `fecha_larga=${long} hora_24=${h24 || "no"}`);
+  check("formatos 12 h y fecha larga en avisos, reservas y eventos", long && !h24, `fecha_larga=${long} hora_24=${h24 || "no"}`);
 } finally {
   const r = await put(values);
   check("preferencias restauradas", r.ok(), r.status());

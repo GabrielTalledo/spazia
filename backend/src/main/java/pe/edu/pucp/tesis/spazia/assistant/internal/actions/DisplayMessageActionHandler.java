@@ -78,6 +78,6 @@ class DisplayMessageActionHandler implements ProposedActionHandler {
                 throw new ActionRejected("node_unavailable", "La pantalla del espacio no está disponible.");
             }
         }
-        return new DisplayMessages.Request(r.spaceId(), node, text.strip(), severity, ttl);
+        return new DisplayMessages.Request(r.spaceId(), node, text.strip(), severity, null, ttl);
     }
 }

@@ -21,12 +21,12 @@ import pe.edu.pucp.tesis.spazia.shared.Cursor;
 class DisplayMessageStore {
 
     record Row(UUID id, UUID spaceId, UUID nodeId, String text, String severity, Instant startsAt, Instant endsAt, String status,
-               String originKind, UUID originId, UUID lastCommandId, Instant createdAt, Instant cancelledAt) {
+               String originKind, UUID originId, UUID lastCommandId, Instant createdAt, Instant cancelledAt, String style) {
     }
 
     private static final String SELECT = """
             SELECT display_message_id, space_id, node_id, text, severity, starts_at, ends_at, status, origin_kind, origin_id,
-                   last_command_id, created_at, cancelled_at
+                   last_command_id, created_at, cancelled_at, style
             FROM display_message
             """;
 
@@ -39,13 +39,13 @@ class DisplayMessageStore {
     void insert(Row m) {
         jdbc.sql("""
                 INSERT INTO display_message (display_message_id, space_id, node_id, text, severity, starts_at, ends_at, status,
-                                             origin_kind, origin_id, created_at)
-                VALUES (:id, :space, :node, :text, :severity, :starts, :ends, :status, :kind, :origin, :created)
+                                             origin_kind, origin_id, created_at, style)
+                VALUES (:id, :space, :node, :text, :severity, :starts, :ends, :status, :kind, :origin, :created, :style)
                 """)
                 .param("id", m.id()).param("space", m.spaceId()).param("node", m.nodeId(), Types.OTHER).param("text", m.text())
                 .param("severity", m.severity()).param("starts", utc(m.startsAt())).param("ends", utc(m.endsAt()))
                 .param("status", m.status()).param("kind", m.originKind()).param("origin", m.originId())
-                .param("created", utc(m.createdAt())).update();
+                .param("created", utc(m.createdAt())).param("style", m.style(), Types.VARCHAR).update();
     }
 
     Optional<Row> find(UUID id) {
@@ -104,7 +104,8 @@ class DisplayMessageStore {
     private static Row row(java.sql.ResultSet rs) throws SQLException {
         return new Row(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getObject(3, UUID.class), rs.getString(4),
                 rs.getString(5), instant(rs, 6), instant(rs, 7), rs.getString(8), rs.getString(9), rs.getObject(10, UUID.class),
-                rs.getObject(11, UUID.class), instant(rs, 12), instant(rs, 13));
+                rs.getObject(11, UUID.class), instant(rs, 12), instant(rs, 13),
+                rs.getString(14));
     }
 
     private static Instant instant(java.sql.ResultSet rs, int col) throws SQLException {

@@ -47,13 +47,13 @@ class DisplayMessageService {
     }
 
     /** Guarda el mensaje; si ya debe mostrarse, lo emite. El llamador validó espacio, nodo, texto y ventana. */
-    DisplayMessageStore.Row create(UUID spaceId, UUID nodeId, String text, String severity, Instant startsAt, Instant endsAt,
-                                   String originKind, UUID originId) {
+    DisplayMessageStore.Row create(UUID spaceId, UUID nodeId, String text, String severity, String style, Instant startsAt,
+                                   Instant endsAt, String originKind, UUID originId) {
         Instant now = clock.instant().truncatedTo(ChronoUnit.MILLIS);
         UUID id = UuidV7.next(now.toEpochMilli());
         Instant start = startsAt == null || startsAt.isBefore(now) ? now : startsAt;
         DisplayMessageStore.Row row = new DisplayMessageStore.Row(id, spaceId, nodeId, text, severity, start, endsAt, "scheduled",
-                originKind, originId, null, now, null);
+                originKind, originId, null, now, null, style);
         transaction.executeWithoutResult(s -> store.insert(row));
         if (!start.isAfter(now)) {
             emit(row);
@@ -106,6 +106,9 @@ class DisplayMessageService {
         params.put("text", m.text());
         params.put("severity", m.severity());
         params.put("ttl_s", ttl);
+        if (m.style() != null) {
+            params.put("style", m.style());
+        }
         UUID last = null;
         for (UUID node : targets(m)) {
             last = commands.issue(node, m.spaceId(), "display_message", json.valueToTree(params), m.originKind(), m.originId()).commandId();
@@ -118,10 +121,11 @@ class DisplayMessageService {
      * Guarda, dentro de la transacción de quien llama, un mensaje que empieza ya y lo emite solo cuando esa transacción se confirma: si se
      * deshace, ningún nodo recibe la orden (INV-09). Si la emisión inmediata falla, la completa el barrido.
      */
-    DisplayMessageStore.Row createOnCommit(UUID spaceId, UUID nodeId, String text, String severity, Instant endsAt, UUID actor) {
+    DisplayMessageStore.Row createOnCommit(UUID spaceId, UUID nodeId, String text, String severity, String style, Instant endsAt,
+                                           UUID actor) {
         Instant now = clock.instant().truncatedTo(ChronoUnit.MILLIS);
         DisplayMessageStore.Row row = new DisplayMessageStore.Row(UuidV7.next(now.toEpochMilli()), spaceId, nodeId, text, severity, now,
-                endsAt, "scheduled", "user", actor, null, now, null);
+                endsAt, "scheduled", "user", actor, null, now, null, style);
         transaction.executeWithoutResult(s -> store.insert(row));
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override

@@ -40,6 +40,9 @@ DIAG_SERVICES = ("node", "agent", "time_sync", "broker_client")
 _VARIABLE = re.compile(r"^[a-z][a-z0-9_]{1,39}$")
 MODES = ("normal", "event", "maintenance")
 _NO_PARAMS = {"clear_display", "sync_time", "flush_queue"}
+# Tipo de aviso en pantalla (command.v1, CAMBIO-017); opcional: sin él, el estilo sale de la severidad.
+DISPLAY_STYLES = ("announcement", "info", "caution", "warning", "alert")
+STYLE_BY_SEVERITY = {"info": "info", "warning": "warning", "critical": "alert"}
 UUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 
 
@@ -71,6 +74,8 @@ def check_command(cmd: dict) -> str | None:
             return f"parámetros inválidos para {cmd['type']}"
         if stamps[1] - stamps[0] > DIAGNOSTIC_VALIDITY:  # vigencia de su clase (command-catalog.v1, DLT-016)
             return "la vigencia de un diagnóstico no puede pasar de 60 s"
+    if cmd["type"] == "display_message" and "style" in params and params["style"] not in DISPLAY_STYLES:
+        return "parámetros inválidos para display_message"
     if cmd["type"] == "set_mode" and (set(params) != {"mode"} or params["mode"] not in MODES):
         return "parámetros inválidos para set_mode"
     return None
@@ -88,6 +93,11 @@ def _diagnostic_params_ok(kind: str, params: dict) -> bool:
     if kind == "diag_sensor_read":
         return isinstance(params["variable"], str) and bool(_VARIABLE.match(params["variable"]))
     return True
+
+
+def display_style(params: dict) -> str | None:
+    """Estilo del aviso: el `style` explícito o, si un emisor viejo no lo envía, el que corresponde a la severidad."""
+    return params.get("style") or STYLE_BY_SEVERITY.get(params.get("severity"))
 
 
 def session_problem(cmd: dict, now: datetime) -> str | None:

@@ -181,7 +181,8 @@ class CommandTaskHandler implements ScheduledTaskHandler {
         Instant now = clock.instant();
         String severity = params.get("severity") == null ? "info" : String.valueOf(params.get("severity"));
         String text = ((String) params.get("text")).trim();
-        DisplayMessageStore.Row row = messages.create(space, node, text, severity, now, now.plusSeconds(ttl), "task", context.taskRunId());
+        DisplayMessageStore.Row row = messages.create(space, node, text, severity, null, now, now.plusSeconds(ttl), "task",
+                context.taskRunId());
         Map<String, Object> detail = new LinkedHashMap<>();
         detail.put("severity", severity);
         detail.put("node_id", node == null ? null : node.toString());

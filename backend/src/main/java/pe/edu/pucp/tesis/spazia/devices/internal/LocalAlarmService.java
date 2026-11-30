@@ -24,6 +24,7 @@ import tools.jackson.databind.json.JsonMapper;
 class LocalAlarmService implements LocalAlarms {
 
     private static final Set<String> SEVERITIES = Set.of("info", "warning", "critical");
+    private static final Set<String> STYLES = Set.of("announcement", "info", "caution", "warning", "alert");
     /** El aviso dura hasta clear_display; 3600 s es el tope del contrato command.v1 por si la orden de cierre no llega. */
     private static final int DISPLAY_TTL_S = 3600;
     private static final int SOUND_REPETITIONS = 3;
@@ -47,8 +48,9 @@ class LocalAlarmService implements LocalAlarms {
     }
 
     @Override
-    public int raise(UUID spaceId, UUID alertId, String severity, String text, boolean sound) {
-        if (!SEVERITIES.contains(severity) || text == null || text.isBlank() || text.length() > 140) {
+    public int raise(UUID spaceId, UUID alertId, String severity, String style, String text, boolean sound) {
+        if (!SEVERITIES.contains(severity) || text == null || text.isBlank() || text.length() > 140
+                || style != null && !STYLES.contains(style)) {
             throw new IllegalArgumentException("Aviso local inválido: severidad info, warning o critical y texto de 1 a 140 caracteres.");
         }
         int issued = 0;
@@ -57,6 +59,9 @@ class LocalAlarmService implements LocalAlarms {
             display.put("text", text);
             display.put("severity", severity);
             display.put("ttl_s", DISPLAY_TTL_S);
+            if (style != null) {
+                display.put("style", style);
+            }
             issued += issue(node, spaceId, alertId, "display_message", display);
             if (sound) {
                 issued += issue(node, spaceId, alertId, "play_sound", Map.of("pattern", "alert", "repetitions", SOUND_REPETITIONS));
