@@ -14,10 +14,9 @@ import { notificationsMessages } from "./messages";
 import { CHANNEL, CONSENT_NOTICE_VERSION, effectiveChannel, emailConsent } from "./model";
 import { Module, Switch, Toast } from "./parts";
 import { TelegramCard } from "./TelegramCard";
+import { formatDateTime } from "../../lib/datetime";
 
 registerMessages(notificationsMessages);
-
-const FECHA = new Intl.DateTimeFormat("es-PE", { dateStyle: "medium", timeStyle: "short" });
 
 export function ChannelCard() {
   const { role } = useMe();
@@ -63,7 +62,7 @@ export function ChannelCard() {
               <p id={ayuda} className="text-xs text-fg-3">
                 {permiso
                   ? t(permiso.granted ? "notif.consent.granted" : "notif.consent.revoked", {
-                      date: FECHA.format(new Date(permiso.decided_at)),
+                      date: formatDateTime(permiso.decided_at, { year: "always" }),
                     })
                   : t("notif.consent.never")}
               </p>
@@ -103,7 +102,7 @@ export function ChannelCard() {
                   {consentimientos.data.items.map((c) => (
                     <li key={c.decided_at} className="flex justify-between gap-2 text-xs text-fg-2">
                       <span>{t(c.granted ? "notif.consent.row.granted" : "notif.consent.row.revoked")}</span>
-                      <span className="num">{FECHA.format(new Date(c.decided_at))}</span>
+                      <span className="num">{formatDateTime(c.decided_at, { year: "always" })}</span>
                     </li>
                   ))}
                 </ul>

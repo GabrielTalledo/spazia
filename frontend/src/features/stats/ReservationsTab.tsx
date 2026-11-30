@@ -11,9 +11,9 @@ import type { Range } from "./api";
 import { useDefinitions, useReservationStats, useReservationUsage, useWeeklyUsage } from "./hooks";
 import { formatValue, formatWhen, percent, stateKey } from "./model";
 import { Empty, LoadError, RowsSkeleton, TD, TH } from "./parts";
+import { formatDayMonth } from "../../lib/datetime";
 
-const SEMANA = new Intl.DateTimeFormat("es-PE", { day: "numeric", month: "short", timeZone: "UTC" });
-const semana = (d: string) => SEMANA.format(Date.parse(`${d.slice(0, 10)}T12:00:00Z`));
+const semana = (d: string) => formatDayMonth(d.slice(0, 10));
 const cifra = (v: number | null, d = 1) => (v === null ? t("stats.noData") : formatNumber(v, d));
 
 export function ReservationsTab({ spaceId, range }: { spaceId: string; range: Range }) {

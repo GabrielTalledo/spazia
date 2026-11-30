@@ -1,4 +1,5 @@
 // Horario del espacio (FE-80, FE-106): días con tramos «HH:MM–HH:MM» ordenados y sin solaparse, como los valida el núcleo.
+import { formatWallTime } from "../../lib/datetime";
 export const DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
 export type Day = (typeof DAYS)[number];
 export type Interval = [string, string];
@@ -25,6 +26,10 @@ export function readHours(raw: unknown): OpeningHours {
 
 export const formatIntervals = (tramos: readonly Interval[] | undefined) =>
   (tramos ?? []).map(([a, b]) => `${a}–${b}`).join(", ");
+
+/** Tramos para leer, con la hora que la persona eligió; `formatIntervals` queda para los campos de edición. */
+export const showIntervals = (tramos: readonly Interval[] | undefined) =>
+  (tramos ?? []).map(([a, b]) => `${formatWallTime(a)}–${formatWallTime(b)}`).join(", ");
 
 export type HoursProblem = "format" | "order" | "overlap";
 

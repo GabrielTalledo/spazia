@@ -3,6 +3,7 @@
 import { t, type Key } from "../../i18n";
 import type { BadgeTone } from "../../components/ui/Badge";
 import type { RunStatus, ScheduledTask, TaskKind } from "./api";
+import { formatDate, formatWallTime } from "../../lib/datetime";
 
 /** Tipos que el operador puede programar en sus espacios (DLT-017); el administrador agrega los de plataforma. */
 export const OPERATOR_KINDS: readonly TaskKind[] = ["report", "bulletin", "notice", "command"];
@@ -149,14 +150,15 @@ export function scheduleOf(task: Pick<ScheduledTask, "cron_expr" | "run_at">): S
   return task.cron_expr ? fromCron(task.cron_expr) : null;
 }
 
-/** Frase de la programación: «Cada lunes a las 08:00», «Una vez, el 2026-12-01 a las 08:00» o «A medida». */
+/** Frase de la programación: «Cada lunes a las 08:00», «Una vez, el 01/12/2026 a las 08:00» o «A medida». */
 export function describeSchedule(task: Pick<ScheduledTask, "cron_expr" | "run_at">): string {
   const s = scheduleOf(task);
   if (!s) return t("tasks.when.custom");
-  if (s.freq === "once") return t("tasks.when.once", { date: s.date, time: s.time });
-  if (s.freq === "daily") return t("tasks.when.daily", { time: s.time });
-  if (s.freq === "weekly") return t("tasks.when.weekly", { time: s.time, day: t(WEEKDAYS[s.weekday]) });
-  return t("tasks.when.monthly", { time: s.time, day: s.monthday });
+  const time = formatWallTime(s.time);
+  if (s.freq === "once") return t("tasks.when.once", { date: formatDate(s.date), time });
+  if (s.freq === "daily") return t("tasks.when.daily", { time });
+  if (s.freq === "weekly") return t("tasks.when.weekly", { time, day: t(WEEKDAYS[s.weekday]) });
+  return t("tasks.when.monthly", { time, day: s.monthday });
 }
 
 export interface TaskForm {

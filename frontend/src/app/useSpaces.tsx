@@ -18,10 +18,10 @@ export function useSpaces() {
     ...catalogClass,
   });
   const asignados = me.role === "operator" ? me.space_ids : undefined;
-  const espacios: SpaceSummary[] = (consulta.data ?? []).filter(
-    (e) => e.status !== "archived" && (!asignados || asignados.includes(e.space_id)),
-  );
-  return { espacios, status: consulta.status, refetch: consulta.refetch };
+  const todos: SpaceSummary[] = (consulta.data ?? []).filter((e) => !asignados || asignados.includes(e.space_id));
+  // `espacios` son los que se pueden elegir; `todos` suma los archivados para nombrar sus registros anteriores.
+  const espacios = todos.filter((e) => e.status !== "archived");
+  return { espacios, todos, status: consulta.status, refetch: consulta.refetch };
 }
 
 export const ActiveSpaceContext = createContext<SpaceSummary | null>(null);

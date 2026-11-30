@@ -3,6 +3,7 @@ import type { components } from "../../api/schema";
 import { t, type Key } from "../../i18n";
 import type { NoticeAudience } from "./api";
 import { audienceOf, toLocalInput, validRange, type Draft, type Errors } from "./model";
+import { formatWallTime } from "../../lib/datetime";
 
 type Schemas = components["schemas"];
 export type Newsletter = Schemas["Newsletter"];
@@ -69,9 +70,10 @@ export function scheduleOf(d: Pick<NewsletterDraft, "frequency" | "weekday" | "m
 export const weekdayKey = (day: number) => `news.weekday.${day}` as Key;
 
 export function scheduleText(s: Newsletter["schedule"]): string {
+  const time = formatWallTime(s.time);
   return s.frequency === "weekly"
-    ? t("news.when.weekly", { day: t(weekdayKey(s.weekday ?? 1)), time: s.time })
-    : t("news.when.monthly", { day: s.day_of_month ?? 1, time: s.time });
+    ? t("news.when.weekly", { day: t(weekdayKey(s.weekday ?? 1)), time })
+    : t("news.when.monthly", { day: s.day_of_month ?? 1, time });
 }
 
 /** Contenido que se escribe; la audiencia ya está validada por `validateNewsletter`. */

@@ -5,12 +5,12 @@ import { Button } from "../../components/ui/Button";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { Skeleton } from "../../components/ui/Skeleton";
 import { t } from "../../i18n";
+import { formatDateTime } from "../../lib/datetime";
 
 export const CAMPO =
   "h-(--control-h) w-full rounded-control border border-border-strong bg-surface px-2 text-base text-fg placeholder:text-placeholder hover:border-fg-3 aria-invalid:border-critical";
 
-const FECHA = new Intl.DateTimeFormat("es-PE", { dateStyle: "short", timeStyle: "medium" });
-export const formatWhen = (iso: string) => FECHA.format(new Date(iso));
+export const formatWhen = (iso: string) => formatDateTime(iso, { year: "always", seconds: true });
 
 interface CampoProps {
   id: string;

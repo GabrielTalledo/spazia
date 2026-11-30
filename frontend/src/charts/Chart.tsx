@@ -73,7 +73,7 @@ export default function Chart({
         cursor: { drag: { x: false, y: false }, points: { size: 6 } },
         scales: { x: { time: true } },
         axes: [
-          { ...eje, size: 28, values: timeAxisValues },
+          { ...eje, size: 28, space: 80, values: timeAxisValues },
           { ...eje, size: 44, splits: (_u, _i, min, max) => ySplits(min, max) },
         ],
         series: [

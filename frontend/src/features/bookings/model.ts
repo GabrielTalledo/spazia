@@ -9,6 +9,7 @@ import {
   type Slot,
   type SlotStatus,
 } from "./api";
+import { formatClock, formatDayMonth, formatDayNumber, formatWeekday } from "../../lib/datetime";
 
 export type Tone = "ok" | "warn" | "critical" | "nodata" | "accent";
 export const DAY_MS = 86_400_000;
@@ -65,24 +66,13 @@ export function wallTime(iso: string, tz: string): string {
   }).format(Date.parse(iso));
 }
 
-export function formatTime(iso: string, tz: string, hour12: boolean): string {
-  return new Intl.DateTimeFormat("es-PE", { timeZone: tz, hour: "numeric", minute: "2-digit", hour12 }).format(
-    Date.parse(iso),
-  );
-}
+export const formatTime = (iso: string, tz: string, hour12: boolean): string => formatClock(iso, { tz, hour12 });
 
-/** Fecha civil con el estilo pedido; se formatea al mediodía UTC para no cruzar de día. */
+/** Rótulo de una fecha civil: «long» y «short» llevan el día de la semana y siguen el formato de fecha elegido. */
 export function formatDay(fecha: string, estilo: "short" | "long" | "weekday" | "number" = "long"): string {
-  const ms = Date.parse(`${fecha}T12:00:00Z`);
-  const opciones: Intl.DateTimeFormatOptions =
-    estilo === "long"
-      ? { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }
-      : estilo === "short"
-        ? { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }
-        : estilo === "weekday"
-          ? { weekday: "short", timeZone: "UTC" }
-          : { day: "numeric", timeZone: "UTC" };
-  return new Intl.DateTimeFormat("es-PE", opciones).format(ms);
+  if (estilo === "weekday") return formatWeekday(fecha, "short");
+  if (estilo === "number") return formatDayNumber(fecha);
+  return formatDayMonth(fecha, { weekday: estilo });
 }
 
 /** Días ofrecidos para reservar: hoy y los siguientes que permite la política (tope visual de 14). */

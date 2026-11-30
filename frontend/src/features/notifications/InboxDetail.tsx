@@ -8,8 +8,7 @@ import { t } from "../../i18n";
 import type { Notification } from "./api";
 import { KIND, STAGE, originOf } from "./model";
 import { FallbackIcon, KIND_ICON } from "./parts";
-
-const FECHA_HORA = new Intl.DateTimeFormat("es-PE", { dateStyle: "medium", timeStyle: "short" });
+import { formatDateTime, localizeTimes } from "../../lib/datetime";
 
 export function InboxDetail({
   n,
@@ -64,12 +63,12 @@ export function InboxDetail({
         </Button>
       </div>
       <h2 ref={titulo} tabIndex={-1} className="text-base font-semibold text-fg outline-none">
-        {n.title}
+        {localizeTimes(n.title)}
       </h2>
-      {n.body ? <p className="text-sm whitespace-pre-line text-fg-2">{n.body}</p> : null}
+      {n.body ? <p className="text-sm whitespace-pre-line text-fg-2">{localizeTimes(n.body)}</p> : null}
       <div className="grid gap-1 text-xs text-fg-2">
         {spaceName ? <p>{t("notif.detail.space", { name: spaceName })}</p> : null}
-        <p className="num">{t("notif.detail.received", { time: FECHA_HORA.format(new Date(n.created_at)) })}</p>
+        <p className="num">{t("notif.detail.received", { time: formatDateTime(n.created_at, { year: "always" }) })}</p>
       </div>
       {origen ? (
         <Button asChild>

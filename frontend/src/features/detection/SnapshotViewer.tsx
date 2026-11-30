@@ -10,8 +10,9 @@ import { captureSnapshot, getSnapshotQuota, type SnapshotQuota } from "./api";
 import { quotaExhausted, quotaLeft, snapshotError, VIEW_REASONS, VIEW_SECONDS } from "./model";
 import { tx } from "./text";
 import { useEphemeralImage } from "./useEphemeralImage";
+import { formatClock } from "../../lib/datetime";
 
-const hora = (d: Date | string) => new Date(d).toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" });
+const hora = (d: Date | string) => formatClock(d);
 
 function Quota({ quota }: { quota: SnapshotQuota | undefined }) {
   if (!quota) return null;

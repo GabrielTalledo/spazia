@@ -267,7 +267,7 @@ function Modes({ nodes, names, spaces }: ModesProps) {
 
 export function FleetOverview() {
   const salud = useFleetHealth();
-  const { nodes, names, espacios, status, refetch } = useDeviceNodes();
+  const { nodes, names, todos, status, refetch } = useDeviceNodes();
   const titulo = useId();
   // Se monta cuando la salud ya ocupó su sitio, para no desplazar nada; sin nodos basta el vacío de arriba.
   if (salud.status !== "success" || salud.data.total === 0) return null;
@@ -288,12 +288,12 @@ export function FleetOverview() {
         <h2 id={titulo} className="text-base font-semibold text-fg">
           {t("fleetOps.overview.nodes")}
         </h2>
-        <DevicesList nodes={flota} names={names} spaces={espacios} admin compact={false} />
+        <DevicesList nodes={flota} names={names} spaces={todos} admin compact={false} />
       </section>
       <div className="grid gap-(--gap) @3xl:grid-cols-3">
         <Expiries names={names} />
         <Updates />
-        <Modes nodes={flota} names={names} spaces={espacios} />
+        <Modes nodes={flota} names={names} spaces={todos} />
       </div>
     </div>
   );

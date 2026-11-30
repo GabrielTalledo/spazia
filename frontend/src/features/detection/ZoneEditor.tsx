@@ -13,13 +13,13 @@ import { rescale, toPx, type Px } from "./polygon";
 import { tx } from "./text";
 import { useEphemeralImage } from "./useEphemeralImage";
 import { ZoneCanvas } from "./ZoneCanvas";
+import { formatDateTime } from "../../lib/datetime";
 
 const BASE_W = 320;
 const BASE_H = 240;
 let secuencia = 0;
 const nuevaClave = () => `z${++secuencia}`;
-const fecha = (iso: string) =>
-  new Date(iso).toLocaleString("es-PE", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
+const fecha = (iso: string) => formatDateTime(iso);
 
 const desdeVersion = (v: ZoneSet | undefined): ZoneDraft[] =>
   v?.zones.length

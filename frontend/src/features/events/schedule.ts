@@ -2,6 +2,7 @@
 // desde los instantes, para que un tramo que cruza la medianoche no dé duraciones negativas), sin hora fija de Lima.
 import { t } from "../../i18n";
 import { addDays, formatTime, wallTime, zonedInstant, zoneDate } from "../bookings/model";
+import { formatMonthTag } from "../../lib/datetime";
 
 export const durationMin = (fromMs: number, toMs: number) => Math.max(0, Math.round((toMs - fromMs) / 60_000));
 
@@ -13,10 +14,7 @@ export function dayOffset(fromMs: number, toMs: number, tz: string): number {
 }
 
 /** Mes abreviado en minúsculas («dic.») de una fecha civil. */
-export const monthShort = (date: string) =>
-  new Intl.DateTimeFormat("es-PE", { month: "short", timeZone: "UTC" })
-    .format(Date.parse(`${date}T12:00:00Z`))
-    .toLocaleLowerCase("es-PE");
+export const monthShort = (date: string) => formatMonthTag(date).toLocaleLowerCase("es-PE");
 
 export function rangeLabel(fromMs: number, toMs: number, tz: string, hour12: boolean): string {
   const from = formatTime(new Date(fromMs).toISOString(), tz, hour12);

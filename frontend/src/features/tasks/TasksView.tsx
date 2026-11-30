@@ -30,10 +30,10 @@ export default function TasksView() {
   const admin = me.role === "admin";
   const role = admin ? "admin" : "operator";
   const [params, setParams] = useSearchParams();
-  const { espacios, status: estadoEspacios } = useSpaces();
+  const { espacios, todos, status: estadoEspacios } = useSpaces();
   const elegido = espacios.find((e) => e.slug === params.get(SPACE_PARAM));
   const espacio = admin ? (elegido ?? null) : (elegido ?? espacios[0] ?? null);
-  const nameOf = (id: string | null | undefined) => espacios.find((e) => e.space_id === id)?.name ?? "—";
+  const nameOf = (id: string | null | undefined) => todos.find((e) => e.space_id === id)?.name ?? "—";
   const sinEspacios = !admin && estadoEspacios === "success" && espacios.length === 0;
   const lista = useTasks(admin, espacio?.space_id ?? "", estadoEspacios !== "pending" && !sinEspacios);
   const guardar = useSaveTask(admin);

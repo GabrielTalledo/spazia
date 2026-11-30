@@ -28,7 +28,7 @@ export default function DevicesView() {
   const ancha = useMediaQuery("(min-width: 1024px)");
   const [params, setParams] = useSearchParams();
   const alta = admin && params.get("alta") === "1";
-  const { nodes, names, espacios, status, refetch } = useDeviceNodes();
+  const { nodes, names, espacios, todos, status, refetch } = useDeviceNodes();
   const fichaSola = Boolean(nodeId) && !ancha;
   const salud = !nodeId && !alta && params.get("vista") === "flota";
 
@@ -50,7 +50,7 @@ export default function DevicesView() {
       <DevicesList
         nodes={nodes}
         names={names}
-        spaces={espacios}
+        spaces={todos}
         selectedId={nodeId}
         admin={admin}
         compact={Boolean(nodeId)}

@@ -34,14 +34,14 @@ const STATUS: Record<Series["status"], { key: Key; tone: Tone }> = {
 
 function SeriesRow({ s, tz, now }: { s: Series; tz: string; now: number }) {
   const hour12 = usePrefs().hourFormat === "12h";
-  const { espacios } = useSpaces();
+  const { todos } = useSpaces();
   const cancelar = useCancelSeries();
   const [fechas, setFechas] = useState(false);
   const [confirmando, setConfirmando] = useState(false);
   const [resultado, setResultado] = useState<SeriesCancelResult | null>(null);
   const [error, setError] = useState<Message | null>(null);
 
-  const espacio = espacios.find((e) => e.space_id === s.space_id)?.name;
+  const espacio = todos.find((e) => e.space_id === s.space_id)?.name;
   const dia = (iso: string) => formatDay(zoneDate(Date.parse(iso), tz), "short");
   const proxima = nextOccurrence(s, now);
   const regla = t("bookings.series.rule", {

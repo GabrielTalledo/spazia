@@ -58,7 +58,7 @@ function HealthStrip({ nodes }: { nodes: Parameters<typeof fleetHealth>[0] }) {
 export default function FleetView() {
   const [params, setParams] = useSearchParams();
   const alta = params.get("alta") === "1";
-  const { nodes, names, espacios, status, refetch } = useDeviceNodes();
+  const { nodes, names, espacios, todos, status, refetch } = useDeviceNodes();
   const { run, dialog } = useTotpGuard();
   const cambiarAlta = (abierta: boolean) =>
     setParams((p) => {
@@ -118,11 +118,11 @@ export default function FleetView() {
               {nodes.length === 0 ? (
                 <EmptyState icon={Cpu} title={t("devices.empty.title")} hint={t("devices.empty.hint")} />
               ) : (
-                <DevicesList nodes={nodes} names={names} spaces={espacios} admin compact={false} />
+                <DevicesList nodes={nodes} names={names} spaces={todos} admin compact={false} />
               )}
             </Module>
             <div className="grid min-w-0 content-start gap-(--gap)">
-              <FleetManage nodes={nodes} names={names} spaces={espacios} run={run} />
+              <FleetManage nodes={nodes} names={names} spaces={todos} run={run} />
               <FleetJobs nodes={nodes} names={names} run={run} />
             </div>
           </div>

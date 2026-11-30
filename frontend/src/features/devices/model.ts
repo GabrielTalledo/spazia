@@ -3,6 +3,7 @@ import { registerMessages, t, type Key } from "../../i18n";
 import { fleetMessages as fleetOpsMessages } from "../../i18n/es/fleet";
 import type { SpaceSummary } from "../../api/endpoints";
 import type { DeviceNode } from "./api";
+import { formatDateTime } from "../../lib/datetime";
 
 registerMessages(fleetOpsMessages);
 
@@ -51,8 +52,7 @@ export function formatAge(iso: string | null | undefined, ahora: number): string
   return t("devices.age.days", { n: Math.round(s / 86400) });
 }
 
-export const formatTime = (iso: string) =>
-  new Date(iso).toLocaleString("es-PE", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
+export const formatTime = (iso: string) => formatDateTime(iso);
 
 /** Ordena primero lo que requiere atención y luego por nombre (diseño §3). */
 export function sortNodes(nodes: DeviceNode[], names: Map<string, string>): DeviceNode[] {
