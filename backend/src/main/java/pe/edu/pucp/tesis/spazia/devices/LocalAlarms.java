@@ -11,9 +11,15 @@ public interface LocalAlarms {
 
     /**
      * Emite a cada nodo asignado al espacio {@code display_message} con {@code text} y {@code severity} ({@code info}, {@code warning}
-     * o {@code critical}) y, si {@code sound}, {@code play_sound} con el patrón {@code alert}. Devuelve cuántas órdenes nuevas emitió.
+     * o {@code critical}), {@code style} opcional del aviso (command.v1: announcement, info, caution, warning o alert; nulo lo omite,
+     * CAMBIO-017) y, si {@code sound}, {@code play_sound} con el patrón {@code alert}. Devuelve cuántas órdenes nuevas emitió.
      */
-    int raise(UUID spaceId, UUID alertId, String severity, String text, boolean sound);
+    int raise(UUID spaceId, UUID alertId, String severity, String style, String text, boolean sound);
+
+    /** Igual que {@link #raise(UUID, UUID, String, String, String, boolean)} sin tipo de mensaje: el nodo usa la severidad. */
+    default int raise(UUID spaceId, UUID alertId, String severity, String text, boolean sound) {
+        return raise(spaceId, alertId, severity, null, text, sound);
+    }
 
     /** Emite {@code clear_display} a los nodos que recibieron el aviso de esa alerta; devuelve cuántas órdenes nuevas emitió. */
     int clear(UUID spaceId, UUID alertId);

@@ -21,3 +21,28 @@ button { background:var(--accent); color:var(--bg); border-color:var(--accent); 
 canvas { width:100%; height:auto; image-rendering:pixelated; background:var(--oled-bg); border:2px solid var(--line); border-radius:4px; margin:8px 0; }
 #aviso { margin:8px 24px 0; min-height:1.5em; }
 @media (prefers-reduced-motion: no-preference) { .card { transition: border-color .2s; } }
+/* Tipo de aviso en la pantalla (CAMBIO-017): borde y franja por tipo; el movimiento solo sin «reducir movimiento». */
+.screen { border-radius:6px; }
+.screen canvas { margin:8px 0 4px; }
+.notice { display:flex; gap:8px; align-items:center; margin:0 0 8px; padding:4px 8px; border-radius:4px; border-left:4px solid var(--line); background:var(--bg); overflow:hidden; }
+.notice[hidden] { display:none; }
+.notice .kind { font-weight:700; font-size:.8rem; text-transform:uppercase; letter-spacing:.04em; white-space:nowrap; }
+.ticker { flex:1; overflow:hidden; white-space:nowrap; }
+.ticker span { display:inline-block; }
+.style-announcement canvas { border-color:#1d6fd1; } .style-announcement .notice { border-left-color:#1d6fd1; background:#e6f0fc; color:#0d3f7a; }
+.style-info canvas { border-color:var(--line); } .style-info .notice { border-left-color:#6b7584; }
+.style-caution canvas { border-color:#d4a800; } .style-caution .notice { border-left-color:#d4a800; background:#fff7d1; color:#5c4700; }
+.style-warning canvas { border-color:#e07800; } .style-warning .notice { border-left-color:#e07800; background:#ffecd6; color:#6b3600; }
+.style-alert canvas { border-color:#c4200f; } .style-alert .notice { border-left-color:#c4200f; background:#fde3df; color:#7a1206; }
+:root[data-theme="dark"] .style-announcement .notice { background:#132a47; color:#bcd8ff; }
+:root[data-theme="dark"] .style-caution .notice { background:#3a3108; color:#ffe58a; }
+:root[data-theme="dark"] .style-warning .notice { background:#3d2408; color:#ffc98a; }
+:root[data-theme="dark"] .style-alert .notice { background:#45140e; color:#ffb4a8; }
+@media (prefers-reduced-motion: no-preference) {
+  .style-announcement .ticker span { padding-left:100%; animation: ticker 12s linear infinite; }
+  .style-warning canvas { animation: pulse 2.4s ease-in-out infinite; }
+  .style-alert canvas, .style-alert .notice .kind { animation: blink 1s steps(2, start) infinite; }
+}
+@keyframes ticker { from { transform:translateX(0); } to { transform:translateX(-100%); } }
+@keyframes pulse { 50% { box-shadow:0 0 0 4px rgba(224, 120, 0, .35); } }
+@keyframes blink { 50% { opacity:.45; } }

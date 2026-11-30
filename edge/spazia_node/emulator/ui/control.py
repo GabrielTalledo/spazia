@@ -138,6 +138,7 @@ class FleetController:
             {
                 "type": "display", "node": n.number, "width": n.display.width, "height": n.display.height,
                 "frame": base64.b64encode(n.display.frame).decode("ascii"), "lines": n.display.lines,
+                "style": n.display.style,
                 "beeps": n.buzzer.beeps, "failed": n.number in self._failed,
             }
             for n in self.nodes

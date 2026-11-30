@@ -67,10 +67,12 @@ class SimulatedDisplay(Display):
 
     def __init__(self) -> None:
         self.lines: list[str] = []
+        self.style: str | None = None  # tipo del aviso vigente (CAMBIO-017); la interfaz del emulador lo dibuja
         self.frame: bytes = render([])
 
-    def show(self, lines: list[str]) -> None:
+    def show(self, lines: list[str], style: str | None = None) -> None:
         self.lines = list(lines)
+        self.style = style
         self.frame = render(self.lines)
 
 

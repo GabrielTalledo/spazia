@@ -7,7 +7,7 @@ import subprocess
 import sys
 from datetime import UTC, datetime
 
-from .base import Buzzer, Clock, CountSample, CountSource, Display, EnvironmentSensor
+from .base import Buzzer, Clock, CountSample, CountSource, Display, EnvironmentSensor, mark_lines
 
 
 class HardwareUnavailableError(RuntimeError):
@@ -56,7 +56,9 @@ class RealDisplay(Display):
     def available(self) -> bool:
         return False
 
-    def show(self, lines: list[str]) -> None:
+    def show(self, lines: list[str], style: str | None = None) -> None:
+        """La pantalla real es de texto: el tipo de aviso viaja como marca al inicio (CAMBIO-017)."""
+        self.text = mark_lines(lines, style)  # lo que escribirá el controlador de F1
         raise _missing("display")
 
 

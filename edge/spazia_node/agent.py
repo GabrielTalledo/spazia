@@ -68,7 +68,7 @@ class Agent(DispatchMixin, LocalAlertsMixin):
         self.commands = CommandRunner(ctl.clock, self._ack_sink, default_handlers(self), state_dir)
         self._ids = UuidV7Generator()
         self._agg = MinuteAggregator(VARIABLES)
-        self._notice: tuple[list[str], datetime] | None = None  # aviso del operador y hasta cuándo se muestra (FE-117)
+        self._notice: tuple[list[str], datetime, str | None] | None = None  # aviso, hasta cuándo y estilo (FE-117)
         self._alarm_lines: list[str] | None = None  # alarma local vigente (FE-100); None = estado normal
         self._normal_lines: list[str] = []
         self._configure()

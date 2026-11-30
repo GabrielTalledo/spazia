@@ -17,8 +17,11 @@ public interface DisplayMessages {
      */
     UUID send(UUID actorId, Request request);
 
-    /** {@code nodeId} nulo significa todas las pantallas del espacio; {@code ttlSeconds} va de 5 a 3600 (catálogo del nodo). */
-    record Request(UUID spaceId, UUID nodeId, String text, String severity, int ttlSeconds) {
+    /**
+     * {@code nodeId} nulo significa todas las pantallas del espacio; {@code ttlSeconds} va de 5 a 3600 (catálogo del nodo);
+     * {@code style} (announcement, info, caution, warning o alert) es opcional: nulo deja que el nodo use la severidad (CAMBIO-017).
+     */
+    record Request(UUID spaceId, UUID nodeId, String text, String severity, String style, int ttlSeconds) {
     }
 
     /** Motivo del rechazo. */

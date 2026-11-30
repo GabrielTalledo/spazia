@@ -16,6 +16,8 @@ class LocalAlarmListener {
 
     /** Severidad de la alerta (low, medium, high) → severidad del aviso en pantalla (command.v1). */
     private static final Map<String, String> SEVERITY = Map.of("low", "info", "medium", "warning", "high", "critical");
+    /** Severidad de la alerta → tipo de mensaje del aviso (command.v1 {@code style}, CAMBIO-017). */
+    static final Map<String, String> STYLE = Map.of("low", "caution", "medium", "warning", "high", "alert");
     private static final Map<String, String> TEXT = Map.of(
             "low", "Aviso: hay una condición fuera de lo habitual en este espacio.",
             "medium", "Alerta en este espacio: tome precauciones.",
@@ -41,6 +43,7 @@ class LocalAlarmListener {
         rules.find(e.spaceId(), e.alertRuleId())
                 .filter(rule -> !"none".equals(rule.localAlarm()))
                 .ifPresent(rule -> alarms.raise(e.spaceId(), e.alertId(), SEVERITY.getOrDefault(e.severity(), "warning"),
-                        TEXT.getOrDefault(e.severity(), TEXT.get("medium")), "display_sound".equals(rule.localAlarm())));
+                        STYLE.getOrDefault(e.severity(), "warning"), TEXT.getOrDefault(e.severity(), TEXT.get("medium")),
+                        "display_sound".equals(rule.localAlarm())));
     }
 }

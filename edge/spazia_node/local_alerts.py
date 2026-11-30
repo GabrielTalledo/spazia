@@ -20,12 +20,17 @@ class LocalAlertsMixin:
             self.ctl.buzzer.beep(3)
 
     def _refresh_display(self) -> None:
-        """Prioridad de la pantalla: alarma local, luego aviso vigente y por último la página normal."""
-        self.ctl.display.show(self._alarm_lines or (self._notice[0] if self._notice else self._normal_lines))
+        """Prioridad: alarma local (estilo «alert»), luego aviso vigente y por último la página normal."""
+        if self._alarm_lines:
+            self.ctl.display.show(self._alarm_lines, style="alert")
+        elif self._notice:
+            self.ctl.display.show(self._notice[0], style=self._notice[2])
+        else:
+            self.ctl.display.show(self._normal_lines)
 
-    def show_notice(self, lines: list[str], ttl_s: int) -> None:
-        """Muestra un aviso del operador durante `ttl_s` segundos; después vuelve solo a la página normal (DLT-016)."""
-        self._notice = (lines, self.ctl.clock.now() + timedelta(seconds=ttl_s))
+    def show_notice(self, lines: list[str], ttl_s: int, style: str | None = None) -> None:
+        """Muestra un aviso del operador durante `ttl_s` segundos con su estilo (CAMBIO-017); luego, la página normal"""
+        self._notice = (lines, self.ctl.clock.now() + timedelta(seconds=ttl_s), style)
         self._refresh_display()
 
     def clear_notice(self) -> None:

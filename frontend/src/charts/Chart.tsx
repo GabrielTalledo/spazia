@@ -102,7 +102,8 @@ export default function Chart({
             width: 1.5,
             spanGaps: false,
             paths: step ? U.paths.stepped?.({ align: 1 }) : undefined,
-            points: { show: false },
+            // Con pocas lecturas una línea entre huecos no se ve: se marcan los puntos (CAMBIO-017).
+            points: { show: s.values.filter((v) => typeof v === "number").length < 8, size: 5, fill: token(s.token) },
           })),
         ],
         hooks: {

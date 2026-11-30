@@ -16,7 +16,7 @@ from collections.abc import Awaitable, Callable
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from .command_rules import UUID, check_command, parse_ts, session_problem
+from .command_rules import UUID, check_command, display_style, parse_ts, session_problem
 from .hal.base import Clock
 
 __all__ = [
@@ -226,7 +226,8 @@ def default_handlers(agent) -> dict[str, Handler]:
     ctl = agent.ctl
 
     async def display_message(params: dict) -> str | None:
-        agent.show_notice([params["text"]], int(params["ttl_s"]))  # con vigencia: vuelve solo a la página normal
+        # con vigencia: vuelve solo a la página normal; el estilo llega hasta la pantalla (CAMBIO-017)
+        agent.show_notice([params["text"]], int(params["ttl_s"]), display_style(params))
         return None
 
     async def play_sound(params: dict) -> str | None:

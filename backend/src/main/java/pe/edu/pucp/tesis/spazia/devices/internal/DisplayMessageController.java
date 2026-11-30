@@ -36,6 +36,8 @@ import tools.jackson.databind.JsonNode;
 class DisplayMessageController {
 
     private static final Set<String> SEVERITIES = Set.of("info", "warning", "critical");
+    /** Tipo de mensaje opcional de command.v1 (CAMBIO-017); nulo: el nodo usa la severidad. */
+    static final Set<String> STYLES = Set.of("announcement", "info", "caution", "warning", "alert");
     private static final int DEFAULT_LIMIT = 50;
 
     private final DisplayMessageService messages;
@@ -98,6 +100,11 @@ class DisplayMessageController {
         if (!SEVERITIES.contains(severity)) {
             shape.add(new FieldIssue("severity", "La severidad debe ser info, warning o critical."));
         }
+        JsonNode styleNode = body.path("style");
+        String style = styleNode.isMissingNode() || styleNode.isNull() ? null : styleNode.asString("");
+        if (style != null && !STYLES.contains(style)) {
+            shape.add(new FieldIssue("style", "El tipo de mensaje debe ser announcement, info, caution, warning o alert."));
+        }
         Instant ends = instant(body, "ends_at", shape, true);
         Instant starts = instant(body, "starts_at", shape, false);
         UUID nodeId = uuid(body, "node_id", shape);
@@ -112,9 +119,10 @@ class DisplayMessageController {
             return problems.response(request, 422, window);
         }
         Caller caller = access.caller();
-        DisplayMessageStore.Row m = messages.create(spaceId, nodeId, text, severity, starts, ends, "user", caller.userId());
+        DisplayMessageStore.Row m = messages.create(spaceId, nodeId, text, severity, style, starts, ends, "user", caller.userId());
         Map<String, Object> detail = new LinkedHashMap<>();
         detail.put("severity", m.severity());
+        detail.put("style", m.style());
         detail.put("node_id", m.nodeId() == null ? null : m.nodeId().toString());
         detail.put("starts_at", m.startsAt().toString());
         detail.put("ends_at", m.endsAt().toString());
@@ -198,6 +206,7 @@ class DisplayMessageController {
         v.put("node_id", m.nodeId());
         v.put("text", m.text());
         v.put("severity", m.severity());
+        v.put("style", m.style());
         v.put("starts_at", m.startsAt().toString());
         v.put("ends_at", m.endsAt().toString());
         v.put("status", m.status());

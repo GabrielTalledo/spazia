@@ -69,7 +69,8 @@ class EnvironmentSensor(Device, ABC):
 
 class Display(Device, ABC):
     @abstractmethod
-    def show(self, lines: list[str]) -> None: ...
+    def show(self, lines: list[str], style: str | None = None) -> None:
+        """Dibuja las líneas; `style` es el tipo de aviso (CAMBIO-017) o None para la página normal."""
 
 
 class Buzzer(Device, ABC):
@@ -84,3 +85,15 @@ class CountSource(Device, ABC):
     def stats(self) -> dict[str, float | None]:
         """Métricas del conteo para el latido; nulas si no hay cámara (heartbeat v1)."""
         return {"inference_p95_ms": None, "valid_capture_ratio": None}
+
+
+# Marca de texto por tipo de aviso para pantallas solo de texto (CAMBIO-017): ASCII corto para caber en 21 columnas.
+TEXT_MARKS = {"announcement": ">> ", "info": "i ", "caution": "! ", "warning": "!! ", "alert": "!!! "}
+
+
+def mark_lines(lines: list[str], style: str | None) -> list[str]:
+    """Antepone la marca del tipo a la primera línea; sin estilo (o desconocido), las líneas quedan igual."""
+    mark = TEXT_MARKS.get(style or "", "")
+    if not lines or not mark:
+        return list(lines)
+    return [mark + lines[0], *lines[1:]]

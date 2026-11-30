@@ -26,6 +26,7 @@
         "properties": {
           "text": { "type": "string", "minLength": 1, "maxLength": 140 },
           "severity": { "enum": ["info", "warning", "critical"] },
+          "style": { "enum": ["announcement", "info", "caution", "warning", "alert"], "description": "Tipo de mensaje para el estilo o la animación en la pantalla del nodo (CAMBIO-017); opcional: sin él, el nodo usa la severidad." },
           "ttl_s": { "type": "integer", "minimum": 5, "maximum": 3600, "description": "Duración del aviso en pantalla (DLT-016)." }
         }
       } } }

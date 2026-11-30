@@ -51,6 +51,9 @@ class DisplayMessagesPort implements DisplayMessages {
         if (text.isEmpty() || text.length() > 140 || r.severity() == null || !SEVERITIES.contains(r.severity())) {
             throw new Refused(Refusal.INVALID, "El mensaje lleva un texto de 1 a 140 caracteres y una prioridad válida.");
         }
+        if (r.style() != null && !DisplayMessageController.STYLES.contains(r.style())) {
+            throw new Refused(Refusal.INVALID, "El tipo de mensaje no es válido.");
+        }
         if (r.ttlSeconds() < DisplayMessageService.MIN_TTL_S || r.ttlSeconds() > DisplayMessageService.MAX_DURATION.toSeconds()) {
             throw new Refused(Refusal.INVALID, "Un mensaje se muestra entre 5 segundos y 1 hora.");
         }
@@ -66,10 +69,11 @@ class DisplayMessagesPort implements DisplayMessages {
     public UUID send(UUID actorId, Request r) {
         preview(actorId, r);
         Instant now = clock.instant().truncatedTo(ChronoUnit.MILLIS);
-        DisplayMessageStore.Row m = messages.createOnCommit(r.spaceId(), r.nodeId(), r.text().strip(), r.severity(),
+        DisplayMessageStore.Row m = messages.createOnCommit(r.spaceId(), r.nodeId(), r.text().strip(), r.severity(), r.style(),
                 now.plusSeconds(r.ttlSeconds()), actorId);
         Map<String, Object> detail = new LinkedHashMap<>();
         detail.put("severity", m.severity());
+        detail.put("style", m.style());
         detail.put("node_id", m.nodeId() == null ? null : m.nodeId().toString());
         detail.put("starts_at", m.startsAt().toString());
         detail.put("ends_at", m.endsAt().toString());

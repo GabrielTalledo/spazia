@@ -29,11 +29,12 @@ function card(number) {
   const root = document.createElement("article");
   root.className = "card";
   root.innerHTML = '<h3><span class="name"></span><span class="tag">Nodo emulado</span></h3>' +
-    '<p>Enlace: <span class="state"></span></p><canvas width="128" height="64"></canvas>' +
+    '<p>Enlace: <span class="state"></span></p><div class="screen"><canvas width="128" height="64"></canvas>' +
+    '<p class="notice" hidden><span class="kind"></span> <span class="ticker"><span></span></span></p></div>' +
     '<p class="lines"></p><p class="beeps">Zumbador: en silencio</p>';
   root.querySelector(".name").textContent = `Nodo ${number}`;
   $("nodes-view").append(root);
-  const item = { root, state: root.querySelector(".state"), canvas: root.querySelector("canvas"), lines: root.querySelector(".lines"), beeps: root.querySelector(".beeps"), last: 0 };
+  const item = { root, state: root.querySelector(".state"), canvas: root.querySelector("canvas"), lines: root.querySelector(".lines"), screen: root.querySelector(".screen"), notice: root.querySelector(".notice"), beeps: root.querySelector(".beeps"), last: 0 };
   cards.set(number, item);
   $("vacio").hidden = true;
   const option = new Option(`Nodo ${number}`, String(number));
@@ -57,13 +58,24 @@ function draw(item, base64) {
   }
   context.putImageData(image, 0, 0);
 }
+// Tipo de aviso en pantalla (CAMBIO-017): etiqueta en español y clase de estilo; sin tipo, página normal.
+const STYLES = { announcement: "Anuncio", info: "Información", caution: "Precaución", warning: "Advertencia", alert: "Alerta" };
+function showStyle(item, style, text) {
+  const label = STYLES[style];
+  item.screen.className = label ? `screen style-${style}` : "screen";
+  item.notice.hidden = !label;
+  item.notice.querySelector(".kind").textContent = label || "";
+  item.notice.querySelector(".ticker span").textContent = label ? text : "";
+}
 function show(message) {
   const item = card(message.node);
   draw(item, message.frame);
   const text = message.lines.length ? message.lines.join(" · ") : "Pantalla en blanco";
-  item.lines.textContent = `Pantalla: ${text}`;
+  showStyle(item, message.style, text);
+  const kind = STYLES[message.style] ? `${STYLES[message.style]}: ` : "";
+  item.lines.textContent = `Pantalla: ${kind}${text}`;
   item.canvas.setAttribute("role", "img");
-  item.canvas.setAttribute("aria-label", `Pantalla del nodo ${message.node}: ${text}`);
+  item.canvas.setAttribute("aria-label", `Pantalla del nodo ${message.node}: ${kind}${text}`);
   item.beeps.textContent = message.beeps ? `Zumbador: sonó ${message.beeps} veces` : "Zumbador: en silencio";
 }
 

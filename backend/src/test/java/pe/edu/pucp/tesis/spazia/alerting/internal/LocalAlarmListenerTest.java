@@ -76,6 +76,8 @@ class LocalAlarmListenerTest {
         assertThat(kinds(alert)).hasSize(3);
         assertThat(jdbc.sql("SELECT params->>'severity' FROM command WHERE origin_id = ? AND kind = 'display_message'").param(alert)
                 .query(String.class).single()).isEqualTo("critical");
+        assertThat(jdbc.sql("SELECT params->>'style' FROM command WHERE origin_id = ? AND kind = 'display_message'").param(alert)
+                .query(String.class).single()).isEqualTo("alert");
     }
 
     @Test

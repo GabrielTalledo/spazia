@@ -20,6 +20,9 @@ import { formatTime } from "./model";
 
 const MAX_TEXT = 80;
 const SEVERITIES = ["info", "warning", "critical"] as const;
+/** Tipo del mensaje: el nodo elige estilo y animación de la pantalla según él (CAMBIO-017). */
+export const STYLES = ["announcement", "info", "caution", "warning", "alert"] as const;
+export type ScreenStyle = (typeof STYLES)[number];
 const STATUS_TONE: Record<DisplayMessage["status"], BadgeTone> = {
   scheduled: "accent",
   active: "ok",
@@ -35,6 +38,7 @@ function MessageForm({ node, spaceId }: { node: DeviceNode; spaceId: string }) {
   const cliente = useQueryClient();
   const [texto, setTexto] = useState("");
   const [severidad, setSeveridad] = useState<(typeof SEVERITIES)[number]>("info");
+  const [estilo, setEstilo] = useState<ScreenStyle>("announcement");
   const [todos, setTodos] = useState(false);
   const [programar, setProgramar] = useState(false);
   const [inicio, setInicio] = useState(() => localValue(new Date(Date.now() + 15 * 60_000)));
@@ -51,6 +55,7 @@ function MessageForm({ node, spaceId }: { node: DeviceNode; spaceId: string }) {
       createDisplayMessage(spaceId, {
         text: texto.trim(),
         severity: severidad,
+        style: estilo,
         node_id: todos ? undefined : node.node_id,
         starts_at: programar ? inicioDate.toISOString() : undefined,
         ends_at: finDate.toISOString(),
@@ -88,7 +93,21 @@ function MessageForm({ node, spaceId }: { node: DeviceNode; spaceId: string }) {
           className={CAMPO}
         />
       </Field>
-      <div className="grid grid-cols-1 gap-2 @lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-2 @lg:grid-cols-3">
+        <Field id="screen-style" label={t("devices.screen.style")}>
+          <select
+            id="screen-style"
+            value={estilo}
+            onChange={(e) => setEstilo(e.target.value as ScreenStyle)}
+            className={CAMPO}
+          >
+            {STYLES.map((s) => (
+              <option key={s} value={s}>
+                {t(`devices.screen.styleOpt.${s}` as Key)}
+              </option>
+            ))}
+          </select>
+        </Field>
         <Field id="screen-severity" label={t("devices.screen.severity")}>
           <select
             id="screen-severity"
@@ -200,6 +219,9 @@ function MessageList({ spaceId, nodeId }: { spaceId: string; nodeId: string }) {
             <tr key={m.display_message_id} className="h-(--row-h) border-t border-border">
               <td className="max-w-48 truncate px-2 text-fg" title={m.text}>
                 {m.text}
+                {m.style ? (
+                  <span className="ml-1 text-xs text-fg-2">{t(`devices.screen.styleOpt.${m.style}` as Key)}</span>
+                ) : null}
                 {m.node_id === null ? (
                   <span className="ml-1 text-xs text-fg-2">{t("devices.screen.forAll")}</span>
                 ) : null}

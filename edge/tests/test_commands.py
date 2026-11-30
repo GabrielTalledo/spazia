@@ -31,8 +31,8 @@ class CountingDisplay(SimulatedDisplay):
         super().__init__()
         self.shown: list[list[str]] = []
 
-    def show(self, lines: list[str]) -> None:
-        super().show(lines)
+    def show(self, lines: list[str], style: str | None = None) -> None:
+        super().show(lines, style)
         self.shown.append(list(lines))
 
 

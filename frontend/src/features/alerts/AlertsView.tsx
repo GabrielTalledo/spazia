@@ -2,7 +2,8 @@
 // la alerta y sus acciones (reconocer, silenciar con duración y cerrar), cada una con confirmación, y la pestaña «Reglas» con el
 // editor de reglas (FE-43, FE-100). Se mantiene al día con el evento `alert` del flujo, sin sondeo. Base: vista de alertas del MVP (lista, detalle y contadores), adaptada a los tokens,
 // al catálogo y al contrato de Spazia.
-import { BellOff, ChevronLeft, CircleCheck, SearchX, TriangleAlert, X } from "lucide-react";
+import { useMutation } from "@tanstack/react-query";
+import { BellOff, ChevronLeft, CircleCheck, MonitorSmartphone, SearchX, TriangleAlert, X } from "lucide-react";
 import { lazy, Suspense, useId, useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router";
 import { Button } from "../../components/ui/Button";
@@ -62,6 +63,7 @@ import {
   type AlertTab,
 } from "./parts";
 import { RulesPanel } from "./RulesPanel";
+import { createDisplayMessage } from "../devices/api";
 
 const AlertTask = lazy(() => import("./AlertTask"));
 
@@ -414,6 +416,18 @@ function Detalle({
   const [motivo, setMotivo] = useState("");
   const [aviso, setAviso] = useState<{ kind: "ok" | "error"; message: Message } | null>(null);
   const id = useId();
+  // Reenvío manual a la pantalla de los nodos del espacio (CAMBIO-017): estilo «Alerta», 10 minutos.
+  const pantalla = useMutation({
+    mutationFn: (v: { texto: string; severidad: AlertSeverity }) =>
+      createDisplayMessage(spaceId, {
+        text: v.texto,
+        severity: SCREEN_SEVERITY[v.severidad],
+        style: "alert",
+        ends_at: new Date(Date.now() + 10 * 60_000).toISOString(),
+      }),
+    onSuccess: () => setAviso({ kind: "ok", message: { key: "alerts.action.screenDone" } }),
+    onError: () => setAviso({ kind: "error", message: { key: "alerts.action.screenError" } }),
+  });
 
   const alerta = detalle.data ?? desde;
   const cerrar = (
@@ -595,6 +609,17 @@ function Detalle({
                 <Button variant="outline" onClick={() => setConfirmar("close")}>
                   {t("alerts.action.close")}
                 </Button>
+                <Button
+                  variant="ghost"
+                  disabled={pantalla.isPending}
+                  onClick={() => {
+                    setAviso(null);
+                    pantalla.mutate({ texto: causa.slice(0, SCREEN_TEXT_MAX), severidad: alerta.severity });
+                  }}
+                >
+                  <MonitorSmartphone size={16} aria-hidden="true" />
+                  {t("alerts.action.screen")}
+                </Button>
               </div>
               {puede.silence ? (
                 <div className="flex flex-col gap-2 rounded-control bg-sunken p-2">
@@ -656,6 +681,13 @@ function Detalle({
     </article>
   );
 }
+
+const SCREEN_TEXT_MAX = 140;
+const SCREEN_SEVERITY: Record<AlertSeverity, "info" | "warning" | "critical"> = {
+  low: "info",
+  medium: "warning",
+  high: "critical",
+};
 
 function problemCode(e: unknown): string | undefined {
   if (!e || typeof e !== "object" || !("problem" in e)) return undefined;
