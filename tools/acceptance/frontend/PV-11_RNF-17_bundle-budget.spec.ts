@@ -79,14 +79,15 @@ test("PV-11 · R13 · un CSS sobre su tope (21 kB) falla aunque el total sea 100
   assert.match(r.out, /css/i);
 });
 
-test("PV-11 · R13 · una fuente sobre su tope (51 kB) falla aunque JS y CSS pasen", () => {
-  const r = runBudget({ js: kB(60), css: kB(10), font: kB(51) });
-  assert.notEqual(r.status, 0, "fuente de 51 kB debía fallar");
+// Tope de la fuente: 51 kB desde DLT-051 (antes 50 kB). Los topes de JS, CSS y total no cambian.
+test("PV-11 · R13 · DLT-051 · una fuente sobre su tope de 51 kB (51 001 B) falla aunque JS y CSS pasen", () => {
+  const r = runBudget({ js: kB(60), css: kB(10), font: kB(51) + 1 });
+  assert.notEqual(r.status, 0, "fuente de 51 001 B debía fallar");
   assert.match(r.out, /fuente|font|woff2/i);
 });
 
-test("PV-11 · R13 · la fuente dentro de su tope (49 kB) no cuenta en el total JS + CSS y pasa", () => {
-  const r = runBudget({ js: kB(120), css: kB(19), font: kB(49) });
+test("PV-11 · R13 · DLT-051 · la fuente en su tope (51 kB) no cuenta en el total JS + CSS y pasa", () => {
+  const r = runBudget({ js: kB(120), css: kB(19), font: kB(51) });
   assert.equal(r.status, 0, `debía pasar:\n${r.out}`);
 });
 
