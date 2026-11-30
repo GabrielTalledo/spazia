@@ -44,9 +44,12 @@ export function ContentFields({ draft, errors, onChange, isNew }: DraftProps & {
           />
         </>
       ) : (
-        <p className="rounded-control bg-sunken px-2 py-1.5 text-sm text-fg-2">
-          {`${t(`od.kind.${draft.kind}`)} · ${t(`od.granularity.${draft.granularity}`)}`}
-        </p>
+        <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 rounded-control bg-sunken px-2 py-1.5 text-sm">
+          <dt className="text-fg-2">{t("od.form.kind")}</dt>
+          <dd className="text-fg">{t(`od.kind.${draft.kind}`)}</dd>
+          <dt className="text-fg-2">{t("od.granularity")}</dt>
+          <dd className="text-fg">{t(`od.granularity.${draft.granularity}`)}</dd>
+        </dl>
       )}
       <CheckList
         legend={t("od.form.spaces")}

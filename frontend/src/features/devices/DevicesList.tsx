@@ -176,7 +176,9 @@ export function DevicesList({ nodes, names, spaces, selectedId, admin, compact }
             <tbody>
               {visibles.map((n) => {
                 const nombre = names.get(n.node_id) ?? "";
-                const espacio = spaces.find((s) => s.space_id === n.space_id)?.name ?? "";
+                const espacio = n.space_id
+                  ? (spaces.find((s) => s.space_id === n.space_id)?.name ?? "")
+                  : t("devices.noSpace");
                 const activo = n.node_id === selectedId;
                 return (
                   <tr

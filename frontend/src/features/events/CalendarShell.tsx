@@ -49,7 +49,8 @@ export function CalendarShell(p: Props) {
   };
 
   let vista;
-  if (p.status === "pending") vista = <Skeleton className={cn("rounded-card", "h-[33rem]")} />;
+  if (p.status === "pending")
+    vista = <Skeleton className="h-[33rem] rounded-card xl:h-auto xl:min-h-[33rem] xl:flex-auto" />;
   else if (p.status === "error")
     vista = (
       <div className="flex gap-2 rounded-card border border-border bg-surface p-(--pad-card)">
@@ -78,8 +79,8 @@ export function CalendarShell(p: Props) {
   else vista = <DayView {...grid} bookHref={p.bookHref(cal.anchor)} />;
 
   return (
-    <section aria-label={t("events.calendar.title")} className="min-w-0">
-      <Tabs value={cal.view} onValueChange={(v) => cal.setView(v as CalendarView)} className="gap-2">
+    <section aria-label={t("events.calendar.title")} className="flex min-w-0 flex-col">
+      <Tabs value={cal.view} onValueChange={(v) => cal.setView(v as CalendarView)} className="gap-2 xl:flex-auto">
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex items-center gap-1">
             <Button variant="outline" size="icon" onClick={cal.prev} aria-label={t("events.prev")}>
@@ -127,7 +128,7 @@ export function CalendarShell(p: Props) {
             );
           })}
         </ul>
-        <TabsContent value={cal.view} className="datum-flash">
+        <TabsContent value={cal.view} className="datum-flash flex flex-auto flex-col">
           {vista}
         </TabsContent>
       </Tabs>

@@ -95,16 +95,22 @@ export function DatasetForm({
           <Button type="button" variant="ghost" onClick={onClose}>
             {t("od.form.close")}
           </Button>
-          {withdrawn ? null : (
-            <Button type="submit" variant="outline" disabled={form.write.isPending}>
-              {t(dataset ? "od.form.save" : "od.form.create")}
-            </Button>
-          )}
           {next ? (
-            <Button type="button" disabled={form.write.isPending} onClick={() => setConfirm(next)}>
+            <Button
+              type="button"
+              variant="outline"
+              className={next === "withdrawn" ? "border-critical text-critical-fg! hover:bg-critical-bg!" : undefined}
+              disabled={form.write.isPending}
+              onClick={() => setConfirm(next)}
+            >
               {t(CONFIRM[next].action)}
             </Button>
           ) : null}
+          {withdrawn ? null : (
+            <Button type="submit" disabled={form.write.isPending}>
+              {t(dataset ? "od.form.save" : "od.form.create")}
+            </Button>
+          )}
         </div>
       </form>
       <ConfirmDialog

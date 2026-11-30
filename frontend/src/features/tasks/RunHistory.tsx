@@ -6,6 +6,7 @@ import { Button } from "../../components/ui/Button";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { Skeleton } from "../../components/ui/Skeleton";
 import { t } from "../../i18n";
+import { usePrefs } from "../../theme/usePrefs";
 import { formatLima } from "./format";
 import { useRuns } from "./hooks";
 import { RUN_LABEL } from "./model";
@@ -15,6 +16,7 @@ const TD = "px-2 py-1 text-sm text-fg whitespace-nowrap";
 
 export function RunHistory({ taskId, name, onClose }: { taskId: string; name: string; onClose: () => void }) {
   const q = useRuns(taskId);
+  const hour12 = usePrefs().hourFormat === "12h";
   const runs = q.data?.pages.flatMap((p) => p.items) ?? [];
   return (
     <section
@@ -66,16 +68,18 @@ export function RunHistory({ taskId, name, onClose }: { taskId: string; name: st
             <tbody className="divide-y divide-border">
               {runs.map((r) => (
                 <tr key={r.task_run_id} className="h-8 transition-colors duration-(--dur-fast) hover:bg-hover">
-                  <td className={`${TD} num`}>{formatLima(r.scheduled_for)}</td>
+                  <td className={`${TD} num`}>{formatLima(r.scheduled_for, hour12)}</td>
                   <td className={TD}>
                     <Badge tone={RUN_LABEL[r.status].tone}>{t(RUN_LABEL[r.status].key)}</Badge>
                   </td>
                   <td className={`${TD} num`}>{r.attempt}</td>
                   <td className={`${TD} num text-fg-2`}>
-                    {r.finished_at ? formatLima(r.finished_at) : t("tasks.runs.inProgress")}
+                    {r.finished_at ? formatLima(r.finished_at, hour12) : t("tasks.runs.inProgress")}
                   </td>
                   <td className={`${TD} num text-fg-2`}>
-                    {r.retry_at ? t("tasks.runs.retryAt", { when: formatLima(r.retry_at) }) : t("tasks.runs.noRetry")}
+                    {r.retry_at
+                      ? t("tasks.runs.retryAt", { when: formatLima(r.retry_at, hour12) })
+                      : t("tasks.runs.noRetry")}
                   </td>
                 </tr>
               ))}

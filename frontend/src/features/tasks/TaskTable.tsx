@@ -5,6 +5,7 @@ import { Badge } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
 import { t } from "../../i18n";
 import { cn } from "../../lib/cn";
+import { usePrefs } from "../../theme/usePrefs";
 import { Switch } from "../notifications/parts";
 import type { ScheduledTask } from "./api";
 import { formatLima } from "./format";
@@ -32,6 +33,7 @@ export function TaskTable({
   onEdit: (task: ScheduledTask) => void;
   onHistory: (task: ScheduledTask) => void;
 }) {
+  const hour12 = usePrefs().hourFormat === "12h";
   return (
     <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={t("tasks.list")}>
       <table className="w-full border-collapse">
@@ -69,13 +71,13 @@ export function TaskTable({
                 <td className={cn(TD, "text-fg-2")}>{describeSchedule(task)}</td>
                 <td className={cn(TD, "num")}>
                   {task.enabled && task.next_run_at ? (
-                    formatLima(task.next_run_at)
+                    formatLima(task.next_run_at, hour12)
                   ) : (
                     <Badge tone="nodata">{t(task.enabled ? "tasks.noNext" : "tasks.paused")}</Badge>
                   )}
                 </td>
                 <td className={cn(TD, "num text-fg-2")}>
-                  {task.last_run_at ? formatLima(task.last_run_at) : t("tasks.never")}
+                  {task.last_run_at ? formatLima(task.last_run_at, hour12) : t("tasks.never")}
                 </td>
                 <td className={TD}>
                   <Switch

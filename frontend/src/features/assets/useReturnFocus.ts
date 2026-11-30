@@ -9,6 +9,12 @@ export function useReturnFocus() {
   };
 }
 
+/** Devuelve el foco a la fila o tarjeta que abrió la ficha (la que esté visible según el ancho). */
+export function focusOpener(assetId: string) {
+  const rows = document.querySelectorAll<HTMLElement>(`[data-asset="${CSS.escape(assetId)}"]`);
+  [...rows].find((el) => el.getClientRects().length > 0)?.focus();
+}
+
 /** Para diálogos controlados sin disparador: guarda el control que lo abre y le devuelve el foco al cerrar. */
 export function useOpener() {
   const box = useRef<HTMLElement | null>(null);

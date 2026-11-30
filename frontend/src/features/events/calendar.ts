@@ -11,11 +11,14 @@ export const CALENDAR_VIEWS: CalendarView[] = ["month", "week", "day"];
 
 export const weekStart = (date: string) => addDays(date, 1 - isoWeekday(date));
 
-/** Días que se dibujan: el mes ocupa 6 semanas de lunes a domingo (42 días, dentro del límite de 62 del servidor). */
+/** Días que se dibujan: del mes, solo las semanas de lunes a domingo que lo tocan (4 a 6, bajo el límite de 62 días). */
 export function visibleDays(view: CalendarView, anchor: string): string[] {
   if (view === "day") return [anchor];
-  const inicio = view === "week" ? weekStart(anchor) : weekStart(`${anchor.slice(0, 7)}-01`);
-  return Array.from({ length: view === "week" ? 7 : 42 }, (_, i) => addDays(inicio, i));
+  const primero = `${anchor.slice(0, 7)}-01`;
+  const inicio = weekStart(view === "week" ? anchor : primero);
+  let largo = view === "week" ? 7 : 28;
+  while (view === "month" && addDays(inicio, largo) < addMonths(primero, 1)) largo += 7;
+  return Array.from({ length: largo }, (_, i) => addDays(inicio, i));
 }
 
 /** Suma meses conservando el día del mes cuando existe (31 de enero + 1 = 28 o 29 de febrero). */
@@ -33,6 +36,13 @@ export function navigate(view: CalendarView, anchor: string, step: -1 | 1): stri
 export function visibleRange(view: CalendarView, anchor: string, tz: string): { from: string; to: string } {
   const dias = visibleDays(view, anchor);
   return { from: zonedInstant(dias[0], "00:00", tz), to: zonedInstant(addDays(dias[dias.length - 1], 1), "00:00", tz) };
+}
+
+/** Periodo que nombra el título: el mes sin los días vecinos de la rejilla, la semana o el día. */
+export function periodRange(view: CalendarView, anchor: string, tz: string): { from: string; to: string } {
+  if (view !== "month") return visibleRange(view, anchor, tz);
+  const primero = `${anchor.slice(0, 7)}-01`;
+  return { from: zonedInstant(primero, "00:00", tz), to: zonedInstant(addMonths(primero, 1), "00:00", tz) };
 }
 
 const utc = (date: string, o: Intl.DateTimeFormatOptions) =>
@@ -74,6 +84,20 @@ export function toItems(calendar: SpaceCalendar | undefined): CalItem[] {
       };
     })
     .sort((a, b) => a.fromMs - b.fromMs || a.toMs - b.toMs);
+}
+
+/** Cuántos elementos de cada tipo tocan el periodo y qué reservas y cierres de ese periodo aún no terminan. */
+export function summarize(
+  items: CalItem[],
+  period: { from: string; to: string },
+  now: number,
+): { counts: Record<ItemKind, number>; coming: CalItem[] } {
+  const desde = Date.parse(period.from);
+  const hasta = Date.parse(period.to);
+  const dentro = items.filter((i) => i.fromMs < hasta && i.toMs > desde);
+  const counts: Record<ItemKind, number> = { event: 0, mine: 0, reservation: 0, closure: 0 };
+  for (const i of dentro) counts[i.kind] += 1;
+  return { counts, coming: dentro.filter((i) => i.kind !== "event" && i.toMs > now) };
 }
 
 /** Horas que muestra la rejilla: de 6 a 23, ampliadas si algo cae fuera. */

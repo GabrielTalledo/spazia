@@ -135,8 +135,9 @@ export function SurveyEditor({
         </div>
         <Toast text={write.error ? t(surveyFailure(write.error)) : null} error collapse />
         <div className="flex flex-wrap justify-end gap-2">
-          <Button type="button" variant="ghost" onClick={onClose}>
-            {t("survey.close")}
+          {/* En escritorio el panel es fijo; una encuesta nueva sí se puede descartar. */}
+          <Button type="button" variant="ghost" className={survey ? "xl:hidden" : undefined} onClick={onClose}>
+            {t(survey ? "survey.close" : "survey.cancel")}
           </Button>
           <Button type="submit" variant="outline" disabled={write.isPending}>
             {t("survey.save")}

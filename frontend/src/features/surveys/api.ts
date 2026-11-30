@@ -1,5 +1,5 @@
 // Lecturas y escrituras de las encuestas con los tipos de contracts/openapi (FE-38).
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getJson, ProblemError } from "../../api/http";
 import type { Key } from "../../i18n";
 import { id, send } from "../comms/api";
@@ -17,11 +17,28 @@ export const useSurvey = (spaceId: string, surveyId: string) =>
     queryFn: ({ signal }) => getJson<Survey>(one(spaceId, surveyId), { signal }),
   });
 
-export const useResults = (spaceId: string, surveyId: string) =>
-  useQuery({
-    queryKey: ["surveys", spaceId, surveyId, "results"],
-    queryFn: ({ signal }) => getJson<SurveyResults>(`${one(spaceId, surveyId)}/results`, { signal }),
-    staleTime: 30_000,
+const resultsQuery = (spaceId: string, surveyId: string) => ({
+  queryKey: ["surveys", spaceId, surveyId, "results"],
+  queryFn: ({ signal }: { signal: AbortSignal }) =>
+    getJson<SurveyResults>(`${one(spaceId, surveyId)}/results`, { signal }),
+  staleTime: 30_000,
+});
+
+export const useResults = (spaceId: string, surveyId: string) => useQuery(resultsQuery(spaceId, surveyId));
+
+/** Resultados de varias encuestas, en el mismo orden; comparte la caché con el panel de la elegida. */
+export const useManyResults = (spaceId: string, surveyIds: readonly string[]) =>
+  useQueries({ queries: surveyIds.map((surveyId) => resultsQuery(spaceId, surveyId)) }).map((q) => q.data);
+
+/** Primera página de cada espacio; la clave cae bajo la del espacio, así que publicar o responder la refresca. */
+export const useSurveysBySpace = (spaceIds: readonly string[]) =>
+  useQueries({
+    queries: spaceIds.map((spaceId) => ({
+      queryKey: ["surveys", spaceId, "first-page"],
+      queryFn: ({ signal }: { signal: AbortSignal }) =>
+        getJson<{ items: Survey[]; next_cursor?: string | null }>(base(spaceId), { signal }),
+      staleTime: 30_000,
+    })),
   });
 
 export type SurveyWrite =

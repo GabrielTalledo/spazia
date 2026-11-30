@@ -3,6 +3,7 @@ import { MessageSquareWarning, TriangleAlert } from "lucide-react";
 import { Button } from "../../components/ui/Button";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { t } from "../../i18n";
+import { usePrefs } from "../../theme/usePrefs";
 import { MoreButton } from "../board/parts";
 import { usePages } from "../comms/pages";
 import { Box, Rows } from "../comms/parts";
@@ -13,6 +14,7 @@ import { CATEGORY_KEY } from "./model";
 
 export function MyIncidents({ spaceName }: { spaceName: (id: string) => string | undefined }) {
   const pages = usePages<Incident>(["incidents", "mine"], "/api/v1/me/incidents");
+  const hour12 = usePrefs().hourFormat === "12h";
   return (
     <Box title={t("incident.mine.title")}>
       {pages.isPending ? (
@@ -42,7 +44,7 @@ export function MyIncidents({ spaceName }: { spaceName: (id: string) => string |
                 <span className="text-sm font-medium text-fg">{t(CATEGORY_KEY[i.category])}</span>
                 <span className="text-xs text-fg-2">{spaceName(i.space_id)}</span>
                 <time dateTime={i.created_at} className="num ml-auto text-xs text-fg-2">
-                  {formatLima(i.created_at)}
+                  {formatLima(i.created_at, hour12)}
                 </time>
               </div>
               <p className="text-sm break-words text-fg">{i.description}</p>

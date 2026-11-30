@@ -1,5 +1,6 @@
 // Reglas puras de Comunicaciones: estado de un aviso, validación del formulario, hora de Lima y variables (FE-28, FE-29, FE-33).
 import type { Key } from "../../i18n";
+import { formatLima } from "../tasks/format";
 import type { Notice, NoticeAudience, NoticeKind, NoticeWrite, TemplateWrite, VariableName } from "./api";
 
 export const KINDS: NoticeKind[] = ["info", "closure", "maintenance", "event"];
@@ -42,15 +43,8 @@ export const toLocalInput = (iso: string | null | undefined) =>
   iso ? LOCAL.format(new Date(iso)).replace(" ", "T") : "";
 export const fromLocalInput = (value: string) => new Date(`${value}:00${OFFSET}`).toISOString();
 
-const SHOWN = new Intl.DateTimeFormat("es-PE", {
-  timeZone: "America/Lima",
-  day: "numeric",
-  month: "short",
-  hour: "2-digit",
-  minute: "2-digit",
-  hour12: false,
-});
-export const formatInstant = (iso: string) => SHOWN.format(new Date(iso));
+/** Mismo formato de instante que tareas e incidencias, según la preferencia de hora (FE-95). */
+export const formatInstant = formatLima;
 
 export type AudienceChoice = "board" | NoticeAudience["kind"];
 export interface Draft {

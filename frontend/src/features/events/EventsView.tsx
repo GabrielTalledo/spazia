@@ -11,6 +11,7 @@ import { PageHeader } from "../../components/ui/PageHeader";
 import { Skeleton } from "../../components/ui/Skeleton";
 import { registerMessages, t } from "../../i18n";
 import { eventsMessages } from "../../i18n/es/events";
+import { cn } from "../../lib/cn";
 import { usePrefs } from "../../theme/usePrefs";
 import { useBookingSpace, useNow, usePolicy } from "../bookings/hooks";
 import { bookingsMessages } from "../bookings/messages";
@@ -18,16 +19,21 @@ import { addDays, zonedInstant, zoneDate } from "../bookings/model";
 import { useMyWaitlist } from "../bookings/waitlist";
 import { OfferBanner } from "../bookings/WaitlistPanel";
 import { eventsIcsUrl, type SpaceEvent } from "./api";
-import { toItems } from "./calendar";
+import { periodRange, toItems } from "./calendar";
 import { CalendarShell } from "./CalendarShell";
 import { EventForm } from "./EventForm";
 import { EventSheet } from "./EventSheet";
 import { useCalendar, useEvents, useMyRegistrations } from "./hooks";
+import { PeriodSummary } from "./PeriodSummary";
 import { UpcomingList } from "./UpcomingList";
 import { useCalendarRange } from "./useCalendarRange";
 
 registerMessages(bookingsMessages);
 registerMessages(eventsMessages);
+
+// Desde `xl` la vista llena el alto de la ventana: el calendario crece y la columna derecha no lo estira.
+const SECTION = "flex min-w-0 flex-col gap-(--gap) xl:min-h-full";
+const GRID = "grid gap-(--gap) xl:flex-auto xl:grid-cols-[minmax(0,1fr)_20rem]";
 
 /** Ventana de «próximos eventos»: la semana pasada (para revisar la asistencia) y los seis meses siguientes. */
 const BACK_DAYS = 7;
@@ -83,6 +89,7 @@ function Workspace({ spaceId, slug, spaceName, tz }: WorkspaceProps) {
     );
   const todos = [...(proximos.data ?? []), ...(delPeriodo.data ?? [])];
   const evento = abierto ? (todos.find((e) => e.event_id === abierto) ?? null) : null;
+  const elementos = toItems(calendario.data);
   const inscritos = new Set((mias.data ?? []).filter((r) => r.status === "registered").map((r) => r.event_id));
 
   return (
@@ -107,10 +114,10 @@ function Workspace({ spaceId, slug, spaceName, tz }: WorkspaceProps) {
         }
       />
       <OfferBanner tz={tz} now={now} />
-      <div className="grid min-w-0 gap-(--gap) xl:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className={cn(GRID, "min-w-0")}>
         <CalendarShell
           cal={cal}
-          items={toItems(calendario.data)}
+          items={elementos}
           status={calendario.status}
           fetching={calendario.isFetching}
           today={today}
@@ -125,17 +132,32 @@ function Workspace({ spaceId, slug, spaceName, tz }: WorkspaceProps) {
           onRetry={() => void calendario.refetch()}
           onOpenEvent={abrir}
         />
-        <aside className="min-w-0">
-          <UpcomingList
-            events={proximos.data ?? []}
-            registered={inscritos}
-            status={proximos.status}
-            tz={tz}
-            hour12={hour12}
-            now={now}
-            onRetry={() => void proximos.refetch()}
-            onOpen={abrir}
-          />
+        <aside className="relative min-w-0">
+          <div className="flex flex-col gap-(--gap) xl:absolute xl:inset-0">
+            <UpcomingList
+              events={proximos.data ?? []}
+              registered={inscritos}
+              status={proximos.status}
+              tz={tz}
+              hour12={hour12}
+              now={now}
+              onRetry={() => void proximos.refetch()}
+              onOpen={abrir}
+              className="xl:min-h-0 xl:shrink xl:overflow-y-auto"
+            />
+            <PeriodSummary
+              view={cal.view}
+              items={elementos}
+              period={periodRange(cal.view, cal.anchor, tz)}
+              status={calendario.status}
+              tz={tz}
+              hour12={hour12}
+              now={now}
+              onOpenDay={(d) => cal.goTo(d, "day")}
+              compact={(proximos.data?.length ?? 0) > 3}
+              className="xl:max-h-[65%] xl:shrink-0 xl:overflow-y-auto"
+            />
+          </div>
         </aside>
       </div>
       <EventSheet
@@ -178,7 +200,7 @@ export default function EventsView() {
 
   if (space && !cargando && status !== "error")
     return (
-      <section className="flex min-w-0 flex-col gap-(--gap)">
+      <section className={SECTION}>
         <Workspace key={space.space_id} spaceId={space.space_id} slug={space.slug} spaceName={space.name} tz={tz} />
       </section>
     );
@@ -187,8 +209,8 @@ export default function EventsView() {
   if (cargando)
     cuerpo = (
       <>
-        <div aria-hidden="true" className="grid gap-(--gap) xl:grid-cols-[minmax(0,1fr)_20rem]">
-          <Skeleton className="h-[36rem]" />
+        <div aria-hidden="true" className={GRID}>
+          <Skeleton className="h-[36rem] xl:h-auto xl:min-h-[36rem]" />
           <Skeleton className="h-64" />
         </div>
         <span className="sr-only" role="status">
@@ -208,7 +230,7 @@ export default function EventsView() {
   else cuerpo = <EmptyState icon={CalendarDays} title={t("events.noSpace.title")} hint={t("events.noSpace.hint")} />;
 
   return (
-    <section className="flex min-w-0 flex-col gap-(--gap)">
+    <section className={SECTION}>
       <Header spaceName={space?.name} />
       {cuerpo}
     </section>

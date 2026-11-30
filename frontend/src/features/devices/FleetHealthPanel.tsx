@@ -10,12 +10,11 @@ import { t, type Key } from "../../i18n";
 import { cn } from "../../lib/cn";
 import { Module } from "../notifications/parts";
 import type { FleetHealth } from "./fleetApi";
+import { computedText, unassignedCounts, type HealthCounts } from "./fleetModel";
 import { useNow } from "./hooks";
-import { formatAge } from "./model";
 import { useFleetHealth } from "./useFleetHealth";
 
-type Count = keyof Omit<FleetHealth["by_space"][number], "space_id" | "space_name">;
-const CONTEOS: { id: Count; key: Key; attention?: boolean }[] = [
+const CONTEOS: { id: keyof HealthCounts; key: Key; attention?: boolean }[] = [
   { id: "total", key: "fleetOps.health.total" },
   { id: "online", key: "fleetOps.health.online" },
   { id: "offline", key: "fleetOps.health.offline", attention: true },
@@ -40,54 +39,81 @@ function Tile({ label, value, attention }: { label: string; value: number; atten
   );
 }
 
-function BySpace({ rows }: { rows: FleetHealth["by_space"] }) {
+type Fila = HealthCounts & { id: string; name: string };
+
+/** Una fila por espacio y, si los totales las superan, otra con los nodos que no están en ninguno. */
+function toRows(h: FleetHealth): Fila[] {
+  const filas: Fila[] = h.by_space.map(({ space_id, space_name, ...n }) => ({ ...n, id: space_id, name: space_name }));
+  const resto = unassignedCounts(h);
+  return resto ? [...filas, { ...resto, id: "unassigned", name: t("fleetOps.health.unassigned") }] : filas;
+}
+
+// Si la tarjeta es angosta, las columnas de conteo se pliegan bajo el nombre del espacio: nada queda cortado.
+const ANCHA = "hidden @3xl:table-cell";
+
+function BySpace({ rows }: { rows: Fila[] }) {
   return (
-    <Table
-      containerProps={{ role: "region", "aria-label": t("fleetOps.health.bySpace"), tabIndex: 0 }}
-      aria-label={t("fleetOps.health.bySpace")}
-    >
-      <TableHeader>
-        <TableRow>
-          <TableHead>{t("fleetOps.health.space")}</TableHead>
-          <TableHead className="min-w-32">{t("fleetOps.health.link")}</TableHead>
-          {CONTEOS.slice(2).map((c) => (
-            <TableHead key={c.id} className="text-right">
-              {t(c.key)}
-            </TableHead>
-          ))}
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {rows.map((r) => {
-          const texto = t("fleetOps.health.linkValue", { online: r.online, total: r.total });
-          return (
-            <TableRow key={r.space_id}>
-              <TableCell className="font-medium">{r.space_name}</TableCell>
-              <TableCell>
-                <span className="flex items-center gap-2">
-                  <Progress
-                    value={r.online}
-                    max={Math.max(1, r.total)}
-                    tone={r.online === r.total ? "ok" : "warn"}
-                    aria-label={texto}
-                    className="w-16"
-                  />
-                  <span className="text-xs text-fg-2">{texto}</span>
-                </span>
-              </TableCell>
-              {CONTEOS.slice(2).map((c) => (
-                <TableCell
-                  key={c.id}
-                  className={cn("text-right", c.attention && r[c.id] > 0 ? "font-semibold text-warn-fg" : "text-fg-2")}
-                >
-                  {r[c.id]}
+    <div className="@container min-w-0">
+      <Table
+        containerProps={{ role: "region", "aria-label": t("fleetOps.health.bySpace"), tabIndex: 0 }}
+        aria-label={t("fleetOps.health.bySpace")}
+      >
+        <TableHeader>
+          <TableRow>
+            <TableHead>{t("fleetOps.health.space")}</TableHead>
+            <TableHead className="@lg:min-w-32">{t("fleetOps.health.link")}</TableHead>
+            {CONTEOS.slice(2).map((c) => (
+              <TableHead key={c.id} className={cn("text-right", ANCHA)}>
+                {t(c.key)}
+              </TableHead>
+            ))}
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {rows.map((r) => {
+            const texto = t("fleetOps.health.linkValue", { online: r.online, total: r.total });
+            const pendientes = CONTEOS.slice(2).filter((c) => r[c.id] > 0);
+            return (
+              <TableRow key={r.id}>
+                <TableCell className="font-medium">
+                  {/* La celda no parte líneas: lo hacen estos textos, para que en angosto nada empuje las columnas. */}
+                  <span className="block whitespace-normal @3xl:whitespace-nowrap">{r.name}</span>
+                  <span className="block py-0.5 text-xs font-normal whitespace-normal text-fg-2 @3xl:hidden">
+                    {pendientes.length
+                      ? pendientes.map((c) => t("fleetOps.health.chip", { label: t(c.key), n: r[c.id] })).join(" · ")
+                      : t("fleetOps.health.noPending")}
+                  </span>
                 </TableCell>
-              ))}
-            </TableRow>
-          );
-        })}
-      </TableBody>
-    </Table>
+                <TableCell>
+                  <span className="flex items-center gap-2">
+                    <Progress
+                      value={r.online}
+                      max={Math.max(1, r.total)}
+                      tone={r.online === r.total ? "ok" : "warn"}
+                      aria-label={texto}
+                      className="w-10 @lg:w-16"
+                    />
+                    <span className="text-xs text-fg-2">{texto}</span>
+                  </span>
+                </TableCell>
+                {CONTEOS.slice(2).map((c) => (
+                  <TableCell
+                    key={c.id}
+                    className={cn(
+                      "text-right",
+                      ANCHA,
+                      c.attention && r[c.id] > 0 ? "font-semibold text-warn-fg" : "text-fg-2",
+                    )}
+                  >
+                    {r[c.id]}
+                  </TableCell>
+                ))}
+              </TableRow>
+            );
+          })}
+        </TableBody>
+      </Table>
+    </div>
   );
 }
 
@@ -130,10 +156,10 @@ export function FleetHealthPanel() {
           h.latest_agent_version
             ? t("fleetOps.health.latest", { version: h.latest_agent_version })
             : t("fleetOps.health.noVersion")
-        } · ${t("fleetOps.health.computed", { age: formatAge(h.computed_at, ahora) })}`}
+        } · ${computedText(h.computed_at, ahora)}`}
         icon={Activity}
       >
-        <BySpace rows={h.by_space} />
+        <BySpace rows={toRows(h)} />
       </Module>
     </div>
   );

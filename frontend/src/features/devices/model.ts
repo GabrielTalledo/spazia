@@ -45,7 +45,7 @@ export function nodeNames(nodes: DeviceNode[], spaces: SpaceSummary[]): Map<stri
 export function formatAge(iso: string | null | undefined, ahora: number): string {
   if (!iso) return t("devices.age.never");
   const s = Math.max(0, Math.round((ahora - new Date(iso).getTime()) / 1000));
-  if (s < 90) return t("devices.age.seconds", { n: s });
+  if (s < 60) return t("devices.age.seconds", { n: s });
   if (s < 5400) return t("devices.age.minutes", { n: Math.round(s / 60) });
   if (s < 129600) return t("devices.age.hours", { n: Math.round(s / 3600) });
   return t("devices.age.days", { n: Math.round(s / 86400) });

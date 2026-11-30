@@ -9,6 +9,7 @@ import { devicesMessages } from "../../i18n/devices";
 import { fleetMessages as fleetOpsMessages } from "../../i18n/es/fleet";
 import { CertificatesPanel } from "./CertificatesPanel";
 import { FleetHealthPanel } from "./FleetHealthPanel";
+import { FleetOverview } from "./FleetOverview";
 import { ModesBoard } from "./ModesBoard";
 
 registerMessages(devicesMessages);
@@ -49,8 +50,9 @@ export default function FleetBoard() {
             </TabsTrigger>
           ))}
         </TabsList>
-        <TabsContent value="health">
+        <TabsContent value="health" className="grid min-w-0 gap-(--gap)">
           <FleetHealthPanel />
+          <FleetOverview />
         </TabsContent>
         <TabsContent value="certificates">
           <CertificatesPanel />

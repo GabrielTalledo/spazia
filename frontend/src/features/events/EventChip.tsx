@@ -35,14 +35,20 @@ export function EventChip({ item, tz, hour12, variant = "block", onOpen, classNa
     ) : (
       <>
         <Icono size={12} aria-hidden="true" className="shrink-0" />
-        <span className="num shrink-0 font-medium">{formatTime(new Date(item.fromMs).toISOString(), tz, hour12)}</span>
-        <span className="truncate">{titulo}</span>
+        <span className="num shrink-0 font-medium @max-[8.5rem]:sr-only">
+          {formatTime(new Date(item.fromMs).toISOString(), tz, hour12)}
+        </span>
+        <span className="truncate @max-[8.5rem]:line-clamp-2 @max-[8.5rem]:hyphens-auto@max-[8.5rem]:whitespace-normal">
+          {titulo}
+        </span>
         {titulo === tipo ? null : <span className="sr-only">{`, ${tipo}`}</span>}
       </>
     );
   const clases = cn(
     "flex min-w-0 overflow-hidden rounded-inner border-l-[3px] text-left text-xs leading-tight text-fg",
-    variant === "block" ? "flex-col items-start gap-0.5 px-1.5 py-1" : "min-h-6 items-center gap-1 px-1 py-0.5",
+    variant === "block"
+      ? "flex-col items-start gap-0.5 px-1.5 py-1"
+      : "@container min-h-6 items-center gap-1 px-1 py-0.5",
     meta.chip,
     className,
   );

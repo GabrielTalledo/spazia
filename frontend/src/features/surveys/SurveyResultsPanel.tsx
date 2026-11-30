@@ -1,15 +1,15 @@
 // Resultados agregados: total de respuestas, detalle por pregunta desde 5 respuestas y cierre de la encuesta (FE-38).
-import { MessagesSquare } from "lucide-react";
 import { useState } from "react";
 import { BarList } from "../../charts/BarList";
 import { Button } from "../../components/ui/Button";
-import { KpiCard } from "../../components/ui/KpiCard";
 import { Progress } from "../../components/ui/Progress";
 import { Skeleton } from "../../components/ui/Skeleton";
 import { t } from "../../i18n";
 import { ConfirmDialog } from "../comms/ConfirmDialog";
+import { formatInstant } from "../comms/model";
 import { Box } from "../comms/parts";
 import { Toast } from "../notifications/parts";
+import { usePrefs } from "../../theme/usePrefs";
 import { surveyFailure, useResults, useSurveyWrite } from "./api";
 import { bars, MIN_RESPONSES, type Survey, type SurveyResults } from "./model";
 
@@ -39,33 +39,41 @@ function Questions({ survey, results }: { survey: Survey; results: SurveyResults
   );
 }
 
+/** El total y desde cuándo se recibe; la fecha de cierre queda en la lista. */
+function Summary({ survey, count }: { survey: Survey; count: number }) {
+  const hour12 = usePrefs().hourFormat === "12h";
+  return (
+    <div className="grid gap-0.5 rounded-control bg-sunken px-2 py-1.5">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+        <p className="num text-lg font-semibold text-fg">
+          {t(count === 1 ? "survey.overview.responsesOne" : "survey.overview.responses", { count })}
+        </p>
+        {survey.opens_at ? (
+          <p className="num text-xs text-fg-2">
+            {t("survey.results.since", { date: formatInstant(survey.opens_at, hour12) })}
+          </p>
+        ) : null}
+      </div>
+      <p className="text-xs text-fg-2">{t("survey.responsesFooter")}</p>
+    </div>
+  );
+}
+
 function Body({ spaceId, survey }: { spaceId: string; survey: Survey }) {
   const results = useResults(spaceId, survey.survey_id ?? "");
   if (results.isError) return <p className="text-sm text-critical-fg">{t("survey.resultsError")}</p>;
   const data = results.data;
+  if (!data) return <Skeleton className="h-40" />;
+  const left = MIN_RESPONSES - data.response_count;
+  const missing = t(left === 1 ? "survey.suppressedProgressOne" : "survey.suppressedProgress", { count: left });
   return (
     <>
-      {/* El contenedor evita que la tarjeta, de alto completo, se estire con el panel. */}
-      <div>
-        <KpiCard
-          title={t("survey.responses")}
-          icon={MessagesSquare}
-          value={data?.response_count}
-          loading={!data}
-          footer={t("survey.responsesFooter")}
-        />
-      </div>
-      {!data ? (
-        <Skeleton className="h-24" />
-      ) : data.suppressed ? (
-        <div className="grid gap-1.5 rounded-control bg-sunken p-2">
+      <Summary survey={survey} count={data.response_count} />
+      {data.suppressed ? (
+        <div className="grid gap-1.5">
           <p className="text-sm text-fg">{t("survey.suppressed")}</p>
-          <Progress
-            value={data.response_count}
-            max={MIN_RESPONSES}
-            aria-label={t("survey.suppressedProgress", { count: data.response_count })}
-          />
-          <p className="num text-xs text-fg-2">{t("survey.suppressedProgress", { count: data.response_count })}</p>
+          <Progress value={data.response_count} max={MIN_RESPONSES} aria-label={missing} />
+          {left > 0 ? <p className="num text-xs text-fg-2">{missing}</p> : null}
         </div>
       ) : (
         <Questions survey={survey} results={data} />
@@ -100,7 +108,7 @@ export function SurveyResultsPanel({
       <Body spaceId={spaceId} survey={survey} />
       <Toast text={write.error ? t(surveyFailure(write.error)) : null} error collapse />
       <div className="flex flex-wrap justify-end gap-2">
-        <Button variant="ghost" onClick={onClose}>
+        <Button variant="ghost" className="xl:hidden" onClick={onClose}>
           {t("survey.close")}
         </Button>
         {survey.status === "open" ? (
