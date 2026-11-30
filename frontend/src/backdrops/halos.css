@@ -1,0 +1,33 @@
+/* Halos de cielo */
+.sp-halos > i {
+  --halo: var(--accent);
+  width: 90%;
+  min-width: 36rem;
+  aspect-ratio: 1;
+  top: -30%;
+  left: -25%;
+  /* 12 %: aun donde dos halos se cruzan, la suma no pasa de 17 %. */
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--halo) 12%, transparent), transparent);
+  animation: sp-drift 26s ease-in-out -8s infinite alternate;
+}
+.sp-halos > i:nth-child(2) {
+  --halo: oklch(from var(--accent) l c calc(h + 55));
+  top: 5%;
+  left: 55%;
+  animation-duration: 34s;
+  animation-direction: alternate-reverse;
+}
+.sp-halos > i:nth-child(3) {
+  --halo: oklch(from var(--accent) l c calc(h - 65));
+  top: 55%;
+  left: 5%;
+  animation-duration: 42s;
+}
+@keyframes sp-drift {
+  from {
+    transform: translate(-8%, -6%) scale(0.92);
+  }
+  to {
+    transform: translate(16%, 12%) scale(1.12);
+  }
+}

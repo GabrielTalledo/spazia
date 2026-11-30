@@ -1,10 +1,6 @@
-// Halos de cielo y ciclo del día (FE-206): solo CSS; el guion crea las capas y, en el ciclo, sigue la hora local.
+// Ciclo del día (FE-206): solo CSS; el guion crea las capas y sigue la hora local. Fragmento propio, pedido al activarlo.
+import "./daylight.css";
 import type { Scene } from "./engine";
-
-export function halos(host: HTMLElement): Scene {
-  for (let i = 0; i < 3; i += 1) host.appendChild(document.createElement("i"));
-  return {};
-}
 
 export type Phase = "dawn" | "day" | "dusk" | "night";
 

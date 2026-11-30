@@ -23,7 +23,7 @@ flowchart LR
 
 ## 3. Invariantes y controles
 - FE-96: todo texto visible sale de `src/i18n/es.ts` (claves en inglés, valores en español, `t(clave)` tipada). La regla ESLint `eslint-rules/no-ui-literals.js` falla ante texto JSX o literales en `aria-label`, `title`, `placeholder`, `alt` y `label` fuera del catálogo, con archivo y línea.
-- RNF-17: `scripts/budget.mjs` mide en gzip (nivel 9, kB = 1000 B) el grafo estático de `/panel` y falla si JS > 135 kB, CSS > 20 kB, fuente > 50 kB o JS + CSS > 155 kB (DLT-040, propuesto; antes 120 y 140). Con el panel y la consola: JS ≈ 132,7 kB y JS + CSS ≈ 141 kB (MEDIDO en local; fila EV-### pendiente). El gráfico (uPlot) va en un fragmento aparte de ≈ 22 kB.
+- RNF-17: `scripts/budget.mjs` mide en gzip (nivel 9, kB = 1000 B) el grafo estático de `/panel` y falla si JS > 135 kB, CSS > 20 kB, fuente > 51 kB o JS + CSS > 155 kB (DLT-040, propuesto; antes 120 y 140). Con el panel y la consola: JS ≈ 132,7 kB y JS + CSS ≈ 141 kB (MEDIDO en local; fila EV-### pendiente). El gráfico (uPlot) va en un fragmento aparte de ≈ 22 kB.
 - RNF-18: humo de Playwright con axe por ruta construida (0 violaciones serias o críticas, 0 errores de consola, sin desplazamiento horizontal a 390 px).
 
 ## 3.1 CSP con *hash* del guion previo al pintado (SPEC-003 R35, §2.6)

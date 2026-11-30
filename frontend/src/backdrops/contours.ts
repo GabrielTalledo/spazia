@@ -1,5 +1,5 @@
 // Curvas de nivel (FE-206): isolíneas de un relieve que cambia muy despacio, como un mapa topográfico. Adaptado del
-// fondo «Topography» de React Bits: ruido de gradiente con deformación de dominio, reducido a un solo color y sin librerías.
+// fondo «Topography» de React Bits (licencia en LICENSE-react-bits.txt): ruido de gradiente con deformación de dominio, reducido a un solo color y sin librerías.
 // Sin soporte gráfico queda el fondo liso.
 import type { Scene } from "./engine";
 

@@ -1,7 +1,7 @@
 // Registro de los fondos (FE-206): cubre el contrato, se retira sin romper lo guardado y respeta la quietud.
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { BackdropId } from "../theme/prefs";
-import { phaseOf } from "./sky";
+import { phaseOf } from "./daylight";
 
 const CONTRATO: Record<BackdropId, true> = {
   none: true,
@@ -65,6 +65,19 @@ describe("fondos opcionales", () => {
     setPref("backdrop", "none");
     expect(capa()).toBeNull();
     expect(document.documentElement.hasAttribute("data-backdrop-live")).toBe(false);
+  });
+
+  it("si se cambia antes de que llegue el dibujo, solo queda el último", async () => {
+    vi.resetModules();
+    await import("./index");
+    const { initPrefs, setPref } = await import("../theme/store");
+    initPrefs();
+    setPref("backdrop", "halos");
+    setPref("backdrop", "daylight");
+    await vi.waitFor(() => expect(document.querySelector(".sp-daylight[data-running]")).not.toBeNull());
+    expect(document.querySelectorAll(".sp-backdrop")).toHaveLength(1);
+    expect(document.querySelector(".sp-halos")).toBeNull();
+    setPref("backdrop", "none");
   });
 
   it("el ciclo del día sigue la hora local", () => {
