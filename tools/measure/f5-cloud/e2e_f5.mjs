@@ -189,7 +189,8 @@ const JOURNEYS = {
 
 const FIGS = [["calendario", "operator", "/events", S.booking], ["tablero", "operator", "/ops/board", S.fleet1], ["analisis", "operator", "/ops/analysis", S.history],
   ["flota", "admin", "/admin/fleet"], ["encuestas", "operator", "/ops/surveys", S.fleet2], ["activos", "operator", "/ops/assets", S.fleet2],
-  ["incidencias", "operator", "/ops/incidents", S.fleet2], ["datos_abiertos", "admin", "/admin/open-data"], ["plantillas", "admin", "/admin/space-templates"]];
+  ["incidencias", "operator", "/ops/incidents", S.fleet2], ["datos_abiertos", "admin", "/admin/open-data"], ["plantillas", "admin", "/admin/space-templates"],
+  ["encuestas_persona", "user", "/ops/surveys", S.fleet2]];
 
 if (MODE === "journeys") {
   for (const [n, fn] of Object.entries(JOURNEYS)) {
