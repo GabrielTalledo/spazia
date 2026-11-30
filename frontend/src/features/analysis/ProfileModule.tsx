@@ -11,7 +11,7 @@ import { NativeSelect } from "../spaces/NativeSelect";
 import type { Pattern, Range } from "../stats/api";
 import { usePattern } from "../stats/hooks";
 import { Callout, RowsSkeleton } from "../stats/parts";
-import { hourLabel, nameOf, value } from "./model";
+import { hourLabel, instants, nameOf, value } from "./model";
 import { Failed } from "./parts";
 
 function Profile({ data, name }: { data: Pattern; name: string }) {
@@ -47,7 +47,7 @@ export function ProfileModule({ spaceId, range, variables }: { spaceId: string; 
   const options = [...new Set([...variables, "occupancy"])];
   const [chosen, setChosen] = useState("");
   const code = options.includes(chosen) ? chosen : options[0]!;
-  const query = usePattern(spaceId, code, "hourly_profile", null, range);
+  const query = usePattern(spaceId, code, "hourly_profile", null, instants(range));
   const body = () => {
     if (query.data) return <Profile data={query.data} name={nameOf(code)} />;
     if (query.isError) return <Failed onRetry={() => void query.refetch()} />;

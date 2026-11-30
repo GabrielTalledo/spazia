@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { registerMessages, t } from "../../i18n";
 import { analysisMessages } from "../../i18n/es/analysis";
 import type { Anomaly } from "./api";
-import { dayStart, findings, nameOf, peak, today } from "./model";
+import { dayStart, findings, instants, nameOf, peak, today } from "./model";
 
 registerMessages(analysisMessages);
 
@@ -64,5 +64,14 @@ describe("inicio del día en la zona del espacio", () => {
   it("usa la zona indicada y no un desfase fijo", () => {
     expect(dayStart("2026-11-29")).toBe(Date.parse("2026-11-29T05:00:00Z") / 1000);
     expect(dayStart("2026-07-01", "Europe/Madrid")).toBe(Date.parse("2026-06-30T22:00:00Z") / 1000);
+  });
+});
+
+describe("rango de los patrones", () => {
+  it("convierte fechas civiles en instantes del espacio, con el último día completo", () => {
+    expect(instants({ from: "2026-10-30", to: "2026-11-29" }, "America/Lima")).toEqual({
+      from: "2026-10-30T05:00:00Z",
+      to: "2026-11-30T05:00:00Z",
+    });
   });
 });

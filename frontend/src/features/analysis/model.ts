@@ -19,6 +19,11 @@ export const today = (now = Date.now()) => zoneDate(now, DEFAULT_TZ);
 export const dateFrom = (days: number, now = Date.now()) => addDays(today(now), days);
 /** Inicio (segundos Unix) del día civil en la zona del espacio; respeta cambios de horario de la zona. */
 export const dayStart = (date: string, tz = DEFAULT_TZ) => Date.parse(zonedInstant(date, "00:00", tz)) / 1000;
+/** Rango de fechas civiles como instantes ISO, que es lo que piden los patrones: del inicio de `from` al fin de `to`. */
+export const instants = (range: { from: string; to: string }, tz = DEFAULT_TZ) => {
+  const iso = (date: string) => new Date(dayStart(date, tz) * 1000).toISOString().replace(".000Z", "Z");
+  return { from: iso(range.from), to: iso(addDays(range.to, 1)) };
+};
 export const hourLabel = (h: number) => `${String(h).padStart(2, "0")}:00`;
 
 const MOMENT = new Intl.DateTimeFormat("es-PE", {
