@@ -173,10 +173,15 @@ const JOURNEYS = {
     await step("FE-81", "R6 crear espacio desde plantilla", ad, async () => {
       const name = `Losa del barrio ${STAMP}`;
       await ad.api("POST", "/space-templates", { name, template_kind: "slab_or_court", profile: { space_kind: "slab", capacity: 24, timezone: "America/Lima", opening_hours: Object.fromEntries(["mon", "tue", "wed", "thu", "fri", "sat", "sun"].map((d) => [d, [["08:00", "20:00"]]])), reservable: true, variables: ["temperature"], alert_rules: [], booking_policy: { slot_minutes: 60, min_minutes: 60, max_minutes: 120, max_advance_days: 60, max_active_per_user: 20, cancel_deadline_minutes: 60, no_show_release_minutes: 15, waitlist_enabled: true, check_in_required: false, waitlist_offer_minutes: 30 } } });
-      await ad.go("/admin/space-templates");
-      await ad.page.locator("li, article").filter({ hasText: name }).first().getByRole("button", { name: /Crear/ }).click();
-      await ad.page.getByRole("dialog").getByLabel(/Nombre/).fill(`Losa Los Cedros ${STAMP}`);
-      await ad.page.getByRole("dialog").getByRole("button", { name: /Crear/ }).click();
+      // El alta desde plantilla vive en el formulario de espacios, no en la vista de plantillas.
+      await ad.go("/admin/spaces");
+      await ad.page.getByRole("button", { name: /Nuevo espacio|Crear espacio/ }).first().click();
+      const dialog = ad.page.locator("dialog[open]");
+      const option = dialog.locator("option").filter({ hasText: name });
+      await option.waitFor({ state: "attached", timeout: 15000 });
+      await dialog.locator("select").filter({ has: ad.page.locator("option", { hasText: name }) }).selectOption(await option.getAttribute("value"));
+      await dialog.locator("#f-name").fill(`Losa Los Cedros ${STAMP}`);
+      await dialog.locator("button[type=submit]").click();
       return ad.sees(/Losa Los Cedros|creado/i);
     });
   },
