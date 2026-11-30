@@ -1,6 +1,8 @@
 // Preferencias de apariencia (FE-95, DLT-021): valores válidos, preajustes, validación por campo y atributos de <html>.
 // Los valores sin respaldo vuelven al defecto; el guion previo al pintado (prepaint.js) repite esta tabla y una prueba los compara.
 
+import type { components } from "../api/schema";
+
 export const OPTIONS = {
   mode: ["system", "light", "dark"],
   accent: [
@@ -16,12 +18,16 @@ export const OPTIONS = {
     "lima",
   ],
   fontBody: [
+    "google-sans-flex",
     "public-sans",
     "inter",
     "geist",
     "manrope",
     "jakarta",
     "dm-sans",
+    "space-grotesk",
+    "sora",
+    "outfit",
     "ibm-plex",
     "source-sans",
     "work-sans",
@@ -31,12 +37,16 @@ export const OPTIONS = {
   ],
   fontDisplay: [
     "same",
+    "google-sans-flex",
     "public-sans",
     "inter",
     "geist",
     "manrope",
     "jakarta",
     "dm-sans",
+    "space-grotesk",
+    "sora",
+    "outfit",
     "ibm-plex",
     "source-sans",
     "work-sans",
@@ -60,18 +70,31 @@ export const OPTIONS = {
 
 type Options = typeof OPTIONS;
 export type FontId = Options["fontBody"][number] | Options["fontDisplay"][number];
+/** El contrato admite todos los fondos; la tabla de arriba solo lista los fijos (los que entiende el guion previo). */
+export type BackdropId = NonNullable<components["schemas"]["PreferenceValues"]["backdrop"]>;
 export type Prefs = {
-  [K in keyof Options]: Options[K][number];
-} & { sidebarCollapsed: boolean };
+  [K in Exclude<keyof Options, "backdrop">]: Options[K][number];
+} & { backdrop: BackdropId; sidebarCollapsed: boolean };
 export type PrefKey = keyof Prefs;
 
 export const STORAGE_KEY = "spazia.prefs.v1";
+
+/** Fondo que añade un módulo opcional (FE-206, DLT-051); si el módulo se retira, su valor guardado cae a «none». */
+export interface ExtraBackdrop {
+  id: BackdropId;
+  /** Trazo y puntos de su miniatura (caja de 192 × 48). */
+  motif: { d: string; filled?: boolean; dots?: string };
+  /** Dibuja dentro de `host` y devuelve cómo retirarlo. */
+  mount: (host: HTMLElement) => () => void;
+}
+export const EXTRA_BACKDROPS: ExtraBackdrop[] = [];
+export const backdropIds = (): BackdropId[] => [...OPTIONS.backdrop, ...EXTRA_BACKDROPS.map((f) => f.id)];
 
 export const PRESETS: Record<"spazia" | "classic", Prefs> = {
   spazia: {
     mode: "system",
     accent: "spazia",
-    fontBody: "public-sans",
+    fontBody: "google-sans-flex",
     fontDisplay: "same",
     textSize: "normal",
     radius: "soft",
@@ -90,7 +113,7 @@ export const PRESETS: Record<"spazia" | "classic", Prefs> = {
   classic: {
     mode: "system",
     accent: "oceano",
-    fontBody: "public-sans",
+    fontBody: "google-sans-flex",
     fontDisplay: "same",
     textSize: "large",
     radius: "round",
@@ -116,7 +139,8 @@ export function parsePrefs(raw: unknown): Prefs {
   const salida: Record<string, unknown> = { ...DEFAULT_PREFS };
   for (const clave of Object.keys(OPTIONS) as (keyof Options)[]) {
     const valor = origen[clave];
-    if ((OPTIONS[clave] as readonly unknown[]).includes(valor)) salida[clave] = valor;
+    const validos: readonly unknown[] = clave === "backdrop" ? backdropIds() : OPTIONS[clave];
+    if (validos.includes(valor)) salida[clave] = valor;
   }
   if (typeof origen.sidebarCollapsed === "boolean") salida.sidebarCollapsed = origen.sidebarCollapsed;
   return salida as Prefs;

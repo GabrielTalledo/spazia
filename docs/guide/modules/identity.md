@@ -63,6 +63,9 @@ Preguntas de defensa:
 
 Pregunta de defensa: **¿ocultar el rótulo no confunde una cuenta operativa con una real?** No en el servidor: `is_test_account` y el emisor `urn:spazia:test-account` la distinguen (`ck_app_user_test_account`, sesiones ≤ 2 h); solo el texto visible deja de exponer un término interno.
 
+## F6 · Fuentes y fondos (LOTE-F6-01, FE-95, FE-206)
+`/api/v1/me/preferences` admite las fuentes y los fondos nuevos sin cambio de código: `PreferenceSchema` lee los valores permitidos del contrato empaquetado. Los fondos viven en `frontend/src/backdrops/`; si se retiran, el contrato conserva los valores y la interfaz muestra «Ninguno» (SPEC-004 §2.4.1).
+
 ## F5 · Cimientos (LOTE-F5-01)
 [`FeatureSwitch`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/identity/FeatureSwitch.java) suma los interruptores `telegram` (encendido por omisión) y `sensorthings_facade` (apagado por omisión, ADR-0026: la fachada responde 404 mientras lo esté), sembrados por [`V202611291070`](../../../backend/src/main/resources/db/migration/identity/V202611291070__identity_f5.sql). El lote del tablero agrega además a [`RetentionPolicyController`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/identity/internal/privacy/RetentionPolicyController.java) el plazo de las incidencias cerradas: 730 días, con purga programada (RNF-14).
 
