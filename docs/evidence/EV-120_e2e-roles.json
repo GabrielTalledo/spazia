@@ -1,0 +1,250 @@
+{
+ "nota": "",
+ "ejecuciones": [
+  {
+   "archivo": "e2e_journeys",
+   "harness": "e2e_f5",
+   "base": "https://d1g2zzruwt6jg.cloudfront.net",
+   "rows": [
+    {
+     "ids": "FE-34",
+     "what": "R5 admin aprueba envío a 201",
+     "ok": true,
+     "det": "",
+     "t": "2026-11-30T00:27:30.457Z"
+    },
+    {
+     "ids": "FE-57",
+     "what": "R5 admin lanza actualización por etapas",
+     "ok": true,
+     "det": "",
+     "t": "2026-11-30T00:27:32.877Z"
+    }
+   ]
+  },
+  {
+   "archivo": "e2e_journeys_1",
+   "harness": "e2e_f5",
+   "base": "https://d1g2zzruwt6jg.cloudfront.net",
+   "rows": [
+    {
+     "ids": "FE-10",
+     "what": "R1 inscripción a evento con cupo",
+     "ok": true,
+     "det": "",
+     "t": "2026-11-29T23:27:16.628Z"
+    },
+    {
+     "ids": "FE-05",
+     "what": "R1 lista de espera en evento lleno",
+     "ok": true,
+     "det": "",
+     "t": "2026-11-29T23:27:19.370Z"
+    },
+    {
+     "ids": "FE-11",
+     "what": "R1 exportar calendario",
+     "ok": true,
+     "det": "",
+     "t": "2026-11-29T23:27:21.994Z"
+    }
+   ]
+  },
+  {
+   "archivo": "e2e_journeys_12",
+   "harness": "e2e_f5",
+   "base": "https://d1g2zzruwt6jg.cloudfront.net",
+   "rows": [
+    {
+     "ids": "R1",
+     "what": "recorrido 1 interrumpido",
+     "ok": false,
+     "det": "preparación POST /spaces/9781fbfc-6d60-4b6a-aa59-754b2fb0a1d1/events: 409 {\"type\":\"about:blank\",\"title\":\"La acción entra en conflicto con el estado actual\",\"status\":409,\"detail\":\"Ese horario ya está ocupado por una reser",
+     "t": "2026-11-29T23:15:10.803Z"
+    },
+    {
+     "ids": "FE-38",
+     "what": "R2 responder encuesta",
+     "ok": true,
+     "det": "",
+     "t": "2026-11-29T23:15:16.987Z"
+    },
+    {
+     "ids": "FE-20",
+     "what": "R2 reportar incidencia",
+     "ok": true,
+     "det": "",
+     "t": "2026-11-29T23:15:19.484Z"
+    }
+   ]
+  },
+  {
+   "archivo": "e2e_journeys_3",
+   "harness": "e2e_f5",
+   "base": "https://d1g2zzruwt6jg.cloudfront.net",
+   "rows": [
+    {
+     "ids": "FE-21",
+     "what": "R3 tarea desde alerta",
+     "ok": true,
+     "det": "",
+     "t": "2026-11-29T23:31:58.733Z"
+    },
+    {
+     "ids": "FE-19",
+     "what": "R3 cerrar con checklist completa en el tablero",
+     "ok": true,
+     "det": "",
+     "t": "2026-11-29T23:32:05.773Z"
+    }
+   ]
+  },
+  {
+   "archivo": "e2e_journeys_4",
+   "harness": "e2e_f5",
+   "base": "https://d1g2zzruwt6jg.cloudfront.net",
+   "rows": [
+    {
+     "ids": "FE-31",
+     "what": "R4 programar boletín",
+     "ok": true,
+     "det": "",
+     "t": "2026-11-29T23:12:50.378Z"
+    },
+    {
+     "ids": "FE-114",
+     "what": "R4 pedir borrador, revisar y publicar",
+     "ok": true,
+     "det": "",
+     "t": "2026-11-29T23:12:53.667Z"
+    },
+    {
+     "ids": "FE-114",
+     "what": "R4 pedir borrador, revisar y publicar: texto vetado a la vista",
+     "ok": false,
+     "det": "undefined",
+     "t": "2026-11-29T23:12:53.667Z"
+    }
+   ]
+  },
+  {
+   "archivo": "e2e_journeys_4b",
+   "harness": "e2e_f5",
+   "base": "https://d1g2zzruwt6jg.cloudfront.net",
+   "rows": [
+    {
+     "ids": "FE-31",
+     "what": "R4 programar boletín",
+     "ok": true,
+     "det": "",
+     "t": "2026-11-30T00:01:08.201Z"
+    },
+    {
+     "ids": "FE-114",
+     "what": "R4 pedir borrador, revisar y publicar",
+     "ok": true,
+     "det": "",
+     "t": "2026-11-30T00:01:13.025Z"
+    }
+   ]
+  },
+  {
+   "archivo": "e2e_journeys_5",
+   "harness": "e2e_f5",
+   "base": "https://d1g2zzruwt6jg.cloudfront.net",
+   "rows": [
+    {
+     "ids": "FE-34",
+     "what": "R5 admin aprueba envío a 201",
+     "ok": true,
+     "det": "",
+     "t": "2026-11-30T00:27:30.457Z"
+    },
+    {
+     "ids": "FE-57",
+     "what": "R5 admin lanza actualización por etapas",
+     "ok": true,
+     "det": "",
+     "t": "2026-11-30T00:27:32.877Z"
+    }
+   ]
+  },
+  {
+   "archivo": "e2e_journeys_6",
+   "harness": "e2e_f5",
+   "base": "https://d1g2zzruwt6jg.cloudfront.net",
+   "rows": [
+    {
+     "ids": "FE-54",
+     "what": "R6 rotar certificado desde la consola",
+     "ok": false,
+     "det": "locator.click: Timeout 15000ms exceeded.",
+     "t": "2026-11-30T00:21:10.220Z"
+    },
+    {
+     "ids": "FE-62",
+     "what": "R6 abrir sesión de mantenimiento",
+     "ok": false,
+     "det": "locator.fill: Timeout 15000ms exceeded.",
+     "t": "2026-11-30T00:21:27.699Z"
+    },
+    {
+     "ids": "FE-81",
+     "what": "R6 crear espacio desde plantilla",
+     "ok": false,
+     "det": "locator.click: Timeout 15000ms exceeded.",
+     "t": "2026-11-30T00:21:45.450Z"
+    }
+   ]
+  },
+  {
+   "archivo": "e2e_journeys_7",
+   "harness": "e2e_f5",
+   "base": "https://d1g2zzruwt6jg.cloudfront.net",
+   "rows": [
+    {
+     "ids": "FE-62",
+     "what": "R6 abrir sesión de mantenimiento",
+     "ok": true,
+     "det": "",
+     "t": "2026-11-30T01:45:24.464Z"
+    },
+    {
+     "ids": "FE-81",
+     "what": "R6 crear espacio desde plantilla",
+     "ok": false,
+     "det": "locator.click: Timeout 15000ms exceeded.",
+     "t": "2026-11-30T01:45:42.360Z"
+    }
+   ]
+  },
+  {
+   "archivo": "e2e_journeys_8",
+   "harness": "e2e_f5",
+   "base": "https://d1g2zzruwt6jg.cloudfront.net",
+   "rows": [
+    {
+     "ids": "FE-62",
+     "what": "R6 abrir sesión de mantenimiento",
+     "ok": true,
+     "det": "",
+     "t": "2026-11-30T01:54:17.063Z"
+    },
+    {
+     "ids": "FE-81",
+     "what": "R6 crear espacio desde plantilla",
+     "ok": true,
+     "det": "",
+     "t": "2026-11-30T01:54:20.232Z"
+    },
+    {
+     "ids": "FE-81",
+     "what": "R6 crear espacio desde plantilla: texto vetado a la vista",
+     "ok": false,
+     "det": "prueba",
+     "t": "2026-11-30T01:54:20.233Z"
+    }
+   ]
+  }
+ ]
+}

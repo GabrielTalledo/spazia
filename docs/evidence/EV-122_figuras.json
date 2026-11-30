@@ -1,0 +1,915 @@
+{
+ "nota": "",
+ "ejecuciones": [
+  {
+   "archivo": "e2e_figs",
+   "harness": "e2e_f5",
+   "base": "https://d1g2zzruwt6jg.cloudfront.net",
+   "rows": [
+    {
+     "ids": "FIG",
+     "what": "calendario operator 1366 light",
+     "ok": true,
+     "det": "C:/Users/GABRIE~1/AppData/Local/Temp/spazia-f5/figs/calendario_operator_1366_light.png ruta=/events desborda=false vetado=",
+     "t": "2026-11-30T00:06:30.367Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "calendario operator 1366 dark",
+     "ok": true,
+     "det": "C:/Users/GABRIE~1/AppData/Local/Temp/spazia-f5/figs/calendario_operator_1366_dark.png ruta=/events desborda=false vetado=",
+     "t": "2026-11-30T00:06:36.076Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "calendario operator 390 light",
+     "ok": true,
+     "det": "C:/Users/GABRIE~1/AppData/Local/Temp/spazia-f5/figs/calendario_operator_390_light.png ruta=/events desborda=false vetado=",
+     "t": "2026-11-30T00:06:41.710Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "calendario operator 390 dark",
+     "ok": true,
+     "det": "C:/Users/GABRIE~1/AppData/Local/Temp/spazia-f5/figs/calendario_operator_390_dark.png ruta=/events desborda=false vetado=",
+     "t": "2026-11-30T00:06:47.573Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "tablero operator 1366 light",
+     "ok": true,
+     "det": "C:/Users/GABRIE~1/AppData/Local/Temp/spazia-f5/figs/tablero_operator_1366_light.png ruta=/ops/board desborda=false vetado=",
+     "t": "2026-11-30T00:06:53.329Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "tablero operator 1366 dark",
+     "ok": true,
+     "det": "C:/Users/GABRIE~1/AppData/Local/Temp/spazia-f5/figs/tablero_operator_1366_dark.png ruta=/ops/board desborda=false vetado=",
+     "t": "2026-11-30T00:06:58.857Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "tablero operator 390 light",
+     "ok": true,
+     "det": "C:/Users/GABRIE~1/AppData/Local/Temp/spazia-f5/figs/tablero_operator_390_light.png ruta=/ops/board desborda=false vetado=",
+     "t": "2026-11-30T00:07:04.398Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "tablero operator 390 dark",
+     "ok": true,
+     "det": "C:/Users/GABRIE~1/AppData/Local/Temp/spazia-f5/figs/tablero_operator_390_dark.png ruta=/ops/board desborda=false vetado=",
+     "t": "2026-11-30T00:07:10.232Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "analisis operator 1366 light",
+     "ok": true,
+     "det": "C:/Users/GABRIE~1/AppData/Local/Temp/spazia-f5/figs/analisis_operator_1366_light.png ruta=/ops/analysis desborda=false vetado=",
+     "t": "2026-11-30T00:07:16.080Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "analisis operator 1366 dark",
+     "ok": true,
+     "det": "C:/Users/GABRIE~1/AppData/Local/Temp/spazia-f5/figs/analisis_operator_1366_dark.png ruta=/ops/analysis desborda=false vetado=",
+     "t": "2026-11-30T00:07:21.915Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "analisis operator 390 light",
+     "ok": true,
+     "det": "C:/Users/GABRIE~1/AppData/Local/Temp/spazia-f5/figs/analisis_operator_390_light.png ruta=/ops/analysis desborda=false vetado=",
+     "t": "2026-11-30T00:07:27.729Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "analisis operator 390 dark",
+     "ok": true,
+     "det": "C:/Users/GABRIE~1/AppData/Local/Temp/spazia-f5/figs/analisis_operator_390_dark.png ruta=/ops/analysis desborda=false vetado=",
+     "t": "2026-11-30T00:07:34.049Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "flota admin 1366 light",
+     "ok": true,
+     "det": "C:/Users/GABRIE~1/AppData/Local/Temp/spazia-f5/figs/flota_admin_1366_light.png ruta=/admin/fleet desborda=false vetado=",
+     "t": "2026-11-30T00:07:39.470Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "flota admin 1366 dark",
+     "ok": true,
+     "det": "C:/Users/GABRIE~1/AppData/Local/Temp/spazia-f5/figs/flota_admin_1366_dark.png ruta=/admin/fleet desborda=false vetado=",
+     "t": "2026-11-30T00:07:45.915Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "flota admin 390 light",
+     "ok": true,
+     "det": "C:/Users/GABRIE~1/AppData/Local/Temp/spazia-f5/figs/flota_admin_390_light.png ruta=/admin/fleet desborda=false vetado=",
+     "t": "2026-11-30T00:07:51.438Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "flota admin 390 dark",
+     "ok": true,
+     "det": "C:/Users/GABRIE~1/AppData/Local/Temp/spazia-f5/figs/flota_admin_390_dark.png ruta=/admin/fleet desborda=false vetado=",
+     "t": "2026-11-30T00:07:56.788Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "encuestas operator 1366 light",
+     "ok": true,
+     "det": "C:/Users/GABRIE~1/AppData/Local/Temp/spazia-f5/figs/encuestas_operator_1366_light.png ruta=/ops/surveys desborda=false vetado=",
+     "t": "2026-11-30T00:08:02.336Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "encuestas operator 1366 dark",
+     "ok": true,
+     "det": "C:/Users/GABRIE~1/AppData/Local/Temp/spazia-f5/figs/encuestas_operator_1366_dark.png ruta=/ops/surveys desborda=false vetado=",
+     "t": "2026-11-30T00:08:07.905Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "encuestas operator 390 light",
+     "ok": true,
+     "det": "C:/Users/GABRIE~1/AppData/Local/Temp/spazia-f5/figs/encuestas_operator_390_light.png ruta=/ops/surveys desborda=false vetado=",
+     "t": "2026-11-30T00:08:13.605Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "encuestas operator 390 dark",
+     "ok": true,
+     "det": "C:/Users/GABRIE~1/AppData/Local/Temp/spazia-f5/figs/encuestas_operator_390_dark.png ruta=/ops/surveys desborda=false vetado=",
+     "t": "2026-11-30T00:08:19.273Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "activos operator 1366 light",
+     "ok": true,
+     "det": "C:/Users/GABRIE~1/AppData/Local/Temp/spazia-f5/figs/activos_operator_1366_light.png ruta=/ops/assets desborda=false vetado=",
+     "t": "2026-11-30T00:08:24.805Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "activos operator 1366 dark",
+     "ok": true,
+     "det": "C:/Users/GABRIE~1/AppData/Local/Temp/spazia-f5/figs/activos_operator_1366_dark.png ruta=/ops/assets desborda=false vetado=",
+     "t": "2026-11-30T00:08:30.587Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "activos operator 390 light",
+     "ok": true,
+     "det": "C:/Users/GABRIE~1/AppData/Local/Temp/spazia-f5/figs/activos_operator_390_light.png ruta=/ops/assets desborda=false vetado=",
+     "t": "2026-11-30T00:08:36.374Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "activos operator 390 dark",
+     "ok": true,
+     "det": "C:/Users/GABRIE~1/AppData/Local/Temp/spazia-f5/figs/activos_operator_390_dark.png ruta=/ops/assets desborda=false vetado=",
+     "t": "2026-11-30T00:08:42.074Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "incidencias operator 1366 light",
+     "ok": true,
+     "det": "C:/Users/GABRIE~1/AppData/Local/Temp/spazia-f5/figs/incidencias_operator_1366_light.png ruta=/ops/incidents desborda=false vetado=",
+     "t": "2026-11-30T00:08:47.843Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "incidencias operator 1366 dark",
+     "ok": true,
+     "det": "C:/Users/GABRIE~1/AppData/Local/Temp/spazia-f5/figs/incidencias_operator_1366_dark.png ruta=/ops/incidents desborda=false vetado=",
+     "t": "2026-11-30T00:08:53.546Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "incidencias operator 390 light",
+     "ok": true,
+     "det": "C:/Users/GABRIE~1/AppData/Local/Temp/spazia-f5/figs/incidencias_operator_390_light.png ruta=/ops/incidents desborda=false vetado=",
+     "t": "2026-11-30T00:08:59.523Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "incidencias operator 390 dark",
+     "ok": true,
+     "det": "C:/Users/GABRIE~1/AppData/Local/Temp/spazia-f5/figs/incidencias_operator_390_dark.png ruta=/ops/incidents desborda=false vetado=",
+     "t": "2026-11-30T00:09:05.387Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "datos_abiertos admin 1366 light",
+     "ok": true,
+     "det": "C:/Users/GABRIE~1/AppData/Local/Temp/spazia-f5/figs/datos_abiertos_admin_1366_light.png ruta=/admin/open-data desborda=false vetado=",
+     "t": "2026-11-30T00:09:10.888Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "datos_abiertos admin 1366 dark",
+     "ok": true,
+     "det": "C:/Users/GABRIE~1/AppData/Local/Temp/spazia-f5/figs/datos_abiertos_admin_1366_dark.png ruta=/admin/open-data desborda=false vetado=",
+     "t": "2026-11-30T00:09:16.301Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "datos_abiertos admin 390 light",
+     "ok": true,
+     "det": "C:/Users/GABRIE~1/AppData/Local/Temp/spazia-f5/figs/datos_abiertos_admin_390_light.png ruta=/admin/open-data desborda=false vetado=",
+     "t": "2026-11-30T00:09:21.670Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "datos_abiertos admin 390 dark",
+     "ok": true,
+     "det": "C:/Users/GABRIE~1/AppData/Local/Temp/spazia-f5/figs/datos_abiertos_admin_390_dark.png ruta=/admin/open-data desborda=false vetado=",
+     "t": "2026-11-30T00:09:27.071Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "plantillas admin 1366 light",
+     "ok": true,
+     "det": "C:/Users/GABRIE~1/AppData/Local/Temp/spazia-f5/figs/plantillas_admin_1366_light.png ruta=/admin/space-templates desborda=false vetado=",
+     "t": "2026-11-30T00:09:32.445Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "plantillas admin 1366 dark",
+     "ok": true,
+     "det": "C:/Users/GABRIE~1/AppData/Local/Temp/spazia-f5/figs/plantillas_admin_1366_dark.png ruta=/admin/space-templates desborda=false vetado=",
+     "t": "2026-11-30T00:09:37.884Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "plantillas admin 390 light",
+     "ok": true,
+     "det": "C:/Users/GABRIE~1/AppData/Local/Temp/spazia-f5/figs/plantillas_admin_390_light.png ruta=/admin/space-templates desborda=false vetado=",
+     "t": "2026-11-30T00:09:43.301Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "plantillas admin 390 dark",
+     "ok": true,
+     "det": "C:/Users/GABRIE~1/AppData/Local/Temp/spazia-f5/figs/plantillas_admin_390_dark.png ruta=/admin/space-templates desborda=false vetado=",
+     "t": "2026-11-30T00:09:48.667Z"
+    }
+   ]
+  },
+  {
+   "archivo": "e2e_figs_a",
+   "harness": "e2e_f5",
+   "base": "https://d1g2zzruwt6jg.cloudfront.net",
+   "rows": [
+    {
+     "ids": "FIG",
+     "what": "calendario operator 1366 light",
+     "ok": true,
+     "det": "C:/Users/GABRIE~1/AppData/Local/Temp/spazia-f5/figs/calendario_operator_1366_light.png ruta=/events desborda=false vetado=",
+     "t": "2026-11-30T00:06:30.367Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "calendario operator 1366 dark",
+     "ok": true,
+     "det": "C:/Users/GABRIE~1/AppData/Local/Temp/spazia-f5/figs/calendario_operator_1366_dark.png ruta=/events desborda=false vetado=",
+     "t": "2026-11-30T00:06:36.076Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "calendario operator 390 light",
+     "ok": true,
+     "det": "C:/Users/GABRIE~1/AppData/Local/Temp/spazia-f5/figs/calendario_operator_390_light.png ruta=/events desborda=false vetado=",
+     "t": "2026-11-30T00:06:41.710Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "calendario operator 390 dark",
+     "ok": true,
+     "det": "C:/Users/GABRIE~1/AppData/Local/Temp/spazia-f5/figs/calendario_operator_390_dark.png ruta=/events desborda=false vetado=",
+     "t": "2026-11-30T00:06:47.573Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "tablero operator 1366 light",
+     "ok": true,
+     "det": "C:/Users/GABRIE~1/AppData/Local/Temp/spazia-f5/figs/tablero_operator_1366_light.png ruta=/ops/board desborda=false vetado=",
+     "t": "2026-11-30T00:06:53.329Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "tablero operator 1366 dark",
+     "ok": true,
+     "det": "C:/Users/GABRIE~1/AppData/Local/Temp/spazia-f5/figs/tablero_operator_1366_dark.png ruta=/ops/board desborda=false vetado=",
+     "t": "2026-11-30T00:06:58.857Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "tablero operator 390 light",
+     "ok": true,
+     "det": "C:/Users/GABRIE~1/AppData/Local/Temp/spazia-f5/figs/tablero_operator_390_light.png ruta=/ops/board desborda=false vetado=",
+     "t": "2026-11-30T00:07:04.398Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "tablero operator 390 dark",
+     "ok": true,
+     "det": "C:/Users/GABRIE~1/AppData/Local/Temp/spazia-f5/figs/tablero_operator_390_dark.png ruta=/ops/board desborda=false vetado=",
+     "t": "2026-11-30T00:07:10.232Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "analisis operator 1366 light",
+     "ok": true,
+     "det": "C:/Users/GABRIE~1/AppData/Local/Temp/spazia-f5/figs/analisis_operator_1366_light.png ruta=/ops/analysis desborda=false vetado=",
+     "t": "2026-11-30T00:07:16.080Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "analisis operator 1366 dark",
+     "ok": true,
+     "det": "C:/Users/GABRIE~1/AppData/Local/Temp/spazia-f5/figs/analisis_operator_1366_dark.png ruta=/ops/analysis desborda=false vetado=",
+     "t": "2026-11-30T00:07:21.915Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "analisis operator 390 light",
+     "ok": true,
+     "det": "C:/Users/GABRIE~1/AppData/Local/Temp/spazia-f5/figs/analisis_operator_390_light.png ruta=/ops/analysis desborda=false vetado=",
+     "t": "2026-11-30T00:07:27.729Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "analisis operator 390 dark",
+     "ok": true,
+     "det": "C:/Users/GABRIE~1/AppData/Local/Temp/spazia-f5/figs/analisis_operator_390_dark.png ruta=/ops/analysis desborda=false vetado=",
+     "t": "2026-11-30T00:07:34.049Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "flota admin 1366 light",
+     "ok": true,
+     "det": "C:/Users/GABRIE~1/AppData/Local/Temp/spazia-f5/figs/flota_admin_1366_light.png ruta=/admin/fleet desborda=false vetado=",
+     "t": "2026-11-30T00:07:39.470Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "flota admin 1366 dark",
+     "ok": true,
+     "det": "C:/Users/GABRIE~1/AppData/Local/Temp/spazia-f5/figs/flota_admin_1366_dark.png ruta=/admin/fleet desborda=false vetado=",
+     "t": "2026-11-30T00:07:45.915Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "flota admin 390 light",
+     "ok": true,
+     "det": "C:/Users/GABRIE~1/AppData/Local/Temp/spazia-f5/figs/flota_admin_390_light.png ruta=/admin/fleet desborda=false vetado=",
+     "t": "2026-11-30T00:07:51.438Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "flota admin 390 dark",
+     "ok": true,
+     "det": "C:/Users/GABRIE~1/AppData/Local/Temp/spazia-f5/figs/flota_admin_390_dark.png ruta=/admin/fleet desborda=false vetado=",
+     "t": "2026-11-30T00:07:56.788Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "encuestas operator 1366 light",
+     "ok": true,
+     "det": "C:/Users/GABRIE~1/AppData/Local/Temp/spazia-f5/figs/encuestas_operator_1366_light.png ruta=/ops/surveys desborda=false vetado=",
+     "t": "2026-11-30T00:08:02.336Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "encuestas operator 1366 dark",
+     "ok": true,
+     "det": "C:/Users/GABRIE~1/AppData/Local/Temp/spazia-f5/figs/encuestas_operator_1366_dark.png ruta=/ops/surveys desborda=false vetado=",
+     "t": "2026-11-30T00:08:07.905Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "encuestas operator 390 light",
+     "ok": true,
+     "det": "C:/Users/GABRIE~1/AppData/Local/Temp/spazia-f5/figs/encuestas_operator_390_light.png ruta=/ops/surveys desborda=false vetado=",
+     "t": "2026-11-30T00:08:13.605Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "encuestas operator 390 dark",
+     "ok": true,
+     "det": "C:/Users/GABRIE~1/AppData/Local/Temp/spazia-f5/figs/encuestas_operator_390_dark.png ruta=/ops/surveys desborda=false vetado=",
+     "t": "2026-11-30T00:08:19.273Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "activos operator 1366 light",
+     "ok": true,
+     "det": "C:/Users/GABRIE~1/AppData/Local/Temp/spazia-f5/figs/activos_operator_1366_light.png ruta=/ops/assets desborda=false vetado=",
+     "t": "2026-11-30T00:08:24.805Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "activos operator 1366 dark",
+     "ok": true,
+     "det": "C:/Users/GABRIE~1/AppData/Local/Temp/spazia-f5/figs/activos_operator_1366_dark.png ruta=/ops/assets desborda=false vetado=",
+     "t": "2026-11-30T00:08:30.587Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "activos operator 390 light",
+     "ok": true,
+     "det": "C:/Users/GABRIE~1/AppData/Local/Temp/spazia-f5/figs/activos_operator_390_light.png ruta=/ops/assets desborda=false vetado=",
+     "t": "2026-11-30T00:08:36.374Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "activos operator 390 dark",
+     "ok": true,
+     "det": "C:/Users/GABRIE~1/AppData/Local/Temp/spazia-f5/figs/activos_operator_390_dark.png ruta=/ops/assets desborda=false vetado=",
+     "t": "2026-11-30T00:08:42.074Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "incidencias operator 1366 light",
+     "ok": true,
+     "det": "C:/Users/GABRIE~1/AppData/Local/Temp/spazia-f5/figs/incidencias_operator_1366_light.png ruta=/ops/incidents desborda=false vetado=",
+     "t": "2026-11-30T00:08:47.843Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "incidencias operator 1366 dark",
+     "ok": true,
+     "det": "C:/Users/GABRIE~1/AppData/Local/Temp/spazia-f5/figs/incidencias_operator_1366_dark.png ruta=/ops/incidents desborda=false vetado=",
+     "t": "2026-11-30T00:08:53.546Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "incidencias operator 390 light",
+     "ok": true,
+     "det": "C:/Users/GABRIE~1/AppData/Local/Temp/spazia-f5/figs/incidencias_operator_390_light.png ruta=/ops/incidents desborda=false vetado=",
+     "t": "2026-11-30T00:08:59.523Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "incidencias operator 390 dark",
+     "ok": true,
+     "det": "C:/Users/GABRIE~1/AppData/Local/Temp/spazia-f5/figs/incidencias_operator_390_dark.png ruta=/ops/incidents desborda=false vetado=",
+     "t": "2026-11-30T00:09:05.387Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "datos_abiertos admin 1366 light",
+     "ok": true,
+     "det": "C:/Users/GABRIE~1/AppData/Local/Temp/spazia-f5/figs/datos_abiertos_admin_1366_light.png ruta=/admin/open-data desborda=false vetado=",
+     "t": "2026-11-30T00:09:10.888Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "datos_abiertos admin 1366 dark",
+     "ok": true,
+     "det": "C:/Users/GABRIE~1/AppData/Local/Temp/spazia-f5/figs/datos_abiertos_admin_1366_dark.png ruta=/admin/open-data desborda=false vetado=",
+     "t": "2026-11-30T00:09:16.301Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "datos_abiertos admin 390 light",
+     "ok": true,
+     "det": "C:/Users/GABRIE~1/AppData/Local/Temp/spazia-f5/figs/datos_abiertos_admin_390_light.png ruta=/admin/open-data desborda=false vetado=",
+     "t": "2026-11-30T00:09:21.670Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "datos_abiertos admin 390 dark",
+     "ok": true,
+     "det": "C:/Users/GABRIE~1/AppData/Local/Temp/spazia-f5/figs/datos_abiertos_admin_390_dark.png ruta=/admin/open-data desborda=false vetado=",
+     "t": "2026-11-30T00:09:27.071Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "plantillas admin 1366 light",
+     "ok": true,
+     "det": "C:/Users/GABRIE~1/AppData/Local/Temp/spazia-f5/figs/plantillas_admin_1366_light.png ruta=/admin/space-templates desborda=false vetado=",
+     "t": "2026-11-30T00:09:32.445Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "plantillas admin 1366 dark",
+     "ok": true,
+     "det": "C:/Users/GABRIE~1/AppData/Local/Temp/spazia-f5/figs/plantillas_admin_1366_dark.png ruta=/admin/space-templates desborda=false vetado=",
+     "t": "2026-11-30T00:09:37.884Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "plantillas admin 390 light",
+     "ok": true,
+     "det": "C:/Users/GABRIE~1/AppData/Local/Temp/spazia-f5/figs/plantillas_admin_390_light.png ruta=/admin/space-templates desborda=false vetado=",
+     "t": "2026-11-30T00:09:43.301Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "plantillas admin 390 dark",
+     "ok": true,
+     "det": "C:/Users/GABRIE~1/AppData/Local/Temp/spazia-f5/figs/plantillas_admin_390_dark.png ruta=/admin/space-templates desborda=false vetado=",
+     "t": "2026-11-30T00:09:48.667Z"
+    }
+   ]
+  },
+  {
+   "archivo": "e2e_figs_b",
+   "harness": "e2e_f5",
+   "base": "https://d1g2zzruwt6jg.cloudfront.net",
+   "rows": [
+    {
+     "ids": "FIG",
+     "what": "calendario operator 1366 light",
+     "ok": true,
+     "det": "docs/evidence/figs_f5/nube/calendario_operator_1366_light.png ruta=/events desborda=false vetado=",
+     "t": "2026-11-30T01:09:00.420Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "calendario operator 1366 dark",
+     "ok": true,
+     "det": "docs/evidence/figs_f5/nube/calendario_operator_1366_dark.png ruta=/events desborda=false vetado=",
+     "t": "2026-11-30T01:09:05.983Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "calendario operator 390 light",
+     "ok": true,
+     "det": "docs/evidence/figs_f5/nube/calendario_operator_390_light.png ruta=/events desborda=false vetado=",
+     "t": "2026-11-30T01:09:11.563Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "calendario operator 390 dark",
+     "ok": true,
+     "det": "docs/evidence/figs_f5/nube/calendario_operator_390_dark.png ruta=/events desborda=false vetado=",
+     "t": "2026-11-30T01:09:17.264Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "calendario operator 1920 light",
+     "ok": true,
+     "det": "docs/evidence/figs_f5/nube/calendario_operator_1920_light.png ruta=/events desborda=false vetado=",
+     "t": "2026-11-30T01:09:22.854Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "calendario operator 1920 dark",
+     "ok": true,
+     "det": "docs/evidence/figs_f5/nube/calendario_operator_1920_dark.png ruta=/events desborda=false vetado=",
+     "t": "2026-11-30T01:09:28.639Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "tablero operator 1366 light",
+     "ok": true,
+     "det": "docs/evidence/figs_f5/nube/tablero_operator_1366_light.png ruta=/ops/board desborda=false vetado=",
+     "t": "2026-11-30T01:09:34.241Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "tablero operator 1366 dark",
+     "ok": true,
+     "det": "docs/evidence/figs_f5/nube/tablero_operator_1366_dark.png ruta=/ops/board desborda=false vetado=",
+     "t": "2026-11-30T01:09:39.857Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "tablero operator 390 light",
+     "ok": true,
+     "det": "docs/evidence/figs_f5/nube/tablero_operator_390_light.png ruta=/ops/board desborda=false vetado=",
+     "t": "2026-11-30T01:09:45.757Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "tablero operator 390 dark",
+     "ok": true,
+     "det": "docs/evidence/figs_f5/nube/tablero_operator_390_dark.png ruta=/ops/board desborda=false vetado=",
+     "t": "2026-11-30T01:09:51.323Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "tablero operator 1920 light",
+     "ok": true,
+     "det": "docs/evidence/figs_f5/nube/tablero_operator_1920_light.png ruta=/ops/board desborda=false vetado=",
+     "t": "2026-11-30T01:09:57.017Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "tablero operator 1920 dark",
+     "ok": true,
+     "det": "docs/evidence/figs_f5/nube/tablero_operator_1920_dark.png ruta=/ops/board desborda=false vetado=",
+     "t": "2026-11-30T01:10:02.758Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "flota admin 1366 light",
+     "ok": true,
+     "det": "docs/evidence/figs_f5/nube/flota_admin_1366_light.png ruta=/admin/fleet desborda=false vetado=",
+     "t": "2026-11-30T01:10:08.015Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "flota admin 1366 dark",
+     "ok": true,
+     "det": "docs/evidence/figs_f5/nube/flota_admin_1366_dark.png ruta=/admin/fleet desborda=false vetado=",
+     "t": "2026-11-30T01:10:13.532Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "flota admin 390 light",
+     "ok": true,
+     "det": "docs/evidence/figs_f5/nube/flota_admin_390_light.png ruta=/admin/fleet desborda=false vetado=",
+     "t": "2026-11-30T01:10:18.796Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "flota admin 390 dark",
+     "ok": true,
+     "det": "docs/evidence/figs_f5/nube/flota_admin_390_dark.png ruta=/admin/fleet desborda=false vetado=",
+     "t": "2026-11-30T01:10:24.206Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "flota admin 1920 light",
+     "ok": true,
+     "det": "docs/evidence/figs_f5/nube/flota_admin_1920_light.png ruta=/admin/fleet desborda=false vetado=",
+     "t": "2026-11-30T01:10:29.701Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "flota admin 1920 dark",
+     "ok": true,
+     "det": "docs/evidence/figs_f5/nube/flota_admin_1920_dark.png ruta=/admin/fleet desborda=false vetado=",
+     "t": "2026-11-30T01:10:35.038Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "encuestas operator 1366 light",
+     "ok": true,
+     "det": "docs/evidence/figs_f5/nube/encuestas_operator_1366_light.png ruta=/ops/surveys desborda=false vetado=",
+     "t": "2026-11-30T01:10:40.585Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "encuestas operator 1366 dark",
+     "ok": true,
+     "det": "docs/evidence/figs_f5/nube/encuestas_operator_1366_dark.png ruta=/ops/surveys desborda=false vetado=",
+     "t": "2026-11-30T01:10:46.120Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "encuestas operator 390 light",
+     "ok": true,
+     "det": "docs/evidence/figs_f5/nube/encuestas_operator_390_light.png ruta=/ops/surveys desborda=false vetado=",
+     "t": "2026-11-30T01:10:51.774Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "encuestas operator 390 dark",
+     "ok": true,
+     "det": "docs/evidence/figs_f5/nube/encuestas_operator_390_dark.png ruta=/ops/surveys desborda=false vetado=",
+     "t": "2026-11-30T01:10:57.592Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "encuestas operator 1920 light",
+     "ok": true,
+     "det": "docs/evidence/figs_f5/nube/encuestas_operator_1920_light.png ruta=/ops/surveys desborda=false vetado=",
+     "t": "2026-11-30T01:11:03.278Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "encuestas operator 1920 dark",
+     "ok": true,
+     "det": "docs/evidence/figs_f5/nube/encuestas_operator_1920_dark.png ruta=/ops/surveys desborda=false vetado=",
+     "t": "2026-11-30T01:11:08.887Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "activos operator 1366 light",
+     "ok": true,
+     "det": "docs/evidence/figs_f5/nube/activos_operator_1366_light.png ruta=/ops/assets desborda=false vetado=",
+     "t": "2026-11-30T01:11:14.453Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "activos operator 1366 dark",
+     "ok": true,
+     "det": "docs/evidence/figs_f5/nube/activos_operator_1366_dark.png ruta=/ops/assets desborda=false vetado=",
+     "t": "2026-11-30T01:11:19.951Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "activos operator 390 light",
+     "ok": true,
+     "det": "docs/evidence/figs_f5/nube/activos_operator_390_light.png ruta=/ops/assets desborda=false vetado=",
+     "t": "2026-11-30T01:11:25.637Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "activos operator 390 dark",
+     "ok": true,
+     "det": "docs/evidence/figs_f5/nube/activos_operator_390_dark.png ruta=/ops/assets desborda=false vetado=",
+     "t": "2026-11-30T01:11:31.253Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "activos operator 1920 light",
+     "ok": true,
+     "det": "docs/evidence/figs_f5/nube/activos_operator_1920_light.png ruta=/ops/assets desborda=false vetado=",
+     "t": "2026-11-30T01:11:36.894Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "activos operator 1920 dark",
+     "ok": true,
+     "det": "docs/evidence/figs_f5/nube/activos_operator_1920_dark.png ruta=/ops/assets desborda=false vetado=",
+     "t": "2026-11-30T01:11:42.596Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "incidencias operator 1366 light",
+     "ok": true,
+     "det": "docs/evidence/figs_f5/nube/incidencias_operator_1366_light.png ruta=/ops/incidents desborda=false vetado=",
+     "t": "2026-11-30T01:11:48.158Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "incidencias operator 1366 dark",
+     "ok": true,
+     "det": "docs/evidence/figs_f5/nube/incidencias_operator_1366_dark.png ruta=/ops/incidents desborda=false vetado=",
+     "t": "2026-11-30T01:11:53.717Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "incidencias operator 390 light",
+     "ok": true,
+     "det": "docs/evidence/figs_f5/nube/incidencias_operator_390_light.png ruta=/ops/incidents desborda=false vetado=",
+     "t": "2026-11-30T01:11:59.421Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "incidencias operator 390 dark",
+     "ok": true,
+     "det": "docs/evidence/figs_f5/nube/incidencias_operator_390_dark.png ruta=/ops/incidents desborda=false vetado=",
+     "t": "2026-11-30T01:12:05.184Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "incidencias operator 1920 light",
+     "ok": true,
+     "det": "docs/evidence/figs_f5/nube/incidencias_operator_1920_light.png ruta=/ops/incidents desborda=false vetado=",
+     "t": "2026-11-30T01:12:10.735Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "incidencias operator 1920 dark",
+     "ok": true,
+     "det": "docs/evidence/figs_f5/nube/incidencias_operator_1920_dark.png ruta=/ops/incidents desborda=false vetado=",
+     "t": "2026-11-30T01:12:16.303Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "datos_abiertos admin 1366 light",
+     "ok": true,
+     "det": "docs/evidence/figs_f5/nube/datos_abiertos_admin_1366_light.png ruta=/admin/open-data desborda=false vetado=",
+     "t": "2026-11-30T01:12:21.552Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "datos_abiertos admin 1366 dark",
+     "ok": true,
+     "det": "docs/evidence/figs_f5/nube/datos_abiertos_admin_1366_dark.png ruta=/admin/open-data desborda=false vetado=",
+     "t": "2026-11-30T01:12:26.815Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "datos_abiertos admin 390 light",
+     "ok": true,
+     "det": "docs/evidence/figs_f5/nube/datos_abiertos_admin_390_light.png ruta=/admin/open-data desborda=false vetado=",
+     "t": "2026-11-30T01:12:32.047Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "datos_abiertos admin 390 dark",
+     "ok": true,
+     "det": "docs/evidence/figs_f5/nube/datos_abiertos_admin_390_dark.png ruta=/admin/open-data desborda=false vetado=",
+     "t": "2026-11-30T01:12:37.355Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "datos_abiertos admin 1920 light",
+     "ok": true,
+     "det": "docs/evidence/figs_f5/nube/datos_abiertos_admin_1920_light.png ruta=/admin/open-data desborda=false vetado=",
+     "t": "2026-11-30T01:12:42.647Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "datos_abiertos admin 1920 dark",
+     "ok": true,
+     "det": "docs/evidence/figs_f5/nube/datos_abiertos_admin_1920_dark.png ruta=/admin/open-data desborda=false vetado=",
+     "t": "2026-11-30T01:12:47.858Z"
+    }
+   ]
+  },
+  {
+   "archivo": "e2e_figs_c",
+   "harness": "e2e_f5",
+   "base": "https://d1g2zzruwt6jg.cloudfront.net",
+   "rows": [
+    {
+     "ids": "FIG",
+     "what": "analisis operator 1366 light",
+     "ok": true,
+     "det": "docs/evidence/figs_f5/nube/analisis_operator_1366_light.png ruta=/ops/analysis desborda=false vetado=",
+     "t": "2026-11-30T01:45:48.706Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "analisis operator 1366 dark",
+     "ok": true,
+     "det": "docs/evidence/figs_f5/nube/analisis_operator_1366_dark.png ruta=/ops/analysis desborda=false vetado=",
+     "t": "2026-11-30T01:45:54.210Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "analisis operator 390 light",
+     "ok": true,
+     "det": "docs/evidence/figs_f5/nube/analisis_operator_390_light.png ruta=/ops/analysis desborda=false vetado=",
+     "t": "2026-11-30T01:45:59.719Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "analisis operator 390 dark",
+     "ok": true,
+     "det": "docs/evidence/figs_f5/nube/analisis_operator_390_dark.png ruta=/ops/analysis desborda=false vetado=",
+     "t": "2026-11-30T01:46:05.437Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "analisis operator 1920 light",
+     "ok": true,
+     "det": "docs/evidence/figs_f5/nube/analisis_operator_1920_light.png ruta=/ops/analysis desborda=false vetado=",
+     "t": "2026-11-30T01:46:11.088Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "analisis operator 1920 dark",
+     "ok": true,
+     "det": "docs/evidence/figs_f5/nube/analisis_operator_1920_dark.png ruta=/ops/analysis desborda=false vetado=",
+     "t": "2026-11-30T01:46:16.559Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "plantillas admin 1366 light",
+     "ok": true,
+     "det": "docs/evidence/figs_f5/nube/plantillas_admin_1366_light.png ruta=/admin/space-templates desborda=false vetado=",
+     "t": "2026-11-30T01:46:21.828Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "plantillas admin 1366 dark",
+     "ok": true,
+     "det": "docs/evidence/figs_f5/nube/plantillas_admin_1366_dark.png ruta=/admin/space-templates desborda=false vetado=",
+     "t": "2026-11-30T01:46:27.080Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "plantillas admin 390 light",
+     "ok": true,
+     "det": "docs/evidence/figs_f5/nube/plantillas_admin_390_light.png ruta=/admin/space-templates desborda=false vetado=",
+     "t": "2026-11-30T01:46:32.337Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "plantillas admin 390 dark",
+     "ok": true,
+     "det": "docs/evidence/figs_f5/nube/plantillas_admin_390_dark.png ruta=/admin/space-templates desborda=false vetado=",
+     "t": "2026-11-30T01:46:37.572Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "plantillas admin 1920 light",
+     "ok": true,
+     "det": "docs/evidence/figs_f5/nube/plantillas_admin_1920_light.png ruta=/admin/space-templates desborda=false vetado=",
+     "t": "2026-11-30T01:46:42.978Z"
+    },
+    {
+     "ids": "FIG",
+     "what": "plantillas admin 1920 dark",
+     "ok": true,
+     "det": "docs/evidence/figs_f5/nube/plantillas_admin_1920_dark.png ruta=/admin/space-templates desborda=false vetado=",
+     "t": "2026-11-30T01:46:48.304Z"
+    }
+   ]
+  }
+ ]
+}
