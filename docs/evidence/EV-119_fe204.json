@@ -1,0 +1,18 @@
+{
+ "nota": "",
+ "ejecuciones": [
+  {
+   "archivo": "fe204",
+   "harness": "ask.py",
+   "base": "https://d1g2zzruwt6jg.cloudfront.net",
+   "rows": [
+    {
+     "ids": "FE-204",
+     "what": "el asistente propone la cancelación sin ejecutarla y la persona la confirma",
+     "ok": true,
+     "det": "POST mensaje 200; 1 propuesta (list_my_reservations, propose_reservation_cancellation); confirmación 200. Un intento previo respondió 429 quota_exhausted (cupo diario de la cuenta de prueba, repuesto para repetir)."
+    }
+   ]
+  }
+ ]
+}
