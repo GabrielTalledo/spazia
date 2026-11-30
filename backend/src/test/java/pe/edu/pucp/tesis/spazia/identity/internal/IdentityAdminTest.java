@@ -132,5 +132,9 @@ class IdentityAdminTest {
         assertThat(status(as(put("/api/v1/me/preferences").content(save), user))).isEqualTo(200);
         assertThat(status(as(put("/api/v1/me/preferences").content(save), user))).isEqualTo(409);
         assertThat(status(as(put("/api/v1/me/preferences").content("{\"expected_version\":1,\"values\":{\"mode\":\"neon\"}}"), user))).isEqualTo(400);
+        String added = values.replaceFirst("\"backdrop\":\"[a-z]+\"", "\"backdrop\":\"nodes\"")
+                .replaceFirst("\"font_body\":\"[a-z-]+\"", "\"font_body\":\"sora\"");
+        assertThat(added).contains("\"backdrop\":\"nodes\"", "\"font_body\":\"sora\"");
+        assertThat(status(as(put("/api/v1/me/preferences").content("{\"expected_version\":1,\"values\":" + added + "}"), user))).isEqualTo(200);
     }
 }

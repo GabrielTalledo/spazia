@@ -40,7 +40,7 @@
 - **R10.** La web debe construirse con React 19, Vite, Tailwind 4 y shadcn/ui sobre `tokens.css` de SPEC-004 §2.2 a §2.8 (tres capas, atributos `data-*` en `<html>`, `spazia.prefs.v1`, preajustes «Spazia» y «Clásico») (D-15, DLT-021).
 - **R11.** Todo texto visible debe salir de un catálogo único en español listo para traducción; un control determinista debe fallar ante cualquier literal visible fuera del catálogo (FE-96, DLT-019: 0 literales fuera del catálogo).
 - **R12.** La web debe ofrecer las rutas del mapa de navegación de SD-01 (SPEC-004 §2.9); una ruta no construida debe ocultarse del menú y, abierta por URL, mostrar un estado vacío; una ruta no permitida al rol debe mostrar «Esta sección no está disponible para tu rol».
-- **R13.** Cuando corre la CI de la web, un paso debe medir en gzip el grafo inicial de `/panel` y fallar si JS > 120 kB, CSS > 20 kB, fuente > 50 kB o JS + CSS > 140 kB (SPEC-004 §2.11, RNF-17, X-24, X-26; valores ESTIMADO).
+- **R13.** Cuando corre la CI de la web, un paso debe medir en gzip el grafo inicial de `/panel` y fallar si JS > 120 kB, CSS > 20 kB, fuente > 51 kB (DLT-051) o JS + CSS > 140 kB (SPEC-004 §2.11, RNF-17, X-24, X-26; valores ESTIMADO).
 - **R14.** Cuando corre el humo de la web, Playwright con axe debe dar en cada ruta construida 0 violaciones serias o críticas, 0 errores de consola, 0 términos prohibidos y 0 desplazamiento horizontal a 390 px (RNF-18, 06 §8).
 
 **C · Nodo y emulador**

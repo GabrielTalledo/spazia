@@ -17,7 +17,8 @@ describe("evaluate", () => {
   it("falla si un recurso supera su tope aunque la suma quepa", () => {
     expect(evaluate({ js: 136, css: 1, font: 0 })).toHaveLength(1);
     expect(evaluate({ js: 10, css: 21, font: 0 })).toHaveLength(1);
-    expect(evaluate({ js: 10, css: 1, font: 51 })).toHaveLength(1);
+    expect(evaluate({ js: 10, css: 1, font: 51.01 })).toHaveLength(1);
+    expect(evaluate({ js: 10, css: 1, font: 51 })).toEqual([]);
   });
 });
 

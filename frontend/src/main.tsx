@@ -3,6 +3,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router";
 import { AppRoutes } from "./app/router";
+import "./backdrops"; // Fondos animados opcionales (FE-206): se retiran con esta línea y su carpeta.
 import { t } from "./i18n";
 import "./index.css";
 import { initPrefs } from "./theme/store";

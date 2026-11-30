@@ -6,6 +6,10 @@ type Cargador = () => Promise<unknown>;
 
 // Solo las fuentes que se descargan: las predeterminadas y «system» no tienen cargador.
 const CARGADORES: Partial<Record<FontId, Cargador>> = {
+  "public-sans": () => import("./fonts/public-sans.css"),
+  "space-grotesk": () => import("@fontsource-variable/space-grotesk/wght.css"),
+  sora: () => import("@fontsource-variable/sora/wght.css"),
+  outfit: () => import("@fontsource-variable/outfit/wght.css"),
   inter: () => import("@fontsource-variable/inter/wght.css"),
   geist: () => import("@fontsource-variable/geist/wght.css"),
   manrope: () => import("@fontsource-variable/manrope/wght.css"),

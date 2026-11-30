@@ -2,6 +2,7 @@
 // así muestran los tokens reales de esa opción. Importadas del MVP (configuracion/AppearanceCard) y rehechas sobre tokens.
 import { t } from "../../i18n";
 import { cn } from "../../lib/cn";
+import { EXTRA_BACKDROPS, type BackdropId } from "../../theme/prefs";
 import "./registerMessages";
 
 const MARCO = "relative flex h-12 overflow-hidden rounded-inner border border-border";
@@ -106,11 +107,32 @@ export function WidthPreview({ centered }: { centered: boolean }) {
   );
 }
 
-export function BackdropPreview({ subtle }: { subtle: boolean }) {
+/** Fondo en miniatura: el degradado sutil o el trazo que declara cada fondo opcional, con el acento elegido. */
+export function BackdropPreview({ value }: { value: BackdropId }) {
+  const motif = EXTRA_BACKDROPS.find((f) => f.id === value)?.motif;
   return (
     <span aria-hidden="true" className={cn(MARCO, "bg-bg")}>
-      {subtle ? (
+      {value === "subtle" ? (
         <span className="absolute inset-x-0 top-0 h-full bg-linear-to-b from-accent-soft to-transparent" />
+      ) : null}
+      {motif ? (
+        <svg
+          viewBox="0 0 192 48"
+          preserveAspectRatio="xMidYMid slice"
+          className="absolute inset-0 size-full text-accent opacity-70"
+          stroke="currentColor"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path
+            d={motif.d}
+            fill={motif.filled ? "currentColor" : "none"}
+            fillOpacity={0.18}
+            strokeOpacity={0.7}
+            vectorEffect="non-scaling-stroke"
+          />
+          {motif.dots ? <path d={motif.dots} strokeWidth={6} vectorEffect="non-scaling-stroke" /> : null}
+        </svg>
       ) : null}
       <span className="absolute bottom-1.5 left-1.5 h-4 w-10 rounded-chip border border-border bg-surface" />
     </span>

@@ -3,7 +3,7 @@
 import { LayoutPanelLeft, Palette, Type, type LucideIcon } from "lucide-react";
 import { useId, type ReactNode } from "react";
 import { t, type Key } from "../../i18n";
-import { OPTIONS, type PrefKey, type Prefs } from "../../theme/prefs";
+import { OPTIONS, backdropIds, type PrefKey, type Prefs } from "../../theme/prefs";
 import { setPref } from "../../theme/store";
 import { FontPicker } from "./FontPicker";
 import { OptionGroup, type Option } from "./OptionGroup";
@@ -24,7 +24,9 @@ type Campo = Exclude<PrefKey, "sidebarCollapsed" | "preset" | "fontBody" | "font
 
 /** Opciones de un campo con su rótulo `pref.<campo>.<valor>` y, si la hay, su miniatura y su pista. */
 function opciones<K extends Campo>(campo: K, extra?: (v: Prefs[K]) => Partial<Option<string>>): Option<string>[] {
-  return (OPTIONS[campo] as readonly string[]).map((v) => ({
+  // Los fondos incluyen los opcionales registrados (FE-206); si se retiran, quedan solo los fijos.
+  const valores: readonly string[] = campo === "backdrop" ? backdropIds() : OPTIONS[campo];
+  return valores.map((v) => ({
     value: v,
     label: t(`pref.${campo}.${v}` as Key),
     ...extra?.(v as Prefs[K]),
@@ -154,12 +156,7 @@ export function AppearanceModule({ prefs, dark }: { prefs: Prefs; dark: boolean 
         extra={(v) => ({ preview: <ShapePreview attr="corner" value={v} /> })}
       />
       <Grupo campo="depth" prefs={prefs} extra={(v) => ({ preview: <DepthPreview value={v} /> })} />
-      <Grupo
-        campo="backdrop"
-        prefs={prefs}
-        columns={2}
-        extra={(v) => ({ preview: <BackdropPreview subtle={v === "subtle"} /> })}
-      />
+      <Grupo campo="backdrop" prefs={prefs} columns={2} extra={(v) => ({ preview: <BackdropPreview value={v} /> })} />
     </Modulo>
   );
 }
