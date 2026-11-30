@@ -169,7 +169,7 @@ const JOURNEYS = {
   async 6() {
     const ad = await open("admin");
     // FE-54 en la consola solo ofrece certificados próximos a vencer; los emulados vencen en 2049 y la rotación se mide por la API (fleet_f5.py).
-    await step("FE-62", "R6 abrir sesión de mantenimiento", ad, async () => { await ad.go(`/ops/devices/${C.nodes.n1}`); await ad.page.getByRole("tab", { name: /Mantenimiento/ }).click(); if (!(await ad.page.getByRole("button", { name: /Cerrar sesión de mantenimiento/ }).first().waitFor({ timeout: 8000 }).then(() => true, () => false))) { await ad.page.getByLabel(/Motivo/).fill("Revisión programada"); await ad.page.getByRole("button", { name: /Abrir/ }).first().click(); } return ad.sees(/vence|Cerrar sesión de mantenimiento|restante/i); });
+    await step("FE-62", "R6 abrir sesión de mantenimiento", ad, async () => { await ad.go(`/ops/devices/${C.nodes.n1}`); await ad.page.getByRole("tab", { name: /Mantenimiento/ }).click(); if (!(await ad.page.getByRole("button", { name: /Cerrar sesión de mantenimiento/ }).first().waitFor({ timeout: 20000 }).then(() => true, () => false))) { await ad.page.getByLabel(/Motivo/).fill("Revisión programada"); await ad.page.getByRole("button", { name: /Abrir/ }).first().click(); } return ad.sees(/vence|Cerrar sesión de mantenimiento|restante/i); });
     await step("FE-81", "R6 crear espacio desde plantilla", ad, async () => {
       const name = `Losa del barrio ${STAMP}`;
       await ad.api("POST", "/space-templates", { name, template_kind: "slab_or_court", profile: { space_kind: "slab", capacity: 24, timezone: "America/Lima", opening_hours: Object.fromEntries(["mon", "tue", "wed", "thu", "fri", "sat", "sun"].map((d) => [d, [["08:00", "20:00"]]])), reservable: true, variables: ["temperature"], alert_rules: [], booking_policy: { slot_minutes: 60, min_minutes: 60, max_minutes: 120, max_advance_days: 60, max_active_per_user: 20, cancel_deadline_minutes: 60, no_show_release_minutes: 15, waitlist_enabled: true, check_in_required: false, waitlist_offer_minutes: 30 } } });
@@ -193,7 +193,7 @@ if (MODE === "journeys") {
   }
 } else {
   fresh();
-  for (const [name, role, path, space] of FIGS)
+  for (const [name, role, path, space] of FIGS.filter(([n]) => !ONLY.length || ONLY.includes(n)))
     for (const width of [1366, 390, 1920]) for (const theme of ["light", "dark"]) {
       const w = await open(role, width, theme);
       try {
