@@ -25,9 +25,14 @@ def ok(r, what):
 
 
 def items(path):
+    """Lee una lista completa: unas rutas devuelven un arreglo y otras páginas, y no todas admiten `limit`."""
+    paged = path in ("/spaces", "/nodes") or path.endswith("/surveys")
     out, cursor = [], None
     while True:
-        j = ok(call("admin", "GET", f"{path}?limit=100" + (f"&cursor={cursor}" if cursor else "")), path)
+        query = (["limit=100"] if paged else []) + ([f"cursor={cursor}"] if cursor else [])
+        j = ok(call("admin", "GET", path + ("?" + "&".join(query) if query else "")), path)
+        if isinstance(j, list):
+            return j
         out += j.get("items", [])
         cursor = j.get("next_cursor")
         if not cursor:
@@ -172,7 +177,8 @@ def enrich():
                 "status": status}), name)
 
     work = {w["title"]: w for space in (park, court) for w in items(f"/spaces/{space}/work-items")}
-    for offset, title in zip((2, 4, 6, 9, -1), sorted(work)):
+    pending = sorted(t for t, w in work.items() if w["status"] not in ("done", "cancelled"))
+    for offset, title in zip((2, 4, 6, 9, -1), pending):
         w = work[title]
         ok(call("operator", "PATCH", f"/spaces/{w['space_id']}/work-items/{w['work_item_id']}", {
             "title": title, "status": w["status"], "priority": w["priority"], "due_on": day(offset),
@@ -196,15 +202,23 @@ def enrich():
             (park, "equipment", "El bebedero sale con poca presión."),
             (park, "safety", "Una rama baja cruza el sendero principal.")):
         if text not in seen:
-            ok(call("user", "POST", f"/spaces/{space}/incidents", {"category": category, "description": text}), text)
+            body = {"category": category, "description": text}
+            for role in ("user", "operator", "admin"):  # cada cuenta tiene un máximo de reportes por día
+                r = call(role, "POST", f"/spaces/{space}/incidents", body)
+                if r[0] != 429:
+                    break
+            if r[0] == 429:
+                print("reporte omitido por el límite diario", text)
+            else:
+                ok(r, text)
     found = {i["description"]: (space, i) for space in (park, court) for i in items(f"/spaces/{space}/incidents")}
     for text, status, note in (
             ("El arco de fulbito se mueve al apoyarse.", "in_progress", "Se programó el ajuste de los anclajes."),
             ("Quedaron botellas junto a las bancas.", "resolved", "Se limpió la zona."),
             ("El bebedero sale con poca presión.", "in_progress", "Se revisará la llave de paso."),
             ("Faltan indicaciones para llegar a los baños.", "dismissed", "El cartel ya está en la entrada.")):
-        space, incident = found[text]
-        if incident["status"] == "open":
+        space, incident = found.get(text, (None, {}))
+        if incident.get("status") == "open":
             ok(call("operator", "PATCH", f"/spaces/{space}/incidents/{incident['incident_id']}",
                     {"status": status, "resolution_note": note}), text)
 
