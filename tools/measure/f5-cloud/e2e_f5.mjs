@@ -157,7 +157,9 @@ const JOURNEYS = {
   async 5() {
     const op = await open("operator"), ad = await open("admin");
     execFileSync("python", ["-X", "utf8", "tools/measure/f5-cloud/seed.py", "audience", "201"], { stdio: "ignore" });
-    const title = `Cambio de horario ${STAMP}`;
+    // Título realista (sin sello): el aviso llega a buzones reales de prod (CAMBIO-016). Tras medir, quitar sus copias con
+    // tools/measure/f4-cloud/pv08_dbq.py (DELETE de notification por source_id del aviso) y archivar el aviso.
+    const title = `Horario ampliado desde el ${new Date().toLocaleDateString("es-PE", { day: "numeric", month: "long" })}`;
     await op.api("POST", `/spaces/${S.booking}/notices`, { kind: "info", title, body: "El espacio amplía su horario.", status: "published", audience: { kind: "space_users" }, send_email: false });
     await step("FE-34", "R5 admin aprueba envío a 201", ad, async () => { await ad.go("/admin/send-approvals"); await ad.page.getByText(title).first().click(); await ad.page.getByRole("button", { name: /^Aprobar/ }).first().click(); const d = ad.page.getByRole("dialog").or(ad.page.getByRole("alertdialog")); if (await d.count()) await d.getByRole("button", { name: /Aprobar|Sí/ }).click(); await ad.page.waitForTimeout(1500); return !(await ad.api("GET", "/send-approvals?status=pending")).items.some((x) => x.title === title); });
     if (process.env.AGENT_VERSION) await step("FE-57", "R5 admin lanza actualización por etapas", ad, async () => {
