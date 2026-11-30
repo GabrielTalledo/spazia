@@ -62,7 +62,7 @@ spazia:
     # Clasificador de intención previo al bucle; falla cerrado.
     intent:
       enabled: true
-      prompt: assistant/prompts/guard.v1.md
+      prompt: assistant/prompts/guard.v2.md
     retry:
       max-attempts: 3
       max-retry-after: 15s

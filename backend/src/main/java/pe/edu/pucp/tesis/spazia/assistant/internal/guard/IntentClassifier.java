@@ -39,7 +39,7 @@ public class IntentClassifier {
 
     @Autowired
     IntentClassifier(ModelGateway gateway, JsonMapper mapper, @Value("${spazia.assistant.intent.enabled:true}") boolean enabled,
-            @Value("${spazia.assistant.intent.prompt:assistant/prompts/guard.v1.md}") String resource) {
+            @Value("${spazia.assistant.intent.prompt:assistant/prompts/guard.v2.md}") String resource) {
         this(gateway, mapper, enabled ? load(resource) : null, resource);
     }
 

@@ -38,10 +38,10 @@ class PromptResourcesTest {
     }
 
     @Test
-    @DisplayName("guard.v1: cada ejemplo es JSON de una línea con una intención admitida y cubre las cuatro")
+    @DisplayName("guard.v2: cada ejemplo es JSON de una línea con una intención admitida y cubre las cuatro")
     void guardExamplesAreValidJson() throws IOException {
         JsonMapper mapper = JsonMapper.builder().build();
-        Matcher m = Pattern.compile("(?m)^\\{\"intent\".*}$").matcher(resource("guard.v1.md"));
+        Matcher m = Pattern.compile("(?m)^\\{\"intent\".*}$").matcher(resource("guard.v2.md"));
         Set<String> seen = new java.util.HashSet<>();
         int count = 0;
         while (m.find()) {
