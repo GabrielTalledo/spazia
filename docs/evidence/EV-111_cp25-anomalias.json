@@ -1,0 +1,103 @@
+{
+ "nota": "",
+ "ejecuciones": [
+  {
+   "archivo": "cp_f5",
+   "harness": "cp_f5",
+   "base": "https://d1g2zzruwt6jg.cloudfront.net",
+   "rows": [
+    {
+     "ids": "CP-25",
+     "what": "cp25 interrumpida",
+     "ok": false,
+     "det": "AssertionError sin 'barrido de anomalías' en 180 s (último: [])  '{what}' en {timeout} s (último: {str(last)[:120]})\")\nAssertionError: sin 'barrido de anomalías' en 180 s (último: [])\n",
+     "t": "2026-11-29T23:15:07Z"
+    }
+   ]
+  },
+  {
+   "archivo": "cp_f5_b",
+   "harness": "cp_f5",
+   "base": "https://d1g2zzruwt6jg.cloudfront.net",
+   "rows": [
+    {
+     "ids": "CP-25",
+     "what": "anomalía sembrada en uv_index: hour_of_week_deviation y ninguna otra regla",
+     "ok": true,
+     "det": "n=1 reglas=['hour_of_week_deviation']",
+     "t": "2026-11-29T23:20:29Z"
+    },
+    {
+     "ids": "CP-25",
+     "what": "anomalía sembrada en relative_humidity: impossible_value y ninguna otra regla",
+     "ok": true,
+     "det": "n=1 reglas=['impossible_value']",
+     "t": "2026-11-29T23:20:29Z"
+    },
+    {
+     "ids": "CP-25",
+     "what": "anomalía sembrada en temperature: abrupt_jump y ninguna otra regla",
+     "ok": false,
+     "det": "n=1 reglas=['hour_of_week_deviation']",
+     "t": "2026-11-29T23:20:29Z"
+    },
+    {
+     "ids": "CP-25",
+     "what": "pronóstico rotulado como referencial",
+     "ok": false,
+     "det": "403 etiqueta=None disponible=None puntos=0",
+     "t": "2026-11-29T23:20:31Z"
+    },
+    {
+     "ids": "CP-25",
+     "what": "sin 4 semanas no hay curva (FE-77)",
+     "ok": false,
+     "det": "403 disponible=None motivo=None días=None",
+     "t": "2026-11-29T23:20:31Z"
+    }
+   ]
+  },
+  {
+   "archivo": "cp_f5_c",
+   "harness": "cp_f5",
+   "base": "https://d1g2zzruwt6jg.cloudfront.net",
+   "rows": [
+    {
+     "ids": "CP-25",
+     "what": "anomalía sembrada en uv_index: hour_of_week_deviation y ninguna otra regla",
+     "ok": true,
+     "det": "n=1 reglas=['hour_of_week_deviation']",
+     "t": "2026-11-29T23:26:01Z"
+    },
+    {
+     "ids": "CP-25",
+     "what": "anomalía sembrada en relative_humidity: impossible_value y ninguna otra regla",
+     "ok": true,
+     "det": "n=1 reglas=['impossible_value']",
+     "t": "2026-11-29T23:26:02Z"
+    },
+    {
+     "ids": "CP-25",
+     "what": "anomalía sembrada en temperature: abrupt_jump y ninguna otra regla",
+     "ok": true,
+     "det": "n=1 reglas=['abrupt_jump']",
+     "t": "2026-11-29T23:26:02Z"
+    },
+    {
+     "ids": "CP-25",
+     "what": "pronóstico rotulado como referencial",
+     "ok": true,
+     "det": "200 etiqueta=Referencial, no confiable disponible=True puntos=24",
+     "t": "2026-11-29T23:26:02Z"
+    },
+    {
+     "ids": "CP-25",
+     "what": "sin 4 semanas no hay curva (FE-77)",
+     "ok": true,
+     "det": "200 disponible=False motivo=insufficient_history días=0",
+     "t": "2026-11-29T23:26:03Z"
+    }
+   ]
+  }
+ ]
+}

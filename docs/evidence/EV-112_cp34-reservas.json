@@ -1,0 +1,397 @@
+{
+ "nota": "",
+ "ejecuciones": [
+  {
+   "archivo": "cp_f5",
+   "harness": "cp_f5",
+   "base": "https://d1g2zzruwt6jg.cloudfront.net",
+   "rows": [
+    {
+     "ids": "CP-34",
+     "what": "rep 1: reserva",
+     "ok": true,
+     "det": "201 {\"reservation_id\": \"ae79f372-b16a-4009-bc00-be5da72eac06\", \"space_id\": \"9781fbfc-6d60-4b6a-aa59-754b2fb0a1d1\", \"space_name\": \"Losa Los Olivos\", \"status\": \"confirmed\", \"starts_at\": \"2026-12-26T13:00:00Z\", \"ends_at\": \"",
+     "t": "2026-11-29T23:11:18Z"
+    },
+    {
+     "ids": "CP-34",
+     "what": "rep 1: un solo recordatorio",
+     "ok": true,
+     "det": "avisos=1",
+     "t": "2026-11-29T23:11:46Z"
+    },
+    {
+     "ids": "CP-34",
+     "what": "rep 1: franja llena por otra persona",
+     "ok": true,
+     "det": "201 {\"reservation_id\": \"d8f2ed07-3bf8-4617-9079-15ec2d2fdf99\", \"space_id\": \"9781fbfc-6d60-4b6a-aa59-754b2fb0a1d1\", \"space_name\": \"Losa Los Olivos\", \"status\": \"confirmed\", \"starts_at\": \"2026-12-26T15:00:00Z\", \"ends_at\": \"",
+     "t": "2026-11-29T23:11:47Z"
+    },
+    {
+     "ids": "CP-34",
+     "what": "rep 1: ingreso a la lista",
+     "ok": true,
+     "det": "201 {\"waitlist_entry_id\": \"9d49937c-9cba-4bd9-a26d-b8a8d332fa2d\", \"space_id\": \"9781fbfc-6d60-4b6a-aa59-754b2fb0a1d1\", \"event_id\": null, \"starts_at\": \"2026-12-26T15:00:00Z\", \"ends_at\": \"2026-12-26T16:00:00Z\", \"status\": \"w",
+     "t": "2026-11-29T23:11:47Z"
+    },
+    {
+     "ids": "CP-34",
+     "what": "rep 1: cancelación",
+     "ok": true,
+     "det": "200 {\"reservation_id\": \"d8f2ed07-3bf8-4617-9079-15ec2d2fdf99\", \"space_id\": \"9781fbfc-6d60-4b6a-aa59-754b2fb0a1d1\", \"space_name\": \"Losa Los Olivos\", \"status\": \"cancelled\", \"starts_at\": \"2026-12-26T15:00:00Z\", \"ends_at\": \"",
+     "t": "2026-11-29T23:11:48Z"
+    },
+    {
+     "ids": "CP-34",
+     "what": "rep 1: oferta con vencimiento",
+     "ok": true,
+     "det": "s_hasta_oferta=7",
+     "t": "2026-11-29T23:11:54Z"
+    },
+    {
+     "ids": "CP-34",
+     "what": "rep 1: aceptación crea la reserva",
+     "ok": false,
+     "det": "409 {\"type\": \"about:blank\", \"title\": \"La acción entra en conflicto con el estado actual\", \"status\": 409, \"detail\": \"Ya reservaste el máximo permitido para ese día.\", \"correlation_id\": \"fd952fb655b31350a163aceab30ccc42\", ",
+     "t": "2026-11-29T23:11:55Z"
+    },
+    {
+     "ids": "CP-34",
+     "what": "cp34 interrumpida",
+     "ok": false,
+     "det": "AssertionError rep 1: aceptación crea la reserva: 409 44, in expect\n    raise AssertionError(f\"{what}: {response[0]}\")\nAssertionError: rep 1: aceptación crea la reserva: 409\n",
+     "t": "2026-11-29T23:11:55Z"
+    }
+   ]
+  },
+  {
+   "archivo": "cp_f5_b",
+   "harness": "cp_f5",
+   "base": "https://d1g2zzruwt6jg.cloudfront.net",
+   "rows": [
+    {
+     "ids": "CP-34",
+     "what": "rep 1: reserva",
+     "ok": true,
+     "det": "201 {\"reservation_id\": \"5b46cb05-727b-4a23-9ce9-f9e78dc07fa6\", \"space_id\": \"9781fbfc-6d60-4b6a-aa59-754b2fb0a1d1\", \"space_name\": \"Losa Los Olivos\", \"status\": \"confirmed\", \"starts_at\": \"2026-12-24T13:00:00Z\", \"ends_at\": \"",
+     "t": "2026-11-29T23:18:17Z"
+    },
+    {
+     "ids": "CP-34",
+     "what": "rep 1: un solo recordatorio",
+     "ok": true,
+     "det": "avisos=1",
+     "t": "2026-11-29T23:18:44Z"
+    },
+    {
+     "ids": "CP-34",
+     "what": "rep 1: cancela la reserva del recordatorio",
+     "ok": true,
+     "det": "200 {\"reservation_id\": \"5b46cb05-727b-4a23-9ce9-f9e78dc07fa6\", \"space_id\": \"9781fbfc-6d60-4b6a-aa59-754b2fb0a1d1\", \"space_name\": \"Losa Los Olivos\", \"status\": \"cancelled\", \"starts_at\": \"2026-12-24T13:00:00Z\", \"ends_at\": \"",
+     "t": "2026-11-29T23:18:45Z"
+    },
+    {
+     "ids": "CP-34",
+     "what": "rep 1: franja llena por otra persona",
+     "ok": true,
+     "det": "201 {\"reservation_id\": \"c2be9253-699e-4943-a22f-5b3b95ab87b9\", \"space_id\": \"9781fbfc-6d60-4b6a-aa59-754b2fb0a1d1\", \"space_name\": \"Losa Los Olivos\", \"status\": \"confirmed\", \"starts_at\": \"2026-12-24T15:00:00Z\", \"ends_at\": \"",
+     "t": "2026-11-29T23:18:46Z"
+    },
+    {
+     "ids": "CP-34",
+     "what": "rep 1: ingreso a la lista",
+     "ok": true,
+     "det": "201 {\"waitlist_entry_id\": \"da048a4b-585b-4280-8e54-cae90842f155\", \"space_id\": \"9781fbfc-6d60-4b6a-aa59-754b2fb0a1d1\", \"event_id\": null, \"starts_at\": \"2026-12-24T15:00:00Z\", \"ends_at\": \"2026-12-24T16:00:00Z\", \"status\": \"w",
+     "t": "2026-11-29T23:18:46Z"
+    },
+    {
+     "ids": "CP-34",
+     "what": "rep 1: cancelación",
+     "ok": true,
+     "det": "200 {\"reservation_id\": \"c2be9253-699e-4943-a22f-5b3b95ab87b9\", \"space_id\": \"9781fbfc-6d60-4b6a-aa59-754b2fb0a1d1\", \"space_name\": \"Losa Los Olivos\", \"status\": \"cancelled\", \"starts_at\": \"2026-12-24T15:00:00Z\", \"ends_at\": \"",
+     "t": "2026-11-29T23:18:46Z"
+    },
+    {
+     "ids": "CP-34",
+     "what": "rep 1: oferta con vencimiento",
+     "ok": true,
+     "det": "s_hasta_oferta=7",
+     "t": "2026-11-29T23:18:53Z"
+    },
+    {
+     "ids": "CP-34",
+     "what": "rep 1: aceptación crea la reserva",
+     "ok": true,
+     "det": "200 {\"waitlist_entry_id\": \"da048a4b-585b-4280-8e54-cae90842f155\", \"space_id\": \"9781fbfc-6d60-4b6a-aa59-754b2fb0a1d1\", \"event_id\": null, \"starts_at\": \"2026-12-24T15:00:00Z\", \"ends_at\": \"2026-12-24T16:00:00Z\", \"status\": \"a",
+     "t": "2026-11-29T23:18:53Z"
+    },
+    {
+     "ids": "CP-34",
+     "what": "rep 2: reserva",
+     "ok": true,
+     "det": "201 {\"reservation_id\": \"9df8a50f-5500-4235-8efa-4b32d1e5dd09\", \"space_id\": \"9781fbfc-6d60-4b6a-aa59-754b2fb0a1d1\", \"space_name\": \"Losa Los Olivos\", \"status\": \"confirmed\", \"starts_at\": \"2026-12-25T13:00:00Z\", \"ends_at\": \"",
+     "t": "2026-11-29T23:18:54Z"
+    },
+    {
+     "ids": "CP-34",
+     "what": "rep 2: un solo recordatorio",
+     "ok": true,
+     "det": "avisos=1",
+     "t": "2026-11-29T23:19:47Z"
+    },
+    {
+     "ids": "CP-34",
+     "what": "rep 2: cancela la reserva del recordatorio",
+     "ok": true,
+     "det": "200 {\"reservation_id\": \"9df8a50f-5500-4235-8efa-4b32d1e5dd09\", \"space_id\": \"9781fbfc-6d60-4b6a-aa59-754b2fb0a1d1\", \"space_name\": \"Losa Los Olivos\", \"status\": \"cancelled\", \"starts_at\": \"2026-12-25T13:00:00Z\", \"ends_at\": \"",
+     "t": "2026-11-29T23:19:48Z"
+    },
+    {
+     "ids": "CP-34",
+     "what": "rep 2: franja llena por otra persona",
+     "ok": true,
+     "det": "201 {\"reservation_id\": \"0be30343-230a-4fdb-a467-579a9a879b05\", \"space_id\": \"9781fbfc-6d60-4b6a-aa59-754b2fb0a1d1\", \"space_name\": \"Losa Los Olivos\", \"status\": \"confirmed\", \"starts_at\": \"2026-12-25T15:00:00Z\", \"ends_at\": \"",
+     "t": "2026-11-29T23:19:48Z"
+    },
+    {
+     "ids": "CP-34",
+     "what": "rep 2: ingreso a la lista",
+     "ok": true,
+     "det": "201 {\"waitlist_entry_id\": \"03eef93c-7b7f-46f6-a7c6-0303fc027c59\", \"space_id\": \"9781fbfc-6d60-4b6a-aa59-754b2fb0a1d1\", \"event_id\": null, \"starts_at\": \"2026-12-25T15:00:00Z\", \"ends_at\": \"2026-12-25T16:00:00Z\", \"status\": \"w",
+     "t": "2026-11-29T23:19:48Z"
+    },
+    {
+     "ids": "CP-34",
+     "what": "rep 2: cancelación",
+     "ok": true,
+     "det": "200 {\"reservation_id\": \"0be30343-230a-4fdb-a467-579a9a879b05\", \"space_id\": \"9781fbfc-6d60-4b6a-aa59-754b2fb0a1d1\", \"space_name\": \"Losa Los Olivos\", \"status\": \"cancelled\", \"starts_at\": \"2026-12-25T15:00:00Z\", \"ends_at\": \"",
+     "t": "2026-11-29T23:19:49Z"
+    },
+    {
+     "ids": "CP-34",
+     "what": "rep 2: oferta con vencimiento",
+     "ok": true,
+     "det": "s_hasta_oferta=7",
+     "t": "2026-11-29T23:19:55Z"
+    },
+    {
+     "ids": "CP-34",
+     "what": "rep 2: aceptación crea la reserva",
+     "ok": true,
+     "det": "200 {\"waitlist_entry_id\": \"03eef93c-7b7f-46f6-a7c6-0303fc027c59\", \"space_id\": \"9781fbfc-6d60-4b6a-aa59-754b2fb0a1d1\", \"event_id\": null, \"starts_at\": \"2026-12-25T15:00:00Z\", \"ends_at\": \"2026-12-25T16:00:00Z\", \"status\": \"a",
+     "t": "2026-11-29T23:19:55Z"
+    },
+    {
+     "ids": "CP-34",
+     "what": "rep 3: reserva",
+     "ok": false,
+     "det": "409 {\"type\": \"about:blank\", \"title\": \"La acción entra en conflicto con el estado actual\", \"status\": 409, \"detail\": \"Ya reservaste el máximo permitido para ese día.\", \"correlation_id\": \"d66870f186450d891a1a2e9eaba294c4\", ",
+     "t": "2026-11-29T23:19:56Z"
+    },
+    {
+     "ids": "CP-34",
+     "what": "cp34 interrumpida",
+     "ok": false,
+     "det": "AssertionError rep 3: reserva: 409 \\common.py\", line 144, in expect\n    raise AssertionError(f\"{what}: {response[0]}\")\nAssertionError: rep 3: reserva: 409\n",
+     "t": "2026-11-29T23:19:56Z"
+    }
+   ]
+  },
+  {
+   "archivo": "cp_f5_c",
+   "harness": "cp_f5",
+   "base": "https://d1g2zzruwt6jg.cloudfront.net",
+   "rows": [
+    {
+     "ids": "CP-34",
+     "what": "rep 1: reserva",
+     "ok": true,
+     "det": "201 {\"reservation_id\": \"052b0633-719a-45f5-8b15-8771388889a1\", \"space_id\": \"9781fbfc-6d60-4b6a-aa59-754b2fb0a1d1\", \"space_name\": \"Losa Los Olivos\", \"status\": \"confirmed\", \"starts_at\": \"2027-01-12T13:00:00Z\", \"ends_at\": \"",
+     "t": "2026-11-29T23:22:14Z"
+    },
+    {
+     "ids": "CP-34",
+     "what": "rep 1: un solo recordatorio",
+     "ok": true,
+     "det": "avisos=1",
+     "t": "2026-11-29T23:22:46Z"
+    },
+    {
+     "ids": "CP-34",
+     "what": "rep 1: cancela la reserva del recordatorio",
+     "ok": true,
+     "det": "200 {\"reservation_id\": \"052b0633-719a-45f5-8b15-8771388889a1\", \"space_id\": \"9781fbfc-6d60-4b6a-aa59-754b2fb0a1d1\", \"space_name\": \"Losa Los Olivos\", \"status\": \"cancelled\", \"starts_at\": \"2027-01-12T13:00:00Z\", \"ends_at\": \"",
+     "t": "2026-11-29T23:22:47Z"
+    },
+    {
+     "ids": "CP-34",
+     "what": "rep 1: franja llena por otra persona",
+     "ok": true,
+     "det": "201 {\"reservation_id\": \"8264b937-703d-4332-ac32-8785c0cd7550\", \"space_id\": \"9781fbfc-6d60-4b6a-aa59-754b2fb0a1d1\", \"space_name\": \"Losa Los Olivos\", \"status\": \"confirmed\", \"starts_at\": \"2027-01-12T15:00:00Z\", \"ends_at\": \"",
+     "t": "2026-11-29T23:22:48Z"
+    },
+    {
+     "ids": "CP-34",
+     "what": "rep 1: ingreso a la lista",
+     "ok": true,
+     "det": "201 {\"waitlist_entry_id\": \"aec1d1c7-170b-4d48-9e6e-f953b2222c58\", \"space_id\": \"9781fbfc-6d60-4b6a-aa59-754b2fb0a1d1\", \"event_id\": null, \"starts_at\": \"2027-01-12T15:00:00Z\", \"ends_at\": \"2027-01-12T16:00:00Z\", \"status\": \"w",
+     "t": "2026-11-29T23:22:48Z"
+    },
+    {
+     "ids": "CP-34",
+     "what": "rep 1: cancelación",
+     "ok": true,
+     "det": "200 {\"reservation_id\": \"8264b937-703d-4332-ac32-8785c0cd7550\", \"space_id\": \"9781fbfc-6d60-4b6a-aa59-754b2fb0a1d1\", \"space_name\": \"Losa Los Olivos\", \"status\": \"cancelled\", \"starts_at\": \"2027-01-12T15:00:00Z\", \"ends_at\": \"",
+     "t": "2026-11-29T23:22:48Z"
+    },
+    {
+     "ids": "CP-34",
+     "what": "rep 1: oferta con vencimiento",
+     "ok": true,
+     "det": "s_hasta_oferta=7",
+     "t": "2026-11-29T23:22:55Z"
+    },
+    {
+     "ids": "CP-34",
+     "what": "rep 1: aceptación crea la reserva",
+     "ok": true,
+     "det": "200 {\"waitlist_entry_id\": \"aec1d1c7-170b-4d48-9e6e-f953b2222c58\", \"space_id\": \"9781fbfc-6d60-4b6a-aa59-754b2fb0a1d1\", \"event_id\": null, \"starts_at\": \"2027-01-12T15:00:00Z\", \"ends_at\": \"2027-01-12T16:00:00Z\", \"status\": \"a",
+     "t": "2026-11-29T23:22:55Z"
+    },
+    {
+     "ids": "CP-34",
+     "what": "rep 2: reserva",
+     "ok": true,
+     "det": "201 {\"reservation_id\": \"9d26ba25-5dab-43e8-a2e5-c59e837aa847\", \"space_id\": \"9781fbfc-6d60-4b6a-aa59-754b2fb0a1d1\", \"space_name\": \"Losa Los Olivos\", \"status\": \"confirmed\", \"starts_at\": \"2027-01-13T13:00:00Z\", \"ends_at\": \"",
+     "t": "2026-11-29T23:22:55Z"
+    },
+    {
+     "ids": "CP-34",
+     "what": "rep 2: un solo recordatorio",
+     "ok": true,
+     "det": "avisos=1",
+     "t": "2026-11-29T23:23:49Z"
+    },
+    {
+     "ids": "CP-34",
+     "what": "rep 2: cancela la reserva del recordatorio",
+     "ok": true,
+     "det": "200 {\"reservation_id\": \"9d26ba25-5dab-43e8-a2e5-c59e837aa847\", \"space_id\": \"9781fbfc-6d60-4b6a-aa59-754b2fb0a1d1\", \"space_name\": \"Losa Los Olivos\", \"status\": \"cancelled\", \"starts_at\": \"2027-01-13T13:00:00Z\", \"ends_at\": \"",
+     "t": "2026-11-29T23:23:49Z"
+    },
+    {
+     "ids": "CP-34",
+     "what": "rep 2: franja llena por otra persona",
+     "ok": true,
+     "det": "201 {\"reservation_id\": \"e3698033-0c3e-4220-be48-9be258b5c234\", \"space_id\": \"9781fbfc-6d60-4b6a-aa59-754b2fb0a1d1\", \"space_name\": \"Losa Los Olivos\", \"status\": \"confirmed\", \"starts_at\": \"2027-01-13T15:00:00Z\", \"ends_at\": \"",
+     "t": "2026-11-29T23:23:50Z"
+    },
+    {
+     "ids": "CP-34",
+     "what": "rep 2: ingreso a la lista",
+     "ok": true,
+     "det": "201 {\"waitlist_entry_id\": \"6aef2411-3b0c-4263-bc09-9f42d56562fc\", \"space_id\": \"9781fbfc-6d60-4b6a-aa59-754b2fb0a1d1\", \"event_id\": null, \"starts_at\": \"2027-01-13T15:00:00Z\", \"ends_at\": \"2027-01-13T16:00:00Z\", \"status\": \"w",
+     "t": "2026-11-29T23:23:50Z"
+    },
+    {
+     "ids": "CP-34",
+     "what": "rep 2: cancelación",
+     "ok": true,
+     "det": "200 {\"reservation_id\": \"e3698033-0c3e-4220-be48-9be258b5c234\", \"space_id\": \"9781fbfc-6d60-4b6a-aa59-754b2fb0a1d1\", \"space_name\": \"Losa Los Olivos\", \"status\": \"cancelled\", \"starts_at\": \"2027-01-13T15:00:00Z\", \"ends_at\": \"",
+     "t": "2026-11-29T23:23:50Z"
+    },
+    {
+     "ids": "CP-34",
+     "what": "rep 2: oferta con vencimiento",
+     "ok": true,
+     "det": "s_hasta_oferta=7",
+     "t": "2026-11-29T23:23:57Z"
+    },
+    {
+     "ids": "CP-34",
+     "what": "rep 2: aceptación crea la reserva",
+     "ok": true,
+     "det": "200 {\"waitlist_entry_id\": \"6aef2411-3b0c-4263-bc09-9f42d56562fc\", \"space_id\": \"9781fbfc-6d60-4b6a-aa59-754b2fb0a1d1\", \"event_id\": null, \"starts_at\": \"2027-01-13T15:00:00Z\", \"ends_at\": \"2027-01-13T16:00:00Z\", \"status\": \"a",
+     "t": "2026-11-29T23:23:57Z"
+    },
+    {
+     "ids": "CP-34",
+     "what": "rep 3: reserva",
+     "ok": true,
+     "det": "201 {\"reservation_id\": \"6036d948-888d-41f0-af5d-3fdfeac1965e\", \"space_id\": \"9781fbfc-6d60-4b6a-aa59-754b2fb0a1d1\", \"space_name\": \"Losa Los Olivos\", \"status\": \"confirmed\", \"starts_at\": \"2027-01-14T13:00:00Z\", \"ends_at\": \"",
+     "t": "2026-11-29T23:23:57Z"
+    },
+    {
+     "ids": "CP-34",
+     "what": "rep 3: un solo recordatorio",
+     "ok": true,
+     "det": "avisos=1",
+     "t": "2026-11-29T23:24:46Z"
+    },
+    {
+     "ids": "CP-34",
+     "what": "rep 3: cancela la reserva del recordatorio",
+     "ok": true,
+     "det": "200 {\"reservation_id\": \"6036d948-888d-41f0-af5d-3fdfeac1965e\", \"space_id\": \"9781fbfc-6d60-4b6a-aa59-754b2fb0a1d1\", \"space_name\": \"Losa Los Olivos\", \"status\": \"cancelled\", \"starts_at\": \"2027-01-14T13:00:00Z\", \"ends_at\": \"",
+     "t": "2026-11-29T23:24:46Z"
+    },
+    {
+     "ids": "CP-34",
+     "what": "rep 3: franja llena por otra persona",
+     "ok": true,
+     "det": "201 {\"reservation_id\": \"b9caa5cf-7ea6-4c1e-bbfb-3dfc8abd0c99\", \"space_id\": \"9781fbfc-6d60-4b6a-aa59-754b2fb0a1d1\", \"space_name\": \"Losa Los Olivos\", \"status\": \"confirmed\", \"starts_at\": \"2027-01-14T15:00:00Z\", \"ends_at\": \"",
+     "t": "2026-11-29T23:24:46Z"
+    },
+    {
+     "ids": "CP-34",
+     "what": "rep 3: ingreso a la lista",
+     "ok": true,
+     "det": "201 {\"waitlist_entry_id\": \"720eedeb-4a51-41db-9a8b-9c92685912a2\", \"space_id\": \"9781fbfc-6d60-4b6a-aa59-754b2fb0a1d1\", \"event_id\": null, \"starts_at\": \"2027-01-14T15:00:00Z\", \"ends_at\": \"2027-01-14T16:00:00Z\", \"status\": \"w",
+     "t": "2026-11-29T23:24:47Z"
+    },
+    {
+     "ids": "CP-34",
+     "what": "rep 3: cancelación",
+     "ok": true,
+     "det": "200 {\"reservation_id\": \"b9caa5cf-7ea6-4c1e-bbfb-3dfc8abd0c99\", \"space_id\": \"9781fbfc-6d60-4b6a-aa59-754b2fb0a1d1\", \"space_name\": \"Losa Los Olivos\", \"status\": \"cancelled\", \"starts_at\": \"2027-01-14T15:00:00Z\", \"ends_at\": \"",
+     "t": "2026-11-29T23:24:47Z"
+    },
+    {
+     "ids": "CP-34",
+     "what": "rep 3: oferta con vencimiento",
+     "ok": true,
+     "det": "s_hasta_oferta=7",
+     "t": "2026-11-29T23:24:54Z"
+    },
+    {
+     "ids": "CP-34",
+     "what": "rep 3: aceptación crea la reserva",
+     "ok": true,
+     "det": "200 {\"waitlist_entry_id\": \"720eedeb-4a51-41db-9a8b-9c92685912a2\", \"space_id\": \"9781fbfc-6d60-4b6a-aa59-754b2fb0a1d1\", \"event_id\": null, \"starts_at\": \"2027-01-14T15:00:00Z\", \"ends_at\": \"2027-01-14T16:00:00Z\", \"status\": \"a",
+     "t": "2026-11-29T23:24:54Z"
+    },
+    {
+     "ids": "CP-34",
+     "what": "política con registro de llegada",
+     "ok": true,
+     "det": "200 {\"slot_minutes\": 60, \"min_minutes\": 60, \"max_minutes\": 120, \"max_advance_days\": 60, \"max_active_per_user\": 20, \"cancel_deadline_minutes\": 60, \"no_show_release_minutes\": 15, \"waitlist_enabled\": true, \"max_per_day_per_",
+     "t": "2026-11-29T23:24:55Z"
+    },
+    {
+     "ids": "CP-34",
+     "what": "reserva sin llegada",
+     "ok": true,
+     "det": "201 {\"reservation_id\": \"f356acfa-859e-409f-acb1-a7f82ee6db75\", \"space_id\": \"9781fbfc-6d60-4b6a-aa59-754b2fb0a1d1\", \"space_name\": \"Losa Los Olivos\", \"status\": \"confirmed\", \"starts_at\": \"2027-01-17T13:00:00Z\", \"ends_at\": \"",
+     "t": "2026-11-29T23:24:55Z"
+    },
+    {
+     "ids": "CP-34",
+     "what": "liberada por no_show, avisada y sin sanción",
+     "ok": true,
+     "det": "motivo=no_show vetadas=[]",
+     "t": "2026-11-29T23:25:43Z"
+    }
+   ]
+  }
+ ]
+}
