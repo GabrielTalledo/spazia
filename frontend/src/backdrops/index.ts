@@ -1,7 +1,16 @@
 // Registro único de los fondos animados opcionales (FE-206, DLT-051). Para retirarlos: borrar esta carpeta y la línea
-// `import "./backdrops"` de main.tsx; lo guardado cae a «none». El dibujo (engine.ts) se descarga solo al activar uno.
+// `import "./backdrops"` de main.tsx; lo guardado cae a «none». Cada dibujo es un fragmento propio, pedido solo al activarlo.
 import { EXTRA_BACKDROPS, type BackdropId, type ExtraBackdrop } from "../theme/prefs";
 import { prefsStore } from "../theme/store";
+import type { CreateScene } from "./engine";
+
+/** Un `import()` por fondo: activar uno no descarga los demás. */
+const SCENES: Partial<Record<BackdropId, () => Promise<CreateScene>>> = {
+  nodes: () => import("./nodes").then((m) => m.nodes),
+  contours: () => import("./contours").then((m) => m.contours),
+  halos: () => import("./halos").then((m) => m.halos),
+  daylight: () => import("./daylight").then((m) => m.daylight),
+};
 
 /** Trazo de la miniatura de cada fondo en una caja de 192 × 48: se ve en Apariencia sin descargar el dibujo. */
 const MOTIFS: [BackdropId, ExtraBackdrop["motif"]][] = [
@@ -32,12 +41,15 @@ const MOTIFS: [BackdropId, ExtraBackdrop["motif"]][] = [
 function mount(id: BackdropId, host: HTMLElement): () => void {
   let stop: (() => void) | undefined;
   let cancelled = false;
-  import("./engine").then(
-    (engine) => {
-      if (!cancelled) stop = engine.paint(id, host);
-    },
-    () => undefined,
-  );
+  const scene = SCENES[id];
+  if (scene) {
+    Promise.all([import("./engine"), scene()]).then(
+      ([engine, create]) => {
+        if (!cancelled) stop = engine.paint(id, host, create);
+      },
+      () => undefined,
+    );
+  }
   return () => {
     cancelled = true;
     stop?.();

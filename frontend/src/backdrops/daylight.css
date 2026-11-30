@@ -1,0 +1,50 @@
+/* Ciclo del día: el tono nace del acento y gira según la hora. */
+.sp-daylight {
+  --sky: var(--accent);
+  --glow: oklch(from var(--accent) l c calc(h + 40));
+}
+.sp-daylight[data-phase="dawn"] {
+  --sky: oklch(from var(--accent) l c calc(h + 70));
+  --glow: oklch(from var(--accent) l c calc(h - 100));
+}
+.sp-daylight[data-phase="dusk"] {
+  --sky: oklch(from var(--accent) l c calc(h - 80));
+  --glow: oklch(from var(--accent) l c calc(h - 130));
+}
+.sp-daylight[data-phase="night"] {
+  --sky: oklch(from var(--accent) calc(l * 0.7) c calc(h - 25));
+  --glow: oklch(from var(--accent) l calc(c * 0.4) h);
+}
+.sp-daylight > i {
+  inset: 0;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--sky) 11%, transparent), transparent 55%),
+    linear-gradient(0deg, color-mix(in srgb, var(--glow) 10%, transparent), transparent 40%);
+}
+.sp-daylight > b {
+  inset: 0;
+}
+.sp-daylight > b::before {
+  content: "";
+  position: absolute;
+  top: 40%;
+  left: 50%;
+  width: max(34%, 18rem);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--glow) 9%, transparent) 0 22%,
+    color-mix(in srgb, var(--glow) 5%, transparent) 30%,
+    transparent
+  );
+  animation: sp-breathe 9s ease-in-out infinite alternate;
+}
+.sp-daylight[data-phase="night"] > b::before {
+  width: max(18%, 10rem);
+}
+@keyframes sp-breathe {
+  to {
+    transform: scale(1.14);
+  }
+}

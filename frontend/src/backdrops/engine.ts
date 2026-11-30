@@ -1,10 +1,7 @@
-// Ciclo de vida común de los fondos (FE-206): elige la escena, la redibuja al cambiar tamaño o color y la deja quieta
-// con movimiento reducido (sistema o preferencia) o con la pestaña oculta. Fragmento diferido, con sus estilos.
+// Ciclo de vida común de los fondos (FE-206): monta la escena recibida, la redibuja al cambiar tamaño o color y la deja quieta
+// con movimiento reducido (sistema o preferencia) o con la pestaña oculta. Fragmento diferido, con los estilos comunes.
 import type { BackdropId } from "../theme/prefs";
 import "./backdrops.css";
-import { contours } from "./contours";
-import { nodes } from "./nodes";
-import { daylight, halos } from "./sky";
 
 export interface Scene {
   /** Fotogramas por segundo de las escenas de lienzo; sin él, anima el CSS. */
@@ -16,11 +13,9 @@ export interface Scene {
   dispose?: () => void;
 }
 
-const SCENES: Partial<Record<BackdropId, (host: HTMLElement) => Scene>> = { nodes, contours, halos, daylight };
+export type CreateScene = (host: HTMLElement) => Scene;
 
-export function paint(id: BackdropId, host: HTMLElement): () => void {
-  const create = SCENES[id];
-  if (!create) return () => undefined;
+export function paint(id: BackdropId, host: HTMLElement, create: CreateScene): () => void {
   host.classList.add("sp-art", `sp-${id}`);
   const scene = create(host);
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");

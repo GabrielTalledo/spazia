@@ -63,8 +63,8 @@ export const analysisMessages = {
   "analysis.profile.emptyHint": "Cuando el espacio acumule mediciones, aparecerá aquí.",
   "analysis.profile.hour": "Hora",
   "analysis.profile.median": "Mediana",
-  "analysis.profile.low": "Valor bajo (10 %)",
-  "analysis.profile.high": "Valor alto (90 %)",
+  "analysis.profile.low": "Valor bajo (percentil 10)",
+  "analysis.profile.high": "Valor alto (percentil 90)",
 
   "analysis.forecast.title": "Qué esperar",
   "analysis.forecast.hint": "Mediana del mismo día de la semana y hora en las últimas 8 semanas.",

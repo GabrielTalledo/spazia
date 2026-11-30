@@ -6,6 +6,8 @@ import { conSesion } from "./apoyo";
 import { capturar, enOscuro, escuchar, revisar } from "./superficies";
 
 const FONDOS = ["nodes", "contours", "halos", "daylight"] as const;
+/** Texto que solo trae el fragmento de cada fondo (guion u hoja). */
+const HUELLAS = { nodes: "destination-out", contours: "#version 300 es", halos: "sp-drift", daylight: "sp-breathe" };
 
 async function violaciones(page: Page) {
   await page.addInitScript(() => {
@@ -50,12 +52,17 @@ test("cada fondo se descarga al activarlo, no desborda y se retira con «Ninguno
   test.slow(); // recorre cuatro fondos en dos anchos y dos modos, con axe en cada uno
   const errores = escuchar(page);
   const leer = await violaciones(page);
-  const dibujo: string[] = [];
-  page.on("request", (r) => /\/assets\/engine-/.test(r.url()) && dibujo.push(r.url()));
+  const bajados = new Set<string>();
+  page.on("response", async (r) => {
+    if (!/\/assets\/.+\.(js|css)$/.test(r.url())) return;
+    const cuerpo = await r.text().catch(() => "");
+    FONDOS.filter((f) => cuerpo.includes(HUELLAS[f])).forEach((f) => bajados.add(f));
+  });
   await abrir(page);
   await page.goto("/profile");
   await expect(opcion(page, texto["pref.backdrop.none"])).toHaveAttribute("aria-checked", "true");
-  expect(dibujo).toEqual([]);
+  await page.waitForLoadState("networkidle");
+  expect([...bajados]).toEqual([]);
   const capa = page.locator("body > .sp-backdrop");
   for (const ancho of [390, 1366]) {
     await page.setViewportSize({ width: ancho, height: 768 });
@@ -64,16 +71,38 @@ test("cada fondo se descarga al activarlo, no desborda y se retira con «Ninguno
       await expect(capa).toHaveClass(new RegExp(`sp-${fondo}`));
       await expect(capa).toHaveAttribute("data-running", "");
       await expect(page.locator("html")).toHaveAttribute("data-backdrop", fondo);
+      // Solo se han pedido los fondos activados hasta ahora.
+      const pedidos = ancho === 390 ? FONDOS.slice(0, FONDOS.indexOf(fondo) + 1) : FONDOS;
+      await expect.poll(() => [...bajados]).toEqual([...pedidos]);
       await revisar(page, errores);
       await capturar(page, `fondo-${fondo}-${ancho}`, 768);
       await enOscuro(page, errores, `fondo-${fondo}-${ancho}-oscuro`, 768);
     }
   }
-  expect(dibujo.length).toBeGreaterThan(0);
   await opcion(page, texto["pref.backdrop.none"]).click();
   await expect(capa).toHaveCount(0);
   await expect(page.locator("html")).not.toHaveAttribute("data-backdrop-live");
   expect(await leer()).toEqual([]);
+});
+
+test("si la descarga de un fondo falla, no hay errores y se puede volver a «Ninguno»", async ({ page }) => {
+  const fallos: Error[] = [];
+  page.on("pageerror", (e) => fallos.push(e));
+  await abrir(page);
+  await page.goto("/profile");
+  await page.waitForLoadState("networkidle");
+  let cortados = 0;
+  await page.route(/\/assets\/.+\.(js|css)$/, (ruta) => {
+    cortados += 1;
+    return ruta.abort();
+  });
+  await opcion(page, texto["pref.backdrop.halos"]).click();
+  await expect.poll(() => cortados).toBeGreaterThan(0);
+  const capa = page.locator("body > .sp-backdrop");
+  await expect(capa).not.toHaveAttribute("data-running");
+  await opcion(page, texto["pref.backdrop.none"]).click();
+  await expect(capa).toHaveCount(0);
+  expect(fallos).toEqual([]);
 });
 
 test("el fondo guardado se aplica al cargar y queda quieto con la pestaña oculta o movimiento reducido", async ({

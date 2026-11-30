@@ -19,6 +19,7 @@ import {
   WidthPreview,
 } from "./Previews";
 import "./registerMessages";
+import { formatClock, formatDate } from "../../lib/datetime";
 
 type Campo = Exclude<PrefKey, "sidebarCollapsed" | "preset" | "fontBody" | "fontDisplay">;
 
@@ -124,17 +125,10 @@ function Interruptor({
 
 const MUESTRA = new Date(2026, 9, 12, 19, 5);
 
-const FECHAS: Record<Prefs["dateFormat"], Intl.DateTimeFormatOptions> = {
-  numeric: { day: "2-digit", month: "2-digit", year: "numeric" },
-  short: { day: "numeric", month: "short" },
-  long: { dateStyle: "long" },
-};
-
-/** Muestras de hora y fecha con una fecha fija, para comparar los formatos sin depender del reloj. */
+/** Muestras de hora y fecha con una fecha fija, escritas por el mismo formateador que usan las vistas. */
 function formato(prefs: Prefs) {
-  const hora = (h12: boolean) =>
-    new Intl.DateTimeFormat("es-PE", { hour: "numeric", minute: "2-digit", hour12: h12 }).format(MUESTRA);
-  const fecha = (v: Prefs["dateFormat"]) => new Intl.DateTimeFormat("es-PE", FECHAS[v]).format(MUESTRA);
+  const hora = (h12: boolean) => formatClock(MUESTRA, { hour12: h12 });
+  const fecha = (style: Prefs["dateFormat"]) => formatDate(MUESTRA, { style });
   return { hora, fecha, actual: `${fecha(prefs.dateFormat)}, ${hora(prefs.hourFormat === "12h")}` };
 }
 

@@ -1,0 +1,6 @@
+contours.ts adapta el fondo «Topography» de React Bits (https://github.com/DavidHDev/react-bits).
+
+Copyright (c) 2026 David Haz
+Licencia: MIT + Commons Clause License Condition v1.0 (archivo LICENSE.md del repositorio de origen).
+Permite usar el componente dentro de una aplicación; no permite vender ni redistribuir los componentes
+por sí mismos.

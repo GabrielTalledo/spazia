@@ -23,6 +23,8 @@ export interface DateOptions {
   /** `auto` muestra el año solo si no es el que corre. */
   year?: "always" | "auto" | "never";
   now?: number;
+  /** Solo para mostrar muestras de cada formato; sin él rige la preferencia. */
+  style?: "numeric" | "short" | "long";
 }
 
 const CIVIL = /^\d{4}-\d{2}-\d{2}$/;
@@ -87,7 +89,7 @@ function showsYear({ year = "always", now = Date.now(), tz }: DateOptions, value
 
 /** «30/11/2026», «30 nov. 2026» o «30 de noviembre de 2026», según la preferencia. */
 export function formatDate(value: Moment, options: DateOptions = {}): string {
-  const style = prefsStore.getSnapshot().dateFormat;
+  const style = options.style ?? prefsStore.getSnapshot().dateFormat;
   const numeric = style === "numeric";
   const text = render(
     value,
