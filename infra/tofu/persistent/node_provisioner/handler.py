@@ -1,7 +1,7 @@
-"""Aprovisionador de nodos (FE-52, ADR-0014): único lugar con permisos de creación en IoT.
+"""Aprovisionador de nodos: único lugar con permisos de creación en IoT.
 
 El núcleo lo invoca con `issue` (Thing + certificado desde la CSR) y `attach_policy` (vínculo
-certificado-Thing y certificado-política del nodo); desde F5 (ADR-0028), `rotate_issue` (certificado nuevo
+certificado-Thing y certificado-política del nodo); además, `rotate_issue` (certificado nuevo
 de una cosa existente, ya vinculado) y `detach` (separa un certificado revocado de la cosa y de la política). Valida cada entrada antes de llamar a IoT: el
 identificador del nodo es un UUID y el del certificado, 64 hexadecimales. La clave privada nunca llega.
 """
@@ -17,7 +17,7 @@ MAX_CSR_BYTES = 4096
 
 
 def _node_id(value):
-    """Nombre del Thing: UUID canónico en minúsculas (INV-06)."""
+    """Nombre del Thing: UUID canónico en minúsculas."""
     parsed = uuid.UUID(str(value))
     if str(parsed) != str(value):
         raise ValueError("nodeId no es un UUID canónico")
@@ -53,7 +53,7 @@ def attach_policy(iot, node_id, certificate_id, policy_name, arn_base):
 
 
 def rotate_issue(iot, node_id, csr, policy_name):
-    """Rotación (ADR-0028 paso 3): la cosa debe existir; emite el certificado activo y lo vincula."""
+    """Renovación del certificado: la cosa debe existir; emite el certificado activo y lo vincula."""
     iot.describe_thing(thingName=node_id)
     created = iot.create_certificate_from_csr(certificateSigningRequest=csr, setAsActive=True)
     cert_arn = created["certificateArn"]
@@ -63,7 +63,7 @@ def rotate_issue(iot, node_id, csr, policy_name):
 
 
 def detach(iot, node_id, certificate_id, policy_name, arn_base):
-    """Separación tras revocar (ADR-0028 paso 6, baja FE-53); el núcleo ya lo revocó con UpdateCertificate."""
+    """Separa el certificado tras revocarlo (renovación o baja del nodo); el núcleo ya lo revocó con UpdateCertificate."""
     cert_arn = f"{arn_base}:cert/{certificate_id}"
     iot.detach_thing_principal(thingName=node_id, principal=cert_arn)
     iot.detach_policy(policyName=policy_name, target=cert_arn)

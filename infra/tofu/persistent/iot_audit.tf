@@ -9,7 +9,7 @@ locals {
 
 resource "aws_cloudwatch_event_rule" "iot_certificate_update" {
   name        = "${local.name_prefix}-iot-update-certificate"
-  description = "UpdateCertificate de IoT fuera del rol del núcleo (AUD-F1-13, ADR-0014)."
+  description = "Avisa si alguien distinto de la plataforma cambia el estado de un certificado de nodo."
 
   event_pattern = jsonencode({
     source        = ["aws.iot"]
@@ -36,6 +36,6 @@ resource "aws_cloudwatch_event_target" "iot_certificate_update" {
       cert   = "$.detail.requestParameters.certificateId"
       time   = "$.detail.eventTime"
     }
-    input_template = "\"UpdateCertificate de IoT fuera del rol del nucleo: <who> cambio <cert> a <status> (<time>). Verifica que sea el aprovisionamiento autorizado (ADR-0014).\""
+    input_template = "\"Se cambió un certificado de nodo fuera de la plataforma: <who> dejó el certificado <cert> en estado <status> (<time>). Revisa que sea un alta de nodo autorizada; si no lo es, revoca el certificado y revisa los accesos de esa identidad.\""
   }
 }

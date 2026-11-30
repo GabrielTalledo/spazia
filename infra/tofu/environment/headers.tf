@@ -29,7 +29,7 @@ resource "aws_cloudfront_response_headers_policy" "web" {
   count = local.cdn_enabled ? 1 : 0
 
   name    = "${local.name_prefix}-web-headers"
-  comment = "Cabeceras de seguridad de la web (SPEC-003 2.6)"
+  comment = "Cabeceras de seguridad de la web"
 
   security_headers_config {
     content_security_policy {

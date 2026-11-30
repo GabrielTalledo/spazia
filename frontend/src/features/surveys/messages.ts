@@ -87,7 +87,7 @@ export const surveyMessages = {
   "survey.answer.closed": "La encuesta se cerró antes de que enviaras tu respuesta.",
   "survey.answer.invalid": "Revisa tus respuestas e inténtalo de nuevo.",
   "survey.answer.failed": "No pudimos enviar tu respuesta. Inténtalo de nuevo.",
-  "survey.overview.loaded": "De las {count} cargadas",
+  "survey.overview.loaded": "Entre las cargadas: {count}",
   "survey.overview.responses": "{count} respuestas",
   "survey.overview.responsesOne": "1 respuesta",
   "survey.digest.title": "Pregunta por pregunta",

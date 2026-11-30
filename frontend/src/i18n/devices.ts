@@ -11,7 +11,7 @@ export const devicesMessages = {
   "devices.summary.online": "En línea",
   "devices.summary.offline": "Sin señal",
   "devices.summary.pending": "Por aplicar",
-  "devices.summary.queue": "Mensajes en cola",
+  "devices.summary.queue": "Mensajes por enviar",
   "devices.count.offline": "{n} sin señal",
   "devices.list.caption": "Nodos de tus espacios",
   "devices.col.status": "Estado",
@@ -20,7 +20,7 @@ export const devicesMessages = {
   "devices.noSpace": "Sin espacio asignado",
   "devices.col.version": "Versión",
   "devices.col.lastSeen": "Última conexión",
-  "devices.col.queue": "Cola local",
+  "devices.col.queue": "Por enviar",
   "devices.col.config": "Configuración",
   "devices.state.online": "En línea",
   "devices.state.offline": "Sin señal",
@@ -44,7 +44,7 @@ export const devicesMessages = {
   "devices.state.since": "desde {age}",
   "devices.queue.high": "alta",
   "devices.queue.highValue": "{n} · alta",
-  "devices.queue.value": "{n} pendientes",
+  "devices.queue.value": "{n|pendiente|pendientes}",
   "devices.empty.title": "Aún no hay nodos en tus espacios",
   "devices.empty.hint": "Cuando un nodo se conecte a uno de tus espacios, aparecerá aquí con su estado.",
   "devices.noMatch.title": "Ningún nodo coincide con el filtro",
@@ -60,7 +60,7 @@ export const devicesMessages = {
   "devices.head.version": "Versión {v}",
   "devices.head.configVersion": "Configuración {n}",
   "devices.head.seen": "Última conexión {age}",
-  "devices.head.queue": "Cola local: {n}",
+  "devices.head.queue": "Por enviar: {n}",
   "devices.head.rename": "Editar el nombre",
 
   "devices.rename.label": "Nombre del nodo",
@@ -70,7 +70,7 @@ export const devicesMessages = {
   "devices.rename.error": "No pudimos guardar el nombre. Inténtalo de nuevo.",
 
   "devices.tab.config": "Configuración",
-  "devices.tab.telemetry": "Telemetría",
+  "devices.tab.telemetry": "Rendimiento",
   "devices.tab.events": "Eventos",
   "devices.tabs.label": "Secciones de la ficha",
   "devices.tab.screen": "Pantalla",
@@ -132,12 +132,12 @@ export const devicesMessages = {
   "devices.quarantine.error": "No pudimos completar la acción. Inténtalo de nuevo.",
   "devices.quarantine.done": "Listo, la conexión se actualizó.",
 
-  "devices.config.desired": "Deseada",
-  "devices.config.reported": "Reportada por el nodo",
+  "devices.config.desired": "Pedida",
+  "devices.config.reported": "En uso en el nodo",
   "devices.config.version": "Versión de la configuración: {n}",
-  "devices.config.compareTitle": "Deseada y reportada",
+  "devices.config.compareTitle": "Pedida y en uso",
   "devices.config.compareHint": "Lo que pediste frente a lo que el nodo informó haber aplicado.",
-  "devices.config.compareCaption": "Configuración deseada y reportada por el nodo, parámetro por parámetro",
+  "devices.config.compareCaption": "Configuración pedida y la que usa el nodo, parámetro por parámetro",
   "devices.config.param": "Parámetro",
   "devices.config.different": "distinto",
   "devices.config.noData": "Sin dato",
@@ -166,7 +166,7 @@ export const devicesMessages = {
   "devices.config.notConfirmed": "El nodo aún no confirma. Revisa su conexión o vuelve a mirar en un momento.",
   "devices.config.conflict": "La configuración cambió mientras editabas. La cargamos de nuevo; revisa tus cambios.",
   "devices.config.saveError": "No pudimos guardar la configuración. Inténtalo de nuevo.",
-  "devices.config.formLabel": "Configuración deseada",
+  "devices.config.formLabel": "Configuración del nodo",
   "devices.config.readOnly": "Otros ajustes (solo lectura)",
   "devices.config.readOnlyHint": "Se administran desde otras secciones y se conservan al guardar.",
   "devices.config.loadError": "No pudimos leer la configuración del nodo.",
@@ -203,7 +203,7 @@ export const devicesMessages = {
   "devices.tel.mem_pct": "Uso de memoria", // permitido-termino: clave de catálogo
   "devices.tel.disk_pct": "Uso del disco", // permitido-termino: clave de catálogo
   "devices.tel.soc_temp_c": "Temperatura del procesador", // permitido-termino: clave de catálogo
-  "devices.tel.queue_depth": "Cola local", // permitido-termino: clave de catálogo
+  "devices.tel.queue_depth": "Mensajes por enviar", // permitido-termino: clave de catálogo
   "devices.tel.inference_p95_ms": "Tiempo de detección", // permitido-termino: clave de catálogo
   "devices.tel.valid_capture_ratio": "Capturas válidas", // permitido-termino: clave de catálogo
   "devices.tel.unit.pct": "%",
@@ -216,7 +216,7 @@ export const devicesMessages = {
   "devices.tel.minmax": "Mínimo {min}, máximo {max}",
   "devices.tel.current": "Último valor",
   "devices.tel.noData": "Sin datos en este periodo",
-  "devices.tel.gaps": "{n} intervalos sin datos",
+  "devices.tel.gaps": "{n|corte|cortes} de datos",
   "devices.tel.viewData": "Ver datos",
   "devices.tel.hideData": "Ocultar datos",
   "devices.tel.tableCaption": "Datos de {metric}",
@@ -236,18 +236,18 @@ export const devicesMessages = {
   "devices.events.colTime": "Hora",
   "devices.events.colKind": "Tipo",
   "devices.events.colOrder": "Orden",
-  "devices.events.ack": "Acuse de orden",
+  "devices.events.ack": "Confirmación de orden",
   "devices.events.other": "Evento del nodo",
   "devices.kind.node_started": "El nodo se inició", // permitido-termino: clave de catálogo
   "devices.kind.sensor_fault": "Falla de un sensor", // permitido-termino: clave de catálogo
   "devices.kind.camera_fault": "Falla de la cámara", // permitido-termino: clave de catálogo
-  "devices.kind.queue_high": "Cola local alta", // permitido-termino: clave de catálogo
+  "devices.kind.queue_high": "Muchos mensajes por enviar", // permitido-termino: clave de catálogo
   "devices.kind.storage_low": "Poco espacio en el disco", // permitido-termino: clave de catálogo
   "devices.kind.temperature_high": "Temperatura alta", // permitido-termino: clave de catálogo
   "devices.kind.throttling": "Procesador limitado por calor",
   "devices.kind.time_unsynced": "Hora sin sincronizar", // permitido-termino: clave de catálogo
   "devices.kind.deploy_failed": "Falló una actualización", // permitido-termino: clave de catálogo
-  "devices.kind.threshold_crossed": "Se cruzó un umbral", // permitido-termino: clave de catálogo
+  "devices.kind.threshold_crossed": "Se superó un límite", // permitido-termino: clave de catálogo
 
   "devices.orders.title": "Órdenes",
   "devices.orders.send": "Enviar una orden",
@@ -308,7 +308,7 @@ export const devicesMessages = {
   "devices.cmd.clear_display": "Limpiar la pantalla", // permitido-termino: clave de catálogo
   "devices.cmd.restart_service": "Reiniciar el servicio", // permitido-termino: clave de catálogo
   "devices.cmd.sync_time": "Sincronizar la hora", // permitido-termino: clave de catálogo
-  "devices.cmd.flush_queue": "Vaciar la cola local", // permitido-termino: clave de catálogo
+  "devices.cmd.flush_queue": "Enviar los datos pendientes", // permitido-termino: clave de catálogo
   "devices.cmd.run_validation_capture": "Tomar una captura de validación", // permitido-termino: clave de catálogo
   "devices.orders.resend": "Reenviar",
   "devices.orders.resent": "Orden reenviada. Es la misma orden: el nodo no la ejecuta dos veces.",

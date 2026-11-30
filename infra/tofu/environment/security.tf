@@ -47,7 +47,7 @@ resource "aws_vpc_security_group_ingress_rule" "core_http_from_cdn" {
   count = local.origin_http_open ? 1 : 0
 
   security_group_id = aws_security_group.core_http[0].id
-  description       = "HTTP:80 desde la lista de prefijos de la CDN mientras AA-04 siga abierta"
+  description       = "HTTP:80 desde la lista de prefijos de la CDN mientras el origen no tenga certificado"
   prefix_list_id    = data.aws_ec2_managed_prefix_list.cdn_origin.id
   ip_protocol       = "tcp"
   from_port         = 80
@@ -58,7 +58,7 @@ resource "aws_vpc_security_group_ingress_rule" "core_http_from_cdn" {
 # grupos de seguridad no filtran por nombre, así que no se agrega otra (la descripción no se cambia: reemplazaría la regla).
 resource "aws_vpc_security_group_egress_rule" "core_https_out" {
   security_group_id = aws_security_group.core.id
-  description       = "HTTPS a servicios de AWS y proveedores (riesgo aceptado en D-13)"
+  description       = "HTTPS a servicios de AWS y proveedores externos"
   cidr_ipv4         = "0.0.0.0/0"
   ip_protocol       = "tcp"
   from_port         = 443

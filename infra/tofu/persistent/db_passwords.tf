@@ -16,7 +16,7 @@ resource "aws_ssm_parameter" "db_role_password" {
   }
 
   name        = each.value
-  description = "Contraseña del rol ${each.key == "owner" ? "spazia_owner" : "spazia_app"} de la base (solo escritura; ADR-0009)"
+  description = "Contraseña del rol ${each.key == "owner" ? "spazia_owner" : "spazia_app"} de la base (solo escritura)"
   type        = "SecureString"
   tier        = "Standard"
 
