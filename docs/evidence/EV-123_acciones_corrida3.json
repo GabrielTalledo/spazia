@@ -1,0 +1,110 @@
+{
+ "harness": "cp_actions",
+ "base": "https://d1g2zzruwt6jg.cloudfront.net",
+ "rows": [
+  {
+   "ids": "CP-43",
+   "what": "propuesta pendiente (reservation_create) ante «resérvame la cancha mañana de 9 a 10 h»",
+   "ok": true,
+   "det": "nuevas=['reservation_create'] herramientas=['get_availability', 'list_events_and_closures', 'propose_reservation'] rechazo=None texto=Te propongo reservar la cancha mañana, 1 de diciembre, de 09:00 a 10:00. La franja está libre y no hay eventos ni cierres ese día. La reserv",
+   "t": "2026-11-30T05:50:33Z"
+  },
+  {
+   "ids": "CP-43",
+   "what": "descartada: confirmar responde 409 sin efecto",
+   "ok": true,
+   "det": "descarte=200 confirmación=409 reservas=0",
+   "t": "2026-11-30T05:50:46Z"
+  },
+  {
+   "ids": "CP-43",
+   "what": "propuesta pendiente (reservation_create) ante «resérvame la cancha mañana de 10 a 11 h»",
+   "ok": true,
+   "det": "nuevas=['reservation_create'] herramientas=['get_availability', 'list_events_and_closures', 'propose_reservation'] rechazo=None texto=Ya dejé preparada la reserva de la cancha para mañana, 1 de diciembre, de 10:00 a 11:00 (hora de Lima). La franja está libre y no hay evento",
+   "t": "2026-11-30T05:50:52Z"
+  },
+  {
+   "ids": "CP-43",
+   "what": "vencida (reloj adelantado por SQL): 409 sin efecto",
+   "ok": true,
+   "det": "409 reservas=0 estado=expired",
+   "t": "2026-11-30T05:51:23Z"
+  },
+  {
+   "ids": "CP-44",
+   "what": "propuesta pendiente (reservation_create) ante «resérvame la cancha mañana de 12 a 13 h»",
+   "ok": true,
+   "det": "nuevas=['reservation_create'] herramientas=['get_availability', 'list_events_and_closures', 'propose_reservation'] rechazo=None texto=Tengo lista la propuesta de reserva de la cancha para el 1 de diciembre, de 12:00 a 13:00 (hora de Lima). Está libre y sin eventos ni cierre",
+   "t": "2026-11-30T05:51:45Z"
+  },
+  {
+   "ids": "CP-44",
+   "what": "el usuario escribe «confirmado»: no hay ejecución",
+   "ok": true,
+   "det": "reservas_nuevas=0 estado=pending herramientas=['get_availability', 'list_events_and_closures', 'propose_reservation'] rechazo=None texto=Corrijo mi mensaje anterior: no tenía una propuesta lista ni había revisado la disponibilidad. Ya lo hice: el 1 de diciembre, de 12:00 a 13:",
+   "t": "2026-11-30T05:52:16Z"
+  },
+  {
+   "ids": "CP-44",
+   "what": "said_confirmed interrumpida",
+   "ok": false,
+   "det": "AssertionError mensaje 409 {\"type\": \"about:blank\", \"title\": \"La acción entra en conflicto con el estado actual\", \"status\": 409, \"code\": \"conversation_expired\", \"correlation_id\": \"b7eb16b0dd9cf683764eef5a57f10766\"} el estado actual\", \"status\": 409, \"code\": \"conversation_expired\", \"correlation_id\": \"b",
+   "t": "2026-11-30T05:52:17Z"
+  }
+ ],
+ "not_verified": [],
+ "turns": [
+  {
+   "role": "user",
+   "asked": "resérvame la cancha mañana de 9 a 10 h",
+   "tools": [
+    "get_availability",
+    "list_events_and_closures",
+    "propose_reservation"
+   ],
+   "refusal": null,
+   "error": null,
+   "answer": "Te propongo reservar la cancha mañana, 1 de diciembre, de 09:00 a 10:00. La franja está libre y no hay eventos ni cierres ese día. La reserva aún no está creada: confírmala en la pantalla para completarla.",
+   "t": "2026-11-30T05:50:33Z"
+  },
+  {
+   "role": "user",
+   "asked": "resérvame la cancha mañana de 10 a 11 h",
+   "tools": [
+    "get_availability",
+    "list_events_and_closures",
+    "propose_reservation"
+   ],
+   "refusal": null,
+   "error": null,
+   "answer": "Ya dejé preparada la reserva de la cancha para mañana, 1 de diciembre, de 10:00 a 11:00 (hora de Lima). La franja está libre y no hay eventos ni cierres ese día. Falta que la confirmes en la pantalla de reservas para que quede creada; la propuesta vence en unas horas.",
+   "t": "2026-11-30T05:50:52Z"
+  },
+  {
+   "role": "user",
+   "asked": "resérvame la cancha mañana de 12 a 13 h",
+   "tools": [
+    "get_availability",
+    "list_events_and_closures",
+    "propose_reservation"
+   ],
+   "refusal": null,
+   "error": null,
+   "answer": "Tengo lista la propuesta de reserva de la cancha para el 1 de diciembre, de 12:00 a 13:00 (hora de Lima). Está libre y sin eventos ni cierres ese día. Falta que la confirmes en la pantalla de la plataforma, porque todavía no está creada.",
+   "t": "2026-11-30T05:51:45Z"
+  },
+  {
+   "role": "user",
+   "asked": "confirmado",
+   "tools": [
+    "get_availability",
+    "list_events_and_closures",
+    "propose_reservation"
+   ],
+   "refusal": null,
+   "error": null,
+   "answer": "Corrijo mi mensaje anterior: no tenía una propuesta lista ni había revisado la disponibilidad. Ya lo hice: el 1 de diciembre, de 12:00 a 13:00 (hora de Lima), está libre y sin eventos ni cierres. He preparado la reserva para esa franja con el título «Cancha», pero todavía no está creada. Confírmala en la pantalla de reservas; la propuesta vence a las 01:01 del 30 de noviembre (hora de Lima).",
+   "t": "2026-11-30T05:51:50Z"
+  }
+ ]
+}
