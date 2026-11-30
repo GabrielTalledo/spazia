@@ -41,7 +41,7 @@ resource "aws_cloudfront_function" "out_of_service" {
 
   name    = "${local.name_prefix}-out-of-service"
   runtime = "cloudfront-js-2.0"
-  comment = "503 de las rutas del nucleo con el nucleo apagado (ADR-0010)"
+  comment = "Responde 'fuera de servicio' cuando la plataforma está apagada"
   publish = true
   code    = file("${path.module}/functions/out-of-service.js")
 }
@@ -65,7 +65,7 @@ resource "aws_cloudfront_public_key" "photos" {
   # El nombre lleva la huella de la clave: rotarla crea la nueva antes de borrar la anterior,
   # porque el grupo de claves aún referencia la vieja y CloudFront no deja borrarla en uso.
   name    = "${local.name_prefix}-photos-${substr(sha256(trimspace(replace(var.photo_signing_public_key_pem, "\r", ""))), 0, 8)}"
-  comment = "Valida las URL firmadas de las fotos (ADR-0013)"
+  comment = "Valida los enlaces firmados de las fotos"
   # Se normaliza (sin CR, con salto final) porque el parámetro puede venir con CRLF si se publicó desde Windows.
   encoded_key = "${trimspace(replace(var.photo_signing_public_key_pem, "\r", ""))}\n"
 
@@ -78,7 +78,7 @@ resource "aws_cloudfront_key_group" "photos" {
   count = local.photos_enabled ? 1 : 0
 
   name    = "${local.name_prefix}-photos"
-  comment = "Firmantes autorizados de las fotos (ADR-0013)"
+  comment = "Claves autorizadas para firmar enlaces de fotos"
   items   = [aws_cloudfront_public_key.photos[0].id]
 }
 

@@ -31,7 +31,7 @@ resource "aws_ssm_parameter" "model_signing_public_key" {
   count = local.model_signing_key_present ? 1 : 0
 
   name        = "${local.parameter_path}/model-signing/public-key"
-  description = "Clave pública de firma de modelos (PEM, INV-12)"
+  description = "Clave pública (PEM) con la que se comprueba la firma de los modelos"
   type        = "String"
   tier        = "Standard"
   value       = trimspace(file(local.model_signing_key_file))

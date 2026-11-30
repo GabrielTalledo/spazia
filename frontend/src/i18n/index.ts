@@ -72,9 +72,15 @@ export function registerMessages(mensajes: Record<string, string>): void {
   Object.assign(extra, mensajes);
 }
 
-/** Devuelve el texto del catálogo y sustituye `{nombre}` por su parámetro. */
+/**
+ * Devuelve el texto del catálogo y sustituye `{nombre}` por su parámetro. `{nombre|singular|plural}` escribe además
+ * la palabra que concuerda con la cantidad («1 día», «3 días»), sin que la vista tenga que elegir la clave.
+ */
 export function t(key: Key, params?: Params): string {
   const texto: string = (es as Record<string, string>)[key] ?? extra[key];
   if (!params) return texto;
-  return texto.replace(/\{(\w+)\}/g, (_, nombre: string) => String(params[nombre] ?? ""));
+  return texto.replace(/\{(\w+)(?:\|([^|{}]*)\|([^|{}]*))?\}/g, (_, nombre: string, uno?: string, varios?: string) => {
+    const valor = String(params[nombre] ?? "");
+    return typeof uno === "string" ? `${valor} ${valor === "1" ? uno : varios}` : valor;
+  });
 }

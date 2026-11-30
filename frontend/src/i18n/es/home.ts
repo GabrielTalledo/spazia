@@ -36,7 +36,7 @@ export const homeMessages = {
   "home.bookings.reserve": "Reservar",
   "home.bookings.all": "Ver mis reservas",
   "home.bookings.error": "No pudimos cargar tus reservas",
-  "home.bookings.people": "{n} personas",
+  "home.bookings.people": "{n|persona|personas}",
   "home.bookings.person": "1 persona",
   "home.bookings.now": "En curso",
   "home.edit.title": "Tus espacios favoritos",

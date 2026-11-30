@@ -11,7 +11,7 @@ export const tasksMessages = {
   "tasks.platform": "Toda la plataforma",
   "tasks.add": "Programar tarea",
   "tasks.list": "Tareas programadas",
-  "tasks.count": "{n} tareas",
+  "tasks.count": "{n|tarea|tareas}",
   "tasks.col.name": "Nombre",
   "tasks.col.kind": "Tipo",
   "tasks.col.scope": "Dónde",

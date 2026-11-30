@@ -1,9 +1,9 @@
-"""Sonda sintética externa (D-19, INV-16, SPEC-007 R8 a R10).
+"""Sonda externa de salud.
 
 Corre fuera de la VPC, consulta la salud pública por la CDN y publica latido y
-resultado como métricas. Con el entorno apagado emite solo el latido (R10); con
+resultado como métricas. Con el entorno apagado emite solo el latido; con
 3 fallas consecutivas marca la instancia como no sana para que el grupo la
-reemplace (R9). No conoce la cabecera secreta: la agrega la CDN (INV-14).
+reemplace. No conoce la cabecera secreta: la agrega la CDN.
 """
 
 import json
@@ -18,7 +18,7 @@ FAILURES_TO_UNHEALTHY = 3
 
 
 def read_state(ssm, name):
-    """Lee el estado del entorno (R24); un parámetro ausente o ilegible cuenta como apagado."""
+    """Lee el estado del entorno; un parámetro ausente o ilegible cuenta como apagado."""
     try:
         raw = ssm.get_parameter(Name=name)["Parameter"]["Value"]
         state = json.loads(raw)
@@ -61,7 +61,7 @@ def mark_unhealthy(autoscaling, group_name):
         autoscaling.set_instance_health(
             InstanceId=instance["InstanceId"],
             HealthStatus="Unhealthy",
-            # Respeta la gracia del grupo: una instancia que aun arranca no se reemplaza (INV-16).
+            # Respeta la gracia del grupo: una instancia que aun arranca no se reemplaza.
             ShouldRespectGracePeriod=True,
         )
     return bool(instances)
@@ -75,7 +75,7 @@ def run(env, ssm, cloudwatch, autoscaling, opener=urllib.request.urlopen):
     summary = {"powered_on": powered_on, "unhealthy_marked": False}
 
     if not powered_on:
-        # R10: apagado, solo latido; se limpia la racha para el siguiente encendido.
+        # Apagado: solo latido; se limpia la racha para el siguiente encendido.
         if read_failures(ssm, env["FAILURES_PARAMETER"]) != 0:
             write_failures(ssm, env["FAILURES_PARAMETER"], 0)
     else:

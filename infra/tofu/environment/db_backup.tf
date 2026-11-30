@@ -13,7 +13,7 @@ resource "aws_ssm_document" "db_backup" {
 
   content = yamlencode({
     schemaVersion = "2.2"
-    description   = "Volcado lógico de la base a ${local.persistent.buckets.backups} (DLT-008)."
+    description   = "Copia de respaldo de la base de datos en el depósito ${local.persistent.buckets.backups}."
     parameters = {
       bucket = {
         type           = "String"
@@ -63,7 +63,7 @@ resource "aws_cloudwatch_metric_alarm" "backup_failure" {
   count = local.core_on && var.backup_enabled ? 1 : 0
 
   alarm_name          = "${local.name_prefix}-backup-failure"
-  alarm_description   = "El volcado lógico de la base falló (DLT-008)."
+  alarm_description   = "Falló la copia de respaldo de la base de datos. Revisa la salida de la orden en Systems Manager y vuelve a ejecutarla."
   namespace           = "Spazia/Core"
   metric_name         = "BackupFailure"
   statistic           = "Sum"
@@ -81,7 +81,7 @@ resource "aws_cloudwatch_metric_alarm" "backup_missing" {
   count = local.core_on && var.backup_enabled ? 1 : 0
 
   alarm_name          = "${local.name_prefix}-backup-missing"
-  alarm_description   = "No hubo un volcado exitoso en 26 horas (DLT-008, SR-10)."
+  alarm_description   = "No hubo ninguna copia de respaldo correcta en 26 horas. Revisa si la tarea programada se ejecutó y su salida en Systems Manager."
   namespace           = "Spazia/Core"
   metric_name         = "BackupSuccess"
   statistic           = "Sum"

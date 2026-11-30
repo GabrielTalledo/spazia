@@ -88,7 +88,7 @@ LIB
 
 cat > /usr/local/lib/spazia/db-init.sh <<'SCRIPT'
 #!/bin/bash
-# Unidad spazia-db-init (SPEC-007 R37, R40; ADR-0009): CA de RDS, espera de la base y, con el modo
+# Unidad spazia-db-init: certificado raíz de RDS, espera de la base y, con el modo
 # bootstrap, bootstrap.sql y contraseñas de los roles. Mensajes fijos; sin secretos en pantalla.
 set -euo pipefail
 . /usr/local/lib/spazia/db-lib.sh
@@ -273,7 +273,7 @@ SCRIPT
 cat > /usr/local/lib/spazia/watchdog.sh <<'SCRIPT'
 #!/bin/bash
 # Vigilante (cada 30 s): reinicia el núcleo no sano y, si no llega a sano en el plazo,
-# vuelve a la imagen anterior (SPEC-003 R32, SPEC-007 R18).
+# vuelve a la imagen anterior.
 set -uo pipefail
 . /etc/spazia/core.conf
 STARTED=$(cat /run/spazia/started-at 2>/dev/null || echo 0)

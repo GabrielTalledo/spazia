@@ -75,7 +75,7 @@ resource "aws_sns_topic_policy" "alerts" {
 
 resource "aws_cloudwatch_metric_alarm" "queue_oldest_age" {
   alarm_name          = "${local.name_prefix}-ingest-oldest-age"
-  alarm_description   = "El mensaje más antiguo de la cola de ingreso supera el umbral (DLT-020)."
+  alarm_description   = "Los datos de los nodos tardan en guardarse: un mensaje espera en la cola de entrada más de lo permitido. Revisa que la plataforma esté encendida y sana, y sus registros de recepción."
   namespace           = "AWS/SQS"
   metric_name         = "ApproximateAgeOfOldestMessage"
   dimensions          = { QueueName = local.names.ingest_queue }
@@ -90,7 +90,7 @@ resource "aws_cloudwatch_metric_alarm" "queue_oldest_age" {
 
 resource "aws_cloudwatch_metric_alarm" "dlq_not_empty" {
   alarm_name          = "${local.name_prefix}-ingest-dlq-not-empty"
-  alarm_description   = "La cola de fallidos tiene al menos un mensaje (D-05)."
+  alarm_description   = "Hay mensajes que no se pudieron procesar y quedaron en la cola de fallidos. Revisa su contenido y los registros de la plataforma antes de reenviarlos."
   namespace           = "AWS/SQS"
   metric_name         = "ApproximateNumberOfMessagesVisible"
   dimensions          = { QueueName = local.names.ingest_dlq }
@@ -109,7 +109,7 @@ resource "aws_cloudwatch_metric_alarm" "iot_inbound" {
   count = var.alarm_iot_publish_in_max == null ? 0 : 1
 
   alarm_name          = "${local.name_prefix}-iot-inbound"
-  alarm_description   = "Tráfico entrante de IoT por encima del umbral medido (DLT-020)."
+  alarm_description   = "Los nodos envían más mensajes de lo normal desde hace 5 minutos. Revisa en la consola de dispositivos qué nodo envía de más y ponlo en cuarentena si corresponde."
   namespace           = "AWS/IoT"
   metric_name         = "PublishIn.Success"
   statistic           = "Sum"
@@ -124,7 +124,7 @@ resource "aws_cloudwatch_metric_alarm" "iot_inbound" {
 # Datos ausentes cuentan como falla: sin latido, la sonda no corre (INV-16).
 resource "aws_cloudwatch_metric_alarm" "probe_silence" {
   alarm_name          = "${local.name_prefix}-probe-silence"
-  alarm_description   = "La sonda no emite latido (D-19)."
+  alarm_description   = "La comprobación externa dejó de informar. Revisa la función programada, su calendario y sus registros."
   namespace           = "Spazia/Probe"
   metric_name         = "Heartbeat"
   statistic           = "Sum"
@@ -139,7 +139,7 @@ resource "aws_cloudwatch_metric_alarm" "probe_silence" {
 # R27: el entorno lleva encendido todas las horas de la ventana permitida.
 resource "aws_cloudwatch_metric_alarm" "window_too_long" {
   alarm_name          = "${local.name_prefix}-window-too-long"
-  alarm_description   = "El entorno lleva encendido más de max_window_hours; ciérralo (INV-15)."
+  alarm_description   = "La plataforma lleva encendida más horas seguidas de las permitidas. Apágala para no generar costo."
   namespace           = "Spazia/Probe"
   metric_name         = "EnvironmentOn"
   statistic           = "Minimum"
@@ -157,7 +157,7 @@ resource "aws_cloudwatch_metric_alarm" "probe_unhealthy" {
   count = var.probe_enabled ? 1 : 0
 
   alarm_name          = "${local.name_prefix}-probe-unhealthy"
-  alarm_description   = "La sonda observa fallas de salud con el entorno encendido."
+  alarm_description   = "La comprobación externa ve fallas con la plataforma encendida. Revisa la salud de la instancia, la base de datos y la distribución web."
   namespace           = "Spazia/Probe"
   metric_name         = "Success"
   statistic           = "Minimum"

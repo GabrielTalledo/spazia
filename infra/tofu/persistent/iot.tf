@@ -139,7 +139,7 @@ resource "aws_iam_role_policy" "iot_rules_send" {
 # (SPEC-007 R2, VI-04).
 resource "aws_iot_topic_rule" "ingest" {
   name        = local.names.iot_rule
-  description = "Ingesta de los nodos hacia la cola (INV-06: clientid() = topic(2))"
+  description = "Pasa los mensajes de los nodos a la cola de entrada; cada nodo solo puede publicar en su propio canal"
   enabled     = true
   sql         = local.ingest_sql
   sql_version = "2016-03-23"

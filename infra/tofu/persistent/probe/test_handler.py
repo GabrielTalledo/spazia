@@ -1,4 +1,4 @@
-"""Pruebas unitarias de la sonda (R9, R10): sin AWS ni red."""
+"""Pruebas unitarias de la sonda: sin AWS ni red."""
 
 import json
 import unittest

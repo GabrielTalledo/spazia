@@ -13,3 +13,4 @@ pasos verificables, comprobación final y cómo deshacer.
 | [`node-provisioning.md`](node-provisioning.md): alta idempotente de nodos con `scripts/provision-node` (R36, RNF-12, INV-06) | escrito (LOTE-F1-08); nube [NO VERIFICADO] |
 | [`identity-secrets.md`](identity-secrets.md): carga sin eco del secreto OAuth y de las claves de identidad (SPEC-003 R6, D-09) | escrito (LOTE-F2-03); nube [NO VERIFICADO] |
 | [`node-quarantine.md`](node-quarantine.md): reactivación de un nodo cortado, con TOTP y auditoría (R42, INV-15) | escrito (LOTE-F1-06); nube [NO VERIFICADO] |
+| [`alarms.md`](alarms.md): atención de cada alarma y el requisito que la origina (DLT-020) | escrito (LOTE-F6-01) |

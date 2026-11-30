@@ -12,7 +12,7 @@ resource "aws_ssm_document" "issue_test_sessions" {
 
   content = yamlencode({
     schemaVersion = "2.2"
-    description   = "Emite sesiones de prueba por rol (<= 2 h) en parametros cifrados (ADR-0011)."
+    description   = "Crea sesiones de prueba por rol, de 2 horas como máximo, y las guarda como parámetros cifrados."
     parameters = {
       roles = {
         type           = "String"

@@ -9,7 +9,7 @@ resource "aws_iot_thing_group" "fleet_canary" {
   name = "${local.name_prefix}-fleet-canary"
 
   properties {
-    description = "Etapa 1 del despliegue del agente (INV-12)"
+    description = "Grupo piloto: recibe primero las nuevas versiones del programa del nodo"
   }
 
   tags = local.common_tags
@@ -20,7 +20,7 @@ resource "aws_iot_thing_group" "fleet_canary" {
 # 1 min (SPEC-027 §2.5). Sin datos (entorno apagado) no alarma.
 resource "aws_cloudwatch_metric_alarm" "node_quarantine" {
   alarm_name          = "${local.name_prefix}-node-quarantine"
-  alarm_description   = "Hay al menos un nodo en cuarentena por tasa (INV-15, CP-39); revisa la consola de dispositivos."
+  alarm_description   = "Hay al menos un nodo en cuarentena por enviar demasiados mensajes. Revisa la consola de dispositivos."
   namespace           = "Spazia/Core"
   metric_name         = "QuarantinedNodes"
   statistic           = "Maximum"

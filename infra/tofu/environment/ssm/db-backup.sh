@@ -1,5 +1,5 @@
 set -euo pipefail
-# Volcado lógico de la base (DLT-008, SD-09): pg_dump -Fc con el cliente de la versión del servidor, subido cifrado
+# Copia de respaldo de la base: pg_dump -Fc con el cliente de la versión del servidor, subido cifrado
 # (SSE) al depósito versionado de respaldos. Diario en daily/; los domingos (UTC) se copia a weekly/. Sin secretos en pantalla.
 # Se excluyen los datos de las tablas de cron: tienen RLS y el dueño no puede leerlos (pg_dump fallaba); su definición sí va.
 . /etc/spazia/core.conf
@@ -12,7 +12,7 @@ metric() { aws cloudwatch put-metric-data --namespace Spazia/Core --metric-name 
 if [ -z "$DB_HOST" ]; then echo "db-backup: sin base administrada, nada que respaldar"; exit 0; fi
 install -d -m 700 /run/spazia
 WORK=$(mktemp -d /run/spazia/bk.XXXXXX)
-# Un fallo deja su marca en status/ (la lee la vista del respaldo, FE-97) y la métrica que dispara la alarma.
+# Un fallo deja su marca en status/ (la lee la vista de respaldos) y la métrica que dispara la alarma.
 failed() { metric BackupFailure 1 Count; printf '{"at":"%s","rc":%s}\n' "$(date -u +%FT%TZ)" "$1" | aws s3 cp - "s3://$BUCKET/status/last-failure.json" --sse AES256 --only-show-errors || true; echo "db-backup: fallo ($1)" >&2; }
 trap 'rc=$?; rm -rf "$WORK"; if [ "$rc" -ne 0 ]; then failed "$rc"; fi' EXIT
 umask 077

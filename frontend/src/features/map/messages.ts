@@ -47,7 +47,7 @@ export const mapMessages = {
   "map.edit.vertex":
     "Vértice {n} de {total}. Flechas: mover un metro, con Mayús cinco. Supr: quitar. +: agregar después",
   "map.edit.addBetween": "Agregar un vértice entre {a} y {b}",
-  "map.edit.stats": "{n} vértices · {area} m²",
+  "map.edit.stats": "{n|vértice|vértices} · {area} m²",
   "map.edit.problem.tooFew": "El contorno necesita al menos 3 vértices.",
   "map.edit.problem.tooMany": "El contorno admite como máximo 50 vértices.",
   "map.edit.problem.range": "Hay vértices fuera del rango de latitud o longitud.",
@@ -92,7 +92,7 @@ export const mapMessages = {
   "map.zones.title": "Zonas de conteo",
   "map.zones.empty": "Este espacio aún no tiene zonas de conteo.",
   "map.zones.hint": "Las zonas se trazan sobre la imagen de la cámara del nodo.",
-  "map.zones.row": "Versión {v} · {n} vértices",
+  "map.zones.row": "Versión {v} · {n|vértice|vértices}",
   "map.zones.active": "Activa",
   "map.zones.inactive": "Inactiva",
   "map.all": "Todos los espacios",

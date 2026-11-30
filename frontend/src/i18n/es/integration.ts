@@ -52,7 +52,7 @@ export const integrationMessages = {
   "apiadm.usage.throttled": "Rechazadas por cuota",
   "apiadm.usage.peak": "Hora más alta",
   "apiadm.usage.chart": "Peticiones por hora: {total} en total, {throttled} rechazadas por cuota",
-  "apiadm.usage.bar": "{hour}: {n} peticiones, {r} rechazadas",
+  "apiadm.usage.bar": "{hour}: {n|petición|peticiones}, {r|rechazada|rechazadas}",
   "apiadm.usage.none": "Sin peticiones en estas 24 horas.",
   "apiadm.usage.legendOk": "Atendidas",
   "apiadm.usage.legendLimit": "Rechazadas por cuota",
@@ -117,7 +117,7 @@ export const integrationMessages = {
   "apiadm.hook.paused": "En pausa",
   "apiadm.hook.disabled": "Detenido",
   "apiadm.hook.disabledHint": "Se detuvo tras 10 entregas fallidas seguidas. Revisa el destino y reactívalo.",
-  "apiadm.events.n": "{n} eventos",
+  "apiadm.events.n": "{n|evento|eventos}",
 
   "apiadm.event.alertOpened": "Alerta abierta",
   "apiadm.event.alertClosed": "Alerta cerrada",
@@ -150,7 +150,7 @@ export const integrationMessages = {
   "apiadm.hook.saved": "Cambios guardados.",
   "apiadm.hook.description": "Descripción",
   "apiadm.hook.created": "Creado",
-  "apiadm.hook.failures": "{n} fallos seguidos",
+  "apiadm.hook.failures": "{n|fallo seguido|fallos seguidos}",
 
   "apiadm.form.newTitle": "Nuevo webhook",
   "apiadm.form.editTitle": "Editar webhook",

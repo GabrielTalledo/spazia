@@ -197,7 +197,7 @@ test("/ops/detection: el operador ve la imagen 60 s sin descarga, sin zonas, y l
   await expect(page.getByRole("tab", { name: d("detection.tabs.zones") })).toHaveCount(0);
   await expect(page.getByText(d("detection.quota.left", { left: 6, limit: 6 }))).toBeVisible();
   await page.getByRole("button", { name: d("detection.view.request") }).click();
-  const img = page.getByRole("img", { name: /Imagen censurada de/ });
+  const img = page.getByRole("img", { name: /Imagen con personas ocultas de/ });
   await expect(img).toBeVisible();
   expect(await img.getAttribute("src")).toMatch(/^blob:/);
   expect(e.pedidos[0]).toMatchObject({ purpose: "view", reason: "verify_occupancy" });

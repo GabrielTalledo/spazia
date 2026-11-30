@@ -6,7 +6,7 @@ resource "aws_cloudwatch_metric_alarm" "cpu_credit_balance" {
   count = local.core_on && var.alarm_cpu_credit_balance_min != null ? 1 : 0
 
   alarm_name          = local.names.cpu_alarm
-  alarm_description   = "Saldo de creditos de CPU bajo el minimo (DLT-020)."
+  alarm_description   = "A la instancia de la plataforma le quedan pocos créditos de CPU y puede volverse lenta. Revisa su carga y, si se repite, su tamaño."
   namespace           = "AWS/EC2"
   metric_name         = "CPUCreditBalance"
   dimensions          = { AutoScalingGroupName = local.names.core_asg }
@@ -23,7 +23,7 @@ resource "aws_cloudwatch_metric_alarm" "cpu_credit_balance" {
 # publica power_on=false y la sonda vuelve a solo latido (R10).
 resource "aws_ssm_parameter" "state" {
   name        = local.names.state_param
-  description = "Estado del entorno para la sonda y la CI (SPEC-007 R24)"
+  description = "Indica si la plataforma está encendida y desde cuándo; lo leen la comprobación externa y la integración continua"
   type        = "String"
   tier        = "Standard"
 

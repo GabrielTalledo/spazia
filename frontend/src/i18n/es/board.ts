@@ -194,7 +194,7 @@ export const boardMessages = {
   "incident.pending.none": "No queda nada pendiente en esta lista.",
   "incident.pending.today": "Hoy",
   "incident.pending.dayAgo": "Hace 1 día",
-  "incident.pending.daysAgo": "Hace {count} días",
+  "incident.pending.daysAgo": "Hace {count|día|días}",
   "incident.pending.noTask": "Sin tarea en el tablero",
   "incident.pending.task": "Tarea: {title} · {status}",
   "incident.detail.title": "Detalle de la incidencia",
