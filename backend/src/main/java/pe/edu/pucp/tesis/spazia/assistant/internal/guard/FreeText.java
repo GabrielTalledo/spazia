@@ -56,6 +56,25 @@ public final class FreeText {
     }
 
     /** Recorre el resultado de una herramienta y trata cada campo de texto libre. */
+    /**
+     * El nombre del espacio es dato de catálogo que fija la administración, no texto de terceros: se entrega sin marca para que
+     * consultar las reservas propias no retire las herramientas de propuesta. Lo retenido por el filtro de instrucciones se conserva.
+     */
+    public static Object unmarkSpaceNames(Object value) {
+        if (value instanceof Map<?, ?> map) {
+            Map<String, Object> out = new LinkedHashMap<>();
+            map.forEach((k, v) -> out.put(String.valueOf(k),
+                    "space_name".equals(k) && v instanceof String s && !ToolDataGuard.WITHHELD.equals(s)
+                            ? s.replace(OPEN, "").replace(CLOSE, "")
+                            : unmarkSpaceNames(v)));
+            return out;
+        }
+        if (value instanceof List<?> list) {
+            return list.stream().map(FreeText::unmarkSpaceNames).toList();
+        }
+        return value;
+    }
+
     public static Object sanitize(Object value) {
         if (value instanceof Map<?, ?> map) {
             Map<String, Object> out = new LinkedHashMap<>();

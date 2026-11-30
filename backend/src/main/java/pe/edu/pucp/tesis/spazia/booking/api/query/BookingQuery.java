@@ -71,7 +71,7 @@ public class BookingQuery {
     /** Reservas del propio usuario en el rango, sin datos de terceros. */
     public List<Map<String, Object>> myReservations(UUID userId, Instant from, Instant to) {
         return jdbc.sql("""
-                        SELECT r.space_id, s.name, r.status, r.starts_at, r.ends_at, r.party_size
+                        SELECT r.space_id, s.name, r.status, r.starts_at, r.ends_at, r.party_size, r.reservation_id
                         FROM reservation r JOIN space s ON s.space_id = r.space_id
                         WHERE r.app_user_id = ? AND r.starts_at >= ? AND r.starts_at < ? ORDER BY r.starts_at LIMIT 50""")
                 .param(userId).param(Timestamp.from(from)).param(Timestamp.from(to))
@@ -83,6 +83,7 @@ public class BookingQuery {
                     m.put("starts_at", rs.getTimestamp(4).toInstant().toString());
                     m.put("ends_at", rs.getTimestamp(5).toInstant().toString());
                     m.put("party_size", rs.getObject(6));
+                    m.put("reservation_id", rs.getString(7));
                     return m;
                 }).list();
     }
