@@ -12,7 +12,7 @@ Paquete raíz `pe.edu.pucp.tesis.spazia.devices`:
 - `DeviceGateway`: puerto hacia AWS IoT (publicar órdenes, *Shadow* de configuración, activar y desactivar el certificado); lo cumple `AwsDeviceGateway` con el perfil de nube y `InMemoryDeviceGateway` en local y pruebas (decisión 10: sin `iot:Create*`, `Attach*` ni `Delete*`).
 - Eventos `NodeQuarantined(nodeId, state, at)`, `NodeStatusChanged` (enlace) y `CommandCompleted` (orden terminada), persistidos con el registro de eventos de Modulith.
 
-Dependencias permitidas: `shared`, `shared :: web`, `space`, `audit` y, desde F3, `scheduling` (CP-03).
+Dependencias permitidas: `shared`, `shared :: web`, `space`, `audit` y, desde F3, `scheduling`; desde CAMBIO-018, `shared :: metrics`, para aportar los nodos en línea y totales a la salud de la plataforma con `FleetPlatformSignals` (CP-03).
 
 Interfaz con nombre `devices :: api` (F5): `FleetHealth`, `NodeModes`, `MaintenanceCommands` y `DisplayMessages`; `assistant` declara `devices :: api` para emitir por `DisplayMessages` el mensaje de pantalla confirmado (LOTE-F5-05).
 

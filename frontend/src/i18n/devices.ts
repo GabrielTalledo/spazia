@@ -40,6 +40,7 @@ export const devicesMessages = {
   "devices.name.default": "Nodo de {space} {n}",
   "devices.name.unassigned": "Nodo de espacio sin asignar {n}",
   "devices.age.never": "Sin conexión registrada",
+  "devices.age.now": "hace un momento",
   "devices.age.seconds": "hace {n} s",
   "devices.age.minutes": "hace {n} min",
   "devices.age.hours": "hace {n} h",

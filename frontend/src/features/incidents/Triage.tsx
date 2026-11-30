@@ -188,7 +188,7 @@ function IncidentRow({ incident, current, onOpen }: { incident: Incident; curren
         aria-current={current ? "true" : undefined}
         onClick={onOpen}
         className={cn(
-          "grid w-full min-w-0 grid-cols-[6.25rem_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-0.5 rounded-control px-1.5 max-sm:grid-cols-[5.5rem_minmax(0,1fr)_auto] max-sm:gap-x-1.5 py-1.5 text-left transition-colors duration-(--dur-fast) outline-none focus-visible:ring-2 focus-visible:ring-(--ring)",
+          "grid w-full min-w-0 grid-cols-[6.5rem_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-0.5 rounded-control px-1.5 py-1.5 max-sm:gap-x-1.5 text-left transition-colors duration-(--dur-fast) outline-none focus-visible:ring-2 focus-visible:ring-(--ring)",
           current ? "bg-accent-soft" : "hover:bg-hover",
         )}
       >

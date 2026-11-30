@@ -10,6 +10,7 @@ import org.springframework.stereotype.Component;
 import pe.edu.pucp.tesis.spazia.alerting.AlertChanged;
 import pe.edu.pucp.tesis.spazia.notification.api.TelegramChannel;
 import pe.edu.pucp.tesis.spazia.notification.internal.Broadcasts;
+import pe.edu.pucp.tesis.spazia.notification.internal.NotificationLinks;
 
 /**
  * Alertas por Telegram (FE-37, SPEC-026 R15 y R16): a los operadores vinculados del espacio, con el título de la alerta, el nombre
@@ -47,7 +48,8 @@ class TelegramAlertListener {
         }
         String level = SEVERITY.getOrDefault(alert.severity(), alert.severity());
         String title = (opened ? "Alerta de severidad " : "Alerta sin atender de severidad ") + level;
-        String text = title + "\nEspacio: " + broadcasts.spaceName(alert.spaceId()) + "\n" + origin + "/notificaciones";
+        String text = title + "\nEspacio: " + broadcasts.spaceName(alert.spaceId()) + "\n" + origin
+                + NotificationLinks.alertPath(alert.spaceId(), alert.alertId());
         broadcasts.telegramAlert(alert, operators, text, clock.instant());
     }
 }

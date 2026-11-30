@@ -9,6 +9,8 @@ public enum RejectReason {
     VARIABLE_NOT_ENABLED,
     VALUE_OUT_OF_RANGE,
     RATE_LIMITED,
+    /** Conteo con una zona que no pertenece al espacio del nodo (DPR-119): se descarta ese conteo y se registra. */
+    UNKNOWN_ZONE,
     /** Nodo dado de baja (SPEC-027 R2): sus mensajes se descartan y cuentan. */
     RETIRED;
 

@@ -4,7 +4,8 @@ import { formatClock as clock, formatDateTime as dateTime } from "../../../lib/d
 
 export function formatAge(segundos: number): string {
   const s = Math.max(0, Math.round(segundos));
-  if (s < 5) return t("age.now");
+  // Por debajo de 10 s, «hace un momento» y no «hace 0 s» (CAMBIO-018).
+  if (s < 10) return t("age.now");
   if (s < 60) return t("age.seconds", { n: s });
   const min = Math.round(s / 60);
   if (min < 60) return t("age.minutes", { n: min });

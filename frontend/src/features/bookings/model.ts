@@ -9,7 +9,7 @@ import {
   type Slot,
   type SlotStatus,
 } from "./api";
-import { formatClock, formatDayMonth, formatDayNumber, formatWeekday } from "../../lib/datetime";
+import { formatClock, formatDayMonth, formatDayNumber, formatMonthShort, formatWeekday } from "../../lib/datetime";
 
 export type Tone = "ok" | "warn" | "critical" | "nodata" | "accent";
 export const DAY_MS = 86_400_000;
@@ -69,8 +69,9 @@ export function wallTime(iso: string, tz: string): string {
 export const formatTime = (iso: string, tz: string, hour12: boolean): string => formatClock(iso, { tz, hour12 });
 
 /** Rótulo de una fecha civil: «long» y «short» llevan el día de la semana y siguen el formato de fecha elegido. */
-export function formatDay(fecha: string, estilo: "short" | "long" | "weekday" | "number" = "long"): string {
+export function formatDay(fecha: string, estilo: "short" | "long" | "weekday" | "number" | "month" = "long"): string {
   if (estilo === "weekday") return formatWeekday(fecha, "short");
+  if (estilo === "month") return formatMonthShort(fecha);
   if (estilo === "number") return formatDayNumber(fecha);
   return formatDayMonth(fecha, { weekday: estilo });
 }

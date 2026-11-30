@@ -48,13 +48,13 @@ export function PendingList({
                 onClick={() => onOpen(i.incident_id)}
                 className="group flex w-full min-w-0 items-center gap-2 rounded-control px-1.5 py-1.5 text-left transition-colors duration-(--dur-fast) outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-(--ring)"
               >
-                <span className="grid min-w-0 flex-1 gap-0.5">
-                  <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <span className="text-sm font-medium text-fg">{t(CATEGORY_KEY[i.category])}</span>
-                    <span className="num text-xs text-fg-2">{ageText(ageInDays(i.created_at, now))}</span>
+                <span className="grid min-w-0 flex-1 grid-cols-[6.5rem_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-0.5">
+                  <span className="justify-self-start">
                     <IncidentBadge status={i.status} />
                   </span>
-                  <span className="truncate text-xs text-fg-2">{taskText(i.work_item)}</span>
+                  <span className="truncate text-sm font-medium text-fg">{t(CATEGORY_KEY[i.category])}</span>
+                  <span className="num text-xs text-fg-2">{ageText(ageInDays(i.created_at, now))}</span>
+                  <span className="col-span-full truncate text-xs text-fg-2">{taskText(i.work_item)}</span>
                 </span>
                 <ChevronRight
                   size={14}
@@ -82,14 +82,16 @@ export function ClosedList({ items, onOpen }: { items: Incident[]; onOpen: (inci
             <button
               type="button"
               onClick={() => onOpen(i.incident_id)}
-              className="grid w-full min-w-0 gap-0.5 rounded-control px-1.5 py-1.5 text-left transition-colors duration-(--dur-fast) outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-(--ring)"
+              className="grid w-full min-w-0 grid-cols-[6.5rem_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-0.5 rounded-control px-1.5 py-1.5 text-left transition-colors duration-(--dur-fast) outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-(--ring)"
             >
-              <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <span className="text-sm font-medium text-fg">{t(CATEGORY_KEY[i.category])}</span>
-                <span className="num text-xs text-fg-2">{ageText(ageInDays(i.updated_at ?? i.created_at, now))}</span>
+              <span className="justify-self-start">
                 <IncidentBadge status={i.status} />
               </span>
-              <span className="truncate text-xs text-fg-2">{i.resolution_note ?? t("incident.closed.noNote")}</span>
+              <span className="truncate text-sm font-medium text-fg">{t(CATEGORY_KEY[i.category])}</span>
+              <span className="num text-xs text-fg-2">{ageText(ageInDays(i.updated_at ?? i.created_at, now))}</span>
+              <span className="col-span-full truncate text-xs text-fg-2">
+                {i.resolution_note ?? t("incident.closed.noNote")}
+              </span>
             </button>
           </li>
         ))}

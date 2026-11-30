@@ -12,6 +12,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 import pe.edu.pucp.tesis.spazia.occupancy.OccupancyLevelChanged;
@@ -34,6 +36,8 @@ import tools.jackson.databind.JsonNode;
  */
 @Component
 class OccupancyHandler implements NodeMessageHandler {
+
+    private static final Logger LOG = LoggerFactory.getLogger(OccupancyHandler.class);
 
     private final OccupancyStore store;
     private final SpaceDirectory spaces;
@@ -75,8 +79,9 @@ class OccupancyHandler implements NodeMessageHandler {
         for (JsonNode c : m.body().path("counts")) {
             UUID zoneId = UUID.fromString(c.path("zone_id").asString());
             if (!spaces.zoneBelongs(m.spaceId(), zoneId)) {
-                // Zona de otro espacio o inexistente: se descarta ese conteo y no los demás [SUPUESTO: motivo schema_invalid].
-                rejected.add(RejectReason.SCHEMA_INVALID);
+                // Zona de otro espacio o inexistente: se descarta ese conteo y no los demás, con motivo propio y registro visible (DPR-119).
+                rejected.add(RejectReason.UNKNOWN_ZONE);
+                LOG.warn("Conteo rechazado: motivo={} node_id={} zone_id={}", RejectReason.UNKNOWN_ZONE.code(), m.nodeId(), zoneId);
                 continue;
             }
             Instant ts = Instant.parse(c.path("ts").asString());

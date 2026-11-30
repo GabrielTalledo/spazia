@@ -13,7 +13,7 @@ export const panel = {
   "panel.sparkAria": "Tendencia de {name} en las últimas 24 horas",
   "panel.loadError": "No pudimos cargar esta sección",
 
-  "age.now": "ahora",
+  "age.now": "hace un momento",
   "age.seconds": "hace {n} s",
   "age.minutes": "hace {n} min",
   "age.hours": "hace {n} h",

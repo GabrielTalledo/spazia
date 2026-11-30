@@ -6,7 +6,7 @@ import { t } from "../../i18n";
 import { cn } from "../../lib/cn";
 import { centroid, googleMapsUrl, ringOf } from "../map/geo";
 import type { Space } from "./api";
-import { DAYS, isAllDay, readHours, showIntervals, todayIn, type Interval } from "./hours";
+import { DAYS, hasNoHours, isAllDay, readHours, showIntervals, todayIn, type Interval } from "./hours";
 
 const textoDia = (tramos: readonly Interval[] | undefined) =>
   !tramos?.length ? t("spaces.closed") : isAllDay(tramos) ? t("spaces.allDay") : showIntervals(tramos);
@@ -16,7 +16,8 @@ export function SpaceSheet({ space, now }: { space: Space; now?: number }) {
   const horario = readHours(space.opening_hours);
   const hoy = todayIn(space.timezone ?? "America/Lima", now ?? reloj);
   const centro = centroid(ringOf(space.boundary_geojson));
-  const textos = DAYS.map((d) => textoDia(horario[d]));
+  const sinHorario = hasNoHours(horario);
+  const textos = DAYS.map((d) => (sinHorario ? t("spaces.noHours") : textoDia(horario[d])));
   // Si los siete días dicen lo mismo, una sola línea «Todos los días: …» en vez de siete iguales.
   const iguales = textos.every((x) => x === textos[0]);
   return (

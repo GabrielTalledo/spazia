@@ -151,6 +151,12 @@ export function upsertAlert(lista: readonly Alert[], alerta: Alert, cumple: (a: 
   return cumple(alerta) ? [alerta, ...resto] : resto;
 }
 
+/** Lista visible con la alerta abierta por un enlace (Telegram o correo) aunque el filtro actual la excluya (CAMBIO-011). */
+export function withFocused(lista: readonly Alert[], enfocada: Alert | undefined): Alert[] {
+  if (!enfocada || lista.some((a) => a.alert_id === enfocada.alert_id)) return [...lista];
+  return [enfocada, ...lista];
+}
+
 /** El filtro del servidor aplicado en el cliente, para actualizar la lista con un evento del flujo. */
 export function matchesState(a: Alert, filtro: StateFilterId): boolean {
   if (filtro === "all") return true;

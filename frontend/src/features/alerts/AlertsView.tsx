@@ -4,7 +4,7 @@
 // al catálogo y al contrato de Spazia.
 import { useMutation } from "@tanstack/react-query";
 import { BellOff, ChevronLeft, CircleCheck, MonitorSmartphone, SearchX, TriangleAlert, X } from "lucide-react";
-import { lazy, Suspense, useId, useState, type ReactNode } from "react";
+import { lazy, Suspense, useCallback, useEffect, useId, useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router";
 import { Button } from "../../components/ui/Button";
 import { EmptyState } from "../../components/ui/EmptyState";
@@ -51,6 +51,7 @@ import {
   type Message,
   type StateFilterId,
   type VariableInfo,
+  withFocused,
 } from "./model";
 import {
   AlertLine,
@@ -84,7 +85,8 @@ export default function AlertsView() {
   const { espacios, status, refetch } = useSpaces();
   const [params, setParams] = useSearchParams();
   const slug = params.get(SPACE_PARAM);
-  const espacio = espacios.find((e) => e.slug === slug) ?? espacios[0] ?? null;
+  // El enlace de una notificación puede nombrar el espacio por su slug o por su identificador (CAMBIO-011).
+  const espacio = espacios.find((e) => e.slug === slug || e.space_id === slug) ?? espacios[0] ?? null;
 
   if (status === "pending") return <Cargando />;
   if (status === "error") {
@@ -167,6 +169,8 @@ function Contenido({
   const reglas = useAlertRules(spaceId);
   const variable = useVariableInfo(spaceId);
   useAlertStream();
+  const enfocada = useAlertDetail(spaceId, alertId);
+  const destacada = useDestacada(alertId);
 
   const cambiar = (cambios: Record<string, string | null>) => {
     const siguiente = new URLSearchParams(params);
@@ -177,7 +181,10 @@ function Contenido({
     setParams(siguiente, { replace: k_replace(cambios) });
   };
 
-  const visibles = sortAlerts((lista.data ?? []).filter((a) => severidad === "all" || a.severity === severidad));
+  const visibles = withFocused(
+    sortAlerts((lista.data ?? []).filter((a) => severidad === "all" || a.severity === severidad)),
+    alertId ? enfocada.data : undefined,
+  );
   const filtrado = estado !== "active" || severidad !== "all";
   const fichaSola = Boolean(alertId) && !ancha;
 
@@ -222,8 +229,15 @@ function Contenido({
           {visibles.map((a) => {
             const causa = text(causeOf(a, ruleFor(reglas.data, a), variable));
             const elegida = a.alert_id === alertId;
+            const llegada = a.alert_id === destacada.id;
             return (
-              <li key={a.alert_id}>
+              <li key={a.alert_id} ref={llegada ? destacada.ref : undefined} className="relative isolate">
+                {llegada ? (
+                  <span
+                    aria-hidden="true"
+                    className="link-focus pointer-events-none absolute inset-0 -z-10 rounded-control bg-accent-soft ring-2 ring-(--ring)"
+                  />
+                ) : null}
                 <button
                   type="button"
                   aria-current={elegida ? "true" : undefined}
@@ -308,6 +322,21 @@ function Contenido({
       </div>
     </Marco>
   );
+}
+
+/** Alerta que llegó por enlace: se desplaza a la vista y se destaca unos segundos (CAMBIO-011). */
+function useDestacada(alertId: string | null) {
+  const [id, setId] = useState(alertId);
+  useEffect(() => {
+    if (!id) return;
+    const reloj = window.setTimeout(() => setId(null), 3000);
+    return () => window.clearTimeout(reloj);
+  }, [id]);
+  const ref = useCallback((el: HTMLLIElement | null) => {
+    const reducido = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    el?.scrollIntoView?.({ block: "nearest", behavior: reducido ? "auto" : "smooth" });
+  }, []);
+  return { id, ref };
 }
 
 /** Cambiar de filtro o de alerta reemplaza la entrada del historial solo para los filtros; abrir una alerta deja volver atrás. */
