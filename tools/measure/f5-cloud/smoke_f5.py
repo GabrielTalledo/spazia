@@ -112,8 +112,14 @@ def open_data(r, ids):
 def analysis(r, ids):
     x = call("operator", "GET", f"/spaces/{HIST}/uvi-comparison?date={day(-1)}")
     hours = x[1].get("hours", []) if x[0] == 200 else []
-    r.check("FE-49", "UVI medido frente a oficial", x[0] == 200 and hours and x[1].get("official_available") is True,
-            f"{x[0]} oficial={x[1].get('official_available')} horas={len(hours)}")
+    # sin fuente oficial, la especificación admite la de respaldo siempre que se rotule como tal
+    source = (x[1].get("source") if x[0] == 200 else None) or {}
+    both = [h for h in hours if h.get("measured") is not None and h.get("forecast") is not None]
+    honest = x[0] == 200 and x[1].get("official_available") is (source.get("kind") == "official") and bool(source.get("name"))
+    right = all(abs(h["difference"] - (h["measured"] - h["forecast"])) <= 0.11 for h in both)
+    r.check("FE-49", "UVI medido frente a la fuente declarada (oficial o de respaldo)", honest and both and right,
+            f"{x[0]} fuente={source.get('kind')}:{source.get('name')} oficial={x[1].get('official_available') if x[0] == 200 else None} "
+            f"horas={len(hours)} comparables={len(both)}")
     # la campaña exige zonas publicadas en el espacio
     if not call("operator", "GET", f"/spaces/{HIST}/zones")[1]:
         r.expect("FE-71", "zonas publicadas", call("admin", "POST", f"/spaces/{HIST}/zones", {"image_width_px": 320, "zones": [
