@@ -1,0 +1,222 @@
+{
+ "label": "MEDIDO",
+ "harness": "tools/measure/f6-cloud/smoke_f6.py",
+ "rows": [
+  {
+   "group": "SESION",
+   "check": "sesión de user vigente",
+   "ok": true,
+   "at": "2026-11-30T16:22:24Z",
+   "http": 200,
+   "error": null
+  },
+  {
+   "group": "SESION",
+   "check": "sesión de operator vigente",
+   "ok": true,
+   "at": "2026-11-30T16:22:25Z",
+   "http": 200,
+   "error": null
+  },
+  {
+   "group": "SESION",
+   "check": "sesión de admin vigente",
+   "ok": true,
+   "at": "2026-11-30T16:22:26Z",
+   "http": 200,
+   "error": null
+  },
+  {
+   "group": "SESION",
+   "check": "lista de espacios",
+   "ok": true,
+   "at": "2026-11-30T16:22:27Z",
+   "http": 200,
+   "error": null
+  },
+  {
+   "group": "LECTURAS",
+   "check": "estado actual del espacio",
+   "ok": true,
+   "at": "2026-11-30T16:22:28Z",
+   "http": 200,
+   "error": null
+  },
+  {
+   "group": "LECTURAS",
+   "check": "serie histórica de temperatura con datos",
+   "ok": true,
+   "at": "2026-11-30T16:22:29Z",
+   "http": null,
+   "error": null
+  },
+  {
+   "group": "RESERVA",
+   "check": "disponibilidad con franjas libres",
+   "ok": true,
+   "at": "2026-11-30T16:22:31Z",
+   "http": null,
+   "error": null
+  },
+  {
+   "group": "RESERVA",
+   "check": "crear reserva",
+   "ok": true,
+   "at": "2026-11-30T16:22:31Z",
+   "http": 201,
+   "error": null
+  },
+  {
+   "group": "RESERVA",
+   "check": "aparece en mis reservas",
+   "ok": true,
+   "at": "2026-11-30T16:22:31Z",
+   "http": null,
+   "error": null
+  },
+  {
+   "group": "RESERVA",
+   "check": "cancelar reserva",
+   "ok": true,
+   "at": "2026-11-30T16:22:32Z",
+   "http": 200,
+   "error": null
+  },
+  {
+   "group": "AVISO",
+   "check": "marcar favorito",
+   "ok": true,
+   "at": "2026-11-30T16:22:33Z",
+   "http": 200,
+   "error": null
+  },
+  {
+   "group": "AVISO",
+   "check": "publicar aviso",
+   "ok": true,
+   "at": "2026-11-30T16:22:35Z",
+   "http": 201,
+   "error": null
+  },
+  {
+   "group": "AVISO",
+   "check": "la persona ve el aviso",
+   "ok": true,
+   "at": "2026-11-30T16:22:35Z",
+   "http": null,
+   "error": null
+  },
+  {
+   "group": "AVISO",
+   "check": "alertas del espacio",
+   "ok": true,
+   "at": "2026-11-30T16:22:36Z",
+   "http": 200,
+   "error": null
+  },
+  {
+   "group": "AVISO",
+   "check": "reglas de alerta",
+   "ok": true,
+   "at": "2026-11-30T16:22:36Z",
+   "http": 200,
+   "error": null
+  },
+  {
+   "group": "INCIDENCIA",
+   "check": "reportar incidencia",
+   "ok": false,
+   "at": "2026-11-30T16:22:38Z",
+   "http": 429,
+   "error": "rate_limited"
+  },
+  {
+   "group": "INCIDENCIA",
+   "check": "tasks interrumpida",
+   "ok": false,
+   "at": "2026-11-30T16:22:38Z",
+   "http": null,
+   "error": null
+  },
+  {
+   "group": "ASISTENTE",
+   "check": "modo y cuota del asistente",
+   "ok": true,
+   "at": "2026-11-30T16:22:39Z",
+   "http": null,
+   "error": null
+  },
+  {
+   "group": "ASISTENTE",
+   "check": "conversación",
+   "ok": true,
+   "at": "2026-11-30T16:22:39Z",
+   "http": 201,
+   "error": null
+  },
+  {
+   "group": "ASISTENTE",
+   "check": "respuesta: ¿Cómo está Parque Los Álamos ahora?",
+   "ok": true,
+   "at": "2026-11-30T16:22:42Z",
+   "http": 200,
+   "error": null
+  },
+  {
+   "group": "ASISTENTE",
+   "check": "conversación",
+   "ok": true,
+   "at": "2026-11-30T16:22:43Z",
+   "http": 201,
+   "error": null
+  },
+  {
+   "group": "ASISTENTE",
+   "check": "respuesta: ¿Qué horarios libres tiene Parque Los Álamos mañana?",
+   "ok": true,
+   "at": "2026-11-30T16:22:46Z",
+   "http": 200,
+   "error": null
+  },
+  {
+   "group": "ASISTENTE",
+   "check": "conversación",
+   "ok": true,
+   "at": "2026-11-30T16:22:47Z",
+   "http": 201,
+   "error": null
+  },
+  {
+   "group": "ASISTENTE",
+   "check": "respuesta: ¿Hay alertas activas en Parque Los Álamos?",
+   "ok": false,
+   "at": "2026-11-30T16:22:48Z",
+   "http": 429,
+   "error": "budget_exhausted"
+  },
+  {
+   "group": "ASISTENTE",
+   "check": "consulta guiada de condiciones",
+   "ok": true,
+   "at": "2026-11-30T16:22:48Z",
+   "http": 200,
+   "error": null
+  },
+  {
+   "group": "ESTADISTICAS",
+   "check": "estadísticas de reservas",
+   "ok": true,
+   "at": "2026-11-30T16:22:50Z",
+   "http": 200,
+   "error": null
+  },
+  {
+   "group": "ESTADISTICAS",
+   "check": "lista de nodos",
+   "ok": true,
+   "at": "2026-11-30T16:22:51Z",
+   "http": 200,
+   "error": null
+  }
+ ]
+}

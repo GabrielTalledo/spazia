@@ -1,0 +1,366 @@
+{
+ "label": "MEDIDO",
+ "harness": "tools/measure/f6-cloud/ui_f6.mjs",
+ "rows": [
+  {
+   "check": "user /panel 1366",
+   "ok": true,
+   "at": "2026-11-30T16:23:03.729Z",
+   "detail": "título=Parque Los Álamos desborde=0 axe=0 vetado=no consola=0"
+  },
+  {
+   "check": "user /map 1366",
+   "ok": true,
+   "at": "2026-11-30T16:23:07.784Z",
+   "detail": "título=Mapa desborde=0 axe=0 vetado=no consola=0"
+  },
+  {
+   "check": "user /bookings 1366",
+   "ok": true,
+   "at": "2026-11-30T16:23:12.018Z",
+   "detail": "título=Reservas desborde=0 axe=0 vetado=no consola=0"
+  },
+  {
+   "check": "user /events 1366",
+   "ok": true,
+   "at": "2026-11-30T16:23:16.424Z",
+   "detail": "título=Eventos y calendario desborde=0 axe=0 vetado=no consola=0"
+  },
+  {
+   "check": "user /notices 1366",
+   "ok": true,
+   "at": "2026-11-30T16:23:20.670Z",
+   "detail": "título=Avisos desborde=0 axe=0 vetado=no consola=0"
+  },
+  {
+   "check": "user /profile 1366",
+   "ok": true,
+   "at": "2026-11-30T16:23:25.251Z",
+   "detail": "título=Perfil y preferencias desborde=0 axe=0 vetado=no consola=0"
+  },
+  {
+   "check": "user /panel 1920",
+   "ok": true,
+   "at": "2026-11-30T16:23:31.617Z",
+   "detail": "título=Parque Los Álamos desborde=0 axe=0 vetado=no consola=0"
+  },
+  {
+   "check": "user /map 1920",
+   "ok": true,
+   "at": "2026-11-30T16:23:35.730Z",
+   "detail": "título=Mapa desborde=0 axe=0 vetado=no consola=0"
+  },
+  {
+   "check": "user /bookings 1920",
+   "ok": true,
+   "at": "2026-11-30T16:23:39.931Z",
+   "detail": "título=Reservas desborde=0 axe=0 vetado=no consola=0"
+  },
+  {
+   "check": "user /events 1920",
+   "ok": true,
+   "at": "2026-11-30T16:23:44.288Z",
+   "detail": "título=Eventos y calendario desborde=0 axe=0 vetado=no consola=0"
+  },
+  {
+   "check": "user /notices 1920",
+   "ok": true,
+   "at": "2026-11-30T16:23:48.448Z",
+   "detail": "título=Avisos desborde=0 axe=0 vetado=no consola=0"
+  },
+  {
+   "check": "user /profile 1920",
+   "ok": true,
+   "at": "2026-11-30T16:23:53.174Z",
+   "detail": "título=Perfil y preferencias desborde=0 axe=0 vetado=no consola=0"
+  },
+  {
+   "check": "user /panel 390",
+   "ok": true,
+   "at": "2026-11-30T16:23:58.505Z",
+   "detail": "título=Parque Los Álamos desborde=0 axe=0 vetado=no consola=0"
+  },
+  {
+   "check": "user /map 390",
+   "ok": true,
+   "at": "2026-11-30T16:24:02.478Z",
+   "detail": "título=Mapa desborde=0 axe=0 vetado=no consola=0"
+  },
+  {
+   "check": "user /bookings 390",
+   "ok": true,
+   "at": "2026-11-30T16:24:06.644Z",
+   "detail": "título=Reservas desborde=0 axe=0 vetado=no consola=0"
+  },
+  {
+   "check": "user /events 390",
+   "ok": true,
+   "at": "2026-11-30T16:24:10.956Z",
+   "detail": "título=Eventos y calendario desborde=0 axe=0 vetado=no consola=0"
+  },
+  {
+   "check": "user /notices 390",
+   "ok": true,
+   "at": "2026-11-30T16:24:15.169Z",
+   "detail": "título=Avisos desborde=0 axe=0 vetado=no consola=0"
+  },
+  {
+   "check": "user /profile 390",
+   "ok": true,
+   "at": "2026-11-30T16:24:19.738Z",
+   "detail": "título=Perfil y preferencias desborde=0 axe=0 vetado=no consola=0"
+  },
+  {
+   "check": "operator /panel 1366",
+   "ok": true,
+   "at": "2026-11-30T16:24:24.836Z",
+   "detail": "título=Parque Los Álamos desborde=0 axe=0 vetado=no consola=0"
+  },
+  {
+   "check": "operator /ops/alerts 1366",
+   "ok": true,
+   "at": "2026-11-30T16:24:28.963Z",
+   "detail": "título=Alertas desborde=0 axe=0 vetado=no consola=0"
+  },
+  {
+   "check": "operator /ops/board 1366",
+   "ok": true,
+   "at": "2026-11-30T16:24:33.104Z",
+   "detail": "título=Tablero de tareas desborde=0 axe=0 vetado=no consola=0"
+  },
+  {
+   "check": "operator /ops/incidents 1366",
+   "ok": true,
+   "at": "2026-11-30T16:24:37.355Z",
+   "detail": "título=Incidencias desborde=0 axe=0 vetado=no consola=0"
+  },
+  {
+   "check": "operator /ops/stats 1366",
+   "ok": true,
+   "at": "2026-11-30T16:24:41.584Z",
+   "detail": "título=Estadísticas y reportes desborde=0 axe=0 vetado=no consola=0"
+  },
+  {
+   "check": "operator /ops/analysis 1366",
+   "ok": true,
+   "at": "2026-11-30T16:24:45.801Z",
+   "detail": "título=Análisis desborde=0 axe=0 vetado=no consola=0"
+  },
+  {
+   "check": "operator /ops/devices 1366",
+   "ok": true,
+   "at": "2026-11-30T16:24:49.878Z",
+   "detail": "título=Dispositivos desborde=0 axe=0 vetado=no consola=0"
+  },
+  {
+   "check": "operator /panel 1920",
+   "ok": true,
+   "at": "2026-11-30T16:24:55.031Z",
+   "detail": "título=Parque Los Álamos desborde=0 axe=0 vetado=no consola=0"
+  },
+  {
+   "check": "operator /ops/alerts 1920",
+   "ok": true,
+   "at": "2026-11-30T16:24:59.137Z",
+   "detail": "título=Alertas desborde=0 axe=0 vetado=no consola=0"
+  },
+  {
+   "check": "operator /ops/board 1920",
+   "ok": true,
+   "at": "2026-11-30T16:25:03.329Z",
+   "detail": "título=Tablero de tareas desborde=0 axe=0 vetado=no consola=0"
+  },
+  {
+   "check": "operator /ops/incidents 1920",
+   "ok": true,
+   "at": "2026-11-30T16:25:07.583Z",
+   "detail": "título=Incidencias desborde=0 axe=0 vetado=no consola=0"
+  },
+  {
+   "check": "operator /ops/stats 1920",
+   "ok": true,
+   "at": "2026-11-30T16:25:11.867Z",
+   "detail": "título=Estadísticas y reportes desborde=0 axe=0 vetado=no consola=0"
+  },
+  {
+   "check": "operator /ops/analysis 1920",
+   "ok": true,
+   "at": "2026-11-30T16:25:16.055Z",
+   "detail": "título=Análisis desborde=0 axe=0 vetado=no consola=0"
+  },
+  {
+   "check": "operator /ops/devices 1920",
+   "ok": true,
+   "at": "2026-11-30T16:25:20.187Z",
+   "detail": "título=Dispositivos desborde=0 axe=0 vetado=no consola=0"
+  },
+  {
+   "check": "operator /panel 390",
+   "ok": true,
+   "at": "2026-11-30T16:25:25.438Z",
+   "detail": "título=Parque Los Álamos desborde=0 axe=0 vetado=no consola=0"
+  },
+  {
+   "check": "operator /ops/alerts 390",
+   "ok": true,
+   "at": "2026-11-30T16:25:29.464Z",
+   "detail": "título=Alertas desborde=0 axe=0 vetado=no consola=0"
+  },
+  {
+   "check": "operator /ops/board 390",
+   "ok": true,
+   "at": "2026-11-30T16:25:33.550Z",
+   "detail": "título=Tablero de tareas desborde=0 axe=0 vetado=no consola=0"
+  },
+  {
+   "check": "operator /ops/incidents 390",
+   "ok": true,
+   "at": "2026-11-30T16:25:37.719Z",
+   "detail": "título=Incidencias desborde=0 axe=0 vetado=no consola=0"
+  },
+  {
+   "check": "operator /ops/stats 390",
+   "ok": true,
+   "at": "2026-11-30T16:25:41.917Z",
+   "detail": "título=Estadísticas y reportes desborde=0 axe=0 vetado=no consola=0"
+  },
+  {
+   "check": "operator /ops/analysis 390",
+   "ok": true,
+   "at": "2026-11-30T16:25:45.997Z",
+   "detail": "título=Análisis desborde=0 axe=0 vetado=no consola=0"
+  },
+  {
+   "check": "operator /ops/devices 390",
+   "ok": true,
+   "at": "2026-11-30T16:25:50.029Z",
+   "detail": "título=Dispositivos desborde=0 axe=0 vetado=no consola=0"
+  },
+  {
+   "check": "admin /admin/fleet 1366",
+   "ok": true,
+   "at": "2026-11-30T16:25:56.016Z",
+   "detail": "título=Flota desborde=0 axe=0 vetado=no consola=0"
+  },
+  {
+   "check": "admin /admin/spaces 1366",
+   "ok": true,
+   "at": "2026-11-30T16:26:00.912Z",
+   "detail": "título=Espacios desborde=0 axe=0 vetado=no consola=0"
+  },
+  {
+   "check": "admin /admin/users 1366",
+   "ok": true,
+   "at": "2026-11-30T16:26:05.447Z",
+   "detail": "título=Usuarios y roles desborde=0 axe=0 vetado=no consola=0"
+  },
+  {
+   "check": "admin /admin/costs 1366",
+   "ok": true,
+   "at": "2026-11-30T16:26:09.600Z",
+   "detail": "título=Costos y observabilidad desborde=0 axe=0 vetado=no consola=0"
+  },
+  {
+   "check": "admin /admin/audit 1366",
+   "ok": true,
+   "at": "2026-11-30T16:26:13.864Z",
+   "detail": "título=Auditoría desborde=0 axe=0 vetado=no consola=0"
+  },
+  {
+   "check": "admin /admin/fleet 1920",
+   "ok": true,
+   "at": "2026-11-30T16:26:19.748Z",
+   "detail": "título=Flota desborde=0 axe=0 vetado=no consola=0"
+  },
+  {
+   "check": "admin /admin/spaces 1920",
+   "ok": true,
+   "at": "2026-11-30T16:26:24.643Z",
+   "detail": "título=Espacios desborde=0 axe=0 vetado=no consola=0"
+  },
+  {
+   "check": "admin /admin/users 1920",
+   "ok": true,
+   "at": "2026-11-30T16:26:29.250Z",
+   "detail": "título=Usuarios y roles desborde=0 axe=0 vetado=no consola=0"
+  },
+  {
+   "check": "admin /admin/costs 1920",
+   "ok": true,
+   "at": "2026-11-30T16:26:33.348Z",
+   "detail": "título=Costos y observabilidad desborde=0 axe=0 vetado=no consola=0"
+  },
+  {
+   "check": "admin /admin/audit 1920",
+   "ok": true,
+   "at": "2026-11-30T16:26:37.715Z",
+   "detail": "título=Auditoría desborde=0 axe=0 vetado=no consola=0"
+  },
+  {
+   "check": "admin /admin/fleet 390",
+   "ok": true,
+   "at": "2026-11-30T16:26:43.896Z",
+   "detail": "título=Flota desborde=0 axe=0 vetado=no consola=0"
+  },
+  {
+   "check": "admin /admin/spaces 390",
+   "ok": true,
+   "at": "2026-11-30T16:26:48.661Z",
+   "detail": "título=Espacios desborde=0 axe=0 vetado=no consola=0"
+  },
+  {
+   "check": "admin /admin/users 390",
+   "ok": true,
+   "at": "2026-11-30T16:26:53.097Z",
+   "detail": "título=Usuarios y roles desborde=0 axe=0 vetado=no consola=0"
+  },
+  {
+   "check": "admin /admin/costs 390",
+   "ok": true,
+   "at": "2026-11-30T16:26:57.179Z",
+   "detail": "título=Costos y observabilidad desborde=0 axe=0 vetado=no consola=0"
+  },
+  {
+   "check": "admin /admin/audit 390",
+   "ok": true,
+   "at": "2026-11-30T16:27:01.311Z",
+   "detail": "título=Auditoría desborde=0 axe=0 vetado=no consola=0"
+  },
+  {
+   "check": "fondo nodes",
+   "ok": true,
+   "at": "2026-11-30T16:27:08.790Z",
+   "detail": "guardado=200 activo=true consola=0"
+  },
+  {
+   "check": "fondo contours",
+   "ok": true,
+   "at": "2026-11-30T16:27:14.369Z",
+   "detail": "guardado=200 activo=true consola=0"
+  },
+  {
+   "check": "fondo halos",
+   "ok": true,
+   "at": "2026-11-30T16:27:19.998Z",
+   "detail": "guardado=200 activo=true consola=0"
+  },
+  {
+   "check": "fondo daylight",
+   "ok": true,
+   "at": "2026-11-30T16:27:25.698Z",
+   "detail": "guardado=200 activo=true consola=0"
+  },
+  {
+   "check": "formatos 12 h y fecha larga en avisos",
+   "ok": false,
+   "at": "2026-11-30T16:27:29.370Z",
+   "detail": "fecha_larga=false hora_24=no"
+  },
+  {
+   "check": "preferencias restauradas",
+   "ok": true,
+   "at": "2026-11-30T16:27:29.597Z",
+   "detail": "200"
+  }
+ ]
+}
