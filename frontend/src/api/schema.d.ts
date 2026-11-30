@@ -6560,18 +6560,18 @@ export interface components {
             /** @enum {unknown} */
             date_format: "numeric" | "short" | "long";
             /** @enum {unknown} */
-            backdrop: "none" | "subtle";
+            backdrop: "none" | "subtle" | "nodes" | "contours" | "halos" | "daylight";
             /** @enum {unknown} */
             preset: "spazia" | "classic" | "custom";
         };
         /** @enum {unknown} */
-        FontFamily: "public-sans" | "inter" | "geist" | "manrope" | "jakarta" | "dm-sans" | "ibm-plex" | "source-sans" | "work-sans" | "lexend" | "atkinson" | "system";
+        FontFamily: "google-sans-flex" | "public-sans" | "inter" | "geist" | "manrope" | "jakarta" | "dm-sans" | "space-grotesk" | "sora" | "outfit" | "ibm-plex" | "source-sans" | "work-sans" | "lexend" | "atkinson" | "system";
         /**
          * @example {
          *       "values": {
          *         "mode": "system",
          *         "accent": "spazia",
-         *         "font_body": "public-sans",
+         *         "font_body": "google-sans-flex",
          *         "font_display": "same",
          *         "text_size": "normal",
          *         "radius": "soft",

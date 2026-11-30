@@ -10,7 +10,7 @@
     },
     {
       "name": "script-src",
-      "sources": ["'self'", "'sha256-2DRXnv3pAgPEouHVbAB4g6X7iR0ar8BKkO2f5OFnB7o='"]
+      "sources": ["'self'", "'sha256-jg5S86OAtKHch1yXMYyBMPeMZFaaFz7AB9sZIIdkHlI='"]
     },
     {
       "name": "style-src",

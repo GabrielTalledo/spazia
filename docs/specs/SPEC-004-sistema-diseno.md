@@ -48,7 +48,7 @@ Trazabilidad: R1 a R6 → FE-95 y DLT-021; R7 y R8 → SD-01 y DLT-017; R9 → R
 - **R5.** Dado movimiento «expresivo» y `prefers-reduced-motion: reduce`, cuando se abre un menú, entonces la duración medida es 0 ms.
 - **R6.** Dado el paquete inicial, cuando se inspecciona la red, entonces solo se descarga el archivo de la fuente predeterminada.
 - **R7 y R8.** Dado cada rol, cuando se recorre el menú, entonces coincide con la tabla de §2.9; una ruta no construida muestra el estado vacío.
-- **R9.** Dado un total inicial JS + CSS de 141 kB gzip, cuando corre el paso de presupuesto, entonces falla; con 139 kB (y JS ≤ 120 kB, CSS ≤ 20 kB, fuente ≤ 50 kB), pasa. Un solo recurso sobre su tope también falla.
+- **R9.** Dado un total inicial JS + CSS de 141 kB gzip, cuando corre el paso de presupuesto, entonces falla; con 139 kB (y JS ≤ 120 kB, CSS ≤ 20 kB, fuente ≤ 51 kB, DLT-051), pasa. Un solo recurso sobre su tope también falla.
 - **R10.** Dado el código de `frontend/src`, cuando corre el control de tokens, entonces no hay literales de color, radio ni duración fuera de la hoja de tokens.
 - **R11.** Dado el Panel con datos de un espacio y con alerta abierta, cuando se mide `document.documentElement.scrollHeight` con la densidad `compact` a 1366 × 768 y 1920 × 1080, entonces es ≤ la altura de la ventana (0 px de desplazamiento vertical) y a 390 px el desplazamiento horizontal es 0; la estimación de 712/752 px de §2.10 queda sustituida por la medida. La prueba usa datos sintéticos del emulador (DLT-022) y su cifra es MEDIDO (datos sintéticos).
 - **R12 (F2).** Dado un perfil con preferencias guardadas en el servidor, cuando la misma persona ingresa en un navegador sin `localStorage`, entonces la primera pintura ya tiene sus 16 valores (modo, acento, fuentes, tamaño, radio, esquina, densidad, profundidad, movimiento, barra, ancho, formatos, fondo y preajuste); prueba E2E de F2 con dos contextos de navegador. Hasta F2 solo rige el almacenamiento local (§2.3).
@@ -62,7 +62,7 @@ Trazabilidad: R1 a R6 → FE-95 y DLT-021; R7 y R8 → SD-01 y DLT-017; R9 → R
 | Cliché del panel genérico | Corrección en Spazia |
 |---|---|
 | Tarjetas de cifra grande con icono de color y píldora de variación | Fila de condiciones: valor, unidad, edad y mini gráfico en una celda de 96 px; el color solo marca categoría oficial o estado |
-| Degradados, vidrio, fondos animados o con halos | Ninguno; fondo blanco plano. Solo el fondo sutil estático y opcional de «Clásico» |
+| Degradados, vidrio, fondos animados o con halos | Ninguno por defecto; fondo blanco plano. El fondo sutil de «Clásico» y los fondos de FE-206 (§2.4.1) son optativos |
 | Barra lateral oscura azul marino | Barra del mismo lienzo, separada por borde de 1 px; el acento solo marca la entrada activa |
 | Acento morado o azul eléctrico con sombras de color | Acento de Spazia en azul cobalto sobrio (6,09:1), sin sombras de color |
 | Tarjetas idénticas con `rounded-2xl` y sombra grande | Módulos de tamaños distintos según el dato; radio de 6 px; sin sombra |
@@ -92,7 +92,7 @@ Gráficos y mapa leen los mismos valores con `getComputedStyle` y se vuelven a p
 |---|---|---|
 | `mode` | `system` (defecto), `light`, `dark` | `data-mode` resuelto |
 | `accent` | `spazia` (defecto), `oceano`, `verde-azulado`, `tinta`, `arena`, `esmeralda`, `indigo`, `terracota`, `violeta`, `lima` | `data-accent` |
-| `fontBody` | `public-sans` (defecto), `inter`, `geist`, `manrope`, `jakarta`, `dm-sans`, `ibm-plex`, `source-sans`, `work-sans`, `lexend`, `atkinson`, `system` | `data-font` |
+| `fontBody` | `google-sans-flex` (defecto), `public-sans`, `inter`, `geist`, `manrope`, `jakarta`, `dm-sans`, `space-grotesk`, `sora`, `outfit`, `ibm-plex`, `source-sans`, `work-sans`, `lexend`, `atkinson`, `system` | `data-font` |
 | `fontDisplay` | `same` (defecto) o cualquiera de `fontBody` | `data-font-display` |
 | `textSize` | `normal` 14 px (defecto), `large` 16 px, `xlarge` 18 px | `data-text` |
 | `radius` | `sharp`, `soft` (defecto), `round` | `data-radius` |
@@ -105,10 +105,12 @@ Gráficos y mapa leen los mismos valores con `getComputedStyle` y se vuelven a p
 | `contentWidth` | `full` (defecto), `centered` (máximo 1440 px) | `data-width` |
 | `hourFormat` | `24h` (defecto), `12h` | capa de formato |
 | `dateFormat` | `numeric` 25/11/2026 (defecto), `short` 25 nov 2026, `long` 25 de noviembre de 2026 | capa de formato |
-| `backdrop` | `none` (defecto), `subtle` (estático) | `data-backdrop` |
+| `backdrop` | `none` (defecto), `subtle` (estático) y los animados opcionales `nodes`, `contours`, `halos`, `daylight` (§2.4.1) | `data-backdrop` |
 | `preset` | `spazia` (defecto), `classic`, `custom` (cuando se cambia algo suelto) | — |
 
 Decisión: la lista de fuentes del cuerpo cambia respecto de las doce del MVP: se conservan Inter, Geist, Manrope, Plus Jakarta Sans, DM Sans, Work Sans y Lexend; se retiran Space Grotesk, Sora y Outfit (display geométricas de baja legibilidad en cifras pequeñas); entran IBM Plex Sans, Source Sans 3 y Atkinson Hyperlegible (esta última, por accesibilidad). Motivo: FE-95 pide accesibilidad y las tres retiradas no admiten dígitos tabulares fiables [SUPUESTO: a verificar en el esqueleto].
+
+Cambio (CAMBIO-013, DLT-051): vuelven Space Grotesk, Sora y Outfit y entra Google Sans Flex como predeterminada, sin retirar ninguna; las cuatro traen la función `tnum` (MEDIDO en sus tablas con fontTools). Sustituye la decisión anterior en lo que la contradiga. El selector ofrece combinaciones recomendadas de títulos y texto.
 
 Almacenamiento: clave `spazia.prefs.v1` en `localStorage` (versionada, validación por campo con retorno al valor por defecto, tolerante a bloqueo, sincronizada entre pestañas con `storage`); el perfil del servidor es la fuente al ingresar (F2). Los campos nuevos son aditivos.
 
@@ -118,7 +120,7 @@ Almacenamiento: clave `spazia.prefs.v1` en `localStorage` (versionada, validaci�
 |---|---|---|
 | `mode` | system | system |
 | `accent` | spazia (cobalto) | oceano (el «Red IoT» del MVP) |
-| `fontBody` / `fontDisplay` | public-sans / same | public-sans / same |
+| `fontBody` / `fontDisplay` | google-sans-flex / same | google-sans-flex / same |
 | `textSize` | normal (14 px) | large (16 px, como el cuerpo de 16 px del MVP) |
 | `radius` | soft (tarjeta 6 px) | round (tarjeta 20 px) |
 | `corner` | circular | circular |
@@ -130,7 +132,15 @@ Almacenamiento: clave `spazia.prefs.v1` en `localStorage` (versionada, validaci�
 | `hourFormat` / `dateFormat` | 24h / numeric | 24h / numeric |
 | `backdrop` | none | subtle |
 
-Decisión: «Clásico» usa movimiento expresivo y fondo sutil estático porque reproduce el panel moderno del MVP; el fondo animado, los halos y la retícula no existen en ningún preajuste (ensanchaban el documento de 0 a 324 px, MEDIDO en D-M70). Motivo: DLT-021. Las cifras de tarjeta de «Clásico» salen de la escala de §2.5.2 (≈ 25 px con 16 px de base); los 30 px del MVP no se reproducen. Motivo: el criterio 5 de 06 §8 limita las cifras a 24 px por defecto y la escala es única.
+Decisión: «Clásico» usa movimiento expresivo y fondo sutil estático porque reproduce el panel moderno del MVP; ningún preajuste activa fondos animados, halos ni retícula (en el MVP ensanchaban el documento de 0 a 324 px, MEDIDO en D-M70); los fondos de FE-206 se eligen aparte (§2.4.1). Motivo: DLT-021 y DLT-051. Las cifras de tarjeta de «Clásico» salen de la escala de §2.5.2 (≈ 25 px con 16 px de base); los 30 px del MVP no se reproducen. Motivo: el criterio 5 de 06 §8 limita las cifras a 24 px por defecto y la escala es única.
+
+#### 2.4.1 Fondos animados y primera carga (FE-206, DLT-051)
+
+- **Fondos.** Red de nodos (adaptado del prototipo), curvas de nivel (adaptado de *Topography* de React Bits), halos de cielo y ciclo del día (solo CSS; el tono sigue la hora local). Usan el acento elegido y van detrás del contenido, con opacidad que mantiene el contraste AA.
+- **Costo.** El código de dibujo y sus estilos se descargan solo al activar un fondo y quedan fuera del paquete inicial; el registro y las miniaturas quietas de Apariencia son trazos mínimos que sí van en él.
+- **Quietud.** Con `prefers-reduced-motion` o movimiento «reducido» se pinta un fotograma fijo; con la pestaña oculta se detiene. La capa es fija y recorta su contenido: 0 px de desplazamiento horizontal.
+- **Retirada.** Viven en `frontend/src/backdrops/` con un solo registro (`index.ts`); se retiran borrando la carpeta y la línea `import "./backdrops"` de `main.tsx`. Los valores guardados caen a `none`.
+- **Primera carga.** `index.html` muestra el nombre Spazia con una barra breve, sin estilos en línea (`theme/splash.css`), quieta con movimiento reducido; React la reemplaza sin esperas.
 
 ### 2.5 Tokens y valores
 
@@ -225,7 +235,7 @@ Rejilla de gráficos `--grid` #D5D9DE / #3A3D43 (decorativa); ejes y etiquetas e
 
 #### 2.5.6 Tipografía
 
-Familia por defecto: **Public Sans** variable, autoalojada, subconjunto latino con tildes y `ñ`, `woff2` (una sola descarga). Dígitos tabulares en toda cifra (`font-variant-numeric: tabular-nums`, clase `.num`). [SUPUESTO: Public Sans ofrece `tnum`; el esqueleto lo verifica con una prueba de renderizado y, si falla, se cambia a IBM Plex Sans, que sí lo ofrece.] Sustituto de métricas con `size-adjust` para mantener CLS ≤ 0,1.
+Familia por defecto: **Google Sans Flex** variable (DLT-051), autoalojada, subconjunto latino con tildes y `ñ`, `woff2` (una sola descarga, 50,87 kB en gzip, MEDIDO). Dígitos tabulares en toda cifra (`font-variant-numeric: tabular-nums`, clase `.num`). Ofrece `tnum` y una prueba de navegador compara el ancho de las cifras. Sustituto de métricas con `size-adjust` para mantener CLS ≤ 0,1.
 
 Las medidas de texto salen de `rem` multiplicado por `--text-scale` (1, 1,143 o 1,286 según `textSize`); el espaciado es en `px` y no escala.
 
@@ -292,7 +302,7 @@ En modo oscuro la profundidad se expresa por nivel de superficie y borde, no por
 | `--flash` (dato nuevo) | 0 | 0 | 1 s |
 | `--lift` (hover) | 0 | 0 | 2 px |
 
-Solo se animan `opacity` y `transform` (nunca el diseño, para no mover el CLS). Con `prefers-reduced-motion: reduce` rige `reduced` en todo caso. Prohibidos en cualquier valor: fondo animado, halos, retícula, contadores animados, degradados decorativos.
+Solo se animan `opacity` y `transform` (nunca el diseño, para no mover el CLS). Con `prefers-reduced-motion: reduce` rige `reduced` en todo caso. Prohibidos en cualquier valor: retícula, contadores animados y degradados decorativos. Los fondos animados son una preferencia aparte y optativa (§2.4.1).
 
 #### 2.5.11 Fondo sutil (solo `backdrop="subtle"`)
 
@@ -393,7 +403,7 @@ Ruta de ingreso (`/panel`), con la preferencia por defecto, medido sobre el *bui
 |---|---|---|
 | JavaScript inicial (todos los fragmentos de la ruta) | ≤ 120 kB | MVP 115,24 kB; un valor de 142,66 kB superó el techo de 140 kB |
 | CSS inicial | ≤ 20 kB | — |
-| Fuente predeterminada | ≤ 50 kB, `woff2`, una sola | las alternativas (≤ 60 kB c/u) cargan al elegirse |
+| Fuente predeterminada | ≤ 51 kB (DLT-051), `woff2`, una sola | las alternativas (≤ 60 kB c/u) cargan al elegirse |
 | Diferidos, sin contar | mapa, gráficos, editor, asistente, cada vista no inicial | fragmento del mapa del MVP 294,56 kB |
 
 Total JS + CSS ≤ 140 kB. ESTIMADO: el valor se confirma al medir el esqueleto (lote F0-06); si ese valor lo exige, se ajusta con decisión registrada, nunca para que pase. Complemento de laboratorio en móvil: LCP ≤ 2,5 s, INP ≤ 200 ms, CLS ≤ 0,1.
@@ -425,14 +435,14 @@ Sin contratos, tablas ni eventos nuevos. El *script* previo al pintado es en lí
 
 ## 5. Antecedente en el prototipo
 
-Se consultó `feat/panel-moderno` (`9c42b17`): `prefs.ts` (15 preferencias, 9 acentos, 12 fuentes, claves versionadas, validación por campo), `nav.ts` (una lista alimenta barra, paleta y enrutador), la vista Panel, la referencia visual y las seis capturas. Se toman: los niveles de superficie en oscuro, la escala por variables de diseño (sin `zoom`), la validación por campo y la sincronización entre pestañas, la lista única de navegación y el estado en la URL, el dato vencido con borde discontinuo. Se mejora: densidad compacta por defecto, cabecera y barra más bajas, un acento sobrio, más tipos de radio y esquina, tamaño de texto, movimiento en tres niveles, contraste calculado por token. Se descarta: fondo animado, halos y retícula, sombras por capas, tintes por tarjeta, tope de 1500 px. Detalle por área en `INVENTARIO_MVP_FRONTEND.md`.
+Se consultó `feat/panel-moderno` (`9c42b17`): `prefs.ts` (15 preferencias, 9 acentos, 12 fuentes, claves versionadas, validación por campo), `nav.ts` (una lista alimenta barra, paleta y enrutador), la vista Panel, la referencia visual y las seis capturas. Se toman: los niveles de superficie en oscuro, la escala por variables de diseño (sin `zoom`), la validación por campo y la sincronización entre pestañas, la lista única de navegación y el estado en la URL, el dato vencido con borde discontinuo. Se mejora: densidad compacta por defecto, cabecera y barra más bajas, un acento sobrio, más tipos de radio y esquina, tamaño de texto, movimiento en tres niveles, contraste calculado por token. Se descarta: fondo animado por defecto y retícula, sombras por capas, tintes por tarjeta, tope de 1500 px (FE-206 retoma los fondos como opción, §2.4.1). Detalle por área en `INVENTARIO_MVP_FRONTEND.md`.
 
 ## 6. Riesgos
 
 | Riesgo | Prob. | Impacto | Mitigación |
 |---|---|---|---|
 | El Panel no entra en 768 px con datos reales y alerta abierta (el MVP ya excedía 144 px) | media | alto | Alturas de §2.10 con `fr` y control en F2; la celda de condición y el aviso son de alto fijo; se mide en FIG |
-| Public Sans sin `tnum` fiable | baja | medio | Prueba de renderizado en T2; respaldo IBM Plex Sans |
+| Fuente predeterminada sin `tnum` fiable | baja | medio | Prueba de navegador de cifras tabulares; respaldo IBM Plex Sans |
 | `corner-shape` sin soporte | media | bajo | Respaldo circular obligatorio |
 | Rellenos NWS aproximados | media | bajo | [SUPUESTO] contrastar con la fuente oficial en F2 |
 | El presupuesto de 120 kB no alcanza con shadcn y el enrutador | media | medio | Fragmentos por ruta; se mide en F0-06 y se registra la decisión |

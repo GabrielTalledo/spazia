@@ -1,15 +1,29 @@
 /* Hoja de tokens de Spazia (SPEC-004 §2.2 a §2.8, DLT-021, R10): única que nombra colores, radios y duraciones.
    Capa 1 primitivos (--p-*), capa 2 semánticos (cambian con los atributos de <html>), capa 3 de componente. */
 
+/* Fuente por defecto (DLT-051): única del paquete inicial; solo el subconjunto latino (tildes y «ñ»), una descarga. */
 @font-face {
-  font-family: "Public Sans";
+  font-family: "Google Sans Flex Variable";
   font-style: normal;
-  font-weight: 100 900;
+  font-weight: 1 1000;
   font-display: swap;
-  src: url("./fonts/public-sans-latin-wght-normal.woff2") format("woff2-variations");
+  src: url("../../node_modules/@fontsource-variable/google-sans-flex/files/google-sans-flex-latin-wght-normal.woff2")
+    format("woff2-variations");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC,
+    U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
-/* Sustituto de métricas para mantener CLS <= 0,1 mientras llega la fuente [ESTIMADO: se ajusta al medir]. */
+/* Sustitutos de métricas para mantener CLS <= 0,1 mientras llega la fuente (CALCULADO de las tablas hhea y hmtx). */
+@font-face {
+  font-family: "Google Sans Flex Fallback";
+  src: local("Arial");
+  size-adjust: 101.3%;
+  ascent-override: 95.4%;
+  descent-override: 28.2%;
+  line-gap-override: 0%;
+}
+
 @font-face {
   font-family: "Public Sans Fallback";
   src: local("Arial");
@@ -125,7 +139,7 @@
 
   /* Capa 3 · valores por defecto del preajuste «Spazia» */
   --text-scale: 1;
-  --font-body: "Public Sans", "Public Sans Fallback", system-ui, sans-serif;
+  --font-body: "Google Sans Flex Variable", "Google Sans Flex Fallback", system-ui, sans-serif;
   --font-display: var(--font-body);
   --radius-card: 6px;
   --radius-control: 6px;
@@ -419,6 +433,18 @@
 }
 
 /* Fuentes alternativas: se cargan al elegirlas (R6); mientras llegan, rige la del sistema */
+[data-font="google-sans-flex"] {
+  --font-body: "Google Sans Flex Variable", "Google Sans Flex Fallback", system-ui, sans-serif;
+}
+[data-font="space-grotesk"] {
+  --font-body: "Space Grotesk Variable", system-ui, sans-serif;
+}
+[data-font="sora"] {
+  --font-body: "Sora Variable", system-ui, sans-serif;
+}
+[data-font="outfit"] {
+  --font-body: "Outfit Variable", system-ui, sans-serif;
+}
 [data-font="inter"] {
   --font-body: "Inter Variable", system-ui, sans-serif;
 }
@@ -451,6 +477,18 @@
 }
 [data-font="system"] {
   --font-body: system-ui, sans-serif;
+}
+[data-font-display="google-sans-flex"] {
+  --font-display: "Google Sans Flex Variable", "Google Sans Flex Fallback", system-ui, sans-serif;
+}
+[data-font-display="space-grotesk"] {
+  --font-display: "Space Grotesk Variable", system-ui, sans-serif;
+}
+[data-font-display="sora"] {
+  --font-display: "Sora Variable", system-ui, sans-serif;
+}
+[data-font-display="outfit"] {
+  --font-display: "Outfit Variable", system-ui, sans-serif;
 }
 [data-font-display="inter"] {
   --font-display: "Inter Variable", system-ui, sans-serif;

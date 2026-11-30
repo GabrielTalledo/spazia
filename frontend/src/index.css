@@ -1,6 +1,7 @@
 /* Entrada de estilos: Tailwind 4 sobre los tokens de SPEC-004; los componentes solo usan estas utilidades. */
 @import "tailwindcss";
 @import "./theme/tokens.css";
+@import "./theme/splash.css";
 
 @theme inline {
   --color-bg: var(--bg);
