@@ -160,3 +160,30 @@ flowchart LR
 2. **¿La referencia de EEMUA 191 aplica a un espacio recreativo?** Proviene de la industria de procesos y se usa como orientación; no es un criterio de aceptación.
 3. **¿Cuándo es intermitente una regla?** Cuando abre 3 o más veces en 60 s; la fila muestra su ventana más cargada ([`AlarmStatsTest`](../../../backend/src/test/java/pe/edu/pucp/tesis/spazia/reporting/internal/alarms/AlarmStatsTest.java)).
 4. **¿Cuenta las alarmas abiertas antes del periodo?** Sí en «abiertas mucho tiempo» (sin cerrar al final del periodo); las demás cifras usan las abiertas dentro del periodo.
+
+## CAMBIO-022 · Análisis que ayuda a decidir
+**Justificación.** La vista mostraba datos sin decir qué mirar primero. Ahora va de lo general al detalle: resumen, hallazgos, bloques y, al señalar un gráfico, el valor exacto.
+
+**Rutas** (OpenAPI 1.25.0; `operator` en sus espacios y `admin` en todos):
+- `GET /api/v1/spaces/{space_id}/analysis?from&to`: series por hora, resumen de cada día, episodios, horario y ocupación según las condiciones; 7 días por omisión y 31 como máximo (400 por una fecha mal escrita, 422 por un periodo inválido). El periodo anterior se pide por la misma ruta.
+- `GET|PUT /api/v1/spaces/{space_id}/analysis-thresholds`: umbral de cada condición con su origen (referencia, regla de alerta o propio). Solo se guarda lo que no es referencia, en `analysis_threshold` (migración `V202612011000`), y el cambio queda en la auditoría. No modifica ninguna regla de alerta; el menor umbral de las reglas activas se lee con `AlertQuery.lowestAboveThresholds`.
+
+**Reparto del cálculo.** El núcleo trabaja sobre valores por minuto ([`AnalysisCalculator`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/reporting/internal/analysis/AnalysisCalculator.java), funciones puras): minutos sobre el umbral, rachas, categorías, saltos, dosis UV (SED = suma del índice UV de cada minuto × 0,015, CALCULADO, orientativo) y episodios. Una falta de dato de 5 min o menos no corta una racha; un minuto medido bajo el umbral sí. La web calcula el perfil de 24 h (mediana y P10–P90), el punto de rocío, las relaciones, los hallazgos y «Para decidir» con reglas fijas, sin modelo de lenguaje.
+
+**Mínimos para afirmar** (DPR-137, SUPUESTO): día suficiente con 70 % de los minutos esperados; tendencia con 7 días suficientes; relación con 30 horas pareadas; franja semanal repetida en 3 semanas. Con menos, la vista lo dice y no afirma. Un dato que falta nunca vale cero.
+
+**Vista** (`frontend/src/features/analysis/`): periodo, comparación, selector de variables y cobertura; resumen, hallazgos, episodios, días destacados, calendario, exposición, perfil, variabilidad, ocupación, relaciones y decisiones; anomalías, pronóstico y UV oficial se conservan. El cursor marca la misma hora o instante en los gráficos de un grupo, con ratón, toque y flechas del teclado. Cada bloque muestra su umbral y su origen.
+
+```mermaid
+flowchart LR
+  M[(medias por minuto y conteos)] --> C[AnalysisCalculator]
+  U[(analysis_threshold)] --> C
+  AR[reglas de alerta, solo lectura] --> C
+  C --> API[GET /analysis] --> W[Web: perfil, hallazgos y decisiones]
+```
+El diagrama muestra que los umbrales del análisis entran al cálculo sin tocar las alertas.
+
+**Preguntas de defensa.**
+17. **¿Por qué los umbrales del análisis no son los de las alertas?** Una alerta pide actuar ahora y el análisis compara periodos; cambiar un umbral para estudiar no debe hacer sonar ni callar alarmas.
+18. **¿Cómo se evita sacar conclusiones con pocos datos?** Con los mínimos declarados: bajo ellos solo se describe lo observado ([`SpaceAnalysisTest`](../../../backend/src/test/java/pe/edu/pucp/tesis/spazia/reporting/SpaceAnalysisTest.java) y las pruebas de `insights/`).
+19. **¿Una relación fuerte demuestra causa?** No; la vista muestra fuerza, número de horas y esa advertencia.
