@@ -2098,6 +2098,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/spaces/{space_id}/analysis": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Análisis del espacio en un periodo
+         * @description CAMBIO-022. Agregados del periodo en días locales completos (extremos incluidos, máximo 31; sin fechas, los últimos 7), con series por hora, resumen por día y variable, categorías, episodios sobre el umbral del análisis y ocupación en esas condiciones. Solo variables habilitadas. Un dato faltante nunca es cero. En el índice UV el resumen por día usa las 06:00 a 18:00 locales. El periodo anterior se pide con la misma ruta.
+         */
+        get: operations["getSpaceAnalysis"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/spaces/{space_id}/analysis-thresholds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Umbrales del análisis del espacio
+         * @description CAMBIO-022. Umbral vigente de cada criterio, su origen, la referencia y, si existe, el valor de la regla de alerta activa por encima de menor valor. No modifica las alertas.
+         */
+        get: operations["getAnalysisThresholds"];
+        /**
+         * Guardar los umbrales del análisis
+         * @description CAMBIO-022. Cambia el origen de los criterios enviados; reference vuelve a la referencia. alert_rule solo para índice UV, temperatura y humedad con una regla activa; custom exige value. 422 si no se cumple.
+         */
+        put: operations["updateAnalysisThresholds"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/spaces/{space_id}/data-quality": {
         parameters: {
             query?: never;
@@ -7026,6 +7070,125 @@ export interface components {
                 days: components["schemas"]["IndicatorValue"][];
             }[];
         };
+        /** @enum {string} */
+        AnalysisCriterion: "uv" | "temperature" | "heat_index" | "humidity" | "jump_temperature" | "jump_humidity" | "jump_uv";
+        /** @enum {string} */
+        AnalysisThresholdSource: "reference" | "alert_rule" | "custom";
+        AnalysisThreshold: {
+            key: components["schemas"]["AnalysisCriterion"];
+            value: number;
+            source: components["schemas"]["AnalysisThresholdSource"];
+            reference_value: number;
+            alert_rule_value: number | null;
+        };
+        AnalysisThresholds: {
+            items: components["schemas"]["AnalysisThreshold"][];
+        };
+        AnalysisThresholdChange: {
+            key: components["schemas"]["AnalysisCriterion"];
+            source: components["schemas"]["AnalysisThresholdSource"];
+            value?: number | null;
+        };
+        AnalysisThresholdsUpdate: {
+            items: components["schemas"]["AnalysisThresholdChange"][];
+        };
+        /** @description Variable habilitada con datos posibles; incluye heat_index (calculado) y occupancy si aplican. */
+        AnalysisVariable: {
+            code: string;
+            unit: string;
+        };
+        /** @description Horas locales del día dentro del horario de atención. */
+        AnalysisCalendarDay: {
+            /** Format: date */
+            date: string;
+            open_hours: number[];
+        };
+        AnalysisPoint: {
+            /** Format: date-time */
+            ts: string;
+            mean: number;
+            min: number;
+            max: number;
+            minutes: number;
+        };
+        /** @description Agregado por hora; las horas sin dato no aparecen. */
+        AnalysisSeries: {
+            variable: string;
+            points: components["schemas"]["AnalysisPoint"][];
+        };
+        AnalysisCategoryTime: {
+            level: string;
+            minutes: number;
+        };
+        AnalysisDay: {
+            /** Format: date */
+            date: string;
+            variable: string;
+            /** @description Minutos con dato en la ventana del resumen. */
+            minutes: number;
+            covered_minutes: number;
+            /** @description Minutos transcurridos de la ventana esperada (horario; 06 a 18 h en el índice UV). */
+            expected_minutes: number;
+            min: number;
+            /** Format: date-time */
+            min_at: string;
+            max: number;
+            /** Format: date-time */
+            max_at: string;
+            mean: number;
+            minutes_above: number | null;
+            longest_run_minutes: number | null;
+            category_changes: number | null;
+            jumps: number | null;
+            /** @description Solo índice UV. CALCULADO y orientativo; suma de UVI por minuto por 0,015. */
+            dose_sed: number | null;
+            categories: components["schemas"]["AnalysisCategoryTime"][];
+        };
+        AnalysisEpisode: {
+            /** @enum {string} */
+            kind: "uv" | "temperature" | "heat_index" | "humidity" | "uv_heat" | "heat_humidity";
+            /** Format: date-time */
+            starts_at: string;
+            /** Format: date-time */
+            ends_at: string;
+            /** @description Minutos con dato sobre el umbral. */
+            minutes: number;
+            peak: number | null;
+            /** Format: date-time */
+            peak_at: string | null;
+            people_max: number | null;
+        };
+        AnalysisOccupancyCondition: {
+            /** @enum {string} */
+            kind: "uv" | "temperature" | "heat_index" | "humidity";
+            /** @description Minutos con personas presentes y dato de la condición. */
+            occupied_minutes: number;
+            high_minutes: number;
+            people_mean: number | null;
+            people_max: number | null;
+        };
+        SpaceAnalysis: {
+            /** Format: uuid */
+            space_id: string;
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            timezone: string;
+            /**
+             * @description Tipo de recinto configurado en el espacio; nulo si no se indicó.
+             * @enum {string|null}
+             */
+            enclosure: "open" | "semi_open" | "closed" | null;
+            capacity: number | null;
+            variables: components["schemas"]["AnalysisVariable"][];
+            thresholds: components["schemas"]["AnalysisThreshold"][];
+            calendar: components["schemas"]["AnalysisCalendarDay"][];
+            series: components["schemas"]["AnalysisSeries"][];
+            days: components["schemas"]["AnalysisDay"][];
+            episodes: components["schemas"]["AnalysisEpisode"][];
+            occupancy_conditions: components["schemas"]["AnalysisOccupancyCondition"][];
+        };
         Pattern: {
             /** Format: uuid */
             space_id: string;
@@ -9122,6 +9285,10 @@ export interface components {
         q_cursor: string;
         /** @description Tamaño de página. */
         q_limit: number;
+        /** @description Primer día local del periodo (incluido). */
+        q_analysis_from: string;
+        /** @description Último día local del periodo (incluido). */
+        q_analysis_to: string;
         /** @description Inicio del intervalo [from, to). */
         q_from: string;
         /** @description Fin del intervalo. */
@@ -13680,6 +13847,95 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    getSpaceAnalysis: {
+        parameters: {
+            query?: {
+                /** @description Primer día local del periodo (incluido). */
+                from?: components["parameters"]["q_analysis_from"];
+                /** @description Último día local del periodo (incluido). */
+                to?: components["parameters"]["q_analysis_to"];
+            };
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpaceAnalysis"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["Unprocessable"];
+        };
+    };
+    getAnalysisThresholds: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalysisThresholds"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updateAnalysisThresholds: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnalysisThresholdsUpdate"];
+            };
+        };
+        responses: {
+            /** @description Guardado. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalysisThresholds"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["Unprocessable"];
         };
     };
     getSpaceDataQuality: {

@@ -5114,6 +5114,103 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /api/v1/spaces/{space_id}/analysis:
+    get:
+      operationId: getSpaceAnalysis
+      tags:
+      - reporting
+      summary: Análisis del espacio en un periodo
+      description: CAMBIO-022. Agregados del periodo en días locales completos (extremos incluidos, máximo 31; sin fechas,
+        los últimos 7), con series por hora, resumen por día y variable, categorías, episodios sobre el umbral del análisis y
+        ocupación en esas condiciones. Solo variables habilitadas. Un dato faltante nunca es cero. En el índice UV el resumen
+        por día usa las 06:00 a 18:00 locales. El periodo anterior se pide con la misma ruta.
+      x-roles:
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      - $ref: '#/components/parameters/q_analysis_from'
+      - $ref: '#/components/parameters/q_analysis_to'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SpaceAnalysis'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+  /api/v1/spaces/{space_id}/analysis-thresholds:
+    get:
+      operationId: getAnalysisThresholds
+      tags:
+      - reporting
+      summary: Umbrales del análisis del espacio
+      description: CAMBIO-022. Umbral vigente de cada criterio, su origen, la referencia y, si existe, el valor de la regla de
+        alerta activa por encima de menor valor. No modifica las alertas.
+      x-roles:
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalysisThresholds'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      operationId: updateAnalysisThresholds
+      tags:
+      - reporting
+      summary: Guardar los umbrales del análisis
+      description: CAMBIO-022. Cambia el origen de los criterios enviados; reference vuelve a la referencia. alert_rule solo
+        para índice UV, temperatura y humedad con una regla activa; custom exige value. 422 si no se cumple.
+      x-roles:
+      - operator
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnalysisThresholdsUpdate'
+      responses:
+        '200':
+          description: Guardado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalysisThresholds'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
   /api/v1/spaces/{space_id}/data-quality:
     get:
       operationId: getSpaceDataQuality
@@ -12017,6 +12114,22 @@ components:
         maximum: 100
         default: 50
       description: Tamaño de página.
+    q_analysis_from:
+      name: from
+      in: query
+      required: false
+      schema:
+        type: string
+        format: date
+      description: Primer día local del periodo (incluido).
+    q_analysis_to:
+      name: to
+      in: query
+      required: false
+      schema:
+        type: string
+        format: date
+      description: Último día local del periodo (incluido).
     q_from:
       name: from
       in: query
@@ -17466,6 +17579,395 @@ components:
                 type: array
                 items:
                   $ref: '#/components/schemas/IndicatorValue'
+    AnalysisCriterion:
+      type: string
+      enum:
+      - uv
+      - temperature
+      - heat_index
+      - humidity
+      - jump_temperature
+      - jump_humidity
+      - jump_uv
+    AnalysisThresholdSource:
+      type: string
+      enum:
+      - reference
+      - alert_rule
+      - custom
+    AnalysisThreshold:
+      type: object
+      additionalProperties: false
+      required:
+      - key
+      - value
+      - source
+      - reference_value
+      - alert_rule_value
+      properties:
+        key:
+          $ref: '#/components/schemas/AnalysisCriterion'
+        value:
+          type: number
+        source:
+          $ref: '#/components/schemas/AnalysisThresholdSource'
+        reference_value:
+          type: number
+        alert_rule_value:
+          type:
+          - number
+          - 'null'
+    AnalysisThresholds:
+      type: object
+      additionalProperties: false
+      required:
+      - items
+      properties:
+        items:
+          type: array
+          maxItems: 7
+          items:
+            $ref: '#/components/schemas/AnalysisThreshold'
+    AnalysisThresholdChange:
+      type: object
+      additionalProperties: false
+      required:
+      - key
+      - source
+      properties:
+        key:
+          $ref: '#/components/schemas/AnalysisCriterion'
+        source:
+          $ref: '#/components/schemas/AnalysisThresholdSource'
+        value:
+          type:
+          - number
+          - 'null'
+    AnalysisThresholdsUpdate:
+      type: object
+      additionalProperties: false
+      required:
+      - items
+      properties:
+        items:
+          type: array
+          minItems: 1
+          maxItems: 7
+          items:
+            $ref: '#/components/schemas/AnalysisThresholdChange'
+    AnalysisVariable:
+      type: object
+      additionalProperties: false
+      description: Variable habilitada con datos posibles; incluye heat_index (calculado) y occupancy si aplican.
+      required:
+      - code
+      - unit
+      properties:
+        code:
+          type: string
+        unit:
+          type: string
+    AnalysisCalendarDay:
+      type: object
+      additionalProperties: false
+      description: Horas locales del día dentro del horario de atención.
+      required:
+      - date
+      - open_hours
+      properties:
+        date:
+          type: string
+          format: date
+        open_hours:
+          type: array
+          maxItems: 24
+          items:
+            type: integer
+            minimum: 0
+            maximum: 23
+    AnalysisPoint:
+      type: object
+      additionalProperties: false
+      required:
+      - ts
+      - mean
+      - min
+      - max
+      - minutes
+      properties:
+        ts:
+          type: string
+          format: date-time
+        mean:
+          type: number
+        min:
+          type: number
+        max:
+          type: number
+        minutes:
+          type: integer
+          minimum: 1
+    AnalysisSeries:
+      type: object
+      additionalProperties: false
+      description: Agregado por hora; las horas sin dato no aparecen.
+      required:
+      - variable
+      - points
+      properties:
+        variable:
+          type: string
+        points:
+          type: array
+          maxItems: 768
+          items:
+            $ref: '#/components/schemas/AnalysisPoint'
+    AnalysisCategoryTime:
+      type: object
+      additionalProperties: false
+      required:
+      - level
+      - minutes
+      properties:
+        level:
+          type: string
+        minutes:
+          type: integer
+          minimum: 0
+    AnalysisDay:
+      type: object
+      additionalProperties: false
+      required:
+      - date
+      - variable
+      - minutes
+      - covered_minutes
+      - expected_minutes
+      - min
+      - min_at
+      - max
+      - max_at
+      - mean
+      - minutes_above
+      - longest_run_minutes
+      - category_changes
+      - jumps
+      - dose_sed
+      - categories
+      properties:
+        date:
+          type: string
+          format: date
+        variable:
+          type: string
+        minutes:
+          type: integer
+          minimum: 1
+          description: Minutos con dato en la ventana del resumen.
+        covered_minutes:
+          type: integer
+          minimum: 0
+        expected_minutes:
+          type: integer
+          minimum: 0
+          description: Minutos transcurridos de la ventana esperada (horario; 06 a 18 h en el índice UV).
+        min:
+          type: number
+        min_at:
+          type: string
+          format: date-time
+        max:
+          type: number
+        max_at:
+          type: string
+          format: date-time
+        mean:
+          type: number
+        minutes_above:
+          type:
+          - integer
+          - 'null'
+          minimum: 0
+        longest_run_minutes:
+          type:
+          - integer
+          - 'null'
+          minimum: 0
+        category_changes:
+          type:
+          - integer
+          - 'null'
+          minimum: 0
+        jumps:
+          type:
+          - integer
+          - 'null'
+          minimum: 0
+        dose_sed:
+          type:
+          - number
+          - 'null'
+          description: Solo índice UV. CALCULADO y orientativo; suma de UVI por minuto por 0,015.
+        categories:
+          type: array
+          maxItems: 8
+          items:
+            $ref: '#/components/schemas/AnalysisCategoryTime'
+    AnalysisEpisode:
+      type: object
+      additionalProperties: false
+      required:
+      - kind
+      - starts_at
+      - ends_at
+      - minutes
+      - peak
+      - peak_at
+      - people_max
+      properties:
+        kind:
+          type: string
+          enum:
+          - uv
+          - temperature
+          - heat_index
+          - humidity
+          - uv_heat
+          - heat_humidity
+        starts_at:
+          type: string
+          format: date-time
+        ends_at:
+          type: string
+          format: date-time
+        minutes:
+          type: integer
+          minimum: 1
+          description: Minutos con dato sobre el umbral.
+        peak:
+          type:
+          - number
+          - 'null'
+        peak_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        people_max:
+          type:
+          - integer
+          - 'null'
+          minimum: 0
+    AnalysisOccupancyCondition:
+      type: object
+      additionalProperties: false
+      required:
+      - kind
+      - occupied_minutes
+      - high_minutes
+      - people_mean
+      - people_max
+      properties:
+        kind:
+          type: string
+          enum:
+          - uv
+          - temperature
+          - heat_index
+          - humidity
+        occupied_minutes:
+          type: integer
+          minimum: 0
+          description: Minutos con personas presentes y dato de la condición.
+        high_minutes:
+          type: integer
+          minimum: 0
+        people_mean:
+          type:
+          - number
+          - 'null'
+        people_max:
+          type:
+          - integer
+          - 'null'
+          minimum: 0
+    SpaceAnalysis:
+      type: object
+      additionalProperties: false
+      required:
+      - space_id
+      - from
+      - to
+      - timezone
+      - enclosure
+      - capacity
+      - variables
+      - thresholds
+      - calendar
+      - series
+      - days
+      - episodes
+      - occupancy_conditions
+      properties:
+        space_id:
+          type: string
+          format: uuid
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        timezone:
+          type: string
+        enclosure:
+          type:
+          - string
+          - 'null'
+          enum:
+          - open
+          - semi_open
+          - closed
+          - null
+          description: Tipo de recinto configurado en el espacio; nulo si no se indicó.
+        capacity:
+          type:
+          - integer
+          - 'null'
+          minimum: 0
+        variables:
+          type: array
+          maxItems: 32
+          items:
+            $ref: '#/components/schemas/AnalysisVariable'
+        thresholds:
+          type: array
+          maxItems: 7
+          items:
+            $ref: '#/components/schemas/AnalysisThreshold'
+        calendar:
+          type: array
+          maxItems: 31
+          items:
+            $ref: '#/components/schemas/AnalysisCalendarDay'
+        series:
+          type: array
+          maxItems: 32
+          items:
+            $ref: '#/components/schemas/AnalysisSeries'
+        days:
+          type: array
+          items:
+            $ref: '#/components/schemas/AnalysisDay'
+        episodes:
+          type: array
+          items:
+            $ref: '#/components/schemas/AnalysisEpisode'
+        occupancy_conditions:
+          type: array
+          maxItems: 4
+          items:
+            $ref: '#/components/schemas/AnalysisOccupancyCondition'
     Pattern:
       type: object
       required:
