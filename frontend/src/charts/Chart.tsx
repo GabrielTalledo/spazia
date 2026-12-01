@@ -29,6 +29,10 @@ interface Props {
   bands?: ChartBand[];
   /** Valores que el eje Y debe abarcar siempre (p. ej. el mínimo y el máximo del resumen). */
   include?: readonly number[];
+  /** Grupo de gráficos con el mismo eje de tiempo: la marca se repite en todos. */
+  syncKey?: string;
+  /** Texto para el instante marcado sin dato (solo en grupo). */
+  noData?: string;
 }
 
 export interface ChartBand {
@@ -49,6 +53,8 @@ export default function Chart({
   step = false,
   bands,
   include,
+  syncKey,
+  noData = "",
 }: Props) {
   const caja = useRef<HTMLDivElement>(null);
   const grafico = useRef<uPlot | null>(null);
@@ -75,7 +81,11 @@ export default function Chart({
         width: Math.max(nodo.clientWidth, 50),
         height: Math.max(nodo.clientHeight, height),
         legend: { show: false },
-        cursor: { drag: { x: false, y: false }, points: { size: 6 } },
+        cursor: {
+          drag: { x: false, y: false },
+          points: { size: 6 },
+          ...(syncKey ? { sync: { key: syncKey } } : {}),
+        },
         scales: {
           x: { time: true },
           // El dominio abarca los datos y los valores pedidos (mín y máx del resumen), con un margen del 5 %.
@@ -135,7 +145,7 @@ export default function Chart({
                 return typeof v === "number" ? formatos.current.formatValue(v) : null;
               });
               const texto = partes.filter(Boolean).join(" · ");
-              setLectura(`${formatos.current.formatTime(times[i])} · ${texto || ""}`);
+              setLectura(`${formatos.current.formatTime(times[i])} · ${texto || noData}`);
             },
           ],
         },
@@ -154,16 +164,28 @@ export default function Chart({
       grafico.current = null;
     };
     // `prefs` fuerza el repintado con los tokens nuevos (modo, acento, densidad).
-  }, [times, series, height, step, prefs, bands, incluir]);
+  }, [times, series, height, step, prefs, bands, incluir, syncKey, noData]);
+
+  /** Coloca o quita el cursor desde el teclado y lo publica a los gráficos del grupo. */
+  const mover = (u: uPlot, left: number) =>
+    (u.setCursor as (o: { left: number; top: number }, fire: boolean, publish: boolean) => void)(
+      { left, top: left < 0 ? -10 : 10 },
+      true,
+      Boolean(syncKey),
+    );
+  const limpiar = () => {
+    if (syncKey && grafico.current) mover(grafico.current, -10);
+  };
 
   /** Flechas: mueven el cursor punto a punto, como alternativa al puntero. */
   const alTeclear = (e: React.KeyboardEvent) => {
     const u = grafico.current;
+    if (e.key === "Escape") return limpiar();
     if (!u || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
     e.preventDefault();
     const actual = u.cursor.idx ?? (e.key === "ArrowRight" ? -1 : times.length);
     const i = Math.min(times.length - 1, Math.max(0, actual + (e.key === "ArrowRight" ? 1 : -1)));
-    u.setCursor({ left: u.valToPos(times[i], "x"), top: 10 });
+    mover(u, u.valToPos(times[i], "x"));
   };
 
   return (
@@ -173,6 +195,7 @@ export default function Chart({
         aria-label={ariaLabel}
         tabIndex={0}
         onKeyDown={alTeclear}
+        onBlur={limpiar}
         style={{ minHeight: height }}
         className="relative w-full flex-1 rounded-inner"
       >

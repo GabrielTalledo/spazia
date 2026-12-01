@@ -26,6 +26,7 @@ import type { integrationMessages } from "./es/integration";
 import type { eventsMessages } from "./es/events";
 import type { fleetMessages as fleetF5Messages } from "./es/fleet";
 import type { analysisMessages } from "./es/analysis";
+import type { insightsMessages } from "./es/insights";
 import type { boardMessages } from "./es/board";
 import type { assetsMessages } from "./es/assets";
 import type { alarmPerformanceMessages } from "../features/alarm-performance/messages";
@@ -46,6 +47,7 @@ export type Key =
   | keyof typeof recommendationsMessages
   | keyof typeof bookingsMessages
   | keyof typeof statsMessages
+  | keyof typeof insightsMessages
   | keyof typeof reportsMessages
   | keyof typeof tasksMessages
   | keyof typeof notificationsMessages

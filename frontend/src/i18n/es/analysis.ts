@@ -2,21 +2,13 @@
 // modelos (F5). Se registran al cargar sus vistas; los rótulos de navegación viven en `common.ts`.
 export const analysisMessages = {
   "analysis.title": "Análisis",
-  "analysis.subtitle": "Qué se salió de lo habitual, cómo es un día normal y qué esperar en los próximos días.",
+  "analysis.subtitle": "Cómo se comportó el espacio, qué vigilar y cuándo conviene usarlo.",
   "analysis.space": "Espacio",
-  "analysis.period": "Periodo",
-  "analysis.period.days": "{n} días",
   "analysis.noSpace.title": "No tienes espacios disponibles",
   "analysis.noSpace.hint": "Pide a un administrador que te asigne un espacio para revisar sus datos.",
   "analysis.error.title": "No se pudieron cargar los datos",
   "analysis.occupancy": "Ocupación",
   "analysis.noData": "Sin dato",
-
-  "analysis.kpi.episodes": "Episodios inusuales",
-  "analysis.kpi.episodes.footer": "En los últimos {n} días",
-  "analysis.kpi.peak": "Afluencia máxima mañana",
-  "analysis.kpi.uvForecast": "IUV máximo mañana",
-  "analysis.kpi.uvMeasured": "IUV máximo medido hoy",
 
   "analysis.findings.title": "Hallazgos",
   "analysis.findings.hint": "Frases escritas con reglas fijas a partir de los datos de esta página.",
@@ -24,15 +16,17 @@ export const analysisMessages = {
   "analysis.findings.go": "Ver el detalle",
   "analysis.findings.more": "Ver todos ({n})",
   "analysis.findings.less": "Ver menos",
-  "analysis.finding.quiet": "No hubo valores fuera de lo habitual en los últimos {days} días.",
-  "analysis.finding.total": "Hubo {n} episodios fuera de lo habitual en los últimos {days} días.",
-  "analysis.finding.totalOne": "Hubo 1 episodio fuera de lo habitual en los últimos {days} días.",
+  "analysis.finding.quiet": "No hubo valores fuera de lo habitual en los {days} días del periodo.",
+  "analysis.finding.total": "Hubo {n} episodios fuera de lo habitual en los {days} días del periodo.",
+  "analysis.finding.totalOne": "Hubo 1 episodio fuera de lo habitual en los {days} días del periodo.",
   "analysis.finding.frequent": "{variable} concentra más episodios: {n} de los {shown} más recientes.",
   "analysis.finding.longest": "El episodio más largo duró {minutes} min: {variable}, el {when}.",
   "analysis.finding.peak":
     "Mañana la mayor afluencia habitual es a las {hour}, con alrededor de {n|persona|personas} (referencial).",
   "analysis.finding.uvPeak": "Mañana el IUV habitual más alto es {value}, a las {hour} (referencial).",
   "analysis.finding.uvGap": "Hoy a las {hour} el IUV medido se apartó {value} puntos del pronóstico.",
+
+  "analysis.profile.hour": "Hora",
 
   "analysis.anomalies.title": "Valores fuera de lo habitual",
   "analysis.anomalies.hint": "Cada episodio sale de una regla fija; los minutos seguidos cuentan como uno.",
@@ -53,18 +47,6 @@ export const analysisMessages = {
   "analysis.anomalies.empty": "Ningún valor se aparta de lo habitual",
   "analysis.anomalies.emptyHint": "Cambia el periodo o los filtros para revisar otros datos.",
   "analysis.anomalies.more": "Ver más",
-
-  "analysis.profile.title": "Un día habitual",
-  "analysis.profile.hint": "Valor típico de cada hora y franja donde caen 8 de cada 10 datos.",
-  "analysis.profile.variable": "Variable del perfil",
-  "analysis.profile.chart": "Perfil por hora de {variable}",
-  "analysis.profile.insufficient": "Perfil poco representativo: hay {have|día|días} con datos y se necesitan {need}.",
-  "analysis.profile.empty": "Sin datos para este perfil",
-  "analysis.profile.emptyHint": "Cuando el espacio acumule mediciones, aparecerá aquí.",
-  "analysis.profile.hour": "Hora",
-  "analysis.profile.median": "Mediana",
-  "analysis.profile.low": "Valor bajo (percentil 10)",
-  "analysis.profile.high": "Valor alto (percentil 90)",
 
   "analysis.forecast.title": "Qué esperar",
   "analysis.forecast.hint": "Mediana del mismo día de la semana y hora en las últimas 8 semanas.",
