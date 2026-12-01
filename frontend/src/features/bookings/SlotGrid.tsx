@@ -5,12 +5,14 @@ import { BellPlus } from "lucide-react";
 import { t, type Key } from "../../i18n";
 import { Skeleton } from "../../components/ui/Skeleton";
 import { cn } from "../../lib/cn";
-import type { Closure, Reservation, Slot } from "./api";
+import type { Closure, ConditionCode, Reservation, Slot } from "./api";
 import { LEVEL_KEY } from "./BookSide";
-import { LEVEL_TONE, type Tone } from "./model";
+import { VariableTag } from "./conditions";
+import { LEVEL_TONE, variableOf, type Tone } from "./model";
 import { Tag } from "./parts";
 
-export type View = "free" | "reserved" | "mine" | "closed" | "maintenance" | "environmental" | "event" | "past";
+export type View =
+  "free" | "reserved" | "mine" | "closed" | "maintenance" | "environmental" | "event" | "ongoing" | "past";
 
 export const VIEW: Record<View, { key: Key; cls: string }> = {
   free: {
@@ -23,6 +25,7 @@ export const VIEW: Record<View, { key: Key; cls: string }> = {
   maintenance: { key: "bookings.slot.maintenance", cls: "border-warn bg-warn-bg text-warn-fg" },
   environmental: { key: "bookings.slot.environmental", cls: "border-warn bg-warn-bg text-warn-fg" },
   event: { key: "bookings.slot.event", cls: "border-border bg-accent-soft text-fg-2" },
+  ongoing: { key: "bookings.slot.ongoing", cls: "border-border-strong bg-sunken text-fg-2" },
   past: { key: "bookings.slot.past", cls: "border-border bg-sunken text-fg-3" },
 };
 
@@ -44,7 +47,8 @@ export function viewOf(s: Slot, ahora: number, mias: Reservation[], cierres: Clo
     return c?.reason === "maintenance" ? "maintenance" : c?.reason === "environmental" ? "environmental" : "closed";
   }
   if (s.status === "event") return "event";
-  if (Date.parse(s.starts_at) <= ahora) return "past";
+  if (Date.parse(s.ends_at) <= ahora) return "past";
+  if (Date.parse(s.starts_at) <= ahora) return "ongoing";
   return s.status === "free" ? "free" : "reserved";
 }
 
@@ -58,9 +62,11 @@ interface Props {
   /** Solo si el espacio tiene lista de espera: las franjas ocupadas permiten pedir aviso. */
   onWait?: (i: number) => void;
   waiting?: number | null;
+  /** Variables a mostrar por separado; vacío muestra el nivel del conjunto. */
+  selected?: ConditionCode[];
 }
 
-export function SlotGrid({ slots, views, start, count, hora, onPick, onWait, waiting = null }: Props) {
+export function SlotGrid({ slots, views, start, count, hora, onPick, onWait, waiting = null, selected = [] }: Props) {
   return (
     <ul aria-label={t("bookings.slots.label")} className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
       {slots.map((s, i) => {
@@ -78,7 +84,14 @@ export function SlotGrid({ slots, views, start, count, hora, onPick, onWait, wai
             <span className={cn("text-xs", elegida ? "text-on-accent" : "")}>
               {elegida ? t("bookings.slot.selected") : t(VIEW[v].key)}
             </span>
-            {nivel && v !== "past" ? (
+            {selected.length > 0 && s.expected_condition && v !== "past" ? (
+              <>
+                <span className="sr-only">{`. ${t("bookings.slot.conditionLabel")} `}</span>
+                {selected.map((code) => (
+                  <VariableTag key={code} code={code} condition={variableOf(s, code)} />
+                ))}
+              </>
+            ) : selected.length === 0 && nivel && v !== "past" ? (
               <>
                 <span className="sr-only">{`. ${t("bookings.slot.conditionLabel")} `}</span>
                 <Tag tone={LEVEL_TONE[nivel]} className="mt-0.5 self-start">
