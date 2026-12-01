@@ -9,10 +9,21 @@ import { cn } from "../../lib/cn";
 import { Module, ModuleNote } from "../../routes/panel/Module";
 import { usePrefs } from "../../theme/usePrefs";
 import type { SpaceSummary } from "../../api/endpoints";
-import type { BookingPolicy } from "./api";
+import type { BookingPolicy, ConditionCode } from "./api";
 import { useAvailability, useClosures, useCreateReservation, useMine } from "./hooks";
-import { addDays, bookableDays, describeError, durationOptions, formatDay, formatTime, type Message } from "./model";
+import {
+  addDays,
+  bookableDays,
+  conditionCodes,
+  describeError,
+  durationOptions,
+  formatDay,
+  formatTime,
+  suggestSlots,
+  type Message,
+} from "./model";
 import { Proximas, Reglas, Resumen } from "./BookSide";
+import { ConditionsSkeleton, NowBlock, SuggestedSlots, VariableFilter } from "./conditions";
 import { Notice } from "./parts";
 import { SeriesForm, SeriesOutcome } from "./SeriesForm";
 import type { SeriesResult } from "./series";
@@ -48,6 +59,7 @@ export function BookTab({ space, tz, capacity, policy, today, day, now, onDay, o
   const [repetir, setRepetir] = useState(false);
   const [serie, setSerie] = useState<SeriesResult | null>(null);
   const [espera, setEspera] = useState<number | null>(null);
+  const [variables, setVariables] = useState<ConditionCode[]>([]);
 
   const mias = (mine.data ?? []).filter((r) => r.space_id === space.space_id && r.status === "confirmed");
   const franjas = (disponibilidad.data?.slots ?? []).filter((s) => s.status !== "outside_hours");
@@ -55,6 +67,9 @@ export function BookTab({ space, tz, capacity, policy, today, day, now, onDay, o
   const libres = vistas.filter((v) => v === "free").length;
   const opciones = inicio === null ? [] : durationOptions(franjas, inicio, policy);
   const tope = capacity && capacity > 0 ? capacity : 1000;
+  const codigos = conditionCodes(franjas);
+  const elegidas = variables.filter((c) => codigos.includes(c));
+  const vigentes = disponibilidad.data?.current ?? [];
 
   const limpiar = () => {
     setInicio(null);
@@ -141,6 +156,7 @@ export function BookTab({ space, tz, capacity, policy, today, day, now, onDay, o
         onPick={elegir}
         onWait={policy.waitlist_enabled ? esperar : undefined}
         waiting={espera}
+        selected={elegidas}
       />
     );
 
@@ -182,6 +198,18 @@ export function BookTab({ space, tz, capacity, policy, today, day, now, onDay, o
           })}
         </div>
 
+        {disponibilidad.status === "pending" ? <ConditionsSkeleton /> : null}
+        {vigentes.length > 0 ? <NowBlock current={vigentes} hora={hora} /> : null}
+        {franjas.length > 0 && codigos.length > 0 ? (
+          <SuggestedSlots
+            slots={franjas}
+            suggestions={suggestSlots(franjas, now, policy)}
+            selected={inicio}
+            hora={hora}
+            onPick={elegir}
+          />
+        ) : null}
+
         <Module
           title={t("bookings.slots.title", { day: formatDay(day, "long") })}
           actions={
@@ -205,6 +233,7 @@ export function BookTab({ space, tz, capacity, policy, today, day, now, onDay, o
             </div>
           }
         >
+          {codigos.length > 0 ? <VariableFilter codes={codigos} selected={elegidas} onChange={setVariables} /> : null}
           {rejilla}
           <Legend />
         </Module>

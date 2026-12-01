@@ -4,6 +4,7 @@ import type { Key, Params } from "../../i18n";
 import {
   BookingError,
   type BookingPolicy,
+  type ConditionCode,
   type Reservation,
   type SeverityLevel,
   type Slot,
@@ -129,6 +130,93 @@ export function worstLevel(slots: Slot[], inicio: number, cantidad: number): Sev
     if (nivel) peor = Math.max(peor, ORDEN.indexOf(nivel));
   }
   return peor < 0 ? null : ORDEN[peor];
+}
+
+// ---------- Condiciones por variable y horarios sugeridos (CAMBIO-021) ----------
+
+export const CONDITION_CODES: ConditionCode[] = ["uv_index", "temperature", "relative_humidity"];
+
+export const variableOf = (s: Slot, code: ConditionCode) =>
+  s.expected_condition?.variables?.find((v) => v.variable === code);
+
+/** Variables que el espacio informa en sus franjas, en orden fijo; las no habilitadas nunca llegan. */
+export const conditionCodes = (slots: Slot[]): ConditionCode[] =>
+  CONDITION_CODES.filter((c) => slots.some((s) => variableOf(s, c)));
+
+export type SuggestionKind = "uv" | "temperature" | "combined";
+
+export interface Suggestion {
+  kind: SuggestionKind;
+  /** Índice de la franja sugerida; nulo si no hay historial suficiente para sugerir. */
+  index: number | null;
+  /** Franjas consecutivas evaluadas: la duración mínima que permite la política. */
+  count: number;
+  value: number | null;
+  level: SeverityLevel | null;
+}
+
+const menor = (a: number[], b: number[]) => {
+  const i = a.findIndex((x, k) => x !== b[k]);
+  return i >= 0 && a[i] < b[i];
+};
+
+/**
+ * Franjas del día con menor UV, menor temperatura y mejor combinado. Solo compiten las libres, futuras y con una
+ * duración válida; cada una se evalúa por la peor hora de su duración mínima y, sin dato en alguna, queda fuera.
+ * Sin candidatas devuelve una lista vacía. En empate gana la más temprana.
+ */
+export function suggestSlots(slots: Slot[], ahora: number, policy: BookingPolicy): Suggestion[] {
+  const candidatas = slots.flatMap((s, i) => {
+    if (s.status !== "free" || Date.parse(s.starts_at) <= ahora) return [];
+    const count = durationOptions(slots, i, policy)[0];
+    return count ? [{ i, count, tramo: slots.slice(i, i + count) }] : [];
+  });
+  const codes = conditionCodes(slots);
+  if (candidatas.length === 0 || codes.length === 0) return [];
+
+  const peorValor = (tramo: Slot[], code: ConditionCode) => {
+    const valores = tramo.map((s) => variableOf(s, code)?.value);
+    return valores.every((v) => typeof v === "number") ? Math.max(...(valores as number[])) : null;
+  };
+  const rango = (l: SeverityLevel | null | undefined) => (l ? ORDEN.indexOf(l) : 0);
+  const peorNivel = (niveles: (SeverityLevel | null | undefined)[]) =>
+    niveles.some(Boolean) ? ORDEN[Math.max(...niveles.map(rango))] : null;
+
+  const elegir = (
+    kind: SuggestionKind,
+    code: ConditionCode | null,
+    puntaje: (tramo: Slot[]) => number[] | null,
+  ): Suggestion => {
+    let mejor: { i: number; count: number; tramo: Slot[]; p: number[] } | null = null;
+    for (const c of candidatas) {
+      const p = puntaje(c.tramo);
+      if (p && (!mejor || menor(p, mejor.p))) mejor = { ...c, p };
+    }
+    if (!mejor) return { kind, index: null, count: 0, value: null, level: null };
+    const level = peorNivel(mejor.tramo.map((s) => (code ? variableOf(s, code)?.level : s.expected_condition?.level)));
+    return { kind, index: mejor.i, count: mejor.count, value: code ? mejor.p[0] : null, level };
+  };
+  const porVariable = (code: ConditionCode) => (tramo: Slot[]) => {
+    const v = peorValor(tramo, code);
+    return v === null ? null : [v];
+  };
+
+  const lista: Suggestion[] = [];
+  if (codes.includes("uv_index")) lista.push(elegir("uv", "uv_index", porVariable("uv_index")));
+  if (codes.includes("temperature")) lista.push(elegir("temperature", "temperature", porVariable("temperature")));
+  lista.push(
+    elegir("combined", null, (tramo) => {
+      if (tramo.some((s) => !s.expected_condition?.level)) return null;
+      const suma = tramo.reduce((t, s) => t + codes.reduce((u, c) => u + rango(variableOf(s, c)?.level), 0), 0);
+      return [
+        Math.max(...tramo.map((s) => rango(s.expected_condition?.level))),
+        suma / tramo.length,
+        peorValor(tramo, "uv_index") ?? 0,
+        peorValor(tramo, "temperature") ?? 0,
+      ];
+    }),
+  );
+  return lista;
 }
 
 // ---------- Reservas ----------
