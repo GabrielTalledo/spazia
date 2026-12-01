@@ -16,7 +16,7 @@ from test_agent_cadence import build
 from spazia_node.config import NodeConfig
 from spazia_node.emulator import FleetSettings
 from spazia_node.emulator.cli import main
-from spazia_node.emulator.fleet import _run, start_time
+from spazia_node.emulator.fleet import _run, build_fleet, start_time
 from spazia_node.shadow import apply_desired
 
 NIGHT = START.replace(hour=3, minute=30) + timedelta(days=1)  # 22:30 en Lima: fuera del horario por omisión
@@ -73,3 +73,14 @@ def test_continuous_run_goes_past_the_minutes_until_stopped_and_closes_the_node(
 def test_continuous_rejects_accelerated_or_backfill_runs(tmp_path, args):
     assert main([*args, "--out", str(tmp_path / "x")]) != 0
     assert not (tmp_path / "x").exists()
+
+
+@pytest.mark.parametrize(("hour_utc", "low", "high"), [(3, 0.0, 0.0), (17, 3.9, 6.0)])  # 22:00 y 12:00 de Perú
+def test_continuous_run_has_no_uv_at_night(tmp_path, hour_utc, low, high):
+    moment = NIGHT.replace(hour=hour_utc, minute=0, second=0, microsecond=0)
+    node = build_fleet(FleetSettings(continuous=True, speed=1.0, out=tmp_path, now=lambda: moment))[0]
+    try:
+        sample = node.agent.ctl.sensor.read()
+    finally:
+        node.close()
+    assert low <= sample["uv_index"] <= high

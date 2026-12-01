@@ -120,3 +120,10 @@ La fila muestra que contratos, tablas y puertos se fijaron antes de las implemen
 
 La verificación en la nube detectó tres correcciones, fusionadas en el PR #119: la cancelación de reservas desde el asistente y la lista de plantillas y los episodios sin variable junto con el perfil por hora con fechas completas.
 
+## Cambio posterior a F6 · Datos vigentes en la consulta de visita (CAMBIO-020)
+
+| Cambio | Decisiones | Módulos (guía) | Pruebas principales | Contratos |
+|---|---|---|---|---|
+| Temperatura y humedad medidas en «¿Conviene ir ahora?», humedad en las recomendaciones e índice UV nocturno del nodo emulado | DLT-061 · DPR-134, DPR-135 | [`assistant`](modules/assistant.md), [`recommendation`](modules/recommendation.md) | `VisitFactsReaderTest`, `VisitFactsTest`, `RecommendationQueryTest`, `edge/tests/test_emulator_live.py` | `spazia-api` 1.23.1 (solo descripción) |
+
+La fila muestra que la consulta de visita usa las mismas condiciones vigentes que el mapa y que no hubo migraciones.

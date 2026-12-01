@@ -42,6 +42,9 @@ Pregunta de defensa (F4): **¿el asistente puede dar un consejo distinto del de 
 
 Pregunta de defensa: **¿por qué validar las variables al guardar y no al mostrar?** Para que un texto mal escrito no llegue nunca al usuario como `{xyz}`: el error se corrige en quien edita, no en quien lee.
 
+## CAMBIO-020 · La humedad entra en las recomendaciones
+Las recomendaciones, el asistente y la condición esperada por hora pedían una variable `humidity` que no existe; ahora leen `relative_humidity`, el código del catálogo, así que la humedad sube la categoría del índice de calor como indica la norma. La prueba `RecommendationQueryTest` falla si el código vuelve a divergir.
+
 ## CAMBIO-019 · Aviso de lluvia probable (mejora 12)
 **Qué hace y por qué.** Si el espacio tiene el pronóstico activo, no es cerrado y una hora futura alcanza el umbral, la lista de consejos añade «Lluvia probable a las HH:MM» (código `rain_expected`, nivel `caution`, hora local), para elegir otro horario o una zona techada ([`RecommendationController`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/recommendation/internal/RecommendationController.java)).
 **Frontera.** Consulta `space.SpaceWeatherQuery`; no llama a la fuente externa ni lee tablas ajenas. Sin tablas ni eventos nuevos.

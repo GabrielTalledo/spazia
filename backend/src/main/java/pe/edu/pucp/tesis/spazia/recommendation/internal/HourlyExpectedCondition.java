@@ -39,7 +39,7 @@ class HourlyExpectedCondition implements ExpectedConditionSource {
         Instant since = clock.instant().minus(Duration.ofDays(WINDOW_DAYS));
         var uv = readings.hourlyProfile(spaceId, "uv_index", zone, since);
         var temp = readings.hourlyProfile(spaceId, "temperature", zone, since);
-        var hum = readings.hourlyProfile(spaceId, "humidity", zone, since);
+        var hum = readings.hourlyProfile(spaceId, "relative_humidity", zone, since);
         int days = Math.max(uv.daysOfData(), temp.daysOfData());
         if (days < MIN_DAYS) {
             return ExpectedCondition.insufficient();

@@ -35,7 +35,7 @@ public class RecommendationQuery {
         Instant now = clock.instant();
         Double uv = fresh(spaceId, "uv_index", now);
         Double temp = fresh(spaceId, "temperature", now);
-        Double hum = fresh(spaceId, "humidity", now);
+        Double hum = fresh(spaceId, "relative_humidity", now);
         List<Map<String, Object>> out = new ArrayList<>();
         if (uv == null && temp == null) {
             out.add(item(spaceId, "no_recent_data", "info", "Aún no hay datos recientes de las condiciones.", now));
