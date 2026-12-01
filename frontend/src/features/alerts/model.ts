@@ -173,3 +173,10 @@ export function asAlert(datos: unknown): Alert | null {
   if (typeof d.opened_at !== "string") return null;
   return d as Alert;
 }
+
+/** Pasos de respuesta de una regla (uno por línea) sin la viñeta o el número que la persona haya escrito (CAMBIO-019). */
+export const stepLines = (steps: string | null | undefined): string[] =>
+  (steps ?? "")
+    .split("\n")
+    .map((l) => l.trim().replace(/^(\d{1,2}[.)]|[-*•])\s+/, ""))
+    .filter(Boolean);

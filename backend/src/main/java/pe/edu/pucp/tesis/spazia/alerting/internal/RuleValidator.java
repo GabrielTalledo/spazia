@@ -3,6 +3,7 @@ package pe.edu.pucp.tesis.spazia.alerting.internal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 import pe.edu.pucp.tesis.spazia.shared.web.FieldIssue;
 import tools.jackson.databind.JsonNode;
 
@@ -13,6 +14,11 @@ final class RuleValidator {
     private static final Set<String> OPERATORS = Set.of("above", "below", "outside");
     private static final Set<String> SEVERITIES = Set.of("low", "medium", "high");
     private static final Set<String> LOCAL_ALARMS = Set.of("none", "display", "display_sound");
+
+    private static final int RESPONSE_STEPS_MAX = 600;
+    private static final int CONSEQUENCE_MAX = 200;
+    /** Marca de un valor que no es texto: es un carácter de control y por eso la validación lo rechaza. */
+    private static final String NOT_TEXT = String.valueOf((char) 0);
 
     private RuleValidator() {
     }
@@ -41,6 +47,8 @@ final class RuleValidator {
         if (r.escalationMinutes() < 5 || r.escalationMinutes() > 120) {
             e.add(new FieldIssue("escalation_minutes", "Debe estar entre 5 y 120 minutos."));
         }
+        freeTextIssues("response_steps", r.responseSteps(), RESPONSE_STEPS_MAX, e);
+        freeTextIssues("consequence", r.consequence(), CONSEQUENCE_MAX, e);
         if ("variable".equals(r.source())) {
             variableIssues(r, variableEnabled, e);
         }
@@ -62,6 +70,37 @@ final class RuleValidator {
         if (r.thresholdLow() != null && r.thresholdHigh() != null && r.thresholdLow() > r.thresholdHigh()) {
             e.add(new FieldIssue("threshold_low", "El umbral inferior no puede superar al superior."));
         }
+    }
+
+    private static void freeTextIssues(String field, String v, int max, List<FieldIssue> e) {
+        if (v == null) {
+            return;
+        }
+        if (v.chars().anyMatch(c -> c != '\n' && Character.isISOControl(c))) {
+            e.add(new FieldIssue(field, "Escribe solo texto."));
+        } else if (v.codePointCount(0, v.length()) > max) {
+            e.add(new FieldIssue(field, "Usa como máximo " + max + " caracteres."));
+        }
+    }
+
+    /**
+     * Texto libre opcional (CAMBIO-019): sin tabuladores, espacios sobrantes ni líneas vacías; vacío o {@code null} borra el campo y,
+     * si la clave no viene, se conserva {@code fallback}.
+     */
+    static String freeText(JsonNode b, String key, String fallback) {
+        JsonNode n = b.path(key);
+        if (n.isMissingNode()) {
+            return fallback;
+        }
+        if (n.isNull()) {
+            return null;
+        }
+        if (!n.isString()) {
+            return NOT_TEXT;
+        }
+        String clean = n.asString().replace('\t', ' ').lines().map(String::strip).filter(l -> !l.isEmpty())
+                .collect(Collectors.joining("\n"));
+        return clean.isEmpty() ? null : clean;
     }
 
     static List<FieldIssue> recipient(RuleStore.RecipientRule r) {

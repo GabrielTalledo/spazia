@@ -42,5 +42,7 @@ Cada decisión que afecta a módulos, contratos, datos, nube o seguridad se regi
 | [ADR-0027](ADR-0027-telegram-por-sondeo-y-codigo-de-un-uso.md) | Canal Telegram por sondeo programado y vínculo con código de un uso | proposed |
 | [ADR-0028](ADR-0028-rotacion-de-certificados-con-csr-en-el-nodo.md) | Rotación de certificados con CSR generado en el nodo y firma por el aprovisionador | proposed |
 | [ADR-0029](ADR-0029-datos-abiertos-agregados-y-supresion.md) | Datos abiertos agregados a una hora o más con supresión de celdas pequeñas (k = 5) | proposed |
+| [ADR-0030](ADR-0030-pronostico-opcional-con-open-meteo.md) | Open-Meteo como fuente del pronóstico del tiempo opcional por espacio | proposed |
+| [ADR-0031](ADR-0031-sensorthings-por-nodos-en-ruta-de-la-api.md) | OGC SensorThings 1.1 de solo lectura en `/api/sta/v1.1` con los nodos como Things | proposed |
 
 **Estado.** Registro iniciado; las ADR de cada fase se añaden a la tabla al crearlas.

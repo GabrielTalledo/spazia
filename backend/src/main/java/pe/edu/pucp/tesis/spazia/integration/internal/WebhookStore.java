@@ -28,15 +28,20 @@ class WebhookStore {
 
     record Delivery(UUID id, UUID spaceId, UUID webhookId, UUID eventId, String eventType, String payload, String state,
                     int attempts, Integer lastStatus, Instant deliveredAt, Instant nextAttemptAt, String lastError,
-                    Instant createdAt, UUID redeliveryOf) {
+                    Instant createdAt, UUID redeliveryOf, Integer lastDurationMs) {
     }
 
     private static final String HOOK = """
             SELECT webhook_id, space_id, url, event_types, status, description, consecutive_failures, created_at,
                    last_delivery_at, secret_ciphertext FROM webhook""";
+    /** Duración del último intento, por la clave primaria de {@code webhook_delivery_attempt}. */
+    private static final String LAST_DURATION = """
+            (SELECT a.duration_ms FROM webhook_delivery_attempt a WHERE a.space_id = webhook_delivery.space_id
+                AND a.webhook_delivery_id = webhook_delivery.webhook_delivery_id ORDER BY a.attempt DESC LIMIT 1)""";
     private static final String DELIVERY = """
             SELECT webhook_delivery_id, space_id, webhook_id, event_id, event_type, payload::text, state, attempts, last_status,
-                   delivered_at, next_attempt_at, last_error, created_at, redelivery_of FROM webhook_delivery""";
+                   delivered_at, next_attempt_at, last_error, created_at, redelivery_of,
+            """ + LAST_DURATION + " FROM webhook_delivery";
 
     private final JdbcClient jdbc;
 
@@ -144,7 +149,8 @@ class WebhookStore {
                                   AND w.status = 'active')
                             ORDER BY d.next_attempt_at LIMIT 1 FOR UPDATE SKIP LOCKED)
                         RETURNING webhook_delivery_id, space_id, webhook_id, event_id, event_type, payload::text, state, attempts,
-                            last_status, delivered_at, next_attempt_at, last_error, created_at, redelivery_of""")
+                            last_status, delivered_at, next_attempt_at, last_error, created_at, redelivery_of,
+                        """ + LAST_DURATION)
                 .param(Timestamp.from(now)).param((double) leaseSeconds).param(Timestamp.from(now))
                 .query(this::delivery).optional();
     }
@@ -203,6 +209,7 @@ class WebhookStore {
         m.put("state", d.state());
         m.put("attempts", d.attempts());
         m.put("last_status", d.lastStatus());
+        m.put("last_duration_ms", d.lastDurationMs());
         m.put("delivered_at", str(d.deliveredAt()));
         m.put("next_attempt_at", "pending".equals(d.state()) || "retrying".equals(d.state()) ? str(d.nextAttemptAt()) : null);
         m.put("last_error", d.lastError());
@@ -222,7 +229,7 @@ class WebhookStore {
         return new Delivery(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getObject(3, UUID.class),
                 rs.getObject(4, UUID.class), rs.getString(5), rs.getString(6), rs.getString(7), rs.getInt(8),
                 (Integer) rs.getObject(9), instant(rs, 10), instant(rs, 11), rs.getString(12), instant(rs, 13),
-                rs.getObject(14, UUID.class));
+                rs.getObject(14, UUID.class), (Integer) rs.getObject(15));
     }
 
     private static Instant instant(ResultSet rs, int col) throws SQLException {

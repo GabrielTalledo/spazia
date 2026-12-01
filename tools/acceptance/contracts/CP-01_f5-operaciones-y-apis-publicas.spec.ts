@@ -269,14 +269,19 @@ test("CP-01 F5 · una celda suprimida lleva nulos y nunca 0; una fila no expone 
 });
 
 const st = dumpApi("sensorthings.openapi.yaml");
-const ST = "/sensorthings/v1.1";
+const ST = "/sensorthings/v1.1"; // ADR-0026: un Thing es un espacio.
+const STA = "/api/sta/v1.1"; // ADR-0031: un Thing es un nodo; además declara el documento raíz.
 
-test("CP-01 F5 · SensorThings 1.1: catorce recursos, solo GET, con 404 y 405, sin cuerpo y con clave de cliente", () => {
-  assert.deepEqual(Object.keys(st.methods).sort(), [
+test("CP-01 F5 · SensorThings 1.1: catorce recursos en cada base y raíz en /api/sta, solo GET, con 404 y 405, sin cuerpo y con clave de cliente", () => {
+  const resources = [
     "Datastreams", "Datastreams({id})", "Datastreams({id})/Observations", "Locations", "Locations({id})",
     "ObservedProperties", "ObservedProperties({id})", "Observations({id})", "Sensors", "Sensors({id})",
     "Things", "Things({id})", "Things({id})/Datastreams", "Things({id})/Locations",
-  ].map((p) => `${ST}/${p}`).sort());
+  ];
+  const paths = [...resources.map((p) => `${ST}/${p}`), STA, ...resources.map((p) => `${STA}/${p}`)];
+  assert.deepEqual(Object.keys(st.methods).sort(), paths.sort());
+  // Una operación propia por ruta: así las reglas por operación alcanzan a todas.
+  assert.deepEqual(Object.values(st.ops).map((op) => op.path).sort(), paths);
   for (const [p, m] of Object.entries(st.methods)) assert.deepEqual(m, ["get"], `${p} admite ${m}`);
   for (const [id, op] of Object.entries(st.ops)) {
     for (const c of ["200", "404", "405", "429"]) assert.ok(op.responses[c], `${id} sin ${c}`);

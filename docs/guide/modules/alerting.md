@@ -51,3 +51,47 @@ Código: `backend/src/main/java/pe/edu/pucp/tesis/spazia/alerting/`.
 
 ## F5 · Reglas desde plantilla (LOTE-F5-07, SPEC-030 R6, FE-81)
 [`TemplateRuleCopier`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/alerting/internal/TemplateRuleCopier.java) escucha `space.SpaceCreatedFromTemplate` en la transacción del alta y convierte cada regla del perfil («mayor que» o «menor que» un umbral durante N minutos) en una regla `above` o `below` del espacio, sin histéresis y con escalamiento de 30 min; la valida con `RuleValidator` y la audita (`alert_rule.created`, `source=template`). Una regla inválida revierte el alta. Prueba: `SpaceTemplateFlowTest` (en `space`).
+
+## CAMBIO-019 · Procedimiento de respuesta por regla (mejora 1)
+**Justificación.** Una alerta que no dice qué hacer depende de la memoria de quien la recibe. Cada regla admite, de forma opcional, los pasos de respuesta (`response_steps`, hasta 600 caracteres, uno por línea) y la consecuencia de no actuar (`consequence`, hasta 200).
+**Marcos y fuentes.** ANSI/ISA-18.2-2016, racionalización: causa, consecuencia y acción (https://webstore.ansi.org/standards/isa/ansiisa182016; vigencia de la edición [NO VERIFICADO]). IEC 62682:2022 y EEMUA 191 [NO VERIFICADO: texto y edición no consultados]. Noción de *playbook*: Google, *Site Reliability Engineering*, cap. 12 (https://sre.google/sre-book/effective-troubleshooting/).
+**Técnicas y tecnologías.** Migración aditiva `V202611302100__alert_rule_response.sql` con restricciones `CHECK`; validación en `RuleValidator`; Spring Boot, PostgreSQL y React.
+**Tablas, eventos e invariantes.** Dos columnas en `alert_rule`; sin eventos nuevos. La alerta lee el procedimiento vigente de su regla (no se copia en `alert`), y `notification` y el asistente lo obtienen por `alerting :: query` (INV-11).
+**Indicadores.** IND-20 e IND-21: se espera menor tiempo de respuesta, ESTIMADO [NO VERIFICADO]; su cálculo no cambia.
+
+```mermaid
+flowchart LR
+  A[Operador edita la regla] --> B[Validación y guardado]
+  B --> C[Se abre una alerta]
+  C --> D[Consulta del procedimiento]
+  D --> E[Detalle, correo, Telegram y asistente]
+```
+
+**Configuración.** Alertas > Reglas > editar > «Procedimiento de respuesta (opcional)»: escribir «Qué hacer» (un paso por línea) y «Si no se atiende», y guardar.
+
+## CAMBIO-019 · Simulador de reglas (mejora 9)
+**Justificación.** Permite evaluar un umbral antes de activarlo: cuántas alarmas habría disparado en los últimos 7 días, cuándo y cuánto habrían durado.
+**Marcos y fuentes.** Etapas de racionalización y evaluación de ANSI/ISA-18.2-2016 (URL anterior). Referencia de producto: Grafana Alerting (https://grafana.com/docs/grafana/latest/alerting/; estado de su vista previa de reglas [NO VERIFICADO]).
+**Técnicas y tecnologías.** Reproducción pura, minuto a minuto, sobre la telemetría guardada ([`RuleSimulator`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/alerting/internal/RuleSimulator.java)) con la misma decisión del motor (`RuleSignals.decide` y `AlertLifecycle`). `POST /api/v1/spaces/{space_id}/alert-rules/simulate`, 10 pruebas por minuto y persona.
+**Tablas, eventos e invariantes.** Solo lee `ReadingsView.minutes`; no guarda, no publica eventos ni envía órdenes. Invariante: simulador y motor deciden igual (`RuleSimulatorTest`).
+**Indicadores.** IND-19 e IND-21: ayuda a ajustar reglas, ESTIMADO [NO VERIFICADO]; las cifras de la simulación son CALCULADO sobre datos guardados.
+**Límites.** No reproduce el cruce adelantado del nodo (una regla sin permanencia puede abrir antes en la operación real); las reglas que combinan ocupación o no se basan en una variable responden «no disponible»; se listan hasta 100 episodios (los últimos) y los totales cubren todo el periodo.
+
+```mermaid
+flowchart LR
+  A[Regla en el editor] --> B[Validar]
+  B --> C[Leer 7 días de minutos]
+  C --> D[Decisión y ciclo de vida por minuto]
+  D --> E[Cantidad, duración y episodios]
+```
+
+**Configuración.** Ninguna. Alertas > Reglas > nueva o editar > «Probar con los últimos 7 días».
+
+## CAMBIO-019 · Corrección del motor: ventana de permanencia
+El motor leía una ventana fija de 6 min y la permanencia se mide dentro de lo leído: una regla con permanencia mayor de 6 min no abría. Ahora [`RuleSignals.lookback`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/alerting/internal/RuleSignals.java) lee el mayor entre 6 min y la permanencia más 3 min, con la misma función en motor y simulador. Prueba: `RuleSimulatorTest`, con un caso de 600 s (MEDIDO: 2 de 2 en verde, equipo local). Costo CALCULADO: una consulta por clave con una fila por minuto de la ventana (13 con 10 min de permanencia) en cada evaluación. Límite abierto: la permanencia no tiene máximo en el contrato ni en el validador.
+
+## Preguntas de defensa · CAMBIO-019
+1. **¿Por qué el procedimiento no se copia en la alerta?** Para que quien atiende lea la instrucción vigente; a cambio, no queda historial de la instrucción que existía al abrirse. Ver [`AlertQuery`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/alerting/api/query/AlertQuery.java).
+2. **¿Cómo se sabe que el simulador dice lo mismo que el motor?** Comparten la función de decisión y el ciclo de vida, y una prueba contrasta ambos sobre la misma serie ([`RuleSimulatorTest`](../../../backend/src/test/java/pe/edu/pucp/tesis/spazia/alerting/internal/RuleSimulatorTest.java)).
+3. **¿El simulador predice el futuro?** No. Responde qué habría pasado con los datos guardados.
+4. **¿Qué defecto salió a la luz al construirlo?** La ventana fija de 6 min, que impedía abrir reglas de permanencia larga; se corrigió en el motor.

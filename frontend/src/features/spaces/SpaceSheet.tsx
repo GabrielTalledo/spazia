@@ -6,12 +6,15 @@ import { t } from "../../i18n";
 import { cn } from "../../lib/cn";
 import { centroid, googleMapsUrl, ringOf } from "../map/geo";
 import type { Space } from "./api";
+import { ForecastCard } from "./Forecast";
 import { DAYS, hasNoHours, isAllDay, readHours, showIntervals, todayIn, type Interval } from "./hours";
+import { VisitAdviceButton } from "./VisitAdviceButton";
 
 const textoDia = (tramos: readonly Interval[] | undefined) =>
   !tramos?.length ? t("spaces.closed") : isAllDay(tramos) ? t("spaces.allDay") : showIntervals(tramos);
 
-export function SpaceSheet({ space, now }: { space: Space; now?: number }) {
+/** `rainAlert`: falso cuando la vista ya muestra la alerta de lluvia junto al mapa. */
+export function SpaceSheet({ space, now, rainAlert = true }: { space: Space; now?: number; rainAlert?: boolean }) {
   const reloj = useNow();
   const horario = readHours(space.opening_hours);
   const hoy = todayIn(space.timezone ?? "America/Lima", now ?? reloj);
@@ -25,6 +28,8 @@ export function SpaceSheet({ space, now }: { space: Space; now?: number }) {
       <p className={cn("text-sm", space.description ? "text-fg" : "text-fg-2")}>
         {space.description || t("spaces.sheet.noDescription")}
       </p>
+      <VisitAdviceButton key={space.space_id} spaceId={space.space_id} />
+      <ForecastCard spaceId={space.space_id} timezone={space.timezone} alert={rainAlert} />
       <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
         {space.capacity ? (
           <>

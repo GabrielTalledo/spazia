@@ -2,6 +2,7 @@ package pe.edu.pucp.tesis.spazia.notification.internal;
 
 import java.time.Instant;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -11,6 +12,7 @@ import pe.edu.pucp.tesis.spazia.notification.internal.email.EmailDates;
 import pe.edu.pucp.tesis.spazia.notification.internal.email.EmailKind;
 import org.springframework.stereotype.Component;
 import pe.edu.pucp.tesis.spazia.alerting.AlertChanged;
+import pe.edu.pucp.tesis.spazia.alerting.api.query.AlertQuery;
 import pe.edu.pucp.tesis.spazia.booking.ClosureScheduled;
 import pe.edu.pucp.tesis.spazia.reporting.ReportReady;
 import pe.edu.pucp.tesis.spazia.space.SpaceDirectory;
@@ -30,12 +32,15 @@ class NotificationPlanner {
     private final NotificationStore store;
     private final SpaceDirectory spaces;
     private final JsonMapper json;
+    private final AlertQuery alerts;
 
-    NotificationPlanner(RecipientQueries recipients, NotificationStore store, SpaceDirectory spaces, JsonMapper json) {
+    NotificationPlanner(RecipientQueries recipients, NotificationStore store, SpaceDirectory spaces, JsonMapper json,
+                        AlertQuery alerts) {
         this.recipients = recipients;
         this.store = store;
         this.spaces = spaces;
         this.json = json;
+        this.alerts = alerts;
     }
 
     /** Alerta abierta (etapa inicial) o escalada (etapa de escalamiento); los demás cambios no generan avisos nuevos. */
@@ -138,10 +143,21 @@ class NotificationPlanner {
         String space = recipients.spaceName(e.spaceId());
         String when = EmailDates.dateTime(e.at());
         m.put("detail", when + " · " + space + " · " + m.get("body"));
-        m.put("rows", List.of(List.of("Fecha y hora", when), List.of("Espacio", space), List.of("Severidad", level),
-                List.of("Descripción", String.valueOf(m.get("body"))),
-                List.of("Acción recomendada", "high".equals(e.severity()) ? "Revisa el espacio de inmediato y registra la atención."
-                        : "Revisa la alerta en el panel y reconócela.")));
+        AlertQuery.Procedure procedure = alerts.procedure(e.spaceId(), e.alertRuleId());
+        String steps = procedure.numberedSteps();
+        List<List<String>> rows = new ArrayList<>(List.of(List.of("Fecha y hora", when), List.of("Espacio", space),
+                List.of("Severidad", level), List.of("Descripción", String.valueOf(m.get("body")))));
+        // CAMBIO-019: el procedimiento de la regla reemplaza a la recomendación genérica; el compositor escapa el texto.
+        if (steps.isEmpty()) {
+            rows.add(List.of("Acción recomendada", "high".equals(e.severity()) ? "Revisa el espacio de inmediato y registra la atención."
+                    : "Revisa la alerta en el panel y reconócela."));
+        } else {
+            rows.add(List.of("Qué hacer", steps));
+        }
+        if (procedure.consequence() != null) {
+            rows.add(List.of("Si no se atiende", procedure.consequence()));
+        }
+        m.put("rows", rows);
         // CAMBIO-011: el botón del correo abre la alerta en la consola de operación, no la bandeja.
         m.put("path", NotificationLinks.alertPath(e.spaceId(), e.alertId()));
         return json.writeValueAsString(m);

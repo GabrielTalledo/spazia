@@ -1,7 +1,7 @@
 // Textos comunes de la cáscara: marca, rutas, roles, estados y edades.
 export const common = {
   "app.name": "Spazia",
-  "app.title": "Spazia · Condiciones de tus espacios al aire libre",
+  "app.title": "Spazia · Condiciones de tus espacios recreativos",
   "app.titleFormat": "{page} · Spazia",
 
   "group.main": "Principal",
@@ -16,6 +16,7 @@ export const common = {
   "route.assistant": "Asistente",
   "route.notices": "Avisos",
   "route.alerts": "Alertas y reglas",
+  "route.alarmPerformance": "Desempeño de alarmas",
   "route.stats": "Estadísticas",
   "route.comms": "Comunicaciones",
   "route.tasks": "Tareas programadas",
@@ -53,6 +54,8 @@ export const common = {
 
   "shell.skipToContent": "Ir al contenido",
   "shell.mainNav": "Navegación principal",
+  "shell.search": "Búsqueda",
+  "shell.searchShortcut": "Ctrl K",
   "shell.openMenu": "Abrir el menú",
   "shell.closeMenu": "Cerrar el menú",
   "shell.collapseSidebar": "Plegar la barra lateral",

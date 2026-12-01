@@ -13,11 +13,14 @@ import type { AlertRule } from "./api";
 import { useSaveAlertRule } from "./hooks";
 import { LOCAL_ALARM, SEVERITIES, SEVERITY, type Message, type VariableInfo } from "./model";
 import { ChoiceGroup, INPUT_FOCUS, RulePreview, RuleSwitch } from "./ruleParts";
+import { RuleSimulation } from "./RuleSimulation";
 import {
   draftFromRule,
   newDraft,
   TEMPLATE_KEY,
   templatesFor,
+  CONSEQUENCE_MAX,
+  RESPONSE_STEPS_MAX,
   ESCALATION_MAX,
   ESCALATION_MIN,
   hasErrors,
@@ -47,7 +50,17 @@ export interface RuleEditorProps {
   onCancel: () => void;
 }
 
-const ORDEN: RuleField[] = ["variable", "low", "high", "hysteresis", "holdMinutes", "escalation", "localAlarm"];
+const ORDEN: RuleField[] = [
+  "variable",
+  "low",
+  "high",
+  "hysteresis",
+  "holdMinutes",
+  "escalation",
+  "localAlarm",
+  "responseSteps",
+  "consequence",
+];
 
 export function RuleEditor({ spaceId, rule, variables, variable, onDone, onCancel }: RuleEditorProps) {
   const id = useId();
@@ -68,15 +81,19 @@ export function RuleEditor({ spaceId, rule, variables, variable, onDone, onCance
   };
   const fid = (f: RuleField) => `${id}-${f}`;
 
-  const enviar = () => {
+  /** Marca los errores del borrador y lleva el foco al primero; vale para guardar y para probar. */
+  const revisar = () => {
     setTocado(true);
     setAviso(null);
-    if (hasErrors(locales)) {
-      const primero = ORDEN.find((f) => locales[f]);
-      if (primero) document.getElementById(fid(primero))?.focus();
-      setAviso({ key: "alerts.rules.form.fixErrors" });
-      return;
-    }
+    if (!hasErrors(locales)) return true;
+    const primero = ORDEN.find((f) => locales[f]);
+    if (primero) document.getElementById(fid(primero))?.focus();
+    setAviso({ key: "alerts.rules.form.fixErrors" });
+    return false;
+  };
+
+  const enviar = () => {
+    if (!revisar()) return;
     guardar.mutate(
       { ruleId: rule?.alert_rule_id ?? null, body: toBody(d) },
       {
@@ -145,7 +162,14 @@ export function RuleEditor({ spaceId, rule, variables, variable, onDone, onCance
           <Condicion {...props} variables={variables} variable={variable} unidad={unidad} />
         ) : null}
         <Comportamiento {...props} />
+        <Procedimiento {...props} />
         <RulePreview d={d} info={info} />
+        <RuleSimulation
+          spaceId={spaceId}
+          body={{ ...toBody(d), alert_rule_id: rule?.alert_rule_id }}
+          info={info}
+          ready={revisar}
+        />
         {aviso ? <Notice kind="error" message={aviso} /> : null}
         <div className="flex flex-wrap gap-2 border-t border-border pt-3">
           <Button type="submit" disabled={guardar.isPending}>
@@ -303,5 +327,46 @@ function Comportamiento(p: SectionProps) {
         onChange={(v) => cambiar("enabled", v)}
       />
     </div>
+  );
+}
+
+/** Procedimiento de respuesta opcional de la regla (CAMBIO-019): se muestra en la alerta y viaja en sus avisos. */
+function Procedimiento(p: SectionProps) {
+  const { d, errores, fid, cambiar } = p;
+  const campo = (f: "responseSteps" | "consequence", label: string, hint: string, max: number, rows: number) => (
+    <Field id={fid(f)} label={label} hint={hint} error={errores[f]}>
+      <textarea
+        id={fid(f)}
+        rows={rows}
+        maxLength={max}
+        value={d[f]}
+        onChange={(e) => cambiar(f, e.target.value)}
+        aria-invalid={errores[f] ? true : undefined}
+        aria-describedby={describedBy(fid(f), true, Boolean(errores[f]))}
+        className={cn(
+          INPUT_FOCUS,
+          "w-full rounded-control border border-border-strong bg-surface px-2 py-1.5 text-base text-fg aria-invalid:border-critical",
+        )}
+      />
+    </Field>
+  );
+  return (
+    <fieldset className="flex flex-col gap-3 border-t border-border pt-3">
+      <legend className="text-sm font-semibold text-fg">{t("alerts.rules.form.procedure")}</legend>
+      {campo(
+        "responseSteps",
+        t("alerts.rules.form.responseSteps"),
+        t("alerts.rules.form.responseStepsHint", { max: RESPONSE_STEPS_MAX }),
+        RESPONSE_STEPS_MAX,
+        4,
+      )}
+      {campo(
+        "consequence",
+        t("alerts.rules.form.consequence"),
+        t("alerts.rules.form.consequenceHint", { max: CONSEQUENCE_MAX }),
+        CONSEQUENCE_MAX,
+        2,
+      )}
+    </fieldset>
   );
 }

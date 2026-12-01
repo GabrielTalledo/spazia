@@ -15,6 +15,7 @@ import { Module } from "../../routes/panel/Module";
 import { NativeSelect } from "../spaces/NativeSelect";
 import { PhotoGallery } from "../spaces/PhotoGallery";
 import { SpaceQr } from "../spaces/SpaceQr";
+import { RainNotice } from "../spaces/Forecast";
 import { SpaceSheet } from "../spaces/SpaceSheet";
 import { spacesMessages } from "../spaces/messages";
 import { AllSpaces } from "./AllSpaces";
@@ -204,7 +205,7 @@ function OneSpace({ spaceId, layer, bar }: { spaceId: string; layer: LayerId; ba
 
   const ficha = (
     <Module title={t("spaces.sheet.title")}>
-      <SpaceSheet space={espacio} />
+      <SpaceSheet space={espacio} rainAlert={!shapes.length} />
     </Module>
   );
   const fotos = (
@@ -241,6 +242,7 @@ function OneSpace({ spaceId, layer, bar }: { spaceId: string; layer: LayerId; ba
       <div className="grid gap-(--gap) lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="flex min-w-0 flex-col gap-(--gap)">
           {herramientas}
+          <RainNotice spaceId={spaceId} timezone={espacio.timezone} />
           <MapCanvas
             shapes={shapes}
             fitTo={modo === "boundary" ? borrador : anillo}

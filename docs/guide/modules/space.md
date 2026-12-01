@@ -97,3 +97,29 @@ Decisión: la copia viaja en un evento síncrono y no en `@ApplicationModuleList
 
 ## F5 · Cimientos (LOTE-F5-01)
 La migración [`V202611291040`](../../../backend/src/main/resources/db/migration/space/V202611291040__space_f5.sql) crea `space_template`, siembra cinco plantillas del sistema (valores [SUPUESTO] editables) y guarda en `space` la versión copiada. El lote publica [`SpaceTemplates`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/space/api/SpaceTemplates.java).
+
+## CAMBIO-019 · Pronóstico del tiempo opcional por espacio (mejora 12)
+**Justificación.** Ayuda a decidir cuándo ir y cuándo reprogramar. Como un espacio puede ser abierto, techado, semicerrado o cerrado, el pronóstico es opcional y depende de su cubierta.
+**Reglas.** Sin configuración, desactivado. Al guardar sin indicar `enabled`, se activa si la cubierta es `open` o `semi_open` y se desactiva en otro caso. El administrador elige variables (lluvia, temperatura, viento), umbral de lluvia (10 a 100 %, 60 por omisión) y unidades. Posición: centro del contorno; si no hay, latitud y longitud escritas.
+**Fuente y marcos.** Open-Meteo ([ADR-0030](../../adr/ADR-0030-pronostico-opcional-con-open-meteo.md); https://open-meteo.com/en/docs; condiciones: https://open-meteo.com/en/terms), con códigos de tiempo de la OMM; atribución «Datos: Open-Meteo.com (CC BY 4.0)» (texto oficial [NO VERIFICADO]). La presentación en la ficha se orienta, sin declarar conformidad, por ANSI/ISA-101.01 (color solo en el aviso), ISO 9241-112 (rótulos y unidades), ISO/IEC 30141 (fuente externa separada de la medición propia), ISO 37120 e ISO 37122:2019 (información para la ciudadanía) y S. Few, *Information Dashboard Design* (vista compacta) [NO VERIFICADO: textos no consultados].
+**Técnicas y tecnologías.** Puerto `ForecastSource` y adaptador [`OpenMeteoForecastSource`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/space/internal/weather/OpenMeteoForecastSource.java) (coordenadas a 2 decimales, 24 h, espera de 4 s); [`WeatherService`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/space/internal/weather/WeatherService.java) con caché en memoria de 45 min (5 min tras una falla). Si la fuente falla, responde `available = false` y la vista no muestra el pronóstico.
+**API, tablas y eventos.** `GET` y `PUT /api/v1/spaces/{space_id}/weather-settings` (lectura: operador y administrador; escritura: administrador, auditada como `space.weather_settings`) y `GET /api/v1/spaces/{space_id}/weather`. Tabla `space_weather_setting` (`V202611302101__space_weather_settings.sql`). API pública Java: `SpaceWeatherQuery`. Invariantes: alcance por espacio y degradación sin error.
+**Indicadores.** Ningún IND del catálogo cambia; el pronóstico es una estimación externa (ESTIMADO) y no se mezcla con lo medido.
+
+```mermaid
+flowchart LR
+  A{Activado y con posición} -- no --> N[Sin pronóstico]
+  A -- sí --> C{Caché vigente}
+  C -- no --> O[Open-Meteo]
+  C -- sí --> V[Ficha, mapa y consejos]
+  O -- responde --> V
+  O -- falla --> N
+```
+
+**Configuración.** Espacios > botón de pronóstico de la fila > cubierta, variables, umbral y unidades > guardar. Opcionales del núcleo: `spazia.weather.url` y `spazia.weather.timeout`. No requiere claves.
+
+**Preguntas de defensa.**
+1. **¿Por qué no está siempre activo?** En un espacio cerrado la lluvia no condiciona el uso.
+2. **¿Se envían datos personales a la fuente?** La consulta lleva la posición del espacio redondeada, unidades y variables; no lleva datos de personas.
+3. **¿Qué ocurre si la fuente cae?** La vista omite el pronóstico y se reintenta tras 5 min ([`WeatherServiceTest`](../../../backend/src/test/java/pe/edu/pucp/tesis/spazia/space/internal/weather/WeatherServiceTest.java)).
+4. **¿La caché se comparte entre réplicas?** No: es memoria de cada instancia.

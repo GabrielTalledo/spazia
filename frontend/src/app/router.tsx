@@ -3,6 +3,7 @@ import { lazy, Suspense, type ComponentType, type ReactNode } from "react";
 import { Navigate, Route, Routes } from "react-router";
 import { Skeleton } from "../components/ui/Skeleton";
 import { adminViews } from "../features/admin/routes";
+import { alarmPerformanceViews } from "../features/alarm-performance/routes";
 import { devicesViews } from "../features/devices/routes";
 import { alertsViews } from "../features/alerts/routes";
 import { bookingsViews } from "../features/bookings/routes";
@@ -53,6 +54,7 @@ const DIFERIDAS: Partial<Record<string, ReactNode>> = Object.fromEntries(
     ...spacesViews,
     ...mapViews,
     ...alertsViews,
+    ...alarmPerformanceViews,
     ...recommendationsViews,
     ...bookingsViews,
     ...statsViews,

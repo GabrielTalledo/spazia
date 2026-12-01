@@ -41,3 +41,22 @@ Los textos por espacio se aplican sin desplegar. Al guardar, `TextTemplate.unkno
 Pregunta de defensa (F4): **¿el asistente puede dar un consejo distinto del de la pantalla?** `RecommendationQuery` declara las mismas reglas de protección solar e hidratación que la vista y usa solo lecturas de los últimos 15 min; el modelo redacta sobre ese resultado. Como la consulta no invoca a `RecommendationRules` sino que replica sus umbrales, una divergencia futura es un riesgo conocido que conviene cubrir con una prueba común.
 
 Pregunta de defensa: **¿por qué validar las variables al guardar y no al mostrar?** Para que un texto mal escrito no llegue nunca al usuario como `{xyz}`: el error se corrige en quien edita, no en quien lee.
+
+## CAMBIO-019 · Aviso de lluvia probable (mejora 12)
+**Qué hace y por qué.** Si el espacio tiene el pronóstico activo, no es cerrado y una hora futura alcanza el umbral, la lista de consejos añade «Lluvia probable a las HH:MM» (código `rain_expected`, nivel `caution`, hora local), para elegir otro horario o una zona techada ([`RecommendationController`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/recommendation/internal/RecommendationController.java)).
+**Frontera.** Consulta `space.SpaceWeatherQuery`; no llama a la fuente externa ni lee tablas ajenas. Sin tablas ni eventos nuevos.
+**Límite.** Este consejo no cita norma: nace de un umbral configurable sobre un pronóstico (ESTIMADO) y su texto no es editable por espacio. Marcos, fuente e indicadores (ningún IND cambia): [`space.md`](space.md).
+
+```mermaid
+flowchart LR
+  A[Pedido de consejos] --> B{Pronóstico con aviso y espacio no cerrado}
+  B -- sí --> C[Añade lluvia probable]
+  B -- no --> D[Solo consejos por reglas]
+```
+
+**Configuración.** Espacios > pronóstico > umbral de lluvia.
+
+**Preguntas de defensa.**
+1. **¿Por qué no aparece en un espacio cerrado?** La lluvia no afecta su uso.
+2. **¿Es una recomendación normativa?** No; se distingue de las reglas con norma porque depende de un umbral propio.
+3. **¿Y si la fuente falla?** Ese consejo se omite y los demás se entregan.
