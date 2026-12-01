@@ -120,10 +120,12 @@ La fila muestra que contratos, tablas y puertos se fijaron antes de las implemen
 
 La verificación en la nube detectó tres correcciones, fusionadas en el PR #119: la cancelación de reservas desde el asistente y la lista de plantillas y los episodios sin variable junto con el perfil por hora con fechas completas.
 
-## Cambio posterior a F6 · Datos vigentes en la consulta de visita (CAMBIO-020)
+## Cambios posteriores a F6 · Visita, reserva y análisis (CAMBIO-020 a 022)
 
 | Cambio | Decisiones | Módulos (guía) | Pruebas principales | Contratos |
 |---|---|---|---|---|
 | Temperatura y humedad medidas en «¿Conviene ir ahora?», humedad en las recomendaciones e índice UV nocturno del nodo emulado | DLT-061 · DPR-134, DPR-135 | [`assistant`](modules/assistant.md), [`recommendation`](modules/recommendation.md) | `VisitFactsReaderTest`, `VisitFactsTest`, `RecommendationQueryTest`, `edge/tests/test_emulator_live.py` | `spazia-api` 1.25.0 (solo descripción) |
+| Condiciones por variable, «Ahora» y horarios sugeridos al reservar | DLT-062 · DPR-136 | [`recommendation`](modules/recommendation.md), [`booking`](modules/booking.md) | `HourlyExpectedConditionTest`, `frontend/src/features/bookings/conditions.test.ts`, `frontend/e2e/bookings.spec.ts` | `spazia-api` 1.25.0 |
+| «Análisis» orientado a decidir, con cursor sincronizado y umbrales por espacio (`reporting/V202612011000`) | DLT-063 · DPR-137, DPR-138 | [`reporting`](modules/reporting.md), [`alerting`](modules/alerting.md) | `SpaceAnalysisTest`, `frontend/src/features/analysis/insights/`, `frontend/e2e/analysis.spec.ts` | `spazia-api` 1.25.0 |
 
-La fila muestra que la consulta de visita usa las mismas condiciones vigentes que el mapa y que no hubo migraciones.
+Las filas muestran que la consulta de visita usa las mismas condiciones vigentes que el mapa y que la única migración es la de los umbrales del análisis.
