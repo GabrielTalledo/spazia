@@ -81,7 +81,7 @@ export const assistantMessages = {
   "assistant.welcome.title": "¿Qué quieres saber?",
   "assistant.welcome.hint": "Elige una pregunta o escribe la tuya.",
   "assistant.suggest.now": "¿Cómo está el espacio ahora y qué me recomiendan?",
-  "assistant.suggest.slots": "¿Hay franjas libres mañana después de las 400a0p.00a0m.?",
+  "assistant.suggest.slots": "¿Hay franjas libres mañana después de las 4:00\u00a0p.\u00a0m.?",
   "assistant.suggest.busy": "¿A qué hora suele estar más lleno?",
   "assistant.suggest.events": "¿Hay algún cierre o evento esta semana?",
   "assistant.suggest.profile": "Muéstrame el perfil horario de temperatura de las últimas dos semanas en un gráfico",

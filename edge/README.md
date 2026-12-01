@@ -29,6 +29,7 @@ python -m spazia_node.emulator --ui
 | `--backfill DAYS` | Reenvío histórico (`reason = backfill`, ≤ 4 msg/s por nodo); sustituye a `--minutes` |
 | `--sink file\|local-queue` | Destino: archivo o cola local (por defecto `file`); `local-queue` exige `--queue-url URL` |
 | `--node-ids a,b,c` | Identificadores de nodo en lugar de `emu-node-NN` |
+| `--continuous` | Sin fin y en tiempo real; el índice UV sigue la hora local (cero de noche) |
 | `--ui` | Interfaz web; imprime `http://127.0.0.1:PUERTO/?token=…` |
 | `--port P` | Puerto de la interfaz (0 elige uno libre) |
 | `--bind ADDR` | Dirección de escucha (`127.0.0.1` por defecto; otra solo de forma explícita) |

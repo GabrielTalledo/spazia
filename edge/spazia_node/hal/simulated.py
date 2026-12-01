@@ -3,14 +3,22 @@
 from __future__ import annotations
 
 import asyncio
+import math
 import random
 from collections.abc import Callable
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, timedelta, timezone
 
 from .base import VARIABLES, Buzzer, Clock, CountSample, CountSource, Display, EnvironmentSensor
 from .oled_font import HEIGHT, WIDTH, render
 
 BASE = {"temperature": 24.0, "relative_humidity": 60.0, "uv_index": 5.0}
+LOCAL = timezone(timedelta(hours=-5))  # hora de Perú, sin horario de verano
+
+
+def daylight(now: datetime) -> float:
+    """Fracción del índice UV a esa hora: 0 de noche y 1 al mediodía (sale a las 6 y se pone a las 18) [SUPUESTO]."""
+    local = now.astimezone(LOCAL)
+    return max(0.0, math.sin(math.pi * (local.hour + local.minute / 60 - 6) / 12))
 
 
 class SimulatedClock(Clock):
@@ -40,7 +48,9 @@ class SimulatedEnvironmentSensor(EnvironmentSensor):
         seed: int = 0,
         dropouts: dict[str, set[int]] | None = None,
         offsets: Callable[[], dict[str, float]] | None = None,
+        day_cycle: bool = False,  # el índice UV sigue la hora local (cero de noche)
     ) -> None:
+        self._day_cycle = day_cycle
         self._clock = clock
         self._offsets = offsets  # desplazamiento por variable del escenario activo (SD-05)
         self._rng = random.Random(seed)
@@ -55,7 +65,10 @@ class SimulatedEnvironmentSensor(EnvironmentSensor):
             if minute in self.dropouts.get(name, set()):
                 sample[name] = None
             else:
-                sample[name] = round(BASE[name] + shift.get(name, 0.0) + self._rng.uniform(-1.0, 1.0), 2)
+                value = BASE[name] + shift.get(name, 0.0) + self._rng.uniform(-1.0, 1.0)
+                if name == "uv_index" and self._day_cycle:
+                    value = max(0.0, value) * daylight(self._clock.now())
+                sample[name] = round(value, 2)
         return sample
 
 

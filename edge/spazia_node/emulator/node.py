@@ -67,6 +67,7 @@ class EmulatedNode:
         reply: ReplySink | None = None,  # destino de la imagen censurada; sin él se descarta (canal efímero)
         link: Link | None = None,  # `--mqtt`: recibe órdenes y Shadow y publica la imagen binaria en `snapshots`
         env: str = "dev",
+        day_cycle: bool = False,  # en tiempo real el índice UV es cero de noche
     ) -> None:
         self.number = index + 1
         self.node_id = node_id
@@ -79,7 +80,7 @@ class EmulatedNode:
         publisher.clock_now = clock.now
         # Sin fallas pedidas se ejercita «sin dato» (INV-03): una variable en el minuto 2 y un conteo omitido.
         dropouts = {"uv_index": {2}} if baseline_dropouts else None
-        base_sensor = SimulatedEnvironmentSensor(self.raw_clock, seed + index, dropouts, scenario.offsets)
+        base_sensor = SimulatedEnvironmentSensor(self.raw_clock, seed + index, dropouts, scenario.offsets, day_cycle)
         sensor = FaultySensor(base_sensor, lambda: self._on("nulls"), lambda: self._on("sensor_failure"))
         counter = SimulatedCountSource(seed + index, {3} if baseline_dropouts else None, scale=scenario.crowd)
         self.display = SimulatedDisplay()

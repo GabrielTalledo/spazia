@@ -118,6 +118,7 @@ def build_fleet(settings: FleetSettings, plan: FaultPlan | None = None) -> list[
             zone_id=settings.zone_ids[i] if settings.zone_ids else None,
             link=build_link(settings, node_id_for(settings, i)),
             env=settings.env,
+            day_cycle=settings.continuous,
         )
         for i in range(settings.nodes)
     ]

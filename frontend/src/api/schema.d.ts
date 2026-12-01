@@ -5108,7 +5108,7 @@ export interface paths {
         put?: never;
         /**
          * Conviene ir ahora
-         * @description Una o dos frases con datos públicos: ocupación, clima (solo si está activo), índice UV (solo si aplica) y avisos vigentes. Sin presupuesto de IA o ante una cifra no verificada responde con reglas.
+         * @description Una o dos frases con datos públicos: ocupación vigente, temperatura (medida en el espacio o, si falta, del pronóstico), humedad cuando acentúa el calor, lluvia (solo con pronóstico activo), índice UV (solo si aplica) y avisos vigentes. Sin presupuesto de IA o ante una cifra o un dato no verificado responde con reglas.
          */
         post: operations["getVisitAdvice"];
         delete?: never;

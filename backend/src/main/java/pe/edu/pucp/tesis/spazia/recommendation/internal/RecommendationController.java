@@ -86,7 +86,7 @@ class RecommendationController {
         Instant now = clock.instant();
         var uv = readings.latest(spaceId, "uv_index").filter(l -> Duration.between(l.ts(), now).compareTo(STALE) <= 0);
         var temp = readings.latest(spaceId, "temperature").filter(l -> Duration.between(l.ts(), now).compareTo(STALE) <= 0);
-        var hum = readings.latest(spaceId, "humidity").filter(l -> Duration.between(l.ts(), now).compareTo(STALE) <= 0);
+        var hum = readings.latest(spaceId, "relative_humidity").filter(l -> Duration.between(l.ts(), now).compareTo(STALE) <= 0);
         Map<String, String> texts = texts(spaceId);
         List<Candidate> found = RecommendationRules.evaluate(uv.map(ReadingsView.Latest::value).orElse(null),
                 temp.map(ReadingsView.Latest::value).orElse(null), hum.map(ReadingsView.Latest::value).orElse(null));

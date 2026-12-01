@@ -156,3 +156,12 @@ flowchart LR
 1. **¿Cómo se evita que un aviso redactado con mala intención dé órdenes al modelo?** Va delimitado como dato, no hay herramientas que ejecutar y la salida se filtra.
 2. **¿Qué pasa si el modelo inventa una cifra?** El verificador la detecta y se entrega la respuesta por reglas.
 3. **¿Por qué no menciona el clima en un espacio cerrado?** El dato no se entrega y, si el texto lo menciona, se descarta ([`VisitFactsTest`](../../../backend/src/test/java/pe/edu/pucp/tesis/spazia/assistant/internal/visit/VisitFactsTest.java)).
+
+## CAMBIO-020 · Qué datos usa «¿Conviene ir ahora?»
+**Condiciones vigentes.** Ocupación, temperatura, humedad e índice UV salen de la misma lectura que el mapa (`shared.LiveStateSource`): un dato con más de dos periodos de publicación llega «sin dato» y no se usa. Sustituye al margen de 15 min descrito en CAMBIO-019.
+**Temperatura y humedad.** La temperatura medida vale también en un espacio cerrado; sin medición se usa la del pronóstico (solo en espacios no cerrados que la muestran). La categoría de calor es la del índice de calor del NWS (`telemetry.ComfortIndex`); la humedad solo se menciona cuando sube esa categoría. Desde «moderado» la respuesta pide hidratarse y desde «muy alto» (peligro) sugiere esperar.
+**Aforo.** La capacidad se entrega al modelo solo junto a una ocupación conocida y como «aforo máximo permitido»; se descarta la respuesta que hable de ocupación, temperatura o humedad sin dato, o de «aforo actual» (`visit.v2`).
+
+**Preguntas de defensa.**
+1. **¿Por qué no basta con decir los grados?** Con humedad alta el cuerpo disipa peor el calor; el índice de calor lo resume con una norma citable.
+2. **¿Y si el sensor deja de enviar?** El dato vence y la respuesta lo omite; no se muestra un valor viejo ni cero (INV-03).
