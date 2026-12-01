@@ -7,7 +7,7 @@ import java.util.HexFormat;
 import java.util.UUID;
 
 /** Huellas SHA-256 para registrar y cachear sin guardar el texto ni el identificador de la persona (SPEC-019 R13, CAMBIO-008). */
-final class Hashes {
+public final class Hashes {
 
     private Hashes() {
     }
@@ -21,7 +21,7 @@ final class Hashes {
     }
 
     /** Valor de {@code metadata.user_id}: estable por persona y no reversible (el identificador es un UUID aleatorio). */
-    static String userKey(UUID user) {
+    public static String userKey(UUID user) {
         return sha256("spazia-assistant-user:" + user).substring(0, 32);
     }
 }

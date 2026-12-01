@@ -126,3 +126,37 @@ Código: `backend/src/main/java/pe/edu/pucp/tesis/spazia/reporting/`.
 
 ## F5 · Cimientos (LOTE-F5-01)
 La migración [`V202611291020`](../../../backend/src/main/resources/db/migration/reporting/V202611291020__reporting_f5.sql) crea `anomaly`, la copia del pronóstico externo de IUV y los conjuntos de datos abiertos, con sus procedimientos de purga. El lote publica [`Anomalies`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/reporting/api/Anomalies.java) (la API y el asistente leen la misma lista) y [`OpenData`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/reporting/api/OpenData.java) (solo agregados con supresión de celdas pequeñas, ADR-0029).
+
+## CAMBIO-019 · Tablero de desempeño de alarmas (mejora 3)
+**Justificación.** Un sistema de alarmas que suena demasiado o se atiende tarde deja de usarse; el operador y el administrador necesitan verlo por espacio y periodo.
+**Qué muestra.** Alarmas por hora; tiempo medio hasta reconocer y hasta cerrar; serie diaria; las 10 reglas que más suenan; reglas intermitentes (3 o más aperturas de la misma regla en 1 min) y alarmas abiertas más de 24 h. `GET /api/v1/spaces/{space_id}/alarm-performance` (7 días por omisión, 92 como máximo; la vista ofrece 7, 30 y 90). Cifras CALCULADO sobre las alertas registradas.
+**Media y mediana.** El contrato pide medias; IND-20 (mediana y percentil 90, semanal) e IND-21 (mediana por regla) usan medianas diarias en el cálculo de indicadores. El tablero las complementa: no reemplaza ni cambia IND-19, IND-20 ni IND-21. Una media es sensible a un episodio muy largo.
+**Técnicas y tecnologías.** Cálculo puro en [`AlarmStats`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/reporting/internal/alarms/AlarmStats.java); lectura SQL de `alert` y `alert_rule` en [`AlarmPerformanceController`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/reporting/internal/alarms/AlarmPerformanceController.java) (mismo desvío declarado que los demás informes); React. Sin tablas, índices ni eventos nuevos. Invariantes: solo lectura y alcance por espacio (operador y administrador).
+**Marcos y criterios de diseño.** Se usan como orientación; no se declara conformidad.
+
+| Marco | Aplicación en el tablero | Fuente |
+|---|---|---|
+| ANSI/ISA-18.2-2016, §16 (supervisión del sistema de alarmas) | Tasa, intermitentes, abiertas y reglas más frecuentes | https://webstore.ansi.org/standards/isa/ansiisa182016 (apartado y vigencia [NO VERIFICADO]) |
+| EEMUA 191 | Referencia de cerca de 1 alarma cada 10 min por operador (6 por hora), comparada con la tasa del espacio (supuesto: un operador por espacio) | [NO VERIFICADO] |
+| ANSI/ISA-101.01 | El color se reserva para lo que excede la referencia | [NO VERIFICADO] |
+| ISO 9241-112 | Cada cifra con rótulo, periodo, unidad y tamaño de muestra | [NO VERIFICADO] |
+| ISO/IEC 30141 | El tablero está en la capa de aplicación y consume registros derivados de la telemetría | [NO VERIFICADO] |
+| ISO 37120 e ISO 37122:2019 | Indicadores con definición y periodo explícitos; no son indicadores de ciudad normalizados | [NO VERIFICADO] |
+| S. Few, *Information Dashboard Design* (referencia académica) | Cifras principales arriba, gráficos compactos y sin adornos | [NO VERIFICADO] |
+
+**Indicadores.** IND-19, IND-20 e IND-21: complementados, CALCULADO.
+
+```mermaid
+flowchart LR
+  A[Espacio y periodo] --> B[Leer alertas y reglas]
+  B --> C[Cálculo sin guardar]
+  C --> D[Cifras, serie, reglas, intermitentes y abiertas]
+```
+
+**Configuración.** Ninguna. Consola de operación > «Desempeño de alarmas» > elegir espacio y periodo.
+
+**Preguntas de defensa.**
+1. **¿Por qué media y no mediana?** Es lo que fija el contrato de la vista; la mediana sigue en el catálogo de indicadores.
+2. **¿La referencia de EEMUA 191 aplica a un espacio recreativo?** Proviene de la industria de procesos y se usa como orientación; no es un criterio de aceptación.
+3. **¿Cuándo es intermitente una regla?** Cuando abre 3 o más veces en 60 s; la fila muestra su ventana más cargada ([`AlarmStatsTest`](../../../backend/src/test/java/pe/edu/pucp/tesis/spazia/reporting/internal/alarms/AlarmStatsTest.java)).
+4. **¿Cuenta las alarmas abiertas antes del periodo?** Sí en «abiertas mucho tiempo» (sin cerrar al final del periodo); las demás cifras usan las abiertas dentro del periodo.

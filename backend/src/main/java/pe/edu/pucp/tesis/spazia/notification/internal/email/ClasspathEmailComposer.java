@@ -101,7 +101,7 @@ public class ClasspathEmailComposer implements EmailComposer {
                     .append("border-bottom:1px solid #d8dee9;color:#4b5565;font-weight:normal;vertical-align:top\">")
                     .append(escape(r.get(0).toString()))
                     .append("</th><td class=\"text line\" style=\"padding:8px 0;border-bottom:1px solid #d8dee9;color:#111827\">")
-                    .append(escape(r.get(1).toString())).append("</td></tr>");
+                    .append(escape(r.get(1).toString()).replace("\n", "<br>")).append("</td></tr>");
         }
         return b.isEmpty() ? "" : "<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" "
                 + "style=\"margin:16px 0;border-collapse:collapse\">" + b + "</table>";
@@ -116,7 +116,8 @@ public class ClasspathEmailComposer implements EmailComposer {
 
     private static String textRows(Map<String, Object> model) {
         StringBuilder b = new StringBuilder();
-        rows(model).forEach(r -> b.append(r.get(0)).append(": ").append(r.get(1)).append('\n'));
+        rows(model).forEach(r -> b.append(r.get(0)).append(r.get(1).toString().contains("\n") ? ":\n" : ": ").append(r.get(1))
+                .append('\n'));
         return b.toString();
     }
 

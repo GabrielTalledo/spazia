@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import java.net.URI;
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -147,6 +148,58 @@ class SensorThingsFacadeTest {
                 .getContentAsString());
         assertThat(one.path("result").asDouble()).isEqualTo(21.5);
         assertThat(one.path("Datastream").path("@iot.id").asString()).isEqualTo(space + "~temperature");
+    }
+
+    @Test
+    void staListsOpaqueNodeThingsWithTheStandardFormat() throws Exception {
+        UUID space = PublicApiFlowTest.space(jdbc, "active");
+        UUID other = PublicApiFlowTest.space(jdbc, "active");
+        for (UUID s : List.of(space, other)) {
+            jdbc.sql("INSERT INTO space_variable (space_id, variable_id, enabled) VALUES (?, 1, true)").param(s).update();
+        }
+        UUID first = node(space);
+        UUID second = node(other);
+        String key = key(space, other);
+        String base = "/api/sta/v1.1";
+
+        facade(false);
+        assertThat(call(HttpMethod.GET, base + "/Things", key).getStatus()).isEqualTo(404);
+        facade(true);
+        assertThat(call(HttpMethod.POST, base + "/Things", key).getStatus()).isEqualTo(405);
+        assertThat(call(HttpMethod.GET, base + "/Things", null).getStatus()).isEqualTo(401);
+        MockHttpServletResponse root = call(HttpMethod.GET, base, key);
+        assertThat(root.getStatus()).as(root.getContentAsString()).isEqualTo(200);
+        assertThat(JSON.readTree(root.getContentAsString()).path("value").get(0).path("url").asString()).endsWith(base + "/Things");
+
+        MockHttpServletResponse things = call(HttpMethod.GET, base + "/Things?$top=1&$expand=Locations", key);
+        assertThat(things.getStatus()).as(things.getContentAsString()).isEqualTo(200);
+        assertThat(things.getContentAsString()).doesNotContain(first.toString()).doesNotContain(second.toString())
+                .doesNotContain("_space");
+        JsonNode page = JSON.readTree(things.getContentAsString());
+        JsonNode thing = page.path("value").get(0);
+        String id = thing.path("@iot.id").asString();
+        assertThat(id).matches("n-[0-9a-f]{24}");
+        assertThat(thing.path("name").asString()).isEqualTo("Nodo 1");
+        assertThat(thing.path("@iot.selfLink").asString()).endsWith(base + "/Things('" + id + "')");
+        assertThat(thing.path("Locations").get(0).path("@iot.id").asString()).isIn(space.toString(), other.toString());
+        assertThat(page.path("@iot.nextLink").asString()).contains(base + "/Things").contains("$skip=1");
+
+        JsonNode streams = JSON.readTree(call(HttpMethod.GET, base + "/Things('" + id + "')/Datastreams", key).getContentAsString())
+                .path("value");
+        assertThat(streams.get(0).path("Thing@iot.navigationLink").asString()).endsWith(base + "/Things('" + id + "')");
+        assertThat(call(HttpMethod.GET, base + "/Things('" + first + "')", key).getStatus()).isEqualTo(404);
+    }
+
+    private UUID node(UUID space) {
+        UUID node = UUID.randomUUID();
+        jdbc.sql("""
+                INSERT INTO node (node_id, thing_name, hardware_model, has_camera, is_emulated, status, agent_version, config_version)
+                VALUES (:id, :id::text, 'rpi5', false, true, 'active', '1.0.0', 1)""").param("id", node).update();
+        jdbc.sql("""
+                INSERT INTO node_assignment (node_assignment_id, node_id, space_id, valid)
+                VALUES (gen_random_uuid(), :n, :s, tstzrange(now() - interval '1 day', NULL))""")
+                .param("n", node).param("s", space).update();
+        return node;
     }
 
     private String key(UUID... spaces) throws Exception {

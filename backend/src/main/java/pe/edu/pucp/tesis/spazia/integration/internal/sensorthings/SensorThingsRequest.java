@@ -12,6 +12,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Function;
+import pe.edu.pucp.tesis.spazia.devices.PublicNodeDirectory.PublicNode;
 import pe.edu.pucp.tesis.spazia.integration.internal.PublicClient;
 import pe.edu.pucp.tesis.spazia.integration.internal.PublicReadModel;
 import pe.edu.pucp.tesis.spazia.integration.internal.PublicReadModel.SpaceCard;
@@ -40,11 +42,15 @@ final class SensorThingsRequest {
     private final Map<Kind, Options> options = new EnumMap<>(Kind.class);
     private final Map<UUID, Optional<SpaceCard>> cards = new HashMap<>();
     private final Map<UUID, Map<String, EnabledVariable>> enabled = new HashMap<>();
+    /** Nulo cuando el Thing es el espacio; en la variante por nodos, los nodos de los espacios visibles. */
+    private final Function<List<UUID>, List<PublicNode>> nodeSource;
+    private List<PublicNode> nodes;
     private List<UUID> visible;
     private Map<String, String> catalog;
 
     SensorThingsRequest(PublicClient client, HttpServletRequest req, String rest, PublicReadModel reads, PublicSpaceQuery spaceQuery,
-                        SpaceDirectory spaces, SensorThingsMapper mapper) {
+                        SpaceDirectory spaces, SensorThingsMapper mapper, Function<List<UUID>, List<PublicNode>> nodeSource) {
+        this.nodeSource = nodeSource;
         this.client = client;
         this.req = req;
         this.rest = rest;
@@ -52,6 +58,11 @@ final class SensorThingsRequest {
         this.spaceQuery = spaceQuery;
         this.spaces = spaces;
         this.mapper = mapper;
+    }
+
+    /** Traductor con los enlaces de la variante pedida. */
+    SensorThingsMapper mapper() {
+        return mapper;
     }
 
     List<UUID> visible() {
@@ -112,8 +123,38 @@ final class SensorThingsRequest {
         return streams(space).contains(code) ? new Flow(space, code) : SensorThingsQuery.missing();
     }
 
-    Map<String, Object> thing(UUID space) {
+    List<Map<String, Object>> things() {
+        return nodeSource == null ? visible().stream().map(this::thing).toList()
+                : nodes().stream().map(this::nodeThing).toList();
+    }
+
+    /** Thing pedido por su identificador: el espacio o, en la variante por nodos, un nodo de un espacio visible. */
+    Map<String, Object> thingById(String id) {
+        if (nodeSource == null) {
+            return thing(space(id));
+        }
+        return nodes().stream().filter(n -> n.publicId().equals(id)).findFirst().map(this::nodeThing)
+                .orElseGet(SensorThingsQuery::missing);
+    }
+
+    private Map<String, Object> thing(UUID space) {
         return mapper.thing(space, card(space).orElseThrow(() -> new Rejected(404, null)));
+    }
+
+    private Map<String, Object> nodeThing(PublicNode node) {
+        return mapper.nodeThing(node, card(node.spaceId()).orElseThrow(() -> new Rejected(404, null)));
+    }
+
+    private List<PublicNode> nodes() {
+        if (nodes == null) {
+            nodes = nodeSource.apply(visible());
+        }
+        return nodes;
+    }
+
+    /** Nodo de referencia de un flujo: el primero de su espacio, si tiene alguno. */
+    private Optional<PublicNode> referenceNode(UUID space) {
+        return nodes().stream().filter(n -> n.spaceId().equals(space)).findFirst();
     }
 
     Map<String, Object> location(UUID space) {
@@ -122,7 +163,13 @@ final class SensorThingsRequest {
 
     Map<String, Object> datastream(Flow ds) {
         String name = card(ds.space()).map(SpaceCard::name).orElse("");
-        return mapper.datastream(ds, name, catalog().getOrDefault(ds.code(), ""));
+        Map<String, Object> m = mapper.datastream(ds, name, catalog().getOrDefault(ds.code(), ""));
+        if (nodeSource != null) {
+            referenceNode(ds.space()).ifPresentOrElse(
+                    n -> m.put("Thing@iot.navigationLink", mapper.link("Things", n.publicId())),
+                    () -> m.remove("Thing@iot.navigationLink"));
+        }
+        return m;
     }
 
     List<Map<String, Object>> datastreams(UUID space) {
@@ -175,14 +222,15 @@ final class SensorThingsRequest {
     private Object expanded(Kind kind, String nav, Map<String, Object> m) {
         return switch (kind) {
             case THING -> {
-                UUID space = UUID.fromString((String) m.get("@iot.id"));
+                UUID space = (UUID) m.get("_space");
                 yield "Locations".equals(nav) ? List.of(strip(location(space)))
                         : datastreams(space).stream().map(SensorThingsRequest::strip).toList();
             }
             case DATASTREAM -> {
                 Flow ds = (Flow) m.get("_datastream");
                 yield switch (nav) {
-                    case "Thing" -> strip(thing(ds.space()));
+                    case "Thing" -> nodeSource == null ? strip(thing(ds.space()))
+                            : referenceNode(ds.space()).map(n -> strip(nodeThing(n))).orElse(null);
                     case "Sensor" -> strip(mapper.sensor(ds.code()));
                     default -> strip(mapper.observedProperty(ds.code()));
                 };

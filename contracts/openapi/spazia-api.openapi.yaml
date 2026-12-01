@@ -11469,6 +11469,196 @@ paths:
           $ref: '#/components/responses/Conflict'
         '429':
           $ref: '#/components/responses/TooManyRequests'
+  /api/v1/spaces/{space_id}/alert-rules/simulate:
+    post:
+      operationId: simulateAlertRule
+      tags:
+      - alerting
+      summary: Probar una regla con los últimos 7 días
+      x-roles:
+      - operator
+      - admin
+      description: 'Reproduce la telemetría guardada con la lógica del motor (umbral, espera, histéresis). No guarda nada.'
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AlertRule'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AlertRuleSimulation'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /api/v1/spaces/{space_id}/alarm-performance:
+    get:
+      operationId: getAlarmPerformance
+      tags:
+      - reporting
+      summary: Desempeño de alarmas
+      x-roles:
+      - operator
+      - admin
+      description: 'Indicadores de solo lectura sobre las alertas del período (por omisión, 7 días; máximo 92).'
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      - name: from
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date-time
+      - name: to
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date-time
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AlarmPerformance'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/spaces/{space_id}/weather-settings:
+    get:
+      operationId: getWeatherSettings
+      tags:
+      - space
+      summary: Configuración del pronóstico
+      x-roles:
+      - operator
+      - admin
+      description: 'Sin configuración guardada devuelve enabled = false.'
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WeatherSettings'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      operationId: putWeatherSettings
+      tags:
+      - space
+      summary: Guardar la configuración del pronóstico
+      x-roles:
+      - admin
+      description: 'Sin enabled, se activa si el cerramiento es open o semi_open y se desactiva en otro caso.'
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WeatherSettings'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WeatherSettings'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/spaces/{space_id}/weather:
+    get:
+      operationId: getSpaceWeather
+      tags:
+      - space
+      summary: Pronóstico del espacio
+      x-roles:
+      - user
+      - operator
+      - admin
+      description: 'Pronóstico por hora de Open-Meteo, en caché. Si está desactivado, sin posición o la fuente falla, responde 200 con available = false.'
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SpaceWeather'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/spaces/{space_id}/visit-advice:
+    post:
+      operationId: getVisitAdvice
+      tags:
+      - assistant
+      summary: Conviene ir ahora
+      x-roles:
+      - user
+      - operator
+      - admin
+      description: 'Una o dos frases con datos públicos: ocupación, clima (solo si está activo), índice UV (solo si aplica) y avisos vigentes. Sin presupuesto de IA o ante una cifra no verificada responde con reglas.'
+      parameters:
+      - $ref: '#/components/parameters/space_id'
+      responses:
+        '200':
+          description: Hecho.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VisitAdvice'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
 components:
   securitySchemes:
     session:
@@ -12311,6 +12501,149 @@ components:
             title: No tienes permiso para esta acción
             status: 403
   schemas:
+    AlertRuleSimulation:
+      type: object
+      required: [from, to, sample_count, fired_count, total_seconds, episodes, unavailable_reason]
+      properties:
+        from: {type: string, format: date-time}
+        to: {type: string, format: date-time}
+        sample_count: {type: integer, minimum: 0}
+        fired_count: {type: integer, minimum: 0}
+        total_seconds: {type: integer, minimum: 0}
+        episodes:
+          type: array
+          maxItems: 100
+          items:
+            type: object
+            required: [opened_at, closed_at, duration_seconds, peak_value]
+            properties:
+              opened_at: {type: string, format: date-time}
+              closed_at: {type: [string, 'null'], format: date-time}
+              duration_seconds: {type: integer, minimum: 0}
+              peak_value: {type: [number, 'null']}
+        unavailable_reason:
+          type: [string, 'null']
+          enum: [no_data, source_not_supported, null]
+    AlarmRuleRef:
+      type: object
+      required: [alert_rule_id, source, variable, operator, threshold_low, threshold_high, severity]
+      properties:
+        alert_rule_id: {type: [string, 'null'], format: uuid}
+        source: {type: string}
+        variable: {type: [string, 'null']}
+        operator: {type: string}
+        threshold_low: {type: [number, 'null']}
+        threshold_high: {type: [number, 'null']}
+        severity: {type: string, enum: [low, medium, high]}
+    AlarmPerformance:
+      type: object
+      required: [from, to, total, alarms_per_hour, mean_seconds_to_ack, mean_seconds_to_close, acknowledged_count,
+        closed_count, standing_count, standing_threshold_hours, chattering_count, daily, top_rules, chattering, standing]
+      properties:
+        from: {type: string, format: date-time}
+        to: {type: string, format: date-time}
+        total: {type: integer, minimum: 0}
+        alarms_per_hour: {type: number, minimum: 0}
+        mean_seconds_to_ack: {type: [number, 'null']}
+        mean_seconds_to_close: {type: [number, 'null']}
+        acknowledged_count: {type: integer, minimum: 0}
+        closed_count: {type: integer, minimum: 0}
+        standing_count: {type: integer, minimum: 0}
+        standing_threshold_hours: {type: integer, minimum: 1}
+        chattering_count: {type: integer, minimum: 0}
+        daily:
+          type: array
+          items:
+            type: object
+            required: [date, count]
+            properties:
+              date: {type: string, format: date}
+              count: {type: integer, minimum: 0}
+        top_rules:
+          type: array
+          maxItems: 10
+          items:
+            type: object
+            required: [rule, count]
+            properties:
+              rule: {$ref: '#/components/schemas/AlarmRuleRef'}
+              count: {type: integer, minimum: 1}
+        chattering:
+          type: array
+          maxItems: 20
+          items:
+            type: object
+            required: [rule, count, window_start]
+            properties:
+              rule: {$ref: '#/components/schemas/AlarmRuleRef'}
+              count: {type: integer, minimum: 3}
+              window_start: {type: string, format: date-time}
+        standing:
+          type: array
+          maxItems: 20
+          items:
+            type: object
+            required: [alert_id, rule, opened_at]
+            properties:
+              alert_id: {type: string, format: uuid}
+              rule: {$ref: '#/components/schemas/AlarmRuleRef'}
+              opened_at: {type: string, format: date-time}
+    WeatherSettings:
+      type: object
+      properties:
+        enclosure:
+          type: [string, 'null']
+          enum: [open, semi_open, closed, null]
+        enabled: {type: boolean}
+        show_rain: {type: boolean}
+        show_temperature: {type: boolean}
+        show_wind: {type: boolean}
+        rain_threshold_percent: {type: integer, minimum: 10, maximum: 100}
+        temperature_unit: {type: string, enum: [celsius, fahrenheit]}
+        wind_unit: {type: string, enum: [kmh, ms]}
+        latitude: {type: [number, 'null'], minimum: -90, maximum: 90}
+        longitude: {type: [number, 'null'], minimum: -180, maximum: 180}
+        has_location: {type: boolean, readOnly: true}
+    SpaceWeather:
+      type: object
+      required: [enabled, available, show_rain, show_temperature, show_wind, temperature_unit, wind_unit, rain_alert,
+        hours, uv_index, fetched_at, attribution]
+      properties:
+        enabled: {type: boolean}
+        available: {type: boolean}
+        show_rain: {type: boolean}
+        show_temperature: {type: boolean}
+        show_wind: {type: boolean}
+        temperature_unit: {type: string, enum: [celsius, fahrenheit]}
+        wind_unit: {type: string, enum: [kmh, ms]}
+        rain_alert:
+          type: [object, 'null']
+          required: [at, probability_percent]
+          properties:
+            at: {type: string, format: date-time}
+            probability_percent: {type: integer, minimum: 0, maximum: 100}
+        hours:
+          type: array
+          maxItems: 24
+          items:
+            type: object
+            required: [at, temperature, rain_probability_percent, wind_speed, weather_code]
+            properties:
+              at: {type: string, format: date-time}
+              temperature: {type: [number, 'null']}
+              rain_probability_percent: {type: [integer, 'null'], minimum: 0, maximum: 100}
+              wind_speed: {type: [number, 'null']}
+              weather_code: {type: [integer, 'null'], description: Código de tiempo de la OMM.}
+        uv_index: {type: [number, 'null']}
+        fetched_at: {type: [string, 'null'], format: date-time}
+        attribution: {type: [string, 'null']}
+    VisitAdvice:
+      type: object
+      required: [answer, source, generated_at]
+      properties:
+        answer: {type: string, maxLength: 600}
+        source: {type: string, enum: [ai, rules]}
+        generated_at: {type: string, format: date-time}
     Problem:
       type: object
       required:
@@ -12866,6 +13199,8 @@ components:
       - severity
       - opened_at
       properties:
+        response_steps: {type: [string, 'null'], minLength: 1, maxLength: 600, readOnly: true, description: 'Pasos de respuesta, uno por línea.'}
+        consequence: {type: [string, 'null'], minLength: 1, maxLength: 200, readOnly: true, description: Consecuencia de no actuar.}
         alert_id:
           type: string
           format: uuid
@@ -12946,6 +13281,8 @@ components:
       - hold_seconds
       - enabled
       properties:
+        response_steps: {type: [string, 'null'], minLength: 1, maxLength: 600, description: 'Pasos de respuesta, uno por línea.'}
+        consequence: {type: [string, 'null'], minLength: 1, maxLength: 200, description: Consecuencia de no actuar.}
         alert_rule_id:
           type: string
           format: uuid
@@ -14336,6 +14673,7 @@ components:
       - state
       - attempts
       properties:
+        last_duration_ms: {type: [integer, 'null'], minimum: 0, description: Duración del último intento en milisegundos.}
         webhook_delivery_id:
           type: string
           format: uuid

@@ -6,8 +6,10 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
+import pe.edu.pucp.tesis.spazia.devices.PublicNodeDirectory.PublicNode;
 import pe.edu.pucp.tesis.spazia.integration.internal.PublicReadModel.SpaceCard;
 
 /**
@@ -41,11 +43,22 @@ class SensorThingsMapper {
         }
     }
 
+    private final String origin;
     private final String root;
 
+    @Autowired
     SensorThingsMapper(@Value("${spazia.integration.sensorthings.base-url:http://localhost:5173}") String baseUrl) {
-        String origin = baseUrl.endsWith("/") ? baseUrl.substring(0, baseUrl.length() - 1) : baseUrl;
-        this.root = origin + SensorThingsController.BASE;
+        this(baseUrl.endsWith("/") ? baseUrl.substring(0, baseUrl.length() - 1) : baseUrl, SensorThingsController.BASE);
+    }
+
+    private SensorThingsMapper(String origin, String basePath) {
+        this.origin = origin;
+        this.root = origin + basePath;
+    }
+
+    /** El mismo traductor con los enlaces de otra variante de la fachada. */
+    SensorThingsMapper at(String basePath) {
+        return new SensorThingsMapper(origin, basePath);
     }
 
     /** Raíz absoluta de la fachada, sin barra final. */
@@ -56,14 +69,32 @@ class SensorThingsMapper {
     Map<String, Object> thing(UUID space, SpaceCard c) {
         Map<String, Object> m = base(space.toString(), "Things");
         m.put("name", c.name());
-        m.put("description", "Espacio recreativo al aire libre con datos públicos agregados por hora.");
+        m.put("description", "Espacio recreativo con datos públicos agregados por hora.");
         Map<String, Object> props = new LinkedHashMap<>();
         props.put("category", c.kind());
         props.put("timezone", c.timezone());
         props.put("capacity", c.capacity());
         m.put("properties", props);
-        m.put("Locations@iot.navigationLink", link("Things", space.toString()) + "/Locations");
-        m.put("Datastreams@iot.navigationLink", link("Things", space.toString()) + "/Datastreams");
+        return thingLinks(m, space.toString(), space);
+    }
+
+    /** Thing de la variante por nodos: nombre genérico e identificador opaco, sin datos del dispositivo (ADR-0026). */
+    Map<String, Object> nodeThing(PublicNode node, SpaceCard c) {
+        Map<String, Object> m = base(node.publicId(), "Things");
+        m.put("name", "Nodo " + node.number());
+        m.put("description", "Nodo de medición del espacio " + c.name() + "; sus flujos de datos son los agregados del espacio.");
+        Map<String, Object> props = new LinkedHashMap<>();
+        props.put("category", c.kind());
+        props.put("timezone", c.timezone());
+        m.put("properties", props);
+        return thingLinks(m, node.publicId(), node.spaceId());
+    }
+
+    /** Navegaciones de un Thing; {@code _space} es interna y nunca sale en la respuesta. */
+    private Map<String, Object> thingLinks(Map<String, Object> m, String id, UUID space) {
+        m.put("Locations@iot.navigationLink", link("Things", id) + "/Locations");
+        m.put("Datastreams@iot.navigationLink", link("Things", id) + "/Datastreams");
+        m.put("_space", space);
         return m;
     }
 
@@ -150,7 +181,7 @@ class SensorThingsMapper {
         return m;
     }
 
-    private String link(String set, String id) {
+    String link(String set, String id) {
         return root + "/" + set + "('" + id + "')";
     }
 }

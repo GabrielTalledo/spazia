@@ -21,10 +21,11 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Costo y metadatos de cada llamada del chat (FE-93, SPEC-019 R12, R13; CAMBIO-008): tokens con caché leída y escrita, identificador
- * de la petición del proveedor, parámetros efectivos y tasa de acierto de la caché del prompt. Nunca el texto.
+ * de la petición del proveedor, parámetros efectivos y tasa de acierto de la caché del prompt. Nunca el texto. Público para que
+ * «¿Conviene ir ahora?» registre sus llamadas con la misma contabilidad (CAMBIO-019).
  */
 @Component
-class CallRecorder {
+public class CallRecorder {
 
     private final JdbcClient jdbc;
     private final JsonMapper mapper;
@@ -39,7 +40,7 @@ class CallRecorder {
     private final Counter cacheWrite;
 
     /** Datos comunes de las filas de una pregunta. */
-    record Origin(UUID userId, UUID spaceId, UUID conversationId, UUID questionId, int step, String promptVersion) {
+    public record Origin(UUID userId, UUID spaceId, UUID conversationId, UUID questionId, int step, String promptVersion) {
     }
 
     CallRecorder(JdbcClient jdbc, JsonMapper mapper, MeterRegistry meters, Clock clock,
@@ -72,7 +73,7 @@ class CallRecorder {
     }
 
     /** Registra la llamada atendida y devuelve su costo. */
-    BigDecimal succeeded(Origin origin, ModelPort.ModelResponse response, Instant start) {
+    public BigDecimal succeeded(Origin origin, ModelPort.ModelResponse response, Instant start) {
         ModelPort.Usage u = response.usage();
         BigDecimal cost = BigDecimal.valueOf((u.inputTokens() * inputPrice + u.outputTokens() * outputPrice
                 + u.cacheReadTokens() * cacheReadPrice + u.cacheWriteTokens() * cacheWritePrice) / 1_000_000)
@@ -84,7 +85,7 @@ class CallRecorder {
         return cost;
     }
 
-    void failed(Origin origin, ModelPort.ModelUnavailable error, Instant start) {
+    public void failed(Origin origin, ModelPort.ModelUnavailable error, Instant start) {
         insert(origin, "failed", null, new ModelPort.Usage(0, 0, 0, 0), BigDecimal.ZERO, start, error.getMessage(),
                 error.requestId(), Map.of());
     }

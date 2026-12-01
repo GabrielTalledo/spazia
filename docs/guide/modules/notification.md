@@ -122,3 +122,22 @@ Pregunta de defensa: **13. ¿Qué pasa si el aviso falla?** La tarea o la incide
 
 ## F5 · Cimientos (LOTE-F5-01)
 La migración [`V202611291010`](../../../backend/src/main/resources/db/migration/notification/V202611291010__notification_f5.sql) crea boletín, aprobación de envíos masivos, encuestas anónimas y vínculo con Telegram. El lote publica [`TelegramChannel`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/notification/api/TelegramChannel.java); el *token* del bot no sale del adaptador. El detalle está en la sección 10.
+
+## CAMBIO-019 · Procedimiento en los avisos y avisos vigentes para el consejo de visita
+**Qué hace (mejora 1).** El correo y el mensaje de Telegram de una alerta añaden «Qué hacer» y «Si no se atiende» cuando la regla los define; en el correo sustituyen a la fila genérica de acción recomendada y se escapan como texto; en Telegram van como texto plano. `notification` declara además la dependencia `alerting :: query` y no lee `alert_rule`. La bandeja de la plataforma no cambia.
+**Justificación, marcos e indicadores.** Los de la mejora 1 en [`alerting.md`](alerting.md): la acción llega junto con el aviso. IND-20: efecto esperado ESTIMADO [NO VERIFICADO]; IND-28 no cambia su cálculo.
+**Qué hace (mejora 22).** [`CurrentPublicNotices`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/notification/internal/CurrentPublicNotices.java) implementa `assistant.api.CurrentNotices`: entrega hasta 3 títulos de avisos publicados, no vencidos y dirigidos a todo público. La interfaz vive en `assistant` para no crear un ciclo entre módulos. Sin tablas ni eventos nuevos.
+
+```mermaid
+flowchart LR
+  A[AlertChanged] --> B[Planificación del aviso]
+  B --> C[Consulta del procedimiento]
+  C --> D[Correo y Telegram]
+```
+
+**Configuración.** Ninguna propia: el procedimiento se escribe en la regla; correo y Telegram usan sus destinatarios y vínculos vigentes. Envío real de los textos nuevos [NO VERIFICADO].
+
+**Preguntas de defensa.**
+1. **¿Qué pasa si la regla no tiene procedimiento?** El aviso se envía como antes.
+2. **¿Puede un texto del operador inyectar contenido en el correo?** Se escapa antes de componer ([`ClasspathEmailComposer`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/notification/internal/email/ClasspathEmailComposer.java)).
+3. **¿El consejo de visita puede revelar un aviso restringido?** No: la consulta excluye los avisos con audiencia específica.

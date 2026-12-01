@@ -130,3 +130,29 @@ Preguntas de defensa:
 
 ## F5 · Cimientos (LOTE-F5-01)
 El lote fija, antes de las implementaciones, dos interfaces que otros módulos implementan: [`NoticeDrafts`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/assistant/api/NoticeDrafts.java) (guarda un borrador, nunca publica) y [`ProposedActionHandler`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/assistant/api/ProposedActionHandler.java) (valida y ejecuta una acción propuesta). La dependencia queda invertida: el módulo destino depende de `assistant :: api`, y así no hay ciclos (CP-03). La migración [`V202611291060`](../../../backend/src/main/resources/db/migration/assistant/V202611291060__assistant_f5.sql) crea `ai_proposed_action` y los límites en `ai_settings`.
+
+## CAMBIO-019 · «¿Conviene ir ahora?» (mejora 22)
+**Justificación.** Responde en una o dos frases la pregunta previa a la visita, desde la ficha del espacio (requiere sesión).
+**Qué usa.** Solo datos públicos: horario, ocupación vigente (15 min), cierres vigentes o en las próximas 6 h, clima solo si está activo y el espacio no es cerrado, índice UV solo en espacios no cerrados (lectura vigente o, si falta, el del pronóstico activo) y avisos publicados para todo público.
+**Técnicas y tecnologías.** `POST /api/v1/spaces/{space_id}/visit-advice` (10 por minuto y persona). [`VisitAdviser`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/assistant/internal/visit/VisitAdviser.java) hace una sola llamada al modelo de lenguaje, sin herramientas, dentro del presupuesto de IA; la salida pasa el filtro de seguridad y el verificador de cifras y se recorta a dos frases. Con la IA apagada o sin presupuesto, o si la respuesta tiene cifras sin respaldo o habla de un dato ausente, se responde por reglas ([`VisitFacts`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/assistant/internal/visit/VisitFacts.java)) y la respuesta declara su origen (`ai` o `rules`).
+
+```mermaid
+flowchart LR
+  A[Datos públicos] --> B{IA y presupuesto}
+  B -- no --> R[Respuesta por reglas]
+  B -- sí --> M[Una llamada sin herramientas]
+  M --> V{Filtro y cifras verificadas}
+  V -- pasa --> S[Respuesta de IA]
+  V -- no pasa --> R
+```
+
+**Marcos y fuentes.** OWASP Top 10 for LLM Applications 2025 (https://genai.owasp.org/llm-top-10/): LLM01, el texto libre de los avisos viaja delimitado como dato no confiable y enmascarado; LLM06, sin herramientas ni acciones. NIST AI RMF 1.0, NIST AI 100-1 (https://www.nist.gov/itl/ai-risk-management-framework): degradación a reglas y origen visible. ISO 37122:2019: información útil a la ciudadanía [NO VERIFICADO: texto no consultado].
+**Tablas, eventos e invariantes.** Sin tablas ni eventos nuevos: la llamada y su costo se registran como las demás (`ai_call` y presupuestos). INV-09 (cifras verificadas y modo sin IA) e INV-15 (presupuesto).
+**Indicadores.** IND-27 e IND-29: la llamada y su costo entran en el registro de uso de IA (CALCULADO); su efecto en los valores [NO VERIFICADO].
+**Procedimiento de respuesta (mejora 1).** La herramienta de alertas devuelve los pasos y la consecuencia de las alertas no cerradas ([`alerting.md`](alerting.md)).
+**Configuración.** Ninguna propia: usa los interruptores `ai` y `ai_assistant` y el presupuesto vigente. Respuesta con el modelo real [NO VERIFICADO].
+
+**Preguntas de defensa.**
+1. **¿Cómo se evita que un aviso redactado con mala intención dé órdenes al modelo?** Va delimitado como dato, no hay herramientas que ejecutar y la salida se filtra.
+2. **¿Qué pasa si el modelo inventa una cifra?** El verificador la detecta y se entrega la respuesta por reglas.
+3. **¿Por qué no menciona el clima en un espacio cerrado?** El dato no se entrega y, si el texto lo menciona, se descarta ([`VisitFactsTest`](../../../backend/src/test/java/pe/edu/pucp/tesis/spazia/assistant/internal/visit/VisitFactsTest.java)).

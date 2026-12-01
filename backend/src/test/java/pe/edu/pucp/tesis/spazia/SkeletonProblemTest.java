@@ -96,9 +96,9 @@ class SkeletonProblemTest {
         }
       }
     }
-    // 326 operaciones bajo paths más 1 webhook de salida = las 327 operationId del contrato 1.16.0 (contadas del YAML, LOTE-F5-01).
+    // 332 operaciones bajo paths más 1 webhook de salida = las 333 operationId del contrato (contadas del YAML, CAMBIO-019: +6).
     var webhooks = (Map<String, Object>) CONTRACT.get("webhooks");
-    assertThat(total + webhooks.size()).isEqualTo(327);
+    assertThat(total + webhooks.size()).isEqualTo(333);
     // La baja en un clic no usa sesión, pero sin su token firmado se rechaza como las demás (SPEC-021 R14).
     assertThat(anonymous).hasSize(3).allMatch(s -> s.contains("/auth/login") || s.contains("/auth/callback") || s.contains("/api/v1/health"));
   }

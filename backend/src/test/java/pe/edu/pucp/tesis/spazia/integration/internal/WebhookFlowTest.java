@@ -152,6 +152,12 @@ class WebhookFlowTest {
                 + "/deliveries/" + deliveryId + "/redeliver"), null).with(as(admin, "admin"))).andReturn().getResponse();
         assertThat(again.getStatus()).isEqualTo(202);
         JsonNode copy = JSON.readTree(again.getContentAsString());
+        // La copia aún no se intentó; la original muestra la duración de su último intento.
+        assertThat(copy.path("last_duration_ms").isNull()).isTrue();
+        JsonNode listed = JSON.readTree(mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                .get("/api/v1/spaces/" + space + "/webhooks/" + webhookId + "/deliveries").with(as(admin, "admin")))
+                .andReturn().getResponse().getContentAsString()).path("items");
+        assertThat(listed.toString()).containsPattern("\"last_duration_ms\":[0-9]+");
         assertThat(copy.path("event_id").asString()).isEqualTo(done.get("event_id").toString());
         assertThat(copy.path("redelivery_of").asString()).isEqualTo(deliveryId);
     }

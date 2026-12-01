@@ -5013,6 +5013,110 @@ export interface paths {
         patch: operations["updateOpenDataset"];
         trace?: never;
     };
+    "/api/v1/spaces/{space_id}/alert-rules/simulate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Probar una regla con los últimos 7 días
+         * @description Reproduce la telemetría guardada con la lógica del motor (umbral, espera, histéresis). No guarda nada.
+         */
+        post: operations["simulateAlertRule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/spaces/{space_id}/alarm-performance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Desempeño de alarmas
+         * @description Indicadores de solo lectura sobre las alertas del período (por omisión, 7 días; máximo 92).
+         */
+        get: operations["getAlarmPerformance"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/spaces/{space_id}/weather-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Configuración del pronóstico
+         * @description Sin configuración guardada devuelve enabled = false.
+         */
+        get: operations["getWeatherSettings"];
+        /**
+         * Guardar la configuración del pronóstico
+         * @description Sin enabled, se activa si el cerramiento es open o semi_open y se desactiva en otro caso.
+         */
+        put: operations["putWeatherSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/spaces/{space_id}/weather": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Pronóstico del espacio
+         * @description Pronóstico por hora de Open-Meteo, en caché. Si está desactivado, sin posición o la fuente falla, responde 200 con available = false.
+         */
+        get: operations["getSpaceWeather"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/spaces/{space_id}/visit-advice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Conviene ir ahora
+         * @description Una o dos frases con datos públicos: ocupación, clima (solo si está activo), índice UV (solo si aplica) y avisos vigentes. Sin presupuesto de IA o ante una cifra no verificada responde con reglas.
+         */
+        post: operations["getVisitAdvice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export interface webhooks {
     spaceEvent: {
@@ -5038,6 +5142,125 @@ export interface webhooks {
 }
 export interface components {
     schemas: {
+        AlertRuleSimulation: {
+            /** Format: date-time */
+            from: string;
+            /** Format: date-time */
+            to: string;
+            sample_count: number;
+            fired_count: number;
+            total_seconds: number;
+            episodes: {
+                /** Format: date-time */
+                opened_at: string;
+                /** Format: date-time */
+                closed_at: string | null;
+                duration_seconds: number;
+                peak_value: number | null;
+            }[];
+            /** @enum {string|null} */
+            unavailable_reason: "no_data" | "source_not_supported" | null;
+        };
+        AlarmRuleRef: {
+            /** Format: uuid */
+            alert_rule_id: string | null;
+            source: string;
+            variable: string | null;
+            operator: string;
+            threshold_low: number | null;
+            threshold_high: number | null;
+            /** @enum {string} */
+            severity: "low" | "medium" | "high";
+        };
+        AlarmPerformance: {
+            /** Format: date-time */
+            from: string;
+            /** Format: date-time */
+            to: string;
+            total: number;
+            alarms_per_hour: number;
+            mean_seconds_to_ack: number | null;
+            mean_seconds_to_close: number | null;
+            acknowledged_count: number;
+            closed_count: number;
+            standing_count: number;
+            standing_threshold_hours: number;
+            chattering_count: number;
+            daily: {
+                /** Format: date */
+                date: string;
+                count: number;
+            }[];
+            top_rules: {
+                rule: components["schemas"]["AlarmRuleRef"];
+                count: number;
+            }[];
+            chattering: {
+                rule: components["schemas"]["AlarmRuleRef"];
+                count: number;
+                /** Format: date-time */
+                window_start: string;
+            }[];
+            standing: {
+                /** Format: uuid */
+                alert_id: string;
+                rule: components["schemas"]["AlarmRuleRef"];
+                /** Format: date-time */
+                opened_at: string;
+            }[];
+        };
+        WeatherSettings: {
+            /** @enum {string|null} */
+            enclosure?: "open" | "semi_open" | "closed" | null;
+            enabled?: boolean;
+            show_rain?: boolean;
+            show_temperature?: boolean;
+            show_wind?: boolean;
+            rain_threshold_percent?: number;
+            /** @enum {string} */
+            temperature_unit?: "celsius" | "fahrenheit";
+            /** @enum {string} */
+            wind_unit?: "kmh" | "ms";
+            latitude?: number | null;
+            longitude?: number | null;
+            readonly has_location?: boolean;
+        };
+        SpaceWeather: {
+            enabled: boolean;
+            available: boolean;
+            show_rain: boolean;
+            show_temperature: boolean;
+            show_wind: boolean;
+            /** @enum {string} */
+            temperature_unit: "celsius" | "fahrenheit";
+            /** @enum {string} */
+            wind_unit: "kmh" | "ms";
+            rain_alert: {
+                /** Format: date-time */
+                at: string;
+                probability_percent: number;
+            } | null;
+            hours: {
+                /** Format: date-time */
+                at: string;
+                temperature: number | null;
+                rain_probability_percent: number | null;
+                wind_speed: number | null;
+                /** @description Código de tiempo de la OMM. */
+                weather_code: number | null;
+            }[];
+            uv_index: number | null;
+            /** Format: date-time */
+            fetched_at: string | null;
+            attribution: string | null;
+        };
+        VisitAdvice: {
+            answer: string;
+            /** @enum {string} */
+            source: "ai" | "rules";
+            /** Format: date-time */
+            generated_at: string;
+        };
         /** @description Problema RFC 9457 (application/problem+json). */
         Problem: {
             /**
@@ -5233,6 +5456,10 @@ export interface components {
             valid_until?: string | null;
         };
         Alert: {
+            /** @description Pasos de respuesta, uno por línea. */
+            readonly response_steps?: string | null;
+            /** @description Consecuencia de no actuar. */
+            readonly consequence?: string | null;
             /** Format: uuid */
             alert_id: string;
             /** Format: uuid */
@@ -5259,6 +5486,10 @@ export interface components {
             reason?: string;
         };
         AlertRule: {
+            /** @description Pasos de respuesta, uno por línea. */
+            response_steps?: string | null;
+            /** @description Consecuencia de no actuar. */
+            consequence?: string | null;
             /** Format: uuid */
             readonly alert_rule_id?: string;
             /** @enum {string} */
@@ -5754,6 +5985,8 @@ export interface components {
             secret: string;
         };
         WebhookDelivery: {
+            /** @description Duración del último intento en milisegundos. */
+            last_duration_ms?: number | null;
             /** Format: uuid */
             webhook_delivery_id: string;
             /** Format: uuid */
@@ -18806,6 +19039,175 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["Unprocessable"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    simulateAlertRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AlertRule"];
+            };
+        };
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlertRuleSimulation"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getAlarmPerformance: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlarmPerformance"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getWeatherSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeatherSettings"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    putWeatherSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WeatherSettings"];
+            };
+        };
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeatherSettings"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getSpaceWeather: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpaceWeather"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getVisitAdvice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: components["parameters"]["space_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hecho. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VisitAdvice"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             429: components["responses"]["TooManyRequests"];
         };
     };

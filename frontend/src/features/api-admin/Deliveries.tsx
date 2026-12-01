@@ -1,4 +1,4 @@
-// Entregas de un webhook (FE-88, SPEC-022 R12, R18): estado, intentos de 4, última respuesta, próximo intento y reenvío
+// Entregas de un webhook (FE-88, SPEC-022 R12, R18): estado, intentos de 4, última respuesta y duración, próximo intento y reenvío
 // de las terminadas con el mismo identificador de evento. Base: RolloutHistory de modelos (lista paginada con «ver más»).
 import { useQueryClient } from "@tanstack/react-query";
 import { RotateCcw, TriangleAlert } from "lucide-react";
@@ -13,11 +13,12 @@ import { Toast } from "../notifications/parts";
 import { redeliver, type WebhookDelivery } from "./api";
 import { formatWhen } from "./format";
 import { ikeys, useDeliveries } from "./hooks";
-import { DELIVERY_KEY, DELIVERY_TONE, actionError, canResend, eventKey, lastResult } from "./model";
+import { tx } from "./messages";
+import { DELIVERY_KEY, DELIVERY_TONE, actionError, canResend, eventKey, lastDuration, lastResult } from "./model";
 
 const TH = "px-2 py-1.5 text-left text-xs font-medium text-fg-2 whitespace-nowrap";
 const TD = "px-2 py-1 text-sm text-fg whitespace-nowrap";
-const COLUMNS = ["event", "state", "attempts", "result", "when"] as const;
+const COLUMNS = ["event", "state", "attempts", "result", "duration", "when"] as const;
 
 function cuando(d: WebhookDelivery): string {
   if (d.state === "delivered" && d.delivered_at) return t("apiadm.dl.at", { when: formatWhen(d.delivered_at) });
@@ -28,6 +29,7 @@ function cuando(d: WebhookDelivery): string {
 function Fila({ d, onResend, busy }: { d: WebhookDelivery; onResend: () => void; busy: boolean }) {
   const resultado = lastResult(d);
   const evento = t(eventKey(d.event_type));
+  const duracion = lastDuration(d);
   return (
     <tr className="h-9 transition-colors duration-(--dur-fast) hover:bg-hover motion-reduce:transition-none">
       <th scope="row" className={cn(TD, "text-left font-normal")}>
@@ -47,6 +49,7 @@ function Fila({ d, onResend, busy }: { d: WebhookDelivery; onResend: () => void;
       <td className={cn(TD, d.last_error ? "text-critical-fg" : "text-fg-2")}>
         {resultado ? t(resultado.key, resultado.code ? { code: resultado.code } : undefined) : "—"}
       </td>
+      <td className={cn(TD, "num text-fg-2")}>{duracion === null ? "—" : tx("apiadm.dl.ms", { ms: duracion })}</td>
       <td className={cn(TD, "num text-fg-2")}>{cuando(d)}</td>
       <td className={cn(TD, "w-0 text-right")}>
         {canResend(d) ? (
@@ -113,7 +116,7 @@ export function Deliveries({ space, hook }: { space: string; hook: string }) {
               <tr>
                 {COLUMNS.map((c) => (
                   <th key={c} scope="col" className={TH}>
-                    {t(`apiadm.dl.col.${c}`)}
+                    {c === "duration" ? tx("apiadm.dl.col.duration") : t(`apiadm.dl.col.${c}`)}
                   </th>
                 ))}
                 <td className={TH} />

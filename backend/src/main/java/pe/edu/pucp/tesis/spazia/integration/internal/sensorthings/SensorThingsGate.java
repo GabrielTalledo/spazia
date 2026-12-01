@@ -23,7 +23,8 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Puerta de la fachada SensorThings (SPEC-030 R13, R14; ADR-0026). Corre antes que la cadena de seguridad y que la clave: con el
- * interruptor {@code sensorthings_facade} apagado toda ruta {@code /sensorthings/**} responde 404 con cualquier método, y encendido
+ * interruptor {@code sensorthings_facade} apagado toda ruta {@code /sensorthings/**} o
+ * {@code /api/sta/**} responde 404 con cualquier método, y encendido
  * todo método distinto de GET responde 405 con {@code Allow: GET}. Cuenta cada respuesta de la fachada en
  * {@code spazia_sensorthings_requests_total{status}} y marca {@code Cache-Control: no-store}.
  */
@@ -31,6 +32,7 @@ import tools.jackson.databind.json.JsonMapper;
 class SensorThingsGate extends OncePerRequestFilter {
 
     private static final PathPattern SENSORTHINGS = PathPatternParser.defaultInstance.parse("/sensorthings/**");
+    private static final PathPattern STA = PathPatternParser.defaultInstance.parse("/api/sta/**");
     private static final SecureRandom RANDOM = new SecureRandom();
 
     private final FeatureSwitches switches;
@@ -47,7 +49,8 @@ class SensorThingsGate extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        return !SENSORTHINGS.matches(RequestPath.parse(request.getRequestURI(), request.getContextPath()).pathWithinApplication());
+        var path = RequestPath.parse(request.getRequestURI(), request.getContextPath()).pathWithinApplication();
+        return !SENSORTHINGS.matches(path) && !STA.matches(path);
     }
 
     @Override

@@ -1,12 +1,12 @@
 // Piezas comunes de las alertas: insignias de severidad y estado, y la fila de una línea (28–32 px) que comparten el panel y la vista.
 import { BellOff, ChevronRight } from "lucide-react";
-import { useRef, type KeyboardEvent, type ReactNode } from "react";
+import { useId, useRef, type KeyboardEvent, type ReactNode } from "react";
 import { Badge } from "../../components/ui/Badge";
 import { t } from "../../i18n";
 import { cn } from "../../lib/cn";
 import { formatAge } from "../../routes/panel/lib/format";
 import type { Alert, AlertSeverity, AlertState } from "./api";
-import { SEVERITY, STATE, ageSeconds, isSilenced, type Message } from "./model";
+import { SEVERITY, STATE, ageSeconds, isSilenced, stepLines, type Message } from "./model";
 import { formatClock } from "../../lib/datetime";
 
 export const text = (m: Message) => t(m.key, m.params);
@@ -137,6 +137,37 @@ export function AlertTabs({ tab, onTab, panelId }: { tab: AlertTab; onTab: (t: A
           {t(id === "alerts" ? "alerts.tabs.alerts" : "alerts.tabs.rules")}
         </button>
       ))}
+    </div>
+  );
+}
+
+/** «Qué hacer» y «Si no se atiende» de la regla vigente (CAMBIO-019, ISA-18.2); nada si la regla no los tiene. */
+export function ResponseProcedure({ alert }: { alert: Pick<Alert, "response_steps" | "consequence"> }) {
+  const id = useId();
+  const pasos = stepLines(alert.response_steps);
+  if (pasos.length === 0 && !alert.consequence) return null;
+  return (
+    <div className="flex flex-col gap-2 rounded-control bg-accent-soft p-3 text-sm text-fg">
+      {pasos.length > 0 ? (
+        <section aria-labelledby={`${id}-p`} className="flex flex-col gap-1">
+          <h3 id={`${id}-p`} className="font-semibold">
+            {t("alerts.detail.steps")}
+          </h3>
+          <ol className="list-decimal pl-5 break-words">
+            {pasos.map((paso, i) => (
+              <li key={`${i}-${paso}`}>{paso}</li>
+            ))}
+          </ol>
+        </section>
+      ) : null}
+      {alert.consequence ? (
+        <section aria-labelledby={`${id}-c`} className="flex flex-col gap-1">
+          <h3 id={`${id}-c`} className="font-semibold">
+            {t("alerts.detail.consequence")}
+          </h3>
+          <p className="break-words whitespace-pre-line">{alert.consequence}</p>
+        </section>
+      ) : null}
     </div>
   );
 }

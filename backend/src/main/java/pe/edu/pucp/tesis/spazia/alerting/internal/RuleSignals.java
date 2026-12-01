@@ -24,6 +24,7 @@ class RuleSignals {
     static final Duration FRESH = Duration.ofSeconds(180);
     private static final int WINDOW_MINUTES = 3;
     private static final int K_OF_N = 2;
+    private static final Duration MIN_LOOKBACK = Duration.ofMinutes(6);
 
     /** Cruce informado por el nodo, ya validado contra la variable y la dirección de la regla. */
     record Crossing(String variable, String direction, double value) {
@@ -52,13 +53,30 @@ class RuleSignals {
     }
 
     private Reading ambient(AlertRule rule, AlertStore.AlertRow alert, Instant now, Crossing crossing) {
-        List<Minute> recent = readings.minutes(rule.spaceId(), rule.variableCode(), now.minus(Duration.ofMinutes(WINDOW_MINUTES + 3)),
-                now.plusSeconds(1));
-        Instant floor = alert == null ? null : alert.openedAt().truncatedTo(ChronoUnit.MINUTES);
+        List<Minute> recent = readings.minutes(rule.spaceId(), rule.variableCode(), now.minus(lookback(rule)), now.plusSeconds(1));
+        return decide(rule, recent, alert == null ? null : alert.openedAt(), now, crossing);
+    }
+
+    /**
+     * Cuánto hacia atrás se lee en cada evaluación, igual en el motor y en el simulador: la permanencia de la regla más 3 minutos de
+     * margen y nunca menos de 6, porque la permanencia se mide dentro de lo leído. Son a lo sumo las filas de ese tramo por la clave
+     * primaria (AP-06), acotadas por la retención de los minutos.
+     */
+    static Duration lookback(AlertRule rule) {
+        Duration needed = Duration.ofSeconds(rule.holdSeconds()).plusMinutes(WINDOW_MINUTES);
+        return needed.compareTo(MIN_LOOKBACK) > 0 ? needed : MIN_LOOKBACK;
+    }
+
+    /**
+     * Decisión pura sobre los minutos recientes, la misma para el motor y para el simulador de reglas (CAMBIO-019);
+     * {@code openedAt} es nulo si la regla no tiene un episodio abierto.
+     */
+    static Reading decide(AlertRule rule, List<Minute> recent, Instant openedAt, Instant now, Crossing crossing) {
+        Instant floor = openedAt == null ? null : openedAt.truncatedTo(ChronoUnit.MINUTES);
         List<Minute> usable = floor == null ? recent : recent.stream().filter(m -> !m.ts().isBefore(floor)).toList();
         Minute last = usable.isEmpty() ? null : usable.get(usable.size() - 1);
         boolean fresh = last != null && !last.ts().isBefore(now.minus(FRESH));
-        if (alert == null) {
+        if (openedAt == null) {
             return open(rule, recent, last, fresh, now, crossing);
         }
         if (!fresh) {
@@ -68,7 +86,7 @@ class RuleSignals {
         return new Reading(s, last.mean());
     }
 
-    private Reading open(AlertRule rule, List<Minute> recent, Minute last, boolean fresh, Instant now, Crossing crossing) {
+    private static Reading open(AlertRule rule, List<Minute> recent, Minute last, boolean fresh, Instant now, Crossing crossing) {
         if (crossing != null && rule.holdSeconds() == 0 && rule.matchesCrossing(crossing.variable(), crossing.direction(), crossing.value())) {
             return new Reading(Signal.ENTER, crossing.value());
         }
