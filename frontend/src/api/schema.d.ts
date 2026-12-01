@@ -5558,7 +5558,7 @@ export interface components {
             ends_at: string;
             /** @enum {string} */
             status: "free" | "reserved" | "closed" | "event" | "outside_hours";
-            /** @description Condición esperada en la franja (FE-01); nulo fuera del horario o si la franja ya pasó. */
+            /** @description Condición esperada en la franja (FE-01); nulo fuera del horario o si la franja ya terminó. */
             expected_condition?: components["schemas"]["ExpectedCondition"] | null;
         };
         Availability: {
@@ -5567,6 +5567,33 @@ export interface components {
             /** Format: date */
             date: string;
             slots: components["schemas"]["Slot"][];
+            /** @description Valor vigente de cada variable habilitada (UV, temperatura y humedad), con la misma vigencia que las condiciones actuales; un dato vencido llega nulo, nunca cero. */
+            current?: components["schemas"]["CurrentVariableCondition"][];
+        };
+        CurrentVariableCondition: {
+            variable: components["schemas"]["ConditionVariableCode"];
+            value: number | null;
+            level: components["schemas"]["SeverityLevel"] | null;
+            /** @description Solo para la humedad relativa. */
+            category: components["schemas"]["HumidityCategory"] | null;
+            /** @description Hora de la medición vigente; nula sin dato reciente. */
+            ts: string | null;
+        };
+        /** @enum {string} */
+        ConditionVariableCode: "uv_index" | "temperature" | "relative_humidity";
+        /**
+         * @description Menos de 30 % seca, de 30 a menos de 70 % confortable, desde 70 % húmeda (orientativo).
+         * @enum {string}
+         */
+        HumidityCategory: "dry" | "comfortable" | "humid";
+        VariableCondition: {
+            variable: components["schemas"]["ConditionVariableCode"];
+            /** @description Valor esperado de la hora menos favorable de la franja. */
+            value: number | null;
+            level: components["schemas"]["SeverityLevel"] | null;
+            category: components["schemas"]["HumidityCategory"] | null;
+            /** @enum {string} */
+            basis: "hourly_profile" | "insufficient_data";
         };
         ReservationCreate: {
             /** Format: date-time */
@@ -6880,6 +6907,8 @@ export interface components {
             /** @enum {unknown} */
             basis: "hourly_profile" | "insufficient_data";
             weeks_of_data?: number | null;
+            /** @description Cada variable habilitada por separado; level combina las que tienen datos suficientes. */
+            variables?: components["schemas"]["VariableCondition"][];
         };
         PhotoUploadRequest: {
             /** @enum {unknown} */

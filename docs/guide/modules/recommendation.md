@@ -63,3 +63,6 @@ flowchart LR
 1. **¿Por qué no aparece en un espacio cerrado?** La lluvia no afecta su uso.
 2. **¿Es una recomendación normativa?** No; se distingue de las reglas con norma porque depende de un umbral propio.
 3. **¿Y si la fuente falla?** Ese consejo se omite y los demás se entregan.
+
+## CAMBIO-021 · Condición por variable y «Ahora»
+`HourlyExpectedCondition` devuelve, además del nivel combinado, cada variable habilitada (índice UV, temperatura y humedad relativa) con el valor esperado de la hora menos favorable, su nivel y, para la humedad, su categoría (menos de 30 % seca, hasta 70 % confortable, desde 70 % húmeda; orientativo). Cada variable exige sus propios 28 días y solo esas entran en el conjunto. Un espacio cerrado no informa índice UV. Los valores vigentes salen de `shared.LiveStateSource`, la misma lectura del mapa: un dato vencido llega nulo.

@@ -2,7 +2,7 @@
 openapi: 3.1.0
 info:
   title: API de Spazia
-  version: 1.24.0
+  version: 1.25.0
   description: 'API del núcleo bajo /api/v1 (SPEC-002), más el ingreso OIDC en /auth/login y /auth/callback. Rutas en plural
     y kebab-case; errores RFC 9457 en español claro con correlation_id. x-roles indica los roles admitidos; toda ruta de datos
     exige sesión (INV-05, 03 D-09): public solo aparece en /auth/login, /auth/callback y /api/v1/health, que no devuelven
@@ -13464,7 +13464,7 @@ components:
           anyOf:
           - $ref: '#/components/schemas/ExpectedCondition'
           - type: 'null'
-          description: Condición esperada en la franja (FE-01); nulo fuera del horario o si la franja ya pasó.
+          description: Condición esperada en la franja (FE-01); nulo fuera del horario o si la franja ya terminó.
     Availability:
       type: object
       required:
@@ -13482,6 +13482,84 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Slot'
+        current:
+          type: array
+          description: Valor vigente de cada variable habilitada (UV, temperatura y humedad), con la misma vigencia que las
+            condiciones actuales; un dato vencido llega nulo, nunca cero.
+          items:
+            $ref: '#/components/schemas/CurrentVariableCondition'
+    CurrentVariableCondition:
+      type: object
+      required:
+      - variable
+      - value
+      - level
+      - category
+      - ts
+      properties:
+        variable:
+          $ref: '#/components/schemas/ConditionVariableCode'
+        value:
+          anyOf:
+          - type: number
+          - type: 'null'
+        level:
+          anyOf:
+          - $ref: '#/components/schemas/SeverityLevel'
+          - type: 'null'
+        category:
+          anyOf:
+          - $ref: '#/components/schemas/HumidityCategory'
+          - type: 'null'
+          description: Solo para la humedad relativa.
+        ts:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          description: Hora de la medición vigente; nula sin dato reciente.
+    ConditionVariableCode:
+      type: string
+      enum:
+      - uv_index
+      - temperature
+      - relative_humidity
+    HumidityCategory:
+      type: string
+      description: Menos de 30 % seca, de 30 a menos de 70 % confortable, desde 70 % húmeda (orientativo).
+      enum:
+      - dry
+      - comfortable
+      - humid
+    VariableCondition:
+      type: object
+      required:
+      - variable
+      - value
+      - level
+      - category
+      - basis
+      properties:
+        variable:
+          $ref: '#/components/schemas/ConditionVariableCode'
+        value:
+          anyOf:
+          - type: number
+          - type: 'null'
+          description: Valor esperado de la hora menos favorable de la franja.
+        level:
+          anyOf:
+          - $ref: '#/components/schemas/SeverityLevel'
+          - type: 'null'
+        category:
+          anyOf:
+          - $ref: '#/components/schemas/HumidityCategory'
+          - type: 'null'
+        basis:
+          type: string
+          enum:
+          - hourly_profile
+          - insufficient_data
     ReservationCreate:
       type: object
       required:
@@ -17128,6 +17206,11 @@ components:
           - type: integer
             minimum: 0
           - type: 'null'
+        variables:
+          type: array
+          description: Cada variable habilitada por separado; level combina las que tienen datos suficientes.
+          items:
+            $ref: '#/components/schemas/VariableCondition'
     PhotoUploadRequest:
       type: object
       required:

@@ -124,6 +124,6 @@ La verificación en la nube detectó tres correcciones, fusionadas en el PR #119
 
 | Cambio | Decisiones | Módulos (guía) | Pruebas principales | Contratos |
 |---|---|---|---|---|
-| Temperatura y humedad medidas en «¿Conviene ir ahora?», humedad en las recomendaciones e índice UV nocturno del nodo emulado | DLT-061 · DPR-134, DPR-135 | [`assistant`](modules/assistant.md), [`recommendation`](modules/recommendation.md) | `VisitFactsReaderTest`, `VisitFactsTest`, `RecommendationQueryTest`, `edge/tests/test_emulator_live.py` | `spazia-api` 1.24.0 (solo descripción) |
+| Temperatura y humedad medidas en «¿Conviene ir ahora?», humedad en las recomendaciones e índice UV nocturno del nodo emulado | DLT-061 · DPR-134, DPR-135 | [`assistant`](modules/assistant.md), [`recommendation`](modules/recommendation.md) | `VisitFactsReaderTest`, `VisitFactsTest`, `RecommendationQueryTest`, `edge/tests/test_emulator_live.py` | `spazia-api` 1.25.0 (solo descripción) |
 
 La fila muestra que la consulta de visita usa las mismas condiciones vigentes que el mapa y que no hubo migraciones.
