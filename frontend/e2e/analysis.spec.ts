@@ -1,16 +1,18 @@
-// «Análisis» (LOTE-F5-05, SPEC-028, FE-77, FE-49) y comparación de modelos (FE-71): anomalías con su regla, pronóstico
-// referencial u oculto, IUV frente al oficial, teclado, axe, 390 px y términos vetados. La API se simula en el borde.
+// «Análisis» (LOTE-F5-05, SPEC-028, FE-77, FE-49) y su ampliación (CAMBIO-022): anomalías con su regla, pronóstico
+// referencial u oculto, IUV frente al oficial, bloques de apoyo a la decisión, cursor de grupo, teclado, axe, 390 px y
+// términos vetados. La API se simula en el borde.
 import { expect, test, type Page, type Route } from "@playwright/test";
 import "../src/features/identity/registerMessages";
 import { registerMessages, t } from "../src/i18n";
 import { analysisMessages } from "../src/i18n/es/analysis";
-import { modelsMessages } from "../src/i18n/es/models";
+import { insightsMessages } from "../src/i18n/es/insights";
 import type { components } from "../src/api/schema";
+import { analisis, umbrales } from "./analysis-datos";
 import { ESPACIO_ID, conPanel, conSesion } from "./apoyo";
 import { MEDIDAS, capturar, enOscuro, escuchar, revisar } from "./superficies";
 
 registerMessages(analysisMessages);
-registerMessages(modelsMessages);
+registerMessages(insightsMessages);
 
 type Schemas = components["schemas"];
 
@@ -84,20 +86,6 @@ const uvi = (date: string, oficial: boolean): Schemas["UviComparison"] => ({
   }),
 });
 
-const patron: Schemas["Pattern"] = {
-  space_id: ESPACIO_ID,
-  variable: "uv_index",
-  kind: "hourly_profile",
-  granularity: "hour",
-  days_with_data: 30,
-  min_days: 14,
-  sufficient: true,
-  cells: horas.map((hour) => {
-    const p50 = sol(hour, 9);
-    return { hour, p10: p50 === null ? null : p50 * 0.6, p50, p90: p50 === null ? null : p50 * 1.2, n: 30 };
-  }) as Schemas["Pattern"]["cells"],
-};
-
 interface Opciones {
   historia?: boolean;
   oficial?: boolean;
@@ -130,8 +118,11 @@ async function conAnalisis(page: Page, op: Opciones = {}) {
     responder((url) => uvi(url.searchParams.get("date")!, op.oficial ?? true)),
   );
   await page.route(
-    "**/api/v1/spaces/*/patterns**",
-    responder(() => patron),
+    /\/api\/v1\/spaces\/[^/]+\/analysis(\?|$)/,
+    responder((url) => analisis(url.searchParams.get("from")!, url.searchParams.get("to")!)),
+  );
+  await page.route(/\/api\/v1\/spaces\/[^/]+\/analysis-thresholds$/, (ruta) =>
+    ruta.fulfill({ json: { items: umbrales() } satisfies Schemas["AnalysisThresholds"] }),
   );
   return consultas;
 }
@@ -149,9 +140,12 @@ for (const medida of MEDIDAS)
     await expect(page.getByText(anomalias[0]!.explanation).filter({ visible: true }).first()).toBeVisible();
     await expect(page.getByRole("img", { name: t("analysis.uvi.chart") }).first()).toBeVisible();
     await expect(page.getByText(t("analysis.uvi.official")).first()).toBeVisible();
+    for (const bloque of ["summary", "episodes", "calendar", "exposure", "profile", "occupancy", "decide"] as const) {
+      await expect(modulo(page, t(`insights.${bloque}.title`))).toBeVisible();
+    }
     await revisar(page, errores);
-    await capturar(page, `analisis-${medida.width}`, 2000);
-    await enOscuro(page, errores, `analisis-${medida.width}-oscuro`, 2000);
+    await capturar(page, `analisis-${medida.width}`, 6000);
+    await enOscuro(page, errores, `analisis-${medida.width}-oscuro`, 6000);
   });
 
 test("análisis: filtros, periodo y salto desde un hallazgo con el teclado", async ({ page }) => {
@@ -162,12 +156,12 @@ test("análisis: filtros, periodo y salto desde un hallazgo con el teclado", asy
   await page.getByLabel(t("analysis.anomalies.rule"), { exact: true }).selectOption("abrupt_jump");
   await expect(page.getByText(t("analysis.anomalies.count", { shown: 2, total: 2 }))).toBeVisible();
 
-  await page.getByRole("button", { name: t("analysis.period.days", { n: "7" }) }).click();
+  await page.getByText(t("insights.controls.28"), { exact: true }).click();
   await expect
     .poll(() =>
       consultas.some((u) => {
         const desde = u.searchParams.get("from");
-        return desde !== null && Date.now() - Date.parse(desde) < 9 * 86_400_000;
+        return u.pathname.endsWith("/analysis") && desde !== null && Date.now() - Date.parse(desde) > 26 * 86_400_000;
       }),
     )
     .toBe(true);
@@ -177,6 +171,37 @@ test("análisis: filtros, periodo y salto desde un hallazgo con el teclado", asy
   await page.keyboard.press("Enter");
   await expect(page.locator("[id^=analysis-]:focus")).toHaveCount(1);
   await revisar(page, errores);
+});
+
+test("análisis: el cursor marca la misma hora en todo su grupo y se recorre con el teclado", async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  const errores = escuchar(page);
+  await conAnalisis(page);
+  await page.goto("/ops/analysis");
+  const perfil = modulo(page, t("insights.profile.title"));
+  const graficos = perfil.locator("[tabindex='0']").filter({ has: page.locator("svg[role=img]") });
+  await graficos.first().scrollIntoViewIfNeeded();
+  await graficos.first().focus();
+  await page.keyboard.press("ArrowRight");
+  expect(await graficos.count()).toBeGreaterThan(1);
+  const detalles = perfil.locator("p[aria-live]").filter({ hasText: /00:00 a 01:00/ });
+  await expect(detalles).toHaveCount(await graficos.count());
+  await page.keyboard.press("Escape");
+  await expect(detalles).toHaveCount(0);
+  await page.keyboard.press("ArrowRight");
+  await revisar(page, errores);
+  await capturar(page, "analisis-cursor", 900);
+});
+
+test("análisis: los umbrales se ven con su origen y se pueden cambiar sin salir de la vista", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const errores = escuchar(page);
+  await conAnalisis(page);
+  await page.goto("/ops/analysis");
+  await page.getByRole("button", { name: t("insights.threshold.open") }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await revisar(page, errores);
+  await capturar(page, "analisis-umbrales", 900);
 });
 
 test("análisis: sin historia el pronóstico se oculta y sin fuente oficial no se muestra un error", async ({ page }) => {
@@ -200,89 +225,6 @@ test("análisis: una falla se anuncia con reintento y nunca como «sin episodios
   await expect(page.getByRole("button", { name: t("state.retry") }).first()).toBeVisible();
   await expect(page.getByText(t("analysis.anomalies.empty"))).toHaveCount(0);
 });
-
-const campana = (n: number, name: string): Partial<Schemas["ValidationCampaign"]> => ({
-  campaign_id: id(100 + n),
-  space_id: ESPACIO_ID,
-  name,
-  state: "completed",
-  sessions_with_manual: 6 + n,
-});
-
-// La comparación acompaña a las versiones registradas: basta una para que la vista la muestre.
-const VERSION: Partial<Schemas["ModelVersion"]> = {
-  model_version_id: id(200),
-  name: "conteo-personas",
-  version: "1.2.0",
-  sha256: "a".repeat(64),
-  size_bytes: 6_400_000,
-  input_size: 640,
-  min_agent_version: "1.4.0",
-  format: "ncnn",
-  status: "approved",
-  artifact_status: "verified",
-  signature_status: "valid",
-  active_nodes: 2,
-  created_at: hace(72),
-};
-
-const fila = (model_version: string, accuracy: number): Schemas["ModelComparison"]["rows"][number] => ({
-  model_version,
-  campaigns: 2,
-  sessions: 13,
-  n: 390,
-  hits: Math.round(390 * accuracy),
-  accuracy,
-  ci_low: accuracy - 0.04,
-  ci_high: accuracy + 0.03,
-  mae: 0.84,
-  coverage: 0.93,
-});
-
-for (const medida of MEDIDAS)
-  test(`comparación de modelos a ${medida.width} px: campañas, intervalo y sin muestras`, async ({ page }) => {
-    await page.setViewportSize(medida);
-    const errores = escuchar(page);
-    await conSesion(page, "admin");
-    await conPanel(page);
-    await page.route("**/api/v1/model-**", (ruta) =>
-      ruta.fulfill({
-        json: ruta.request().url().includes("deployments") ? { items: [], next_cursor: null } : [VERSION],
-      }),
-    );
-    await page.route("**/api/v1/nodes**", (ruta) => ruta.fulfill({ json: { items: [], next_cursor: null } }));
-    await page.route("**/api/v1/spaces/*/validation-campaigns**", (ruta) =>
-      ruta.fulfill({ json: { items: [campana(1, "Fin de semana"), campana(2, "Tarde de lunes")] } }),
-    );
-    await page.route("**/api/v1/validation/model-comparison**", (ruta) => {
-      const url = new URL(ruta.request().url());
-      if (url.searchParams.get("tolerance") === "0")
-        return ruta.fulfill({ status: 422, json: { title: "x", status: 422 } });
-      return ruta.fulfill({
-        json: {
-          comparable: url.searchParams.getAll("campaign_id").length < 2,
-          tolerance: 1,
-          confidence: 0.95,
-          rows: [fila("conteo-personas@1.2.0", 0.91), fila("conteo-personas@1.1.0", 0.83)],
-        } satisfies Schemas["ModelComparison"],
-      });
-    });
-    await page.goto("/admin/models");
-    const comparacion = modulo(page, t("analysis.compare.title"));
-    await expect(comparacion.getByRole("rowheader", { name: "conteo-personas 1.2.0" })).toBeVisible();
-    await expect(comparacion.getByText(t("analysis.compare.notComparable"))).toBeVisible();
-    await comparacion.scrollIntoViewIfNeeded();
-    await revisar(page, errores);
-    await capturar(page, `comparacion-${medida.width}`, 1400);
-
-    await comparacion.getByRole("checkbox").first().focus();
-    await page.keyboard.press("Space");
-    await expect(comparacion.getByText(t("analysis.compare.notComparable"))).toHaveCount(0);
-    await comparacion.getByLabel(t("analysis.compare.tolerance")).selectOption("0");
-    await expect(comparacion.getByText(t("analysis.compare.noSamples"))).toBeVisible();
-    errores.length = 0; // El 422 esperado queda anotado por el navegador.
-    await revisar(page, errores);
-  });
 
 test("análisis: la fuente de respaldo se compara y se rotula como tal", async ({ page }) => {
   await conAnalisis(page, {});

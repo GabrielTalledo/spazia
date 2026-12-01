@@ -1,23 +1,55 @@
 // Hallazgos: frases de reglas fijas con salto a su módulo; cuatro a la vista y el resto bajo demanda (FE-77).
 // Importado de `analisis/components/Hallazgos` del MVP (DLT-029) y adaptado a tokens y catálogo.
-import { ArrowRight, CalendarClock, Lightbulb, Sun, TriangleAlert, type LucideIcon } from "lucide-react";
+import {
+  Activity,
+  ArrowRight,
+  CalendarClock,
+  CalendarDays,
+  ChartSpline,
+  Compass,
+  Flame,
+  Gauge,
+  GitCompare,
+  Lightbulb,
+  Sun,
+  TriangleAlert,
+  Trophy,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
 import { useState } from "react";
 import { Button } from "../../components/ui/Button";
 import { t } from "../../i18n";
 import { Module } from "../notifications/parts";
-import { RowsSkeleton } from "../stats/parts";
-import type { Finding, Section } from "./model";
+import { Callout, RowsSkeleton } from "../stats/parts";
+import { goTo } from "./insights/Block";
+import type { SectionId } from "./insights/types";
 
-const ICON: Record<Section, LucideIcon> = { anomalies: TriangleAlert, forecast: CalendarClock, uvi: Sun };
+const ICON: Record<SectionId, LucideIcon> = {
+  summary: Gauge,
+  findings: Lightbulb,
+  episodes: Flame,
+  days: Trophy,
+  calendar: CalendarDays,
+  exposure: Sun,
+  profile: ChartSpline,
+  variability: Activity,
+  occupancy: Users,
+  relations: GitCompare,
+  decide: Compass,
+  anomalies: TriangleAlert,
+  forecast: CalendarClock,
+  uvi: Sun,
+};
 const SHOWN = 4;
 
-function go(section: Section) {
-  const target = document.getElementById(`analysis-${section}`);
-  target?.scrollIntoView({ block: "start" });
-  target?.focus({ preventScroll: true });
+interface Item {
+  id: string;
+  section: SectionId;
+  text: string;
 }
 
-function List({ items }: { items: Finding[] }) {
+function List({ items }: { items: Item[] }) {
   return (
     <ul className="grid gap-1">
       {items.map((f) => {
@@ -30,7 +62,7 @@ function List({ items }: { items: Finding[] }) {
               variant="ghost"
               size="icon"
               aria-label={`${t("analysis.findings.go")}: ${f.text}`}
-              onClick={() => go(f.section)}
+              onClick={() => goTo(f.section)}
             >
               <ArrowRight size={14} aria-hidden="true" />
             </Button>
@@ -41,7 +73,14 @@ function List({ items }: { items: Finding[] }) {
   );
 }
 
-export function Findings({ items, loading }: { items: Finding[]; loading: boolean }) {
+interface Props {
+  items: Item[];
+  loading: boolean;
+  /** Pocos días con datos suficientes: se avisa y no se afirman tendencias. */
+  few?: boolean;
+}
+
+export function Findings({ items, loading, few }: Props) {
   const [all, setAll] = useState(false);
   const body = () => {
     if (loading && items.length === 0) return <RowsSkeleton rows={4} />;
@@ -50,6 +89,7 @@ export function Findings({ items, loading }: { items: Finding[]; loading: boolea
   };
   return (
     <Module icon={Lightbulb} title={t("analysis.findings.title")} hint={t("analysis.findings.hint")}>
+      {few ? <Callout kind="warn">{t("insights.findings.few")}</Callout> : null}
       {body()}
       {items.length > SHOWN ? (
         <Button variant="ghost" className="self-start" aria-expanded={all} onClick={() => setAll((v) => !v)}>
