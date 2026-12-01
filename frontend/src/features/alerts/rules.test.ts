@@ -30,6 +30,8 @@ const regla: AlertRule = {
   escalation_minutes: 45,
   enabled: true,
   local_alarm: "display_sound",
+  response_steps: "Revisar la sombra\nAvisar al encargado",
+  consequence: "Riesgo de golpe de calor",
 };
 
 describe("parseNumber", () => {
@@ -46,6 +48,11 @@ describe("borrador y cuerpo", () => {
     const { alert_rule_id: _id, ...resto } = regla;
     expect(toBody(draftFromRule(regla))).toEqual(resto);
     expect(draftFromRule(regla).holdMinutes).toBe("1.5");
+  });
+
+  it("un procedimiento en blanco se envía como nulo para borrarlo", () => {
+    const d = { ...draftFromRule(regla), responseSteps: "  \n ", consequence: "" };
+    expect(toBody(d)).toMatchObject({ response_steps: null, consequence: null });
   });
 
   it("anula el umbral que el operador no usa", () => {

@@ -24,6 +24,7 @@ const RULES = {
   shade_break: { key: "recs.rule.shadeBreak", source: "recs.source.heat" },
   hydration: { key: "recs.rule.hydration", source: "recs.source.heat" },
   no_recent_data: { key: "recs.rule.noRecentData", source: "recs.source.data" },
+  rain_expected: { key: "recs.rule.rain", source: "recs.source.forecast" },
 } as const satisfies Record<string, { key: MessageKey; source: MessageKey }>;
 
 const OTHER = { key: "recs.rule.other", source: null } as const;

@@ -15,6 +15,7 @@ import {
   listAlertRules,
   listAlerts,
   silenceAlert,
+  simulateAlertRule,
   updateAlertRule,
   type Alert,
   type AlertRule,
@@ -121,6 +122,10 @@ export function useAlertAction(spaceId: string) {
     },
   });
 }
+
+/** Prueba una regla con el historial (CAMBIO-019); no cambia nada, así que no toca la caché. */
+export const useSimulateRule = (spaceId: string) =>
+  useMutation({ mutationFn: (body: AlertRule) => simulateAlertRule(spaceId, body) });
 
 /** Crea o cambia una regla (FE-43) y la escribe en la lista del espacio para verla al instante. */
 export function useSaveAlertRule(spaceId: string) {

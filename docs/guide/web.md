@@ -71,3 +71,26 @@ flowchart LR
 6. **¿Por qué la CSP admite un guion en línea si eso es riesgoso?** Solo admite ese guion exacto, por su *hash* SHA-256; cualquier otro guion en línea, incluido uno inyectado, se bloquea. No se usa `'unsafe-inline'`. Ver `frontend/csp/content-security-policy.json`.
 7. **¿Qué pasa si alguien modifica `prepaint.js` y olvida la CSP?** La construcción falla con un mensaje que remite a `npm run csp:hash`; nunca se publica una web cuyo guion la CSP bloquearía. Ver el plugin `spazia-prepaint` en `frontend/vite.config.ts`.
 8. **¿Cómo se asegura que la CDN aplique la misma política?** `environment/headers.tf` lee el mismo archivo con `jsondecode(file(...))`; el escenario PV-07 de cabeceras comprueba que coinciden (2/2, EV-007).
+
+## CAMBIO-019 · Búsqueda global y vistas nuevas
+**Búsqueda global (mejora 19).** `Ctrl+K` (`Cmd+K`) o «Búsqueda» en la cabecera; sin texto muestra secciones y espacios; flechas y Enter abren la vista, Escape cierra y devuelve el foco. Las fuentes respetan el rol: alertas activas (hasta 12 espacios) y nodos solo para operador y administrador; «Mis reservas» desde hoy; máximo 6 resultados por grupo. El atajo se ignora dentro de un campo editable. Sin resultados, «Preguntar al asistente» rellena el campo sin enviarlo; el texto viaja en el estado de navegación, no en la dirección (en el modo sin IA no hay campo que rellenar). Marcos: WCAG 2.2 (<https://www.w3.org/TR/WCAG22/>) y heurísticas de Nielsen (<https://www.nngroup.com/articles/ten-usability-heuristics/>). Sin indicador IND-## asignado. Configuración: ninguna. Código: [`GlobalSearch`](../../frontend/src/app/GlobalSearch.tsx) y [`features/search/`](../../frontend/src/features/search/model.ts).
+
+```mermaid
+flowchart LR
+  K[Ctrl+K o Buscar] --> P[Paleta] --> F[Filtro por rol] --> V[Vista elegida]
+  F -->|sin resultados| A[Asistente: campo relleno sin enviar]
+```
+
+**Vistas nuevas o ampliadas del cambio.**
+
+| Vista | Qué agrega | Detalle |
+|---|---|---|
+| Alertas y reglas | Procedimiento de respuesta y prueba de la regla con 7 días | [`alerting.md`](modules/alerting.md) |
+| Desempeño de alarmas | Tablero por espacio y periodo (operador y administrador) | [`reporting.md`](modules/reporting.md) |
+| Espacios y ficha | Ajuste y presentación del pronóstico | [`space.md`](modules/space.md) |
+| Ficha del espacio | «¿Conviene ir ahora?» | [`assistant.md`](modules/assistant.md) |
+| API pública y webhooks | Dirección SensorThings y entregas con duración y reenvío | [`integration.md`](modules/integration.md) |
+
+Pruebas de la búsqueda (MEDIDO, local, 2026-11-30): `e2e/search.spec.ts` 3 de 3 a 390 y 1366 px, con axe sin hallazgos graves; backend real, 1920 px, tema oscuro y lector de pantalla [NO VERIFICADO].
+
+Pregunta de defensa: **¿Puede la búsqueda revelar datos que el rol no ve?** Solo consulta las rutas que ese rol ya usa y filtra las secciones por la lista de rutas; la autorización la sigue aplicando el núcleo. Ver [`useSearchData`](../../frontend/src/features/search/useSearchData.ts) y [`model.test.ts`](../../frontend/src/features/search/model.test.ts).

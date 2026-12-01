@@ -10,6 +10,7 @@ export type AlertRule = Schemas["AlertRule"];
 /** Cuerpo de alta o cambio de una regla: sin su identificador, que es de solo lectura. */
 export type AlertRuleBody = Omit<AlertRule, "alert_rule_id">;
 export type AlertSilence = Schemas["AlertSilence"];
+export type AlertRuleSimulation = Schemas["AlertRuleSimulation"];
 /** Filtro del servidor: un estado o `active` (todas las no cerradas); sin filtro, todas. */
 export type StateFilter = AlertState | "active" | "all";
 
@@ -44,6 +45,10 @@ export const createAlertRule = (spaceId: string, body: AlertRuleBody) =>
   sendJson<AlertRule>("POST", `${base(spaceId)}/alert-rules`, body);
 export const updateAlertRule = (spaceId: string, ruleId: string, body: AlertRuleBody) =>
   sendJson<AlertRule>("PATCH", `${base(spaceId)}/alert-rules/${encodeURIComponent(ruleId)}`, body);
+
+/** Reproduce la regla sobre los últimos 7 días sin guardar nada (CAMBIO-019). */
+export const simulateAlertRule = (spaceId: string, body: AlertRule) =>
+  sendJson<AlertRuleSimulation>("POST", `${base(spaceId)}/alert-rules/simulate`, body);
 
 export const acknowledgeAlert = (spaceId: string, alertId: string) =>
   sendJson<Alert>("POST", `${alertUrl(spaceId, alertId)}/ack`);

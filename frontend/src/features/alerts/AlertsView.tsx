@@ -57,6 +57,7 @@ import {
   AlertLine,
   AlertTabs,
   formatTime,
+  ResponseProcedure,
   SEVERITY_EDGE,
   SeverityBadge,
   StateBadge,
@@ -610,6 +611,8 @@ function Detalle({
           </>
         ) : null}
       </dl>
+
+      <ResponseProcedure alert={alerta} />
 
       <section aria-labelledby={`${id}-ciclo`} className="flex flex-col gap-1">
         <h3 id={`${id}-ciclo`} className="text-sm font-semibold text-fg">

@@ -17,7 +17,7 @@ const BAD = /simulad|sint[eé]tic|\bmock\b|undefined|\bnull\b|[0-9a-f]{8}-[0-9a-
 const NAN = /\bNaN\b/; // sensible a mayúsculas: «nan» dentro de una palabra no es un valor roto
 const VIEWS = {
   user: ["/panel", "/map", "/bookings", "/events", "/notices", "/profile"],
-  operator: ["/panel", "/ops/alerts", "/ops/board", "/ops/incidents", "/ops/stats", "/ops/analysis", "/ops/devices"],
+  operator: ["/panel", "/ops/alerts", "/ops/alarm-performance", "/ops/board", "/ops/incidents", "/ops/stats", "/ops/analysis", "/ops/devices"],
   admin: ["/admin/fleet", "/admin/spaces", "/admin/users", "/admin/costs", "/admin/audit"],
 };
 const rows = [];

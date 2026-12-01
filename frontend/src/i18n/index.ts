@@ -28,6 +28,8 @@ import type { fleetMessages as fleetF5Messages } from "./es/fleet";
 import type { analysisMessages } from "./es/analysis";
 import type { boardMessages } from "./es/board";
 import type { assetsMessages } from "./es/assets";
+import type { alarmPerformanceMessages } from "../features/alarm-performance/messages";
+import type { searchMessages } from "../features/search/messages";
 import { es, type MessageKey } from "./es";
 
 export type { MessageKey };
@@ -62,7 +64,9 @@ export type Key =
   | keyof typeof fleetF5Messages
   | keyof typeof analysisMessages
   | keyof typeof boardMessages
-  | keyof typeof assetsMessages;
+  | keyof typeof assetsMessages
+  | keyof typeof alarmPerformanceMessages
+  | keyof typeof searchMessages;
 export type Params = Record<string, string | number>;
 
 const extra: Record<string, string> = {};

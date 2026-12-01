@@ -1,7 +1,7 @@
 // Espacios del administrador (FE-80, FE-41): tabla con tipo, estado, aforo y contorno; alta, edición, QR y acceso al mapa.
 // Base: la tabla de la consola de dispositivos (misma densidad, filas de una línea y acciones a la derecha) y la lista de espacios del MVP.
 import { useQueries, useQuery } from "@tanstack/react-query";
-import { Building2, MapPinned, Pencil, Plus } from "lucide-react";
+import { Building2, CloudSun, MapPinned, Pencil, Plus } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
 import { getSpace, listSpaces } from "../../api/endpoints";
@@ -17,6 +17,7 @@ import type { Space } from "./api";
 import { spacesMessages } from "./messages";
 import { SpaceForm } from "./SpaceForm";
 import { SpaceQr } from "./SpaceQr";
+import { WeatherSettingsDialog } from "./WeatherSettingsDialog";
 
 registerMessages(spacesMessages);
 registerMessages(mapMessages);
@@ -39,6 +40,7 @@ export default function SpacesAdminView() {
   });
   const [form, setForm] = useState<{ open: boolean; space: Space | null }>({ open: false, space: null });
   const [aviso, setAviso] = useState("");
+  const [clima, setClima] = useState<Space | null>(null);
 
   const nuevo = (
     <Button onClick={() => setForm({ open: true, space: null })}>
@@ -121,6 +123,16 @@ export default function SpacesAdminView() {
                         <Button
                           variant="ghost"
                           size="icon"
+                          aria-label={t("weather.settings.open", { name: e.name })}
+                          title={t("weather.settings.open", { name: e.name })}
+                          disabled={!d}
+                          onClick={() => d && setClima(d)}
+                        >
+                          <CloudSun size={16} aria-hidden="true" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
                           aria-label={t("spaces.edit", { name: e.name })}
                           title={t("spaces.edit", { name: e.name })}
                           disabled={!d}
@@ -137,6 +149,15 @@ export default function SpacesAdminView() {
           </table>
         </div>
       )}
+      {clima ? (
+        <WeatherSettingsDialog
+          space={clima}
+          onClose={(msg) => {
+            setClima(null);
+            if (msg) setAviso(msg);
+          }}
+        />
+      ) : null}
       <SpaceForm
         space={form.space}
         open={form.open}

@@ -4,10 +4,12 @@ import jakarta.servlet.http.HttpServletRequest;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.http.ResponseEntity;
@@ -22,13 +24,17 @@ import pe.edu.pucp.tesis.spazia.recommendation.internal.texts.TextTemplate;
 import pe.edu.pucp.tesis.spazia.shared.SpaceAccessPolicy;
 import pe.edu.pucp.tesis.spazia.shared.web.FieldIssue;
 import pe.edu.pucp.tesis.spazia.shared.web.ProblemFactory;
+import pe.edu.pucp.tesis.spazia.space.SpaceDirectory;
+import pe.edu.pucp.tesis.spazia.space.SpaceWeather;
+import pe.edu.pucp.tesis.spazia.space.SpaceWeatherQuery;
 import pe.edu.pucp.tesis.spazia.telemetry.ReadingsView;
 import tools.jackson.databind.JsonNode;
 
 /**
  * Recomendaciones vigentes y sus textos editables (FE-72, RF-14). Con datos de más de 15 minutos no se recomienda sobre valores viejos:
  * se responde «sin datos recientes» (04 §4.7). Los textos por espacio los edita el personal y se aplican sin desplegar (FE-109):
- * al guardar solo se aceptan variables conocidas y al responder se sustituyen con {@link TextTemplate}.
+ * al guardar solo se aceptan variables conocidas y al responder se sustituyen con {@link TextTemplate}. Con el pronóstico activo en un
+ * espacio no cerrado se añade el aviso de lluvia probable (CAMBIO-019).
  */
 @RestController
 class RecommendationController {
@@ -42,8 +48,13 @@ class RecommendationController {
     private final ReadingsView readings;
     private final JdbcClient jdbc;
     private final Clock clock;
+    private final SpaceWeatherQuery weather;
+    private final SpaceDirectory spaces;
 
-    RecommendationController(SpaceAccessPolicy policy, ProblemFactory problems, ReadingsView readings, JdbcClient jdbc, Clock clock) {
+    RecommendationController(SpaceAccessPolicy policy, ProblemFactory problems, ReadingsView readings, JdbcClient jdbc, Clock clock,
+                             SpaceWeatherQuery weather, SpaceDirectory spaces) {
+        this.weather = weather;
+        this.spaces = spaces;
         this.policy = policy;
         this.problems = problems;
         this.readings = readings;
@@ -90,7 +101,24 @@ class RecommendationController {
         for (Candidate c : found) {
             out.add(item(c.code(), c.level(), texts, c.variables(), values, now));
         }
+        rain(spaceId, now).ifPresent(out::add);
         return ResponseEntity.ok(out);
+    }
+
+    /** Lluvia probable según el pronóstico; vacío si está desactivado, no disponible o el espacio es cerrado. */
+    private Optional<Map<String, Object>> rain(UUID spaceId, Instant now) {
+        SpaceWeather forecast = weather.weather(spaceId);
+        if (!forecast.available() || forecast.closedEnclosure() || forecast.rainAlert() == null) {
+            return Optional.empty();
+        }
+        String hour = DateTimeFormatter.ofPattern("HH:mm").format(forecast.rainAlert().at().atZone(spaces.timezone(spaceId)));
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("code", "rain_expected");
+        m.put("level", "caution");
+        m.put("message", "Lluvia probable a las " + hour + ": considera otro horario o una zona techada.");
+        m.put("variables", List.of());
+        m.put("valid_until", now.plus(STALE).toString());
+        return Optional.of(m);
     }
 
     private static Map<String, Object> item(String code, String level, Map<String, String> texts, List<String> vars,

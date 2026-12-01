@@ -9,6 +9,7 @@ import { t } from "../i18n";
 import { setPref } from "../theme/store";
 import { usePrefs } from "../theme/usePrefs";
 import { ConnectionStatus } from "./ConnectionStatus";
+import { GlobalSearch } from "./GlobalSearch";
 import { SpaceSelect } from "./SpaceSelect";
 import { useMe } from "./useSession";
 
@@ -47,6 +48,7 @@ export function Header({ movil, alAbrirMenu, menuRef, bloqueada }: Props) {
       <span className="font-display text-title font-semibold text-fg max-sm:sr-only">{t("app.name")}</span>
       {pathname === "/panel" ? <SpaceSelect /> : null}
       <span className="flex-1" />
+      <GlobalSearch />
       <ConnectionStatus />
       <NoticeBell />
       <AccountMenu id={me.user_id} name={me.display_name} roleLabel={t(`role.${me.role}`)} />

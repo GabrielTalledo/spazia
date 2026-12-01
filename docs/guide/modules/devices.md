@@ -224,3 +224,15 @@ Decisión: el núcleo no confía en el tamaño que declara el nodo; lo mide la b
 
 ## F5 · Cimientos (LOTE-F5-01)
 La migración [`V202611291030`](../../../backend/src/main/resources/db/migration/devices/V202611291030__devices_f5.sql) añade baja, modo y grupo de despliegue al nodo, y los certificados por nodo (se guarda el identificador, nunca la clave). El lote publica [`FleetHealth`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/devices/api/FleetHealth.java), [`NodeModes`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/devices/api/NodeModes.java) y [`MaintenanceCommands`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/devices/api/MaintenanceCommands.java) para que otros módulos usen la flota sin acceder a sus tablas (CP-03).
+
+## CAMBIO-019 · Directorio público de nodos
+- **Qué hace y por qué.** [`PublicNodeDirectory`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/devices/PublicNodeDirectory.java) es el puerto con el que `integration` obtiene los nodos asignados hoy a unos espacios para publicarlos como `Things` de SensorThings, sin leer las tablas de `devices` (frontera de módulos).
+- **Datos que salen.** Identificador público opaco, identificador del espacio y número correlativo desde 1 en orden de espacio (hay un nodo por espacio, D-04). Nunca el identificador, el nombre ni el certificado del dispositivo. El número puede cambiar si cambia el conjunto de espacios consultado.
+- **Tablas y eventos.** Solo lectura de la asignación vigente; sin migraciones ni eventos nuevos.
+
+```mermaid
+flowchart LR
+  I[integration: StaController] -->|assigned: espacios del ámbito| P[PublicNodeDirectory] --> J[JdbcPublicNodeDirectory] --> N[(node_assignment vigente)]
+```
+
+Pregunta de defensa: **¿Por qué un puerto y no una consulta directa desde `integration`?** `devices` decide qué es publicable de un nodo y la verificación de módulos impide saltar esa frontera. Ver [`JdbcPublicNodeDirectory`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/devices/internal/JdbcPublicNodeDirectory.java) y [ADR-0031](../../adr/ADR-0031-sensorthings-por-nodos-en-ruta-de-la-api.md).

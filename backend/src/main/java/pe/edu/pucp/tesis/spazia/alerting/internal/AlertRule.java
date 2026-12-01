@@ -7,10 +7,19 @@ import java.util.UUID;
  * F-02 (ocupación ≥ proporción de la capacidad, DLT-007). {@code entered} decide si el valor está en condición y {@code cleared} si ya
  * salió con histéresis; entre ambos queda una banda donde la alerta no abre ni cierra (INV-11, CP-05). {@code localAlarm} es
  * {@code none}, {@code display} o {@code display_sound}: la alarma local del nodo al abrirse la alerta (FE-100).
+ * {@code responseSteps} (uno por línea) y {@code consequence} son el procedimiento de respuesta opcional (CAMBIO-019, ISA-18.2).
  */
 record AlertRule(UUID alertRuleId, UUID spaceId, String source, String variableCode, String operator, Double thresholdLow,
                  Double thresholdHigh, int holdSeconds, double hysteresis, String severity, int escalationMinutes, boolean enabled,
-                 Double occupancyRatio, String localAlarm) {
+                 Double occupancyRatio, String localAlarm, String responseSteps, String consequence) {
+
+    /** Regla sin procedimiento de respuesta, como las que copia una plantilla. */
+    AlertRule(UUID alertRuleId, UUID spaceId, String source, String variableCode, String operator, Double thresholdLow,
+              Double thresholdHigh, int holdSeconds, double hysteresis, String severity, int escalationMinutes, boolean enabled,
+              Double occupancyRatio, String localAlarm) {
+        this(alertRuleId, spaceId, source, variableCode, operator, thresholdLow, thresholdHigh, holdSeconds, hysteresis, severity,
+                escalationMinutes, enabled, occupancyRatio, localAlarm, null, null);
+    }
 
     boolean isVariable() {
         return "variable".equals(source);

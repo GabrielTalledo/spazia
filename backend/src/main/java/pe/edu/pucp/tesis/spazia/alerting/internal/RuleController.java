@@ -57,7 +57,7 @@ class RuleController {
         return current.isEmpty() ? access.notFound(request) : save(merge(id, spaceId, b, current.get()), request, false);
     }
 
-    private static AlertRule merge(UUID id, UUID spaceId, JsonNode b, AlertRule c) {
+    static AlertRule merge(UUID id, UUID spaceId, JsonNode b, AlertRule c) {
         Double hysteresis = RuleValidator.number(b, "hysteresis", c == null ? Double.valueOf(0) : c.hysteresis());
         return new AlertRule(id, spaceId, RuleValidator.text(b, "source", c == null ? null : c.source()),
                 RuleValidator.text(b, "variable", c == null ? null : c.variableCode()),
@@ -69,7 +69,9 @@ class RuleController {
                 RuleValidator.text(b, "severity", c == null ? null : c.severity()),
                 RuleValidator.integer(b, "escalation_minutes", c == null ? 30 : c.escalationMinutes()),
                 RuleValidator.bool(b, "enabled", c == null || c.enabled()), c == null ? null : c.occupancyRatio(),
-                RuleValidator.text(b, "local_alarm", c == null ? "none" : c.localAlarm()));
+                RuleValidator.text(b, "local_alarm", c == null ? "none" : c.localAlarm()),
+                RuleValidator.freeText(b, "response_steps", c == null ? null : c.responseSteps()),
+                RuleValidator.freeText(b, "consequence", c == null ? null : c.consequence()));
     }
 
     private ResponseEntity<?> save(AlertRule r, HttpServletRequest request, boolean created) {

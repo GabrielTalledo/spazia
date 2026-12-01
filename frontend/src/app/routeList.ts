@@ -17,6 +17,7 @@ export type IconName =
   | "assistant"
   | "notices"
   | "alerts"
+  | "alarmPerformance"
   | "stats"
   | "comms"
   | "tasks"
@@ -88,6 +89,15 @@ const BASE: AppRoute[] = [
     icon: "alerts",
     access: operacion,
     phase: "F2",
+    built: true,
+  },
+  {
+    path: "/ops/alarm-performance",
+    label: "route.alarmPerformance",
+    group: "operations",
+    icon: "alarmPerformance",
+    access: operacion,
+    phase: "F3",
     built: true,
   },
   {

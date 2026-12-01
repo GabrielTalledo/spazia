@@ -24,6 +24,8 @@ final class AlertViews {
         m.put("closed_at", text(a.closedAt()));
         m.put("silenced_until", text(a.silencedUntil()));
         m.put("escalated_at", text(a.escalatedAt()));
+        m.put("response_steps", a.responseSteps());
+        m.put("consequence", a.consequence());
         return m;
     }
 
@@ -41,6 +43,8 @@ final class AlertViews {
         m.put("escalation_minutes", r.escalationMinutes());
         m.put("enabled", r.enabled());
         m.put("local_alarm", r.localAlarm());
+        m.put("response_steps", r.responseSteps());
+        m.put("consequence", r.consequence());
         return m;
     }
 

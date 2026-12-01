@@ -2,7 +2,8 @@
 openapi: 3.1.0
 info:
   title: Fachada SensorThings de Spazia
-  version: 1.1.0
+  version: 1.2.0
+  x-api-sta: 'Bajo /api/sta/v1.1 las mismas rutas cambian el modelo: cada Thing es un nodo (nombre genérico e identificador opaco), cada Location es un espacio y cada Datastream une un nodo o espacio, un Sensor y una ObservedProperty (OGC 18-088; ADR de SensorThings).'
   description: 'Subconjunto de solo lectura de OGC SensorThings API 1.1 (parte 1, Sensing) bajo /sensorthings/v1.1, sobre
     los mismos servicios de la API pública (D-23): misma clave X-Api-Key, ámbito de espacios, alcances, cuota y cabeceras
     RateLimit-*. No es una implementación certificada: sin escritura, sin MQTT, $expand de un nivel y $filter solo por
@@ -330,6 +331,354 @@ paths:
   /sensorthings/v1.1/Observations({id}):
     get:
       operationId: getStaObservation
+      tags: [integration]
+      summary: Un agregado horario
+      x-roles: [api_client]
+      x-scopes: [space:read, aggregates:read]
+      parameters:
+      - $ref: '#/components/parameters/id'
+      - $ref: '#/components/parameters/select'
+      - $ref: '#/components/parameters/expand'
+      responses:
+        '200':
+          $ref: '#/components/responses/ObservationEntity'
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '405': {$ref: '#/components/responses/MethodNotAllowed'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        '503': {$ref: '#/components/responses/ServiceUnavailable'}
+  /api/sta/v1.1:
+    get:
+      operationId: getStaServiceRoot
+      tags: [integration]
+      summary: Documento raíz con los conjuntos de entidades disponibles
+      x-roles: [api_client]
+      x-scopes: [space:read, aggregates:read]
+      responses:
+        '200':
+          description: Índice de conjuntos de entidades, sin datos.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [value]
+                properties:
+                  value:
+                    type: array
+                    items:
+                      type: object
+                      required: [name, url]
+                      properties:
+                        name: {type: string}
+                        url: {type: string, format: uri}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '405': {$ref: '#/components/responses/MethodNotAllowed'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        '503': {$ref: '#/components/responses/ServiceUnavailable'}
+  /api/sta/v1.1/Things:
+    get:
+      operationId: getStaThingsApi
+      tags: [integration]
+      summary: Nodos de los espacios con datos públicos del ámbito de la clave
+      x-roles: [api_client]
+      x-scopes: [space:read, aggregates:read]
+      parameters:
+      - $ref: '#/components/parameters/top'
+      - $ref: '#/components/parameters/skip'
+      - $ref: '#/components/parameters/count'
+      - $ref: '#/components/parameters/select'
+      - $ref: '#/components/parameters/expand'
+      responses:
+        '200':
+          $ref: '#/components/responses/ThingCollection'
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '405': {$ref: '#/components/responses/MethodNotAllowed'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        '503': {$ref: '#/components/responses/ServiceUnavailable'}
+  /api/sta/v1.1/Things({id}):
+    get:
+      operationId: getStaThingApi
+      tags: [integration]
+      summary: Un espacio (Thing)
+      x-roles: [api_client]
+      x-scopes: [space:read, aggregates:read]
+      parameters:
+      - $ref: '#/components/parameters/id'
+      - $ref: '#/components/parameters/select'
+      - $ref: '#/components/parameters/expand'
+      responses:
+        '200':
+          $ref: '#/components/responses/ThingEntity'
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '405': {$ref: '#/components/responses/MethodNotAllowed'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        '503': {$ref: '#/components/responses/ServiceUnavailable'}
+  /api/sta/v1.1/Things({id})/Datastreams:
+    get:
+      operationId: getStaThingDatastreamsApi
+      tags: [integration]
+      summary: Flujos de datos (espacio, variable) de un espacio
+      x-roles: [api_client]
+      x-scopes: [space:read, aggregates:read]
+      parameters:
+      - $ref: '#/components/parameters/id'
+      - $ref: '#/components/parameters/top'
+      - $ref: '#/components/parameters/skip'
+      - $ref: '#/components/parameters/count'
+      - $ref: '#/components/parameters/select'
+      - $ref: '#/components/parameters/expand'
+      responses:
+        '200':
+          $ref: '#/components/responses/DatastreamCollection'
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '405': {$ref: '#/components/responses/MethodNotAllowed'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        '503': {$ref: '#/components/responses/ServiceUnavailable'}
+  /api/sta/v1.1/Things({id})/Locations:
+    get:
+      operationId: getStaThingLocationsApi
+      tags: [integration]
+      summary: Ubicación de un espacio
+      x-roles: [api_client]
+      x-scopes: [space:read, aggregates:read]
+      parameters:
+      - $ref: '#/components/parameters/id'
+      - $ref: '#/components/parameters/top'
+      - $ref: '#/components/parameters/skip'
+      - $ref: '#/components/parameters/count'
+      - $ref: '#/components/parameters/select'
+      - $ref: '#/components/parameters/expand'
+      responses:
+        '200':
+          $ref: '#/components/responses/LocationCollection'
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '405': {$ref: '#/components/responses/MethodNotAllowed'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        '503': {$ref: '#/components/responses/ServiceUnavailable'}
+  /api/sta/v1.1/Locations:
+    get:
+      operationId: getStaLocationsApi
+      tags: [integration]
+      summary: Ubicaciones de los espacios del ámbito
+      x-roles: [api_client]
+      x-scopes: [space:read, aggregates:read]
+      parameters:
+      - $ref: '#/components/parameters/top'
+      - $ref: '#/components/parameters/skip'
+      - $ref: '#/components/parameters/count'
+      - $ref: '#/components/parameters/select'
+      - $ref: '#/components/parameters/expand'
+      responses:
+        '200':
+          $ref: '#/components/responses/LocationCollection'
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '405': {$ref: '#/components/responses/MethodNotAllowed'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        '503': {$ref: '#/components/responses/ServiceUnavailable'}
+  /api/sta/v1.1/Locations({id}):
+    get:
+      operationId: getStaLocationApi
+      tags: [integration]
+      summary: Una ubicación
+      x-roles: [api_client]
+      x-scopes: [space:read, aggregates:read]
+      parameters:
+      - $ref: '#/components/parameters/id'
+      - $ref: '#/components/parameters/select'
+      - $ref: '#/components/parameters/expand'
+      responses:
+        '200':
+          $ref: '#/components/responses/LocationEntity'
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '405': {$ref: '#/components/responses/MethodNotAllowed'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        '503': {$ref: '#/components/responses/ServiceUnavailable'}
+  /api/sta/v1.1/Datastreams:
+    get:
+      operationId: getStaDatastreamsApi
+      tags: [integration]
+      summary: Flujos de datos del ámbito
+      x-roles: [api_client]
+      x-scopes: [space:read, aggregates:read]
+      parameters:
+      - $ref: '#/components/parameters/top'
+      - $ref: '#/components/parameters/skip'
+      - $ref: '#/components/parameters/count'
+      - $ref: '#/components/parameters/select'
+      - $ref: '#/components/parameters/expand'
+      responses:
+        '200':
+          $ref: '#/components/responses/DatastreamCollection'
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '405': {$ref: '#/components/responses/MethodNotAllowed'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        '503': {$ref: '#/components/responses/ServiceUnavailable'}
+  /api/sta/v1.1/Datastreams({id}):
+    get:
+      operationId: getStaDatastreamApi
+      tags: [integration]
+      summary: Un flujo de datos (espacio, variable)
+      x-roles: [api_client]
+      x-scopes: [space:read, aggregates:read]
+      parameters:
+      - $ref: '#/components/parameters/id'
+      - $ref: '#/components/parameters/select'
+      - $ref: '#/components/parameters/expand'
+      responses:
+        '200':
+          $ref: '#/components/responses/DatastreamEntity'
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '405': {$ref: '#/components/responses/MethodNotAllowed'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        '503': {$ref: '#/components/responses/ServiceUnavailable'}
+  /api/sta/v1.1/Datastreams({id})/Observations:
+    get:
+      operationId: getStaDatastreamObservationsApi
+      tags: [integration]
+      summary: Agregados horarios de un flujo de datos
+      description: Mismos valores que /api/public/v1/spaces/{space_id}/series con step=hour en el mismo intervalo (SPEC-030
+        R15, CP-41); una hora sin datos lleva result null y n = 0.
+      x-roles: [api_client]
+      x-scopes: [space:read, aggregates:read]
+      parameters:
+      - $ref: '#/components/parameters/id'
+      - $ref: '#/components/parameters/top'
+      - $ref: '#/components/parameters/skip'
+      - $ref: '#/components/parameters/count'
+      - $ref: '#/components/parameters/select'
+      - $ref: '#/components/parameters/expand'
+      - $ref: '#/components/parameters/orderby'
+      - $ref: '#/components/parameters/filter'
+      responses:
+        '200':
+          $ref: '#/components/responses/ObservationCollection'
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '405': {$ref: '#/components/responses/MethodNotAllowed'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        '503': {$ref: '#/components/responses/ServiceUnavailable'}
+  /api/sta/v1.1/ObservedProperties:
+    get:
+      operationId: getStaObservedPropertiesApi
+      tags: [integration]
+      summary: Variables del catálogo y la ocupación
+      x-roles: [api_client]
+      x-scopes: [space:read, aggregates:read]
+      parameters:
+      - $ref: '#/components/parameters/top'
+      - $ref: '#/components/parameters/skip'
+      - $ref: '#/components/parameters/count'
+      - $ref: '#/components/parameters/select'
+      - $ref: '#/components/parameters/expand'
+      responses:
+        '200':
+          $ref: '#/components/responses/ObservedPropertyCollection'
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '405': {$ref: '#/components/responses/MethodNotAllowed'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        '503': {$ref: '#/components/responses/ServiceUnavailable'}
+  /api/sta/v1.1/ObservedProperties({id}):
+    get:
+      operationId: getStaObservedPropertyApi
+      tags: [integration]
+      summary: Una variable observada
+      x-roles: [api_client]
+      x-scopes: [space:read, aggregates:read]
+      parameters:
+      - $ref: '#/components/parameters/id'
+      - $ref: '#/components/parameters/select'
+      - $ref: '#/components/parameters/expand'
+      responses:
+        '200':
+          $ref: '#/components/responses/ObservedPropertyEntity'
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '405': {$ref: '#/components/responses/MethodNotAllowed'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        '503': {$ref: '#/components/responses/ServiceUnavailable'}
+  /api/sta/v1.1/Sensors:
+    get:
+      operationId: getStaSensorsApi
+      tags: [integration]
+      summary: Clases de medición genéricas (sin identificadores de nodo)
+      x-roles: [api_client]
+      x-scopes: [space:read, aggregates:read]
+      parameters:
+      - $ref: '#/components/parameters/top'
+      - $ref: '#/components/parameters/skip'
+      - $ref: '#/components/parameters/count'
+      - $ref: '#/components/parameters/select'
+      - $ref: '#/components/parameters/expand'
+      responses:
+        '200':
+          $ref: '#/components/responses/SensorCollection'
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '405': {$ref: '#/components/responses/MethodNotAllowed'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        '503': {$ref: '#/components/responses/ServiceUnavailable'}
+  /api/sta/v1.1/Sensors({id}):
+    get:
+      operationId: getStaSensorApi
+      tags: [integration]
+      summary: Una clase de medición
+      x-roles: [api_client]
+      x-scopes: [space:read, aggregates:read]
+      parameters:
+      - $ref: '#/components/parameters/id'
+      - $ref: '#/components/parameters/select'
+      - $ref: '#/components/parameters/expand'
+      responses:
+        '200':
+          $ref: '#/components/responses/SensorEntity'
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '405': {$ref: '#/components/responses/MethodNotAllowed'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        '503': {$ref: '#/components/responses/ServiceUnavailable'}
+  /api/sta/v1.1/Observations({id}):
+    get:
+      operationId: getStaObservationApi
       tags: [integration]
       summary: Un agregado horario
       x-roles: [api_client]

@@ -134,10 +134,12 @@ def check_params_fixture() -> list[str]:
 
 
 STA_ERRORS = ("400", "401", "403", "404", "405", "429", "503")
+# Fachada anterior (ADR-0026) y API por nodos (ADR-0031).
+STA_BASES = ("/sensorthings/v1.1", "/api/sta/v1.1")
 
 
 def check_sensorthings() -> tuple[int, list[str]]:
-    """Registro de la fachada SensorThings 1.1.0 (SPEC-030 §2.1, ADR-0026): solo GET bajo /sensorthings/v1.1 con clave,
+    """Registro de la fachada SensorThings 1.1.0 (SPEC-030 §2.1, ADR-0026 y ADR-0031): solo GET bajo una de STA_BASES con clave,
     rol api_client y errores RFC 9457. Sus segmentos siguen el estándar OGC (Things({id})), no kebab-case."""
     rel = "openapi/sensorthings.openapi.yaml"
     path = CONTRACTS / rel
@@ -152,8 +154,8 @@ def check_sensorthings() -> tuple[int, list[str]]:
             errors.append(f"{rel}: esquema {name} inválido ({str(exc)[:80]})")
     for route, item in spec.get("paths", {}).items():
         where = f"{rel}: {route}"
-        if not route.startswith("/sensorthings/v1.1/"):
-            errors.append(f"{where}: fuera de /sensorthings/v1.1/")
+        if not (route.startswith(tuple(f"{base}/" for base in STA_BASES)) or route == "/api/sta/v1.1"):
+            errors.append(f"{where}: fuera de {' y de '.join(STA_BASES)}")
         errors += [f"{where}: {m.upper()} no admitido (solo GET)" for m in api_checks.METHODS if m != "get" and m in item]
         op = item.get("get") or {}
         ops += 1 if op else 0

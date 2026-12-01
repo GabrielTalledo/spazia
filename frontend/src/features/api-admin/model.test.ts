@@ -11,6 +11,7 @@ import {
   hookServerError,
   hourlySeries,
   isAllowedUrl,
+  lastDuration,
   lastResult,
   sortClients,
   validateClient,
@@ -84,6 +85,11 @@ const entrega = (p: Partial<WebhookDelivery>): WebhookDelivery => ({
 });
 
 describe("entregas", () => {
+  it("muestra la duración del último intento y nada si no hubo intentos", () => {
+    expect(lastDuration(entrega({ last_duration_ms: 0 }))).toBe(0);
+    expect(lastDuration(entrega({ last_duration_ms: 240 }))).toBe(240);
+    expect(lastDuration(entrega({ last_duration_ms: null }))).toBeNull();
+  });
   it("describe el último resultado sin mostrar valores internos", () => {
     expect(lastResult(entrega({ last_status: 200 }))).toEqual({ key: "apiadm.dl.status", code: 200 });
     expect(lastResult(entrega({ state: "retrying", last_error: "http_status", last_status: 500 }))).toEqual({

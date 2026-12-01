@@ -78,6 +78,9 @@ export function lastResult(d: WebhookDelivery): { key: Key; code?: number } | nu
   return null;
 }
 
+/** Duración del último intento en milisegundos; `null` si todavía no hubo ninguno. */
+export const lastDuration = (d: WebhookDelivery): number | null => d.last_duration_ms ?? null;
+
 export const canResend = (d: WebhookDelivery) => d.state === "delivered" || d.state === "dead";
 export const inFlight = (d: WebhookDelivery) => d.state === "pending" || d.state === "retrying";
 

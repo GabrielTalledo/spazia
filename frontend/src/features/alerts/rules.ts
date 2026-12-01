@@ -21,9 +21,21 @@ export interface RuleDraft {
   escalation: string;
   enabled: boolean;
   localAlarm: LocalAlarm;
+  /** Procedimiento de respuesta opcional (CAMBIO-019): un paso por línea y lo que pasa si no se atiende. */
+  responseSteps: string;
+  consequence: string;
 }
 
-export type RuleField = "variable" | "low" | "high" | "hysteresis" | "holdMinutes" | "escalation" | "localAlarm";
+export type RuleField =
+  | "variable"
+  | "low"
+  | "high"
+  | "hysteresis"
+  | "holdMinutes"
+  | "escalation"
+  | "localAlarm"
+  | "responseSteps"
+  | "consequence";
 export type RuleErrors = Partial<Record<RuleField, Message>>;
 
 export const OPERATORS = ["above", "below", "outside"] as const satisfies readonly RuleOperator[];
@@ -37,6 +49,9 @@ export const LOCAL_ALARMS = Object.keys(LOCAL_ALARM) as LocalAlarm[];
 /** Rango de escalamiento del contrato (minutos). */
 export const ESCALATION_MIN = 5;
 export const ESCALATION_MAX = 120;
+/** Longitudes máximas del procedimiento de respuesta según el contrato. */
+export const RESPONSE_STEPS_MAX = 600;
+export const CONSEQUENCE_MAX = 200;
 
 export const needsLow = (op: RuleOperator) => op === "below" || op === "outside";
 export const needsHigh = (op: RuleOperator) => op === "above" || op === "outside";
@@ -64,6 +79,8 @@ export function draftFromRule(r: AlertRule): RuleDraft {
     escalation: String(r.escalation_minutes ?? 30),
     enabled: r.enabled,
     localAlarm: localAlarmOf(r),
+    responseSteps: r.response_steps ?? "",
+    consequence: r.consequence ?? "",
   };
 }
 
@@ -123,6 +140,8 @@ export function newDraft(template: TemplateId, variables: readonly string[]): Ru
     escalation: "30",
     enabled: true,
     localAlarm: "none",
+    responseSteps: "",
+    consequence: "",
     ...base,
   };
 }
@@ -173,6 +192,8 @@ export function toBody(d: RuleDraft): AlertRuleBody {
     escalation_minutes: parseNumber(d.escalation) ?? 30,
     enabled: d.enabled,
     local_alarm: d.localAlarm,
+    response_steps: d.responseSteps.trim() || null,
+    consequence: d.consequence.trim() || null,
   };
 }
 
@@ -185,6 +206,8 @@ const FIELD_OF: Record<string, [RuleField, Key]> = {
   hold_seconds: ["holdMinutes", "alerts.rules.err.hold"],
   escalation_minutes: ["escalation", "alerts.rules.err.escalation"],
   local_alarm: ["localAlarm", "alerts.rules.err.localAlarm"],
+  response_steps: ["responseSteps", "alerts.rules.err.responseSteps"],
+  consequence: ["consequence", "alerts.rules.err.consequence"],
 };
 
 /** Rechazo del núcleo por campo a textos del catálogo; nunca se muestra el texto crudo del servidor. */

@@ -20,7 +20,7 @@ class AlertStore {
     /** Alerta con los datos de su regla que la interfaz y la máquina necesitan. */
     record AlertRow(UUID alertId, UUID spaceId, UUID alertRuleId, String state, String severity, Instant openedAt, Double triggerValue,
                     Instant acknowledgedAt, Instant closingSince, Instant closedAt, Instant silencedUntil, Instant escalatedAt,
-                    String variable, int escalationMinutes) {
+                    String variable, int escalationMinutes, String responseSteps, String consequence) {
 
         AlertLifecycle.Snapshot snapshot() {
             return new AlertLifecycle.Snapshot(state, closingSince, silencedUntil, escalatedAt, openedAt, escalationMinutes);
@@ -29,7 +29,8 @@ class AlertStore {
 
     private static final String SELECT = """
             SELECT a.alert_id, a.space_id, a.alert_rule_id, a.state, a.severity, a.opened_at, a.trigger_value, a.acknowledged_at,
-                   a.closing_since, a.closed_at, a.silenced_until, a.escalated_at, c.code, r.escalation_minutes
+                   a.closing_since, a.closed_at, a.silenced_until, a.escalated_at, c.code, r.escalation_minutes, r.response_steps,
+                   r.consequence
             FROM alert a JOIN alert_rule r ON r.space_id = a.space_id AND r.alert_rule_id = a.alert_rule_id
             LEFT JOIN variable_catalog c ON c.variable_id = r.variable_id
             """;
@@ -57,7 +58,7 @@ class AlertStore {
     private static AlertRow map(ResultSet rs, int i) throws SQLException {
         return new AlertRow(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getObject(3, UUID.class), rs.getString(4),
                 rs.getString(5), instant(rs, 6), real(rs, 7), instant(rs, 8), instant(rs, 9), instant(rs, 10), instant(rs, 11),
-                instant(rs, 12), rs.getString(13), rs.getInt(14));
+                instant(rs, 12), rs.getString(13), rs.getInt(14), rs.getString(15), rs.getString(16));
     }
 
     /** La alerta no cerrada de la regla, bloqueada hasta el final de la transacción (INV-11). */

@@ -34,6 +34,7 @@ erDiagram
     space ||--o{ space_variable : measures
     variable_catalog ||--o{ space_variable : selected_in
     space ||--o{ space_photo : shows
+    space ||--o| space_weather_setting : configures
     space ||--o{ node_assignment : hosts
     node ||--o{ node_assignment : assigned_by
     model_version ||--o{ node : deployed_on
@@ -185,6 +186,23 @@ Metadatos de la galería (D-22); el archivo vive en S3 con miniatura y versión 
 | alt_text | text | — | texto alternativo (RNF-18) |
 | status | text | — | `ck_space_photo_status`: `processing`, `ready`, `failed` |
 | created_at | timestamptz | — | |
+
+#### `space_weather_setting`
+Configuración opcional del pronóstico del tiempo por espacio (CAMBIO-019, `V202611302101`). Sin fila rige el valor por omisión que calcula el módulo.
+
+| Columna | Tipo | Nulo | Regla |
+|---|---|---|---|
+| space_id | uuid | — | PK `pk_space_weather_setting`; FK `space` |
+| enclosure | text | sí | `open`, `semi_open`, `closed` |
+| enabled | boolean | — | pronóstico activado |
+| show_rain, show_temperature | boolean | — | `true` por omisión |
+| show_wind | boolean | — | `false` por omisión |
+| rain_threshold_percent | smallint | — | 60 por omisión (10 a 100) |
+| temperature_unit | text | — | `celsius` (omisión) o `fahrenheit` |
+| wind_unit | text | — | `kmh` (omisión) o `ms` |
+| latitude, longitude | double precision | sí | ambas o ninguna, con rango; `ck_space_weather_setting_position` |
+| updated_by | uuid | — | quien guardó |
+| updated_at | timestamptz | — | `now()` por omisión |
 
 ### 3.2 Módulo `devices`
 
@@ -515,6 +533,8 @@ Restricción: `ex_calendar_slot_overlap EXCLUDE USING gist (space_id WITH =, slo
 | escalation_minutes | smallint | — | 30 por defecto, 5–120 (DLT-015) |
 | occupancy_ratio | real | sí | condición combinada con ocupación (F-02, DLT-007): nulo = regla solo ambiental; `ck_alert_rule_occupancy` (0 < r ≤ 1) |
 | local_alarm | text | — | alarma local del nodo al abrirse la alerta (FE-100): `ck_alert_rule_local_alarm` `none` (por defecto), `display`, `display_sound`; desde LOTE-F3-05 (`V202611261420__alert_rule_local_alarm.sql`, contrato 1.7.0) |
+| response_steps | text | sí | procedimiento de respuesta, 1 a 600 caracteres; `ck_alert_rule_response_steps` (CAMBIO-019, `V202611302100`) |
+| consequence | text | sí | qué ocurre si no se atiende, 1 a 200 caracteres; `ck_alert_rule_consequence` (`V202611302100`) |
 | enabled | boolean | — | |
 | created_at, updated_at | timestamptz | — | |
 

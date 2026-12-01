@@ -25,13 +25,15 @@ import { TotpCancelled } from "../identity/TotpDialog";
 import { Module, Toast } from "../notifications/parts";
 import { useOpener } from "../assets/useReturnFocus";
 import { formatDateTime } from "../../lib/datetime";
+import { tx } from "./messages";
 
 registerMessages(assetsMessages);
 
 type FeatureSwitch = components["schemas"]["FeatureSwitch"];
 const KEY = "sensorthings_facade" satisfies FeatureSwitch["switch_key"];
 const QUERY = ["feature-switches", KEY] as const;
-const PATH = "/sensorthings/v1.1";
+const PATH = "/api/sta/v1.1";
+const PREVIOUS_PATH = "/sensorthings/v1.1";
 
 const loadSwitch = async ({ signal }: { signal: AbortSignal }) => {
   const page = await getJson<{ items: FeatureSwitch[] }>("/api/v1/feature-switches", { signal });
@@ -120,6 +122,9 @@ export function SensorThingsPanel({ run }: { run: <T>(action: () => Promise<T>) 
           </div>
           <p className="text-sm text-fg-2">{t("sensorthings.about")}</p>
           <Address />
+          <p className="text-xs break-all text-fg-3">
+            {tx("sensorthings.previous", { url: `${window.location.origin}${PREVIOUS_PATH}` })}
+          </p>
           {!on ? <p className="text-xs text-fg-2">{t("sensorthings.offNote")}</p> : null}
           {sw?.updated_at ? (
             <p className="num text-xs text-fg-3">

@@ -94,3 +94,49 @@ Decisión: la puerta va antes de la seguridad para que el 404 del interruptor ap
 **Pruebas.** [`SensorThingsFacadeTest`](../../../backend/src/test/java/pe/edu/pucp/tesis/spazia/integration/internal/SensorThingsFacadeTest.java): apagado → 404 para GET y POST; encendido, escritura → 405 con `Allow: GET`, sin clave → 401, fuera de alcance y espacio sin datos públicos → 404, `$search` → 400; las observaciones de 24 h de temperatura y ocupación coinciden punto a punto con `/series` y `/occupancy/series`, y la paginación entrega `@iot.nextLink`.
 
 **Pregunta de defensa.** **¿Cómo se garantiza que la fachada no filtra más que la API pública?** Usa la misma clave, alcance y lecturas (`PublicReadModel`, `PublicSeries`); no tiene consultas propias a tablas. Ver `SensorThingsFacadeTest`.
+
+## 10. CAMBIO-019 · SensorThings por nodos (mejora 7)
+- **Justificación.** Un tercero recorre los nodos como cosas observadoras mediante un estándar abierto, sin acuerdos a medida. Decisión y alternativas: [ADR-0031](../../adr/ADR-0031-sensorthings-por-nodos-en-ruta-de-la-api.md), que complementa [ADR-0026](../../adr/ADR-0026-fachada-sensorthings-solo-lectura.md).
+- **Marcos y fuentes.** OGC SensorThings API 1.1, documento 18-088 (<https://www.ogc.org/standard/sensorthings/>; fecha de publicación [NO VERIFICADO]); ITU-T Y.4473 (08/2020) (<https://www.itu.int/ITU-T/recommendations/rec.aspx?rec=14375>).
+- **Técnicas.** Fachada de solo lectura sobre las consultas de la API pública; identificador opaco; `$expand`, `$top`; clave de API con ámbito y cuota.
+- **Indicadores.** Sin indicador IND-## asignado.
+- **Reglas que protege.** `Thing` = nodo con asignación vigente («Nodo N» correlativo entre los espacios de la clave); nunca se publican identificador, nombre ni certificado del dispositivo. `Datastream` = agregado horario del espacio, enlazado a su nodo. Un espacio sin nodo figura en `Locations`, no en `Things`. `/sensorthings/v1.1` no cambia su modelo.
+- **Configuración.** 1) El administrador activa «Acceso con SensorThings» (segundo factor). 2) Crea una clave con espacios y los alcances `space:read` y `aggregates:read`. 3) El cliente consulta `/api/sta/v1.1` con `X-Api-Key`. Prueba: `curl -H "X-Api-Key: <clave>" '<origen>/api/sta/v1.1/Things?$expand=Locations&$top=1'`. Apagado, 404; sin clave, 401; `POST`, 405.
+- **Tablas y eventos.** Sin tablas ni eventos nuevos; la asignación de nodos se lee por [`PublicNodeDirectory`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/devices/PublicNodeDirectory.java).
+- **Pendiente.** Documento raíz en el contrato; cortafuegos web sin regla estricta para `/api/sta/*` (DPR-130); conformidad OGC y nube [NO VERIFICADO].
+
+```mermaid
+flowchart LR
+  C[Cliente con X-Api-Key] --> F{Filtros: interruptor, clave, ámbito, cuota}
+  F --> S[StaController] --> E[Motor SensorThings] --> P[Consultas de la API pública]
+  S --> D[devices.PublicNodeDirectory]
+```
+
+## 11. CAMBIO-019 · Entregas de webhooks (mejora 6)
+- **Justificación.** Quien integra necesita saber si cada aviso llegó, por qué falló y volver a enviarlo.
+- **Marcos y fuentes.** Standard Webhooks (<https://github.com/standard-webhooks/standard-webhooks/blob/main/spec/standard-webhooks.md>; versión [NO VERIFICADO]); Stripe (<https://docs.stripe.com/webhooks>); GitHub (<https://docs.github.com/en/webhooks/using-webhooks/validating-webhook-deliveries>).
+- **Técnicas.** Cola de salida persistente (`webhook_delivery`, `webhook_delivery_attempt`), reintentos con espera creciente, cuerpo CloudEvents, firma HMAC-SHA256.
+- **Indicadores.** Sin indicador IND-## asignado.
+- **Flujo de uso.** Abrir un webhook activo, enviar la comprobación (`webhook.ping` firmado, 5 por hora), revisar en «Entregas» evento, estado, intentos, código HTTP, duración (`last_duration_ms`) y fecha, y usar «Reenviar» en entregas terminadas (20 por hora, auditado). Sin configuración nueva; destino HTTPS por el puerto 443. No se guardan cuerpo ni cabeceras de la respuesta.
+- **Firma (sin cambios).** `Webhook-Id`, `Webhook-Timestamp` y `Webhook-Signature = "v1," + base64(HMAC-SHA256(secreto en UTF-8, timestamp + "." + cuerpo))`.
+
+| Aspecto | Standard Webhooks | Esta plataforma |
+|---|---|---|
+| Contenido firmado | `id.timestamp.cuerpo` | `timestamp.cuerpo` (el identificador no entra) |
+| Clave | secreto `whsec_` decodificado de base64 | bytes UTF-8 del secreto |
+| Firmas por mensaje | admite varias | una |
+| Reenvío | conserva `webhook-id` | nuevo `Webhook-Id`; conserva `event_id` en el cuerpo |
+
+Por estas diferencias, una biblioteca de Standard Webhooks no verifica la firma: el receptor debe aplicar la fórmula anterior y deduplicar con `event_id`.
+
+```mermaid
+flowchart LR
+  E[Evento] --> O[(webhook_delivery)] --> X[Envío firmado] --> R[Receptor HTTPS]
+  X --> A[(webhook_delivery_attempt)] --> V[Vista Entregas]
+  V -->|Reenviar| O
+```
+
+Preguntas de defensa de CAMBIO-019:
+9. **¿Por qué una segunda ruta SensorThings y no cambiar la primera?** Cambiar el significado de `Thing` rompería a sus consumidores y su contrato; la ruta nueva es aditiva y comparte clave, cuota e interruptor. Ver [`StaController`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/integration/internal/sta/StaController.java).
+10. **¿Qué impide identificar el dispositivo desde la API?** El directorio entrega solo un identificador opaco, el espacio y un número. Es un resumen sin clave secreta, así que no oculta la relación a quien ya conozca el identificador interno. Ver [`JdbcPublicNodeDirectory`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/devices/internal/JdbcPublicNodeDirectory.java).
+11. **¿La firma cumple Standard Webhooks?** No: usa HMAC-SHA256 con marca de tiempo, pero no firma el identificador ni usa su formato de clave; la diferencia está documentada y se mantiene para no romper receptores. Ver [`WebhookStore`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/integration/internal/WebhookStore.java) y [`WebhookFlowTest`](../../../backend/src/test/java/pe/edu/pucp/tesis/spazia/integration/internal/WebhookFlowTest.java).

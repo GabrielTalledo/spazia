@@ -20,6 +20,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.transaction.support.TransactionTemplate;
 import pe.edu.pucp.tesis.spazia.alerting.AlertChanged;
+import pe.edu.pucp.tesis.spazia.alerting.api.query.AlertQuery;
 import pe.edu.pucp.tesis.spazia.notification.internal.Broadcasts;
 import pe.edu.pucp.tesis.spazia.scheduling.ScheduledTaskHandler.TaskContext;
 
@@ -41,6 +42,8 @@ class TelegramAlertTest {
     TelegramLinkStore store;
     @Autowired
     Broadcasts broadcasts;
+    @Autowired
+    AlertQuery alertQuery;
     @Autowired
     TransactionTemplate tx;
     @Autowired
@@ -86,7 +89,8 @@ class TelegramAlertTest {
         Clock clock = Clock.systemUTC();
         TelegramService channel = new TelegramService(bot, store, key -> true, tx, clock, Duration.ofMinutes(10));
         TelegramPollHandler poll = new TelegramPollHandler(bot, channel, store, tx, meters, clock);
-        TelegramAlertListener listener = new TelegramAlertListener(channel, store, broadcasts, clock, "https://spazia.example");
+        TelegramAlertListener listener = new TelegramAlertListener(channel, store, broadcasts, clock, alertQuery,
+                "https://spazia.example");
         TelegramDispatcher dispatcher = new TelegramDispatcher(jdbc, tx, channel, meters, clock);
 
         UUID space = space();
@@ -101,14 +105,21 @@ class TelegramAlertTest {
         bot.sent.clear();
 
         UUID first = alert(space);
-        listener.on(changed(first, space, "opened"));
-        listener.on(changed(first, space, "opened"));
+        UUID rule = jdbc.sql("SELECT alert_rule_id FROM alert WHERE alert_id = ?").param(first).query(UUID.class).single();
+        jdbc.sql("UPDATE alert_rule SET response_steps = ?, consequence = ? WHERE alert_rule_id = ?")
+                .param("Revisar el equipo\n- Avisar al encargado").param("El espacio queda sin datos").param(rule).update();
+        AlertChanged opened = new AlertChanged(first, space, rule, "opened", "open", "high", Instant.now(), false);
+        listener.on(opened);
+        listener.on(opened);
         listener.on(changed(first, space, "escalated"));
         dispatcher.dispatch(clock.instant().plusSeconds(1));
 
         assertThat(bot.to(chat)).hasSize(1);
         String text = bot.to(chat).getFirst();
         assertThat(text).contains("https://spazia.example/").doesNotContain(NAME).doesNotContain("@").doesNotContain(PHONE);
+        // CAMBIO-019: el procedimiento de la regla viaja en el aviso como lista numerada.
+        assertThat(text).contains("Qué hacer:\n1. Revisar el equipo\n2. Avisar al encargado")
+                .contains("Si no se atiende: El espacio queda sin datos");
         // CAMBIO-011: el enlace abre la alerta en la consola de operación con su espacio.
         assertThat(text).endsWith("https://spazia.example/ops/alerts?space=" + space + "&alert=" + first);
         assertThat(telegramRows(first, unlinked)).isZero();
