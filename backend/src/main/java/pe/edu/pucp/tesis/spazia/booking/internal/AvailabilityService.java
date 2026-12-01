@@ -12,6 +12,7 @@ import java.util.UUID;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
+import pe.edu.pucp.tesis.spazia.booking.CurrentCondition;
 import pe.edu.pucp.tesis.spazia.booking.ExpectedCondition;
 import pe.edu.pucp.tesis.spazia.booking.ExpectedConditionSource;
 import pe.edu.pucp.tesis.spazia.space.SpaceDirectory;
@@ -45,6 +46,12 @@ class AvailabilityService {
         this.jdbc = jdbc;
         this.expectedSource = expectedSource;
         this.clock = clock;
+    }
+
+    /** Valores vigentes para «Ahora» (CAMBIO-021). */
+    List<CurrentCondition> current(UUID spaceId) {
+        ExpectedConditionSource source = expectedSource.getIfAvailable();
+        return source == null ? List.of() : source.current(spaceId);
     }
 
     Optional<List<Slot>> day(UUID spaceId, LocalDate date) {

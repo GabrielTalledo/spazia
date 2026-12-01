@@ -107,6 +107,7 @@ class CalendarController {
         out.put("space_id", spaceId);
         out.put("date", day.toString());
         out.put("slots", slots.get().stream().map(BookingViews::slot).toList());
+        out.put("current", availability.current(spaceId).stream().map(BookingViews::current).toList());
         return ResponseEntity.ok(out);
     }
 

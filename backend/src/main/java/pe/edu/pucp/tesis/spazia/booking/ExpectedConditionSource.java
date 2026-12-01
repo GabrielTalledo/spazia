@@ -1,6 +1,7 @@
 package pe.edu.pucp.tesis.spazia.booking;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -10,4 +11,9 @@ import java.util.UUID;
 public interface ExpectedConditionSource {
 
     ExpectedCondition expected(UUID spaceId, Instant startsAt, Instant endsAt);
+
+    /** Valores vigentes de las variables habilitadas (CAMBIO-021); vacío si la implementación no los conoce. */
+    default List<CurrentCondition> current(UUID spaceId) {
+        return List.of();
+    }
 }

@@ -120,3 +120,6 @@ Código: `backend/src/main/java/pe/edu/pucp/tesis/spazia/booking/`.
 
 ## F5 · Cimientos (LOTE-F5-01)
 La migración [`V202611291000`](../../../backend/src/main/resources/db/migration/booking/V202611291000__booking_f5.sql) suma, sin alterar la exclusión de franjas (INV-04), el cupo e inscripción a eventos, las series, la lista de espera y el motivo de liberación o cancelación. Publica [`EventCapacity`](../../../backend/src/main/java/pe/edu/pucp/tesis/spazia/booking/api/EventCapacity.java) para consultar el cupo sin leer tablas ajenas; un cupo nulo significa «sin cupo declarado», no cero. El comportamiento se describe en la sección F5 de eventos y series.
+
+## CAMBIO-021 · Disponibilidad con variables y valores vigentes
+`GET /api/v1/spaces/{space_id}/availability` añade `expected_condition.variables[]` en cada franja (también en la que está en curso) y `current[]` con el valor, nivel y hora de cada variable habilitada. `booking` solo declara el puerto `ExpectedConditionSource`; lo implementa `recommendation`. La franja en curso sigue sin poder reservarse.

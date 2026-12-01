@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import pe.edu.pucp.tesis.spazia.booking.CurrentCondition;
 import pe.edu.pucp.tesis.spazia.booking.ExpectedCondition;
 import pe.edu.pucp.tesis.spazia.booking.internal.AvailabilityService.Slot;
 import pe.edu.pucp.tesis.spazia.booking.internal.BookingStore.ReservationRow;
@@ -79,8 +80,29 @@ public final class BookingViews {
             c.put("level", e.level());
             c.put("basis", e.basis());
             c.put("weeks_of_data", e.weeksOfData());
+            c.put("variables", e.variables().stream().map(BookingViews::variable).toList());
             m.put("expected_condition", c);
         }
+        return m;
+    }
+
+    private static Map<String, Object> variable(ExpectedCondition.Variable v) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("variable", v.variable());
+        m.put("value", v.value());
+        m.put("level", v.level());
+        m.put("category", v.category());
+        m.put("basis", v.basis());
+        return m;
+    }
+
+    static Map<String, Object> current(CurrentCondition c) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("variable", c.variable());
+        m.put("value", c.value());
+        m.put("level", c.level());
+        m.put("category", c.category());
+        m.put("ts", c.ts() == null ? null : c.ts().toString());
         return m;
     }
 

@@ -1,5 +1,6 @@
 package pe.edu.pucp.tesis.spazia.booking;
 
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -7,7 +8,15 @@ import java.util.Map;
  * semanas de datos; {@code basis} es {@code hourly_profile} o {@code insufficient_data}. El nivel es de confort (UV y calor), no de
  * aforo.
  */
-public record ExpectedCondition(String level, String basis, Integer weeksOfData) {
+public record ExpectedCondition(String level, String basis, Integer weeksOfData, List<Variable> variables) {
+
+    /** Una variable por separado (CAMBIO-021); {@code category} solo acompaña a la humedad. */
+    public record Variable(String variable, Double value, String level, String category, String basis) {
+    }
+
+    public ExpectedCondition(String level, String basis, Integer weeksOfData) {
+        this(level, basis, weeksOfData, List.of());
+    }
 
     private static final Map<String, String> LABELS = Map.of("low", "Baja", "moderate", "Moderada", "high", "Alta",
             "very_high", "Muy alta", "extreme", "Extrema");
