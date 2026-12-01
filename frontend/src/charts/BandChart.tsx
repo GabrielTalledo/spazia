@@ -22,7 +22,7 @@ interface Props extends CursorProps {
   overlayShared?: boolean;
   /** Ancho del lienzo; menor para que el texto siga legible en gráficos pequeños. */
   width?: number;
-  /** Texto en la esquina superior derecha. */
+  /** Texto sobre el área de dibujo, arriba a la derecha. */
   corner?: string;
   points: Point[];
   ariaLabel: string;
@@ -69,11 +69,13 @@ export function BandChart({
   const over = (overlay ?? []).filter((v): v is number => v !== null);
   const overLo = over.length ? Math.min(...over) : 0;
   const overSpan = (over.length ? Math.max(...over) : 1) - overLo || 1;
-  const yOver = (v: number) => PAD.t + (height - PAD.t - PAD.b) * (1 - (v - overLo) / overSpan);
+  // Con texto en la esquina, el dibujo baja para que ningún trazo lo cruce.
+  const top = corner ? 22 : PAD.t;
+  const yOver = (v: number) => top + (height - top - PAD.b) * (1 - (v - overLo) / overSpan);
   const span = hi - lo || 1;
   const n = Math.max(points.length, 1);
   const x = (i: number) => PAD.l + ((W - PAD.l - PAD.r) * (i + 0.5)) / n;
-  const y = (v: number) => PAD.t + (height - PAD.t - PAD.b) * (1 - (v - lo) / span);
+  const y = (v: number) => top + (height - top - PAD.b) * (1 - (v - lo) / span);
   const idx = points.map((p, i) => ({ ...p, i }));
   const paso = Math.ceil(n / (W < 640 ? 8 : 12));
 
@@ -85,15 +87,15 @@ export function BandChart({
       <svg viewBox={`0 0 ${W} ${height}`} role="img" aria-label={ariaLabel} className="h-auto w-full">
         {valores.length > 0 &&
           zones?.map((z) => {
-            const top = y(clamp(z.to ?? hi));
-            const bottom = y(clamp(z.from ?? lo));
-            return bottom > top ? (
+            const above = y(clamp(z.to ?? hi));
+            const below = y(clamp(z.from ?? lo));
+            return below > above ? (
               <rect
                 key={z.color}
                 x={PAD.l}
                 width={W - PAD.l - PAD.r}
-                y={top}
-                height={bottom - top}
+                y={above}
+                height={below - above}
                 fill={z.color}
                 fillOpacity={0.14}
               />
@@ -172,13 +174,13 @@ export function BandChart({
             />
           ))}
         {corner && (
-          <text x={W - PAD.r - 4} y={PAD.t + 10} textAnchor="end" className="num fill-fg-2 text-[12px]">
+          <text x={W - PAD.r - 4} y={12} textAnchor="end" className="num fill-fg-2 text-[12px]">
             {corner}
           </text>
         )}
         {marked && (
           <g>
-            <line x1={x(marked.i)} x2={x(marked.i)} y1={PAD.t} y2={height - PAD.b} stroke="var(--fg-3)" />
+            <line x1={x(marked.i)} x2={x(marked.i)} y1={top} y2={height - PAD.b} stroke="var(--fg-3)" />
             {marked.p50 !== null && <circle cx={x(marked.i)} cy={y(marked.p50)} r={4} fill="var(--series-1)" />}
           </g>
         )}
