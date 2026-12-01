@@ -51,6 +51,19 @@ public class AlertQuery {
                 .optional().orElse(Procedure.NONE);
     }
 
+    /** Menor umbral de las reglas activas «por encima» del espacio, por identificador de variable (umbrales del análisis). */
+    public Map<Short, Double> lowestAboveThresholds(UUID spaceId) {
+        Map<Short, Double> out = new LinkedHashMap<>();
+        jdbc.sql("""
+                        SELECT variable_id, min(threshold_high) FROM alert_rule
+                         WHERE space_id = ? AND enabled AND source = 'variable' AND operator = 'above' AND variable_id IS NOT NULL
+                         GROUP BY variable_id""")
+                .param(spaceId).query(rs -> {
+                    out.put(rs.getShort(1), Math.round(rs.getDouble(2) * 1000.0) / 1000.0);
+                });
+        return out;
+    }
+
     /** {@code state} puede ser nulo (todas). */
     public List<Map<String, Object>> alerts(UUID spaceId, Instant from, Instant to, String state) {
         return jdbc.sql("""
