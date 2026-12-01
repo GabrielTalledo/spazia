@@ -114,6 +114,18 @@ jobs:
         with:
           node-version: "22"
 
+      - name: Docker para Testcontainers (la imagen ubuntu-24.04 lo trae)
+        if: ${{ hashFiles('backend/pom.xml') != '' }}
+        run: docker version --format '{{.Server.Version}}'
+
       - name: Escenario de fronteras de módulos (CP-03)
         if: ${{ hashFiles('backend/pom.xml') != '' }}
         run: node --experimental-strip-types --test tools/acceptance/backend/CP-03_module-boundaries.spec.ts
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ failure() && hashFiles('backend/pom.xml') != '' }}
+        with:
+          name: fronteras-informes-de-prueba
+          path: backend/target/surefire-reports/
+          if-no-files-found: ignore
+          retention-days: 7
