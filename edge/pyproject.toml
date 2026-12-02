@@ -11,7 +11,7 @@ dependencies = ["awsiotsdk==1.31.0", "aiohttp==3.14.5", "cryptography==50.0.2"]
 
 [project.optional-dependencies]
 dev = ["pytest", "ruff", "jsonschema"]
-enroll = ["boto3==1.44.12"]
+enroll = ["boto3==1.44.13"]
 
 [tool.setuptools.packages.find]
 include = ["spazia_node*"]
