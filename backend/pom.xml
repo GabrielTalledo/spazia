@@ -19,7 +19,7 @@
 
   <properties>
     <java.version>21</java.version>
-    <spring-modulith.version>2.1.1</spring-modulith.version>
+    <spring-modulith.version>2.2.0</spring-modulith.version>
     <!-- Ingesta (LOTE-F1-04, ADR-0004); versiones verificadas en docs/architecture/versions.md. -->
     <awssdk.version>2.59.9</awssdk.version>
     <resilience4j.version>2.4.0</resilience4j.version>
