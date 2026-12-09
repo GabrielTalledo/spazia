@@ -7,7 +7,7 @@ name = "spazia-node"
 version = "0.2.0"
 description = "Agente del nodo de campo y emulador de Spazia"
 requires-python = ">=3.12"
-dependencies = ["awsiotsdk==1.31.0", "aiohttp==3.14.5", "cryptography==50.0.2"]
+dependencies = ["awsiotsdk==1.31.0", "aiohttp==3.14.5", "cryptography==51.0.1"]
 
 [project.optional-dependencies]
 dev = ["pytest", "ruff", "jsonschema"]
