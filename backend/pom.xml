@@ -21,7 +21,7 @@
     <java.version>21</java.version>
     <spring-modulith.version>2.1.1</spring-modulith.version>
     <!-- Ingesta (LOTE-F1-04, ADR-0004); versiones verificadas en docs/architecture/versions.md. -->
-    <awssdk.version>2.59.9</awssdk.version>
+    <awssdk.version>2.60.0</awssdk.version>
     <resilience4j.version>2.4.0</resilience4j.version>
     <json-schema-validator.version>3.0.9</json-schema-validator.version>
     <!-- Reportes PDF y Excel (LOTE-F3-01, ADR-0015). -->
