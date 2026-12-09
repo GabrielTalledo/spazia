@@ -25,7 +25,7 @@
     <resilience4j.version>2.4.0</resilience4j.version>
     <json-schema-validator.version>3.0.9</json-schema-validator.version>
     <!-- Reportes PDF y Excel (LOTE-F3-01, ADR-0015). -->
-    <openpdf.version>3.0.6</openpdf.version>
+    <openpdf.version>4.0.0</openpdf.version>
     <fastexcel.version>0.20.3</fastexcel.version>
     <!-- Canal efímero de la vista instantánea (ADR-0024). -->
     <paho-mqttv5.version>1.2.5</paho-mqttv5.version>
